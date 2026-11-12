@@ -48,7 +48,8 @@
   <span id="tags"></span>
   <span id="saved"></span>
 </header>
-<div id="done">All frames labelled. Commit and push your labels (see labeling/GUIDE.md).</div>
+<div id="done">All frames labelled. Commit and push your labels (see labeling/GUIDE.md).<br><br>
+  <button id="review">&larr; Back to the last frame</button> <button id="reviewOpen">Go to first unlabelled</button></div>
 <main id="mainarea">
   <div id="stage"><canvas id="cv" tabindex="0"></canvas></div>
   <aside id="panel">
@@ -72,7 +73,7 @@ const COLORS = ["#e53935","#fb8c00","#8e24aa","#1e88e5","#43a047","#00acc1"];
 const SCALE = 2;
 let CLASSES = [], frames = [], idx = 0, cur = null, img = null;
 let boxMode = false, boxes = [], sel = -1, curCls = 0, counts = {}, unusable = false;
-let drag = null, saveTimer = null, loadSeq = 0;
+let drag = null, saveTimer = null, loadSeq = 0, loading = true, prefilled = false;
 const $ = id => document.getElementById(id);
 const cv = $("cv"), ctx = cv.getContext("2d");
 
@@ -110,7 +111,7 @@ function buildRows() {
 }
 
 function bump(i, d) {
-  if (boxMode) return;
+  if (boxMode || loading) return;
   const c = CLASSES[i];
   counts[c] = Math.max(0, (counts[c] || 0) + d);
   refreshRows(); changed();
@@ -135,36 +136,43 @@ function refreshRows() {
 }
 
 async function load(i) {
-  if (i < 0 || i >= frames.length) return;
+  if (i < 0 || i >= frames.length) { loading = false; return; }
+  loading = true;                       // block keys/clicks until frame + label are in
   const seq = ++loadSeq;
+  clearTimeout(saveTimer);
   idx = i; cur = frames[i];
   $("mainarea").style.display = ""; $("done").style.display = "none";
   boxMode = cur.in_box_set;
-  const [lab] = await Promise.all([api("/api/label/" + cur.frame_id)]);
-  let prefilled = false;
+  prefilled = false;
+  const lab = await api("/api/label/" + cur.frame_id);
   if (lab) {
     unusable = !!lab.unusable; counts = lab.counts || {};
-    boxes = lab.boxes || [];
+    boxes = lab.boxes || []; prefilled = !!lab.prefilled;
   } else {
     unusable = false; counts = Object.fromEntries(CLASSES.map(k => [k, 0]));
     boxes = [];
+    // server returns [] unless this is a single-labeler box frame (overlap + count frames stay blind)
     if (boxMode) { boxes = (await api("/api/yolo/" + cur.frame_id)).map(b => ({cls: b.cls, x: b.x, y: b.y, w: b.w, h: b.h})); prefilled = boxes.length > 0; }
   }
   if (seq !== loadSeq) return;
   sel = -1; curCls = 0;
-  img = new Image();
-  img.onload = () => { if (seq === loadSeq) { cv.width = img.width * SCALE; cv.height = img.height * SCALE; cv.style.width = cv.width + "px"; redraw(); } };
-  img.src = "/api/frame/" + cur.frame_id + "/image";
+  const im = new Image();
+  await new Promise(res => { im.onload = res; im.onerror = res; im.src = "/api/frame/" + cur.frame_id + "/image"; });
+  if (seq !== loadSeq) return;
+  img = im;
+  cv.width = img.width * SCALE; cv.height = img.height * SCALE; cv.style.width = cv.width + "px";
   $("unusable").checked = unusable;
   $("panel").classList.toggle("unusable", unusable);
   cv.classList.toggle("draw", boxMode);
-  $("modeNote").textContent = boxMode
-    ? (prefilled ? "BOX FRAME: boxes pre-filled by the model. Delete wrong ones, fix classes, draw missed ones. Do not trust them." : "BOX FRAME: draw a box around every clearly visible road user. Counts are computed from the boxes.")
-    : "";
+  $("modeNote").textContent = !boxMode ? ""
+    : prefilled ? "BOX FRAME: boxes pre-filled by the model. Delete wrong ones, fix classes, draw missed ones. Do not trust them."
+    : cur.overlap ? "BOX FRAME (overlap, blind): draw a box around every clearly visible road user yourself. Counts are computed from the boxes."
+    : "BOX FRAME: draw a box around every clearly visible road user. Counts are computed from the boxes.";
   $("help").innerHTML = boxMode
     ? "Drag = draw box. Click = select. <b>1-6</b> = class (of selected box / next box). <b>Delete</b> or <b>x</b> = remove selected. Esc = deselect."
     : "<b>q w e r t y</b> = +1 car, motorcycle, bus, truck, person, bicycle. <b>Shift</b>+key = &minus;1. Count only clearly visible road users (see GUIDE).";
-  refreshRows(); updateHeader();
+  refreshRows(); updateHeader(); redraw();
+  loading = false;
 }
 
 function updateHeader() {
@@ -203,7 +211,7 @@ function dragRect() {
   const x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1);
   return { x, y, w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0) };
 }
-cv.addEventListener("mousedown", e => { if (!boxMode) return; const p = pos(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; });
+cv.addEventListener("mousedown", e => { if (!boxMode || loading) return; const p = pos(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; });
 window.addEventListener("mousemove", e => { if (!drag) return; const p = pos(e); drag.x1 = p.x; drag.y1 = p.y; redraw(); });
 window.addEventListener("mouseup", () => {
   if (!drag) return;
@@ -232,7 +240,7 @@ function delSel() { if (sel >= 0) { boxes.splice(sel, 1); sel = -1; changed(); r
 
 function payload(done) {
   return { done, unusable, counts: boxMode ? derivedCounts() : counts, has_boxes: boxMode,
-           boxes: boxMode ? boxes : null, img_w: img ? img.width : 0, img_h: img ? img.height : 0 };
+           boxes: boxMode ? boxes : null, img_w: img ? img.width : 0, img_h: img ? img.height : 0, prefilled };
 }
 async function save(done) {
   clearTimeout(saveTimer);
@@ -242,6 +250,7 @@ async function save(done) {
   f.done = keepDone; $("saved").textContent = "saved " + new Date().toLocaleTimeString();
 }
 function changed() {
+  if (loading) return;
   if (boxMode) refreshRows();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => save(false).catch(err => $("saved").textContent = "SAVE FAILED: " + err), 600);
@@ -249,24 +258,30 @@ function changed() {
 }
 
 async function go(delta, markDone) {
-  try { await save(markDone); } catch (err) { alert("Could not save: " + err); return; }
+  if (loading) return;
+  loading = true;
+  try { await save(markDone); } catch (err) { alert("Could not save: " + err); loading = false; return; }
   const n = idx + delta;
-  if (n >= frames.length) { updateHeader(); $("mainarea").style.display = "none"; $("done").style.display = "block"; return; }
+  if (n >= frames.length) { updateHeader(); $("mainarea").style.display = "none"; $("done").style.display = "block"; loading = false; return; }
   if (n >= 0) await load(n);
 }
 async function nextOpen() {
-  try { await save(false); } catch (err) { alert("Could not save: " + err); return; }
+  if (loading) return;
+  loading = true;
+  try { await save(false); } catch (err) { alert("Could not save: " + err); loading = false; return; }
   const k = frames.findIndex((f, i) => !f.done && i !== idx);
-  if (k >= 0) await load(k);
+  if (k >= 0) await load(k); else loading = false;
 }
 
-$("unusable").onchange = e => { unusable = e.target.checked; $("panel").classList.toggle("unusable", unusable); changed(); };
+$("unusable").onchange = e => { if (loading) { e.target.checked = unusable; return; } unusable = e.target.checked; $("panel").classList.toggle("unusable", unusable); changed(); };
 $("back").onclick = () => go(-1, false);
 $("next").onclick = () => go(1, true);
 $("nextOpen").onclick = nextOpen;
+$("review").onclick = () => { if (!loading) load(frames.length - 1); };
+$("reviewOpen").onclick = () => { if (loading) return; const k = frames.findIndex(f => !f.done); load(k < 0 ? frames.length - 1 : k); };
 
 document.addEventListener("keydown", e => {
-  if (e.ctrlKey || e.metaKey || e.altKey || !cur) return;
+  if (e.ctrlKey || e.metaKey || e.altKey || !cur || loading) return;
   const k = e.key;
   if (k === "Enter") { e.preventDefault(); document.activeElement.blur(); go(1, true); return; }
   if (e.target.type === "number" && !boxMode && (k.length > 1 || /\d/.test(k))) return; // typing in a count box

@@ -8,7 +8,8 @@ Design (deterministic, seed below):
   day 07-17h, dusk 17-19h, night 19h+, dawn 06-07h, and ``rain_prov`` = date+hour windows that
   are only *likely* rain (no rain data yet: 28 Aug 11-16h, 29 Aug 13-18h, 31 Aug 12-17h).
   The rain stratum overrides the lighting band. Replace it with BMA gauge data when it lands.
-* every camera gets >= 4 frames (one day, one rain, one night, one dusk-or-dawn when available),
+* every camera is guaranteed 4 frames (one day, one rain, one night, one dusk-or-dawn when
+  available; the committed manifest ends up with >= 6 per camera),
   the rest is filled to the stratum quotas, always from the least-used camera first;
   at most one frame per camera per (date, hour).
 * 100 box frames (subset, stratum-proportional, spread over cameras).

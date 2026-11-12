@@ -116,3 +116,111 @@ def test_compute_end_to_end(tmp_path):
     assert res["classes"]["bus"]["exact_match"] == 1.0
     assert abs(res["classes"]["car"]["mae"] - 0.25) < 1e-9
 
+
+
+# ---- server payload validation -------------------------------------------------------------
+import threading
+import urllib.error
+import urllib.request
+from http.server import ThreadingHTTPServer
+
+import pytest
+
+from labeling.app import server
+
+BOX_ROW = {"frame_id": "b1", "path": "1/b1.jpg", "in_box_set": True, "labelers": ["kao"]}
+OV_BOX_ROW = {**BOX_ROW, "frame_id": "b2", "labelers": ["kao", "boomudm"]}
+COUNT_ROW = {"frame_id": "c1", "path": "1/c1.jpg", "in_box_set": False, "labelers": ["kao"]}
+
+
+def box_payload(boxes, **kw):
+    return {"done": True, "img_w": 352, "img_h": 288, "boxes": boxes, **kw}
+
+
+def test_count_payload_validation():
+    ok = server.clean_label(COUNT_ROW, "kao", {"done": True, "counts": {"car": 3, "person": 1}})
+    assert ok["counts"]["car"] == 3 and ok["counts"]["bus"] == 0 and ok["boxes"] is None
+    for bad in (None, [], {"counts": [1]}, {"counts": "x"}, {"counts": {"car": -1}},
+                {"counts": {"car": 1.5}}, {"counts": {"car": True}}, {"counts": {"car": 10_000}},
+                {"counts": {}, "done": "yes"}):
+        with pytest.raises(ValueError):
+            server.clean_label(COUNT_ROW, "kao", bad)
+
+
+def test_box_clamping_and_degenerate_boxes():
+    boxes = [
+        {"cls": "car", "x": -20, "y": 10, "w": 50, "h": 30},        # clamped to x 0..30
+        {"cls": "bus", "x": 340, "y": 280, "w": 100, "h": 100},      # clamped to 12x8
+        {"cls": "car", "x": 10, "y": 10, "w": -5, "h": 20},          # negative width: dropped
+        {"cls": "person", "x": 10, "y": 10, "w": 0, "h": 20},        # zero width: dropped
+        {"cls": "person", "x": 400, "y": 10, "w": 20, "h": 20},      # fully outside: dropped
+        {"cls": "truck", "x": 5, "y": 5, "w": 1, "h": 30},           # 1 px wide: dropped
+    ]
+    out = server.clean_label(BOX_ROW, "kao", box_payload(boxes, counts={"car": 99}))
+    got = [(b["cls"], b["x"], b["w"]) for b in out["boxes"]]
+    assert got == [("car", 0.0, 30.0), ("bus", 340.0, 12.0)]
+    assert out["boxes"][1]["h"] == 8.0
+    # counts are derived from the boxes, the client's counts are ignored
+    assert out["counts"]["car"] == 1 and out["counts"]["bus"] == 1 and out["counts"]["person"] == 0
+
+
+def test_box_payload_validation():
+    bad_boxes = [
+        {"cls": "dog", "x": 0, "y": 0, "w": 9, "h": 9},
+        {"cls": "car", "x": "a", "y": 0, "w": 9, "h": 9},
+        {"cls": "car", "x": float("nan"), "y": 0, "w": 9, "h": 9},
+    ]
+    bad = [box_payload("x"), box_payload([None]), {"done": True, "boxes": []},
+           box_payload([], img_w=0)] + [box_payload([b]) for b in bad_boxes]
+    for p in bad:
+        with pytest.raises(ValueError):
+            server.clean_label(BOX_ROW, "kao", p)
+
+
+def test_prefilled_only_kept_on_single_labeler_box_frames():
+    p = box_payload([], prefilled=True)
+    assert server.clean_label(BOX_ROW, "kao", p)["prefilled"] is True
+    assert server.clean_label(OV_BOX_ROW, "kao", p)["prefilled"] is False  # overlap stays blind
+    assert server.clean_label(COUNT_ROW, "kao", {"counts": {}, "prefilled": True})["prefilled"] is False
+    assert server.prefill_allowed(BOX_ROW) and not server.prefill_allowed(OV_BOX_ROW)
+    assert not server.prefill_allowed(COUNT_ROW)
+
+
+def test_http_validation_and_origin(tmp_path):
+    class FakeYolo:
+        def get(self, _):
+            return [{"cls": "car", "x": 1, "y": 1, "w": 5, "h": 5, "conf": 0.9}]
+
+    handler = server.make_handler("kao", [BOX_ROW, OV_BOX_ROW, COUNT_ROW], labels_dir=tmp_path,
+                                  yolo=FakeYolo())
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    base = f"http://127.0.0.1:{srv.server_address[1]}"
+
+    def call(path, body=None, headers=None):
+        data = None if body is None else json.dumps(body).encode()
+        req = urllib.request.Request(base + path, data=data, headers=headers or {},
+                                     method="GET" if body is None else "POST")
+        try:
+            with urllib.request.urlopen(req) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            return e.code, None
+
+    try:
+        assert call("/api/label/c1", {"counts": [1]})[0] == 400  # non-dict counts: 400, no crash
+        assert call("/api/label/c1", {"counts": {"car": -2}})[0] == 400
+        evil = {"Origin": "http://evil.example"}
+        assert call("/api/label/c1", {"counts": {"car": 2}}, evil)[0] == 403
+        assert not (tmp_path / "kao" / "c1.json").exists()
+        good = {"Origin": "http://localhost:8077"}
+        assert call("/api/label/c1", {"counts": {"car": 2}}, good)[0] == 200
+        assert json.loads((tmp_path / "kao" / "c1.json").read_text())["counts"]["car"] == 2
+        assert call("/api/label/b1", box_payload([{"cls": "car", "x": -5, "y": 0, "w": 20, "h": 20}]))[0] == 200
+        saved = json.loads((tmp_path / "kao" / "b1.json").read_text())
+        assert saved["boxes"][0]["x"] == 0.0 and saved["boxes"][0]["w"] == 15.0
+        # pre-fill only on single-labeler box frames; overlap + count frames always blind
+        assert len(call("/api/yolo/b1")[1]) == 1
+        assert call("/api/yolo/b2")[1] == [] and call("/api/yolo/c1")[1] == []
+    finally:
+        srv.shutdown()

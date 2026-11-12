@@ -1,23 +1,31 @@
-"""Tiny local labeling server (stdlib only). Run: python -m labeling.app --labeler <name>.
+"""Tiny local labeling server. Run: python -m labeling.app --labeler <name>.
+
+Pure stdlib for counting. Optional extras: polars (only to pre-fill boxes from a detections file)
+and opencv (only to decode raw images when labeling/frames/ is missing).
 
 API (all JSON unless noted):
   GET  /                         the single-page tool
   GET  /api/frames               this labeler's frames in order, with done flags
   GET  /api/frame/<id>/image     JPEG bytes (labeling/frames/ first, else decoded from the raw dir)
   GET  /api/label/<id>           saved label, or null
-  GET  /api/yolo/<id>            pre-fill boxes from data/silver/detections.parquet (may be [])
-  POST /api/label/<id>           save label (autosave), written to labeling/labels/<labeler>/<id>.json
+  GET  /api/yolo/<id>            pre-fill boxes (data/silver/detections.parquet, conf >= 0.25).
+                                 Always [] unless the frame is a box frame that is NOT an overlap frame.
+  POST /api/label/<id>           save label (autosave) to labeling/labels/<labeler>/<id>.json;
+                                 400 on invalid payload; only localhost Origin/Host accepted.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import re
+import sys
 import threading
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlparse
 
 from labeling.common import (
     CLASSES,
@@ -27,22 +35,36 @@ from labeling.common import (
     label_path,
     load_label,
     read_manifest,
+    valid_name,
 )
 
 STATIC = Path(__file__).parent / "static"
 DETECTIONS = ROOT / "data" / "silver" / "detections.parquet"
+PREFILL_MIN_CONF = 0.25
+MIN_BOX_PX = 1.0  # boxes with w or h <= this (after clamping) are dropped
+MAX_IMG_SIDE = 5000
 _ID_RE = re.compile(r"^[A-Za-z0-9_-]+$")
+_LOCAL_HOSTS = {"localhost", "127.0.0.1"}
+
+
+def warn(msg: str) -> None:
+    print(f"[labeling] {msg}", file=sys.stderr)
+
+
+def prefill_allowed(row: dict) -> bool:
+    """Pre-fill only on box frames labelled by one person; overlap frames stay blind."""
+    return row["in_box_set"] and len(row["labelers"]) == 1
 
 
 class YoloBoxes:
-    """Lazy lookup of pre-filled boxes. Works without the file (returns [])."""
+    """Lookup of pre-filled boxes for the given manifest paths. Works without the file ([])."""
 
-    # tolerated column names (the detect step is not fixed yet)
     _BOX_SETS = (("x1", "y1", "x2", "y2"), ("xmin", "ymin", "xmax", "ymax"))
     _CLS = ("class_name", "cls_name", "label", "class")
 
-    def __init__(self, path: Path = DETECTIONS):
+    def __init__(self, paths: set[str], path: Path = DETECTIONS):
         self.path = path
+        self.paths = paths
         self._by_path: dict[str, list[dict]] | None = None
 
     def _load(self) -> dict[str, list[dict]]:
@@ -52,25 +74,29 @@ class YoloBoxes:
         try:
             import polars as pl
 
-            df = pl.read_parquet(self.path)
-            cols = set(df.columns)
+            lf = pl.scan_parquet(self.path)
+            cols = set(lf.collect_schema().names())
             box = next((b for b in self._BOX_SETS if set(b) <= cols), None)
             cls = next((c for c in self._CLS if c in cols), None)
             if box is None or cls is None or "path" not in cols:
-                print(f"[labeling] {self.path.name}: expected columns path, class_name, "
-                      "x1,y1,x2,y2 (pixels); starting with empty boxes")
+                warn(f"{self.path.name}: expected columns path, class_name, x1,y1,x2,y2 (pixels); "
+                     "starting with empty boxes")
                 return out
-            for r in df.iter_rows(named=True):
+            conf_col = next((c for c in ("conf", "confidence") if c in cols), None)
+            lf = lf.filter(pl.col("path").str.replace_all("\\\\", "/").is_in(sorted(self.paths)))
+            if conf_col:
+                lf = lf.filter(pl.col(conf_col).is_null() | (pl.col(conf_col) >= PREFILL_MIN_CONF))
+            for r in lf.collect().iter_rows(named=True):
                 name = str(r[cls])
                 if name not in CLASSES:
                     continue
                 x1, y1, x2, y2 = (float(r[c]) for c in box)
-                conf = r.get("conf", r.get("confidence"))
+                conf = r.get(conf_col) if conf_col else None
                 out.setdefault(str(r["path"]).replace("\\", "/"), []).append(
                     {"cls": name, "x": x1, "y": y1, "w": x2 - x1, "h": y2 - y1,
                      "conf": None if conf is None else float(conf)})
         except Exception as e:  # noqa: BLE001 - never block labeling on a bad file
-            print(f"[labeling] could not read detections ({e}); starting with empty boxes")
+            warn(f"could not read detections ({e}); starting with empty boxes")
         return out
 
     def get(self, rel_path: str) -> list[dict]:
@@ -98,26 +124,86 @@ def frame_jpeg(row: dict, frames_dir: Path = FRAMES_DIR) -> bytes | None:
     return buf.tobytes() if ok else None
 
 
-def clean_label(frame_id: str, labeler: str, data: dict) -> dict:
-    counts = {c: max(0, int(data.get("counts", {}).get(c, 0))) for c in CLASSES}
-    boxes = []
-    for b in data.get("boxes") or []:
-        if b.get("cls") in CLASSES:
-            boxes.append({"cls": b["cls"], **{k: round(float(b[k]), 1) for k in "xywh"}})
-    return {
-        "frame_id": frame_id, "labeler": labeler,
-        "done": bool(data.get("done")), "unusable": bool(data.get("unusable")),
-        "counts": counts, "boxes": boxes if data.get("has_boxes") else None,
-        "img_w": int(data.get("img_w", 0)), "img_h": int(data.get("img_h", 0)),
+def _num(v, what: str) -> float:
+    if isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v):
+        raise ValueError(f"{what} must be a finite number")
+    return float(v)
+
+
+def clean_label(row: dict, labeler: str, data) -> dict:
+    """Validate a POSTed label strictly. Raises ValueError on bad input.
+
+    Box frames: boxes are clamped to the image, boxes with w or h <= 1 px dropped, and counts are
+    derived from the boxes here (the client's counts are ignored). Count frames: counts must be a
+    dict of non-negative integers for known classes. ``prefilled`` is forced false on frames where
+    pre-fill is not allowed (overlap and count frames).
+    """
+    if not isinstance(data, dict):
+        raise ValueError("payload must be an object")  # noqa: TRY004
+    for key in ("done", "unusable"):
+        if key in data and not isinstance(data[key], bool):
+            raise ValueError(f"{key} must be a boolean")
+    has_boxes = row["in_box_set"]
+    out = {
+        "frame_id": row["frame_id"], "labeler": labeler, "done": bool(data.get("done")),
+        "unusable": bool(data.get("unusable")),
         "saved_at": datetime.now().isoformat(timespec="seconds"),
     }
+    if has_boxes:
+        w, h = data.get("img_w"), data.get("img_h")
+        if isinstance(w, bool) or isinstance(h, bool) or not isinstance(w, int) \
+                or not isinstance(h, int) or not (0 < w <= MAX_IMG_SIDE and 0 < h <= MAX_IMG_SIDE):
+            raise ValueError("img_w/img_h must be positive integers")
+        raw_boxes = data.get("boxes", [])
+        if not isinstance(raw_boxes, list):
+            raise ValueError("boxes must be a list")
+        boxes = []
+        for b in raw_boxes:
+            if not isinstance(b, dict) or b.get("cls") not in CLASSES:
+                raise ValueError("each box needs a known cls")
+            x, y, bw, bh = (_num(b.get(k), k) for k in "xywh")
+            x0, y0 = max(0.0, x), max(0.0, y)
+            x1, y1 = min(float(w), x + bw), min(float(h), y + bh)
+            if x1 - x0 <= MIN_BOX_PX or y1 - y0 <= MIN_BOX_PX:
+                continue
+            boxes.append({"cls": b["cls"], "x": round(x0, 1), "y": round(y0, 1),
+                          "w": round(x1 - x0, 1), "h": round(y1 - y0, 1)})
+        counts = {c: 0 for c in CLASSES}
+        for b in boxes:
+            counts[b["cls"]] += 1
+        prefilled = data.get("prefilled", False)
+        if not isinstance(prefilled, bool):
+            raise ValueError("prefilled must be a boolean")
+        out.update(counts=counts, boxes=boxes, img_w=w, img_h=h,
+                   prefilled=prefilled and prefill_allowed(row))
+    else:
+        raw_counts = data.get("counts")
+        if not isinstance(raw_counts, dict):
+            raise ValueError("counts must be an object")
+        counts = {}
+        for c in CLASSES:
+            v = raw_counts.get(c, 0)
+            if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= 999:
+                raise ValueError(f"count for {c} must be an integer 0..999")
+            counts[c] = v
+        out.update(counts=counts, boxes=None, prefilled=False)
+    return out
+
+
+def local_request_ok(headers) -> bool:
+    """Reject cross-site and DNS-rebinding requests: Host and Origin must be localhost."""
+    host = (headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+    if host not in _LOCAL_HOSTS:
+        return False
+    origin = headers.get("Origin")
+    return origin is None or (urlparse(origin).hostname in _LOCAL_HOSTS)
 
 
 def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_DIR,
                  frames_dir: Path = FRAMES_DIR, yolo: YoloBoxes | None = None):
     mine = [r for r in manifest if labeler in r["labelers"]]
     by_id = {r["frame_id"]: r for r in mine}
-    yolo = yolo or YoloBoxes()
+    yolo = yolo or YoloBoxes({r["path"] for r in mine if prefill_allowed(r)})
     lock = threading.Lock()
 
     class Handler(BaseHTTPRequestHandler):
@@ -139,6 +225,8 @@ def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_D
             return by_id.get(fid) if _ID_RE.match(fid) else None
 
         def do_GET(self):
+            if not local_request_ok(self.headers):
+                return self._json({"error": "forbidden"}, 403)
             path = self.path.split("?")[0]
             if path in ("/", "/index.html"):
                 return self._send(200, (STATIC / "index.html").read_bytes(), "text/html")
@@ -165,10 +253,12 @@ def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_D
                 if parts[1] == "label":
                     return self._json(load_label(labeler, row["frame_id"], labels_dir))
                 if parts[1] == "yolo":
-                    return self._json(yolo.get(row["path"]))
+                    return self._json(yolo.get(row["path"]) if prefill_allowed(row) else [])
             self._json({"error": "not found"}, 404)
 
         def do_POST(self):
+            if not local_request_ok(self.headers):
+                return self._json({"error": "forbidden"}, 403)
             parts = self.path.split("?")[0].strip("/").split("/")
             if len(parts) != 3 or parts[:2] != ["api", "label"]:
                 return self._json({"error": "not found"}, 404)
@@ -177,10 +267,10 @@ def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_D
                 return self._json({"error": "unknown frame"}, 404)
             try:
                 n = int(self.headers.get("Content-Length", 0))
-                if n > 1_000_000:
-                    raise ValueError("too large")
-                lab = clean_label(row["frame_id"], labeler, json.loads(self.rfile.read(n)))
-            except (ValueError, TypeError, KeyError) as e:
+                if not 0 < n <= 1_000_000:
+                    raise ValueError("bad body size")
+                lab = clean_label(row, labeler, json.loads(self.rfile.read(n)))
+            except (ValueError, TypeError) as e:  # JSONDecodeError is a ValueError
                 return self._json({"error": f"bad label: {e}"}, 400)
             p = label_path(labeler, row["frame_id"], labels_dir)
             with lock:
@@ -193,10 +283,10 @@ def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_D
     return Handler
 
 
-def serve(labeler: str, port: int = 8765, open_browser: bool = True, manifest_path=None) -> None:
+def serve(labeler: str, port: int = 8077, open_browser: bool = True, manifest_path=None) -> None:
     manifest = read_manifest(manifest_path) if manifest_path else read_manifest()
     names = sorted({x for r in manifest for x in r["labelers"]})
-    if labeler not in names:
+    if not valid_name(labeler) or labeler not in names:
         raise SystemExit(f"unknown labeler '{labeler}'. Use one of: {', '.join(names)}")
     handler = make_handler(labeler, manifest)
     srv = ThreadingHTTPServer(("127.0.0.1", port), handler)

@@ -16,7 +16,8 @@ people agree. Do not discuss these frames or compare answers until both of us ar
 
 ## 2. Run the tool
 
-Needs only Python 3.12+ (no installs). From the repo root, after `git pull`:
+Needs only Python 3.12+ and no installs for counting. Pre-filled boxes (non-overlap box frames, only once a
+detections file exists) additionally need `polars` (`uv sync` installs it); the raw-image fallback needs `opencv`. From the repo root, after `git pull`:
 
 ```bash
 python -m labeling.app --labeler boomudm      # or: --labeler kao
@@ -52,11 +53,16 @@ Bicycle is optional (do it if you have time, but the number may be left 0 consis
 | `Esc` | deselect |
 | `Enter`, `b`, `u`, `n` | same as above |
 
-If the model has already run, boxes are **pre-filled** from YOLO. Your job is to correct them, not to approve them:
-delete wrong boxes, fix the class, tighten sloppy boxes (delete and redraw), and add everything it missed.
-Pre-filled boxes can anchor you into accepting things you would not have drawn yourself, which makes the model
-look better than it is. Judge every box against the rules below as if it were not there. (If no detections file exists
-yet you start from an empty frame.) Box frames always get their counts from the boxes, so there is no separate typing.
+**Pre-fill and blind frames.** If the model has already run, box frames that only **one** of us labels (no OVERLAP tag)
+start with YOLO boxes (confidence >= 0.25), saved as `prefilled: true`. Correct them, do not approve them: delete wrong
+boxes, fix classes, delete and redraw sloppy boxes, add everything it missed. Pre-filled boxes anchor you toward the
+model's answer, which makes the model look better than it is. Judge every box against the rules below as if it
+were not there. **OVERLAP box frames and all count-only frames never show model output**: both of us start from an empty
+frame, so agreement is not inflated. If no detections file exists you start empty everywhere. Box frames always get
+their counts from the boxes (computed by the server), so there is no separate typing.
+
+Because of the anchoring risk, box-set metrics (P/R/F1) are reported **separately** and labelled as model-assisted
+ground truth. The **500 independent count frames** (never pre-filled) are the primary accuracy measure.
 
 ## 3. Rules: what counts
 
@@ -104,6 +110,11 @@ A normal dark-but-readable night frame is usable. An empty road is usable: enter
 7. **Pedestrians on the footbridge or footpath, small but each clearly a person** -> person +1 each.
 8. **Cut off at the image edge** -> count if at least half is inside the frame.
 
+**Known mismatch with the model (on purpose):** we label pickups as `car`, songthaews as `truck`, and never count
+riders as persons. YOLO will often call a pickup a truck and a rider a person, so some model "false positives" are
+really our class definitions. The analysis accounts for this (per-class confusion is reported, and truck/person
+results are interpreted with this rule in mind); do not bend the rules to match the model.
+
 When unsure between two classes (for example a large van vs a small truck): pick the one most people would say,
 do not agonise, and move on. Consistency across 350 frames matters more than any single frame.
 
@@ -112,10 +123,10 @@ do not agonise, and move on. Consistency across 350 frames matters more than any
 Labels are small files committed to the repo. Do this at the end of every labelling session (and at least daily):
 
 ```bash
-git checkout -b labels/boomudm            # first time only; later: git checkout labels/boomudm
+git checkout -b labeling/5-labels-boomudm     # first time only; later: git checkout labeling/5-labels-boomudm
 git add labeling/labels/boomudm            # your own folder only
 git commit -m "labels: boomudm batch 1"
-git push -u origin labels/boomudm
+git push -u origin labeling/5-labels-boomudm
 ```
 
 First time: open a Pull Request into `main` titled "Labels: boomudm" (body: how many frames done). Later pushes

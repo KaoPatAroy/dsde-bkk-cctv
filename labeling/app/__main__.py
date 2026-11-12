@@ -1,3 +1,10 @@
+"""Local labeling tool for the A5 eval set.
+
+    python -m labeling.app --labeler <name>     # name as in labeling/eval_set/manifest.csv
+
+Serves http://localhost:8077 (stdlib only; polars only if a detections file is used to pre-fill boxes).
+"""
+
 import argparse
 
 from labeling.app.server import serve

@@ -49,19 +49,25 @@ def usable_frames(ok: pl.DataFrame, coverage: pl.DataFrame) -> pl.DataFrame:
     return ok.join(failed, on="path", how="anti")
 
 
+def run(conf: float = COUNT_CONF, det: Path | None = None, out: Path | None = None) -> None:
+    det = det or config.SILVER / "detections.parquet"
+    out = out or config.SILVER / "frame_counts.parquet"
+    fq = pl.read_parquet(config.BRONZE / "frame_quality.parquet")
+    ok = fq.filter(pl.col("status") == "ok").select("camera_id", "ts", "path")
+    frames = usable_frames(ok, pl.read_parquet(frames_file(det)))
+    fc = count_frames(pl.read_parquet(det), frames, conf)
+    fc.write_parquet(out)
+    print(f"frame_counts: {fc.height} frames at conf>={conf} ({ok.height - fc.height} excluded)")
+    print(fc.select(COUNT_COLS).sum())
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--conf", type=float, default=COUNT_CONF)
     ap.add_argument("--det", type=Path, default=config.SILVER / "detections.parquet")
     ap.add_argument("--out", type=Path, default=config.SILVER / "frame_counts.parquet")
     a = ap.parse_args()
-    fq = pl.read_parquet(config.BRONZE / "frame_quality.parquet")
-    ok = fq.filter(pl.col("status") == "ok").select("camera_id", "ts", "path")
-    frames = usable_frames(ok, pl.read_parquet(frames_file(a.det)))
-    fc = count_frames(pl.read_parquet(a.det), frames, a.conf)
-    fc.write_parquet(a.out)
-    print(f"frame_counts: {fc.height} frames at conf>={a.conf} ({ok.height - fc.height} excluded)")
-    print(fc.select(COUNT_COLS).sum())
+    run(a.conf, a.det, a.out)
 
 
 if __name__ == "__main__":

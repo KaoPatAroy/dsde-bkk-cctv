@@ -207,6 +207,20 @@ def run(frames: pl.DataFrame, model_name: str, imgsz: int, out: Path, tag: str) 
     }
 
 
+def run_default(
+    model: str = DEFAULT_MODEL, imgsz: int = DEFAULT_IMGSZ, pilot: bool = False
+) -> dict:
+    """Detect on all ok frames (pilot: 10 cameras -> detections_cmp/). Resumable via _parts."""
+    tag = part_tag(model, imgsz, "pilot" if pilot else "all")
+    out = (
+        CMP_DIR / f"{model}_{imgsz}_pilot.parquet"
+        if pilot else config.SILVER / "detections.parquet"
+    )
+    stats = run(ok_frames(pilot), model, imgsz, out, tag)
+    log.info("%s %s", tag, stats)
+    return stats
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default=DEFAULT_MODEL)
@@ -214,13 +228,7 @@ def main() -> None:
     ap.add_argument("--pilot", action="store_true", help="10 pilot cameras -> detections_cmp/")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
-    tag = part_tag(a.model, a.imgsz, "pilot" if a.pilot else "all")
-    out = (
-        CMP_DIR / f"{a.model}_{a.imgsz}_pilot.parquet"
-        if a.pilot else config.SILVER / "detections.parquet"
-    )
-    stats = run(ok_frames(a.pilot), a.model, a.imgsz, out, tag)
-    log.info("%s %s", tag, stats)
+    run_default(a.model, a.imgsz, a.pilot)
 
 
 if __name__ == "__main__":

@@ -12,7 +12,9 @@ IMAGES_DIR = Path(os.environ.get("CCTV_IMAGES_DIR", ROOT / "cctv_images"))
 CAMERA_CSV = ROOT / "cctv_info.csv"
 
 # Medallion layers
-DATA = ROOT / "data"
+# CCTV_DATA_DIR relocates every layer (`python -m pipeline.flows --cams pilot` uses it so a
+# pilot run never overwrites the full-run bronze/silver/gold).
+DATA = Path(os.environ.get("CCTV_DATA_DIR", ROOT / "data"))
 RAW_WEB = DATA / "raw" / "web"  # cached scraper responses
 BRONZE = DATA / "bronze"  # file inventory + frame quality
 SILVER = DATA / "silver"  # detections, enriched joins

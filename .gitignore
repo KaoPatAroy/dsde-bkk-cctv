@@ -32,3 +32,5 @@ dashboard/dist/
 !.env.example
 .DS_Store
 Thumbs.db
+data/pilot/
+data/.flow_stamps/

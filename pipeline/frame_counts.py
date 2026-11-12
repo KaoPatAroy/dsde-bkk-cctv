@@ -8,6 +8,7 @@ Usage: python -m pipeline.frame_counts [--conf 0.25] [--det PATH] [--out PATH]
 from __future__ import annotations
 
 import argparse
+import logging
 import sys
 from pathlib import Path
 
@@ -15,6 +16,8 @@ import polars as pl
 
 from pipeline import config
 from pipeline.detect import COCO_KEEP, frames_file
+
+log = logging.getLogger(__name__)
 
 COUNT_CONF = 0.25
 COUNT_COLS = [f"n_{c}" for c in ("car", "motorcycle", "bus", "truck", "person", "bicycle")]
@@ -57,8 +60,8 @@ def run(conf: float = COUNT_CONF, det: Path | None = None, out: Path | None = No
     frames = usable_frames(ok, pl.read_parquet(frames_file(det)))
     fc = count_frames(pl.read_parquet(det), frames, conf)
     fc.write_parquet(out)
-    print(f"frame_counts: {fc.height} frames at conf>={conf} ({ok.height - fc.height} excluded)")
-    print(fc.select(COUNT_COLS).sum())
+    log.info("frame_counts: %d frames at conf>=%s (%d excluded)", fc.height, conf, ok.height - fc.height)
+    log.info("%s", fc.select(COUNT_COLS).sum())
 
 
 def main() -> None:
@@ -67,6 +70,7 @@ def main() -> None:
     ap.add_argument("--det", type=Path, default=config.SILVER / "detections.parquet")
     ap.add_argument("--out", type=Path, default=config.SILVER / "frame_counts.parquet")
     a = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     run(a.conf, a.det, a.out)
 
 

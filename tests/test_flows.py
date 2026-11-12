@@ -138,12 +138,80 @@ def test_skip_detect_requires_existing_detections(data_dir):
 
 
 def test_analysis_absent_is_noop(monkeypatch):
-    import importlib.util as iu
+    import sys
 
-    monkeypatch.setattr(iu, "find_spec", lambda name: None)
+    monkeypatch.setitem(sys.modules, "analysis.run", None)  # makes the import raise ImportError
 
     @flows.flow
     def f():
         return flows.analysis_task()
 
     assert f()["status"] == "absent"
+
+
+def test_analysis_hook_calls_run_main_with_explicit_argv(data_dir, monkeypatch):
+    import sys
+
+    from analysis import run as analysis_run
+
+    seen = {}
+    monkeypatch.setattr(analysis_run, "main", lambda: seen.setdefault("argv", list(sys.argv)))
+    monkeypatch.setattr(sys, "argv", ["flows", "--cams", "all", "--skip-detect"])
+
+    @flows.flow
+    def f():
+        return flows.analysis_task()
+
+    assert f()["status"] == "ran"
+    assert "--skip-detect" not in seen["argv"]
+    assert seen["argv"][1:3] == ["--data-root", str(config.DATA)]
+    assert "--no-figures" in seen["argv"]
+
+
+def test_stamp_deleted_before_run_and_not_written_on_failure(data_dir):
+    inp, out = data_dir / "in", data_dir / "out"
+    inp.write_text("1")
+    out.write_text("o")
+    flows.write_stamp("s", [inp], {"_code": flows.code_hash(())})
+
+    @flows.flow
+    def f():
+        def boom():
+            assert not flows._stamp_path("s").exists()
+            raise RuntimeError("x")
+        return flows._cached("s", boom, [inp], [out], None, True)
+
+    with pytest.raises(RuntimeError):
+        f()
+    assert not flows._stamp_path("s").exists()
+
+
+def test_code_hash_changes_with_module_source(tmp_path, monkeypatch):
+    mod = tmp_path / "zz_mod.py"
+    mod.write_text("A = 1")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    h1 = flows.code_hash(["zz_mod"])
+    mod.write_text("A = 22")
+    assert flows.code_hash(["zz_mod"]) != h1
+
+
+def test_export_inputs_are_recursive(data_dir, monkeypatch):
+    (data_dir / "gold" / "analysis").mkdir(parents=True)
+    (data_dir / "gold" / "analysis" / "camera_street_type.parquet").write_bytes(b"x")
+    (data_dir / "gold" / "analysis" / "street_types.json").write_text("[]")
+    seen = {}
+    monkeypatch.setattr(flows, "_cached", lambda step, fn, inputs, *a, **k: seen.update(i=inputs))
+
+    @flows.flow
+    def f():
+        return flows.export_task(str(data_dir / "o"))
+
+    f()
+    names = {p.name for p in seen["i"]}
+    assert {"camera_street_type.parquet", "street_types.json"} <= names
+
+
+def test_pilot_refuses_refresh_web(data_dir, monkeypatch):
+    monkeypatch.setattr(flows, "_is_isolated", lambda: True)
+    with pytest.raises(ValueError, match="refresh_web"):
+        flows.bkk_cctv_pipeline(cams="pilot", refresh_web=True)

@@ -38,15 +38,17 @@ Options: `--refresh-web` (ignore scraper cache), `--skip-detect`, `--no-analysis
 
 No Prefect server is required: Prefect starts an ephemeral local API. `CCTV_IMAGES_DIR` must point to the images.
 
-**Pilot mode** restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
+**Pilot mode** refuses `--refresh-web` (the pilot shares the full run's `raw/web` cache through the link; refresh with `--cams all`). It restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
 
 ## Caching / skipping
 
-Each step is wrapped by `_cached`. It is skipped when its outputs exist and the stamp written after its last successful run (`data/.flow_stamps/<step>.json`: size + mtime of every input file/dir and the step parameters such as `cams`, model, `imgsz`) still matches. If there is no stamp yet, outputs newer than every input count as fresh. `--force` ignores this. Detection is also resumable per 1024-frame chunk (`silver/_parts`), so an interrupted run continues where it stopped. `--skip-detect` skips the step regardless and fails if `silver/detections.parquet` is missing. `validate_contract` always runs.
+Each step is wrapped by `_cached`. It is skipped when its outputs exist and the stamp written after its last successful run (`data/.flow_stamps/<step>.json`: size + mtime of every input file/dir and the step parameters such as `cams`, model, `imgsz`) still matches. The stamp also hashes the source of the step's modules and `pipeline/config.py` (constants), so code changes invalidate it, and is deleted before the step runs and written only on success. If there is no stamp yet, outputs newer than every input count as fresh. `--force` ignores this. Detection is also resumable per 1024-frame chunk (`silver/_parts`), so an interrupted run continues where it stopped. `--skip-detect` skips the step regardless and fails if `silver/detections.parquet` is missing. `validate_contract` always runs.
+
+Limitations: ingest/quality inputs are the image directory mtimes, so adding files inside an existing camera folder may not change them (use `--force`); without a stamp (first adoption of existing outputs) code changes are not detected; analysis always reruns.
 
 ## Optional analysis step
 
-If an `analysis` package exists (issue 8) the flow calls `analysis.run()` / `analysis.main()` (else `python -m analysis`) between `aggregate` and `export`; if it does not exist the task is a no-op. Disable with `--no-analysis`.
+The flow calls `analysis.run.main` (typology, context, rain, priority) with explicit args (`--data-root`, `--out data/gold/analysis`, `--no-figures`, so it never parses the flow's own CLI and does not write to `docs/`) between `aggregate` and `export`. It is skipped in pilot mode (10 cameras are too few) and is a no-op if the package is missing. Disable with `--no-analysis`.
 
 ## Outputs
 

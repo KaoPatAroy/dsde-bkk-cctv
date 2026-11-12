@@ -12,9 +12,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
 import time
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlparse
 
 import requests
 
@@ -27,7 +29,9 @@ SILVER = config.DATA / "silver"
 GOLD = config.DATA / "gold"
 
 _session: requests.Session | None = None
-_last_request = 0.0
+_host_locks: dict[str, threading.Lock] = {}
+_host_last: dict[str, float] = {}
+_registry_lock = threading.Lock()
 
 
 def session() -> requests.Session:
@@ -38,12 +42,16 @@ def session() -> requests.Session:
     return _session
 
 
-def _throttle() -> None:
-    global _last_request
-    wait = MIN_INTERVAL_S - (time.monotonic() - _last_request)
-    if wait > 0:
-        time.sleep(wait)
-    _last_request = time.monotonic()
+def _throttle(url: str = "") -> None:
+    """Block until >= MIN_INTERVAL_S since the last request to the same host (thread-safe)."""
+    host = urlparse(url).netloc
+    with _registry_lock:
+        lock = _host_locks.setdefault(host, threading.Lock())
+    with lock:
+        wait = MIN_INTERVAL_S - (time.monotonic() - _host_last.get(host, -1e9))
+        if wait > 0:
+            time.sleep(wait)
+        _host_last[host] = time.monotonic()
 
 
 def cache_key(*parts: object) -> str:
@@ -77,7 +85,7 @@ def fetch(
         return path.read_bytes()
     last_exc: Exception | None = None
     for attempt in range(retries):
-        _throttle()
+        _throttle(url)
         try:
             r = session().request(method, url, data=data, params=params, timeout=timeout)
             if r.status_code in (429, 500, 502, 503, 504):

@@ -33,6 +33,8 @@ from prefect import flow, get_run_logger, task
 from pipeline import config
 
 CPU_WORKERS = 4  # process-pool size for ingest/quality (machine budget)
+SCRAPER_RETRIES = 2
+SCRAPER_RETRY_DELAYS = [10, 60]  # seconds, backoff per retry
 SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic"]
 SCRAPER_OUTPUTS = {
     "bma_cctv_registry": ["bma_cctv_registry.parquet"],
@@ -48,16 +50,31 @@ SCRAPER_OUTPUTS = {
 # cache helpers ("stamps")
 # ---------------------------------------------------------------------------------------------
 def _stamp_path(step: str) -> Path:
+    """Path of the cache stamp file for a step."""
     return config.DATA / ".flow_stamps" / f"{step}.json"
 
 
 def _stat_sig(p: Path) -> list:
+    """[path, mtime_ns, size] of a file/dir (None fields if missing)."""
     if not p.exists():
         return [str(p), None, None]
     st = p.stat()
     if p.is_dir():
         return [str(p), st.st_mtime_ns, None]
     return [str(p), st.st_mtime_ns, st.st_size]
+
+
+def code_hash(modules: Iterable[str]) -> str:
+    """Hash of the source files of the given modules (+ config.py, which holds the constants),
+    so a code or constant change invalidates the step's stamp."""
+    h = hashlib.sha1()
+    for name in sorted({*modules, "pipeline.config"}):
+        spec = importlib.util.find_spec(name)
+        origin = getattr(spec, "origin", None)
+        h.update(name.encode())
+        if origin and Path(origin).exists():
+            h.update(Path(origin).read_bytes())
+    return h.hexdigest()[:16]
 
 
 def signature(inputs: Iterable[Path], params: dict | None = None) -> str:
@@ -97,13 +114,19 @@ def _cached(
     outputs: list[Path],
     params: dict | None = None,
     force: bool = False,
+    modules: tuple[str, ...] = (),
 ) -> dict:
-    """Run `fn` unless fresh; return {"step", "status": "ran"|"skipped", "seconds"}."""
+    """Run `fn` unless fresh; return {"step", "status": "ran"|"skipped", "seconds"}.
+
+    `modules` are hashed into the stamp. The stamp is deleted before `fn` runs and written only
+    on success, so a failed or interrupted step is never considered fresh."""
     log = get_run_logger()
+    params = {**(params or {}), "_code": code_hash(modules)}
     if not force and is_fresh(step, inputs, outputs, params):
         log.info("%s: outputs up to date -> skipped", step)
         return {"step": step, "status": "skipped", "seconds": 0.0}
     t0 = time.time()
+    _stamp_path(step).unlink(missing_ok=True)
     fn()
     # stamp AFTER the run, so outputs written by this step do not invalidate it
     write_stamp(step, inputs, params)
@@ -123,6 +146,7 @@ def _call_main(main: Callable[[], object], argv: list[str]) -> None:
 
 
 def _cameras(cams: str) -> list[str] | None:
+    """Camera filter for a `cams` mode: pilot list, or None for all."""
     if cams == "pilot":
         return list(config.PILOT_CAMERAS)
     if cams == "all":
@@ -131,6 +155,7 @@ def _cameras(cams: str) -> list[str] | None:
 
 
 def _cam_param(cams: str) -> dict:
+    """Cache-signature parameter that scopes a step to the camera mode."""
     return {"cams": cams}
 
 
@@ -139,6 +164,7 @@ def _cam_param(cams: str) -> dict:
 # ---------------------------------------------------------------------------------------------
 @task(name="ingest")
 def ingest_task(cams: str, force: bool = False) -> dict:
+    """Bronze inventory + slots (image dir mtimes are the cache inputs; see --force)."""
     from pipeline import ingest
 
     img = config.IMAGES_DIR
@@ -147,12 +173,13 @@ def ingest_task(cams: str, force: bool = False) -> dict:
     return _cached(
         "ingest",
         lambda: ingest.run(cameras=_cameras(cams), workers=CPU_WORKERS),
-        inputs, outs, _cam_param(cams), force,
+        inputs, outs, _cam_param(cams), force, ("pipeline.ingest",),
     )
 
 
 @task(name="quality")
 def quality_task(cams: str, force: bool = False) -> dict:
+    """Frame metrics and quality gate -> bronze frame/camera quality."""
     from pipeline import quality
 
     inputs = [config.BRONZE / "inventory.parquet", config.BRONZE / "slots.parquet"]
@@ -162,12 +189,14 @@ def quality_task(cams: str, force: bool = False) -> dict:
         config.BRONZE / "camera_quality.parquet",
     ]
     return _cached(
-        "quality", lambda: quality.run(workers=CPU_WORKERS), inputs, outs, _cam_param(cams), force
+        "quality", lambda: quality.run(workers=CPU_WORKERS), inputs, outs, _cam_param(cams), force,
+        ("pipeline.quality", "pipeline.ingest"),
     )
 
 
 @task(name="detect")
 def detect_task(cams: str, skip_detect: bool = False, force: bool = False) -> dict:
+    """YOLO detection on ok frames (GPU); skipped by flag or when cached."""
     from pipeline import detect
 
     det = config.SILVER / "detections.parquet"
@@ -179,24 +208,31 @@ def detect_task(cams: str, skip_detect: bool = False, force: bool = False) -> di
     inputs = [config.BRONZE / "frame_quality.parquet"]
     params = {**_cam_param(cams), "model": detect.DEFAULT_MODEL, "imgsz": detect.DEFAULT_IMGSZ}
     outs = [det, detect.frames_file(det)]
-    return _cached("detect", detect.run_default, inputs, outs, params, force)
+    return _cached(
+        "detect", detect.run_default, inputs, outs, params, force, ("pipeline.detect",)
+    )
 
 
 @task(name="frame_counts")
 def frame_counts_task(cams: str, force: bool = False) -> dict:
+    """Per-frame class counts at the count confidence -> silver/frame_counts."""
     from pipeline import frame_counts
 
     inputs = [config.SILVER / "detections.parquet", config.BRONZE / "frame_quality.parquet"]
     outs = [config.SILVER / "frame_counts.parquet"]
     return _cached(
-        "frame_counts", frame_counts.run, inputs, outs, _cam_param(cams), force
+        "frame_counts", frame_counts.run, inputs, outs, _cam_param(cams), force,
+        ("pipeline.frame_counts", "pipeline.detect"),
     )
 
 
 # ---------------------------------------------------------------------------------------------
 # tasks - web sources (cache-first, parallel, retried)
 # ---------------------------------------------------------------------------------------------
-@task(name="scraper", retries=2, retry_delay_seconds=[10, 60], task_run_name="scrape-{name}")
+@task(
+    name="scraper", retries=SCRAPER_RETRIES, retry_delay_seconds=SCRAPER_RETRY_DELAYS,
+    task_run_name="scrape-{name}",
+)
 def scraper_task(name: str, refresh: bool = False, force: bool = False) -> dict:
     """Run pipeline.sources.<name>. Raw responses are cached under data/raw/web/<name>/ so a
     rerun makes no HTTP requests unless refresh=True."""
@@ -206,17 +242,21 @@ def scraper_task(name: str, refresh: bool = False, force: bool = False) -> dict:
     argv = ["--refresh"] if refresh else []
     return _cached(
         f"scrape_{name}", lambda: mod.main(argv), inputs, outs, {"refresh": refresh},
-        force or refresh,
+        force or refresh, (f"pipeline.sources.{name}", "pipeline.sources._http"),
     )
 
 
 @task(name="enrich")
 def enrich_task(scraped: list[dict], force: bool = False) -> dict:
+    """Join scraped sources onto cameras -> gold camera_context / hourly rain."""
     from pipeline import enrich
 
     inputs = [config.CAMERA_CSV, *(config.SILVER / o for n in SCRAPERS for o in SCRAPER_OUTPUTS[n])]
     outs = [config.GOLD / "camera_context.parquet", config.GOLD / "camera_hourly_rain.parquet"]
-    return _cached("enrich", enrich.main, inputs, outs, None, force)
+    return _cached(
+        "enrich", enrich.main, inputs, outs, None, force,
+        ("pipeline.enrich", "pipeline.sources._geo"),
+    )
 
 
 # ---------------------------------------------------------------------------------------------
@@ -224,6 +264,7 @@ def enrich_task(scraped: list[dict], force: bool = False) -> dict:
 # ---------------------------------------------------------------------------------------------
 @task(name="aggregate")
 def aggregate_task(cams: str, force: bool = False) -> dict:
+    """Hourly vehicle mix and camera summary -> gold."""
     from pipeline import aggregate
 
     inputs = [
@@ -234,33 +275,29 @@ def aggregate_task(cams: str, force: bool = False) -> dict:
     ]
     outs = [config.GOLD / "camera_hourly_mix.parquet", config.GOLD / "camera_summary.parquet"]
     return _cached(
-        "aggregate", lambda: aggregate.run(config.DATA), inputs, outs, _cam_param(cams), force
+        "aggregate", lambda: aggregate.run(config.DATA), inputs, outs, _cam_param(cams), force,
+        ("pipeline.aggregate",),
     )
 
 
 @task(name="analysis")
 def analysis_task() -> dict:
-    """Optional: runs the `analysis` package (issue #8) if it exists; otherwise no-op."""
+    """Run `analysis.run.main` (issue 8: typology, context, rain, priority) into gold/analysis.
+
+    Called with an explicit argv so it never parses the flow's own CLI. Figures are skipped
+    (they write to docs/). Absent `analysis` package -> no-op."""
     log = get_run_logger()
     try:
-        spec = importlib.util.find_spec("analysis")
-    except (ImportError, ValueError):
-        spec = None
-    if spec is None:
+        from analysis import run as analysis_run
+    except ImportError:
         log.info("analysis: module not present -> skipped")
         return {"step": "analysis", "status": "absent", "seconds": 0.0}
-    import runpy
-
     t0 = time.time()
-    mod = importlib.import_module("analysis")
-    entry = getattr(mod, "run", None) or getattr(mod, "main", None)
-    if callable(entry):
-        entry()
-    elif importlib.util.find_spec("analysis.__main__") is not None:
-        runpy.run_module("analysis", run_name="__main__")
-    else:
-        log.info("analysis: package has no run()/main()/__main__ yet -> skipped")
-        return {"step": "analysis", "status": "absent", "seconds": 0.0}
+    out = config.GOLD / "analysis"
+    _call_main(
+        analysis_run.main,
+        ["--data-root", str(config.DATA), "--out", str(out), "--no-figures"],
+    )
     sec = round(time.time() - t0, 1)
     log.info("analysis: done in %.1f s", sec)
     return {"step": "analysis", "status": "ran", "seconds": sec}
@@ -270,10 +307,12 @@ def analysis_task() -> dict:
 def export_task(
     out_dir: str, thumbs: bool = True, analysis: dict | None = None, force: bool = False
 ) -> dict:
+    """Write the dashboard contract JSON (and thumbnails) to out_dir."""
     from pipeline import export
 
     inputs = [
-        *sorted(config.GOLD.glob("*.parquet")),
+        *sorted(config.GOLD.rglob("*.parquet")),  # incl. gold/analysis/*.parquet
+        *sorted((config.GOLD / "analysis").glob("*.json")),
         config.SILVER / "frame_counts.parquet",
         config.BRONZE / "frame_quality.parquet",
     ]
@@ -282,13 +321,14 @@ def export_task(
     argv = ["--data-root", str(config.DATA), "--out", str(out)] + ([] if thumbs else ["--no-thumbs"])
     res = _cached(
         "export", lambda: _call_main(export.main, argv), inputs, outs,
-        {"out": str(out), "thumbs": thumbs}, force,
+        {"out": str(out), "thumbs": thumbs}, force, ("pipeline.export", "pipeline.frame_counts"),
     )
     return res
 
 
 @task(name="validate_contract")
 def validate_task(out_dir: str, strict: bool = True, export_result: dict | None = None) -> dict:
+    """Validate exported JSON against the contract; raise if strict and invalid."""
     from pipeline import validate_contract
 
     t0 = time.time()
@@ -306,6 +346,7 @@ def validate_task(out_dir: str, strict: bool = True, export_result: dict | None 
 # flow
 # ---------------------------------------------------------------------------------------------
 def _is_isolated() -> bool:
+    """True when CCTV_DATA_DIR points away from the default data/ layers."""
     return config.DATA.resolve() != (config.ROOT / "data").resolve()
 
 
@@ -329,6 +370,11 @@ def bkk_cctv_pipeline(
             "CCTV_DATA_DIR) or pass allow_pilot_in_place=True."
         )
     pilot = cams == "pilot"
+    if pilot and refresh_web:
+        raise ValueError(
+            "refresh_web is not allowed with cams='pilot': the pilot shares the full run's "
+            "data/raw/web cache. Run `--cams all --refresh-web` instead."
+        )
     out_dir = export_dir or str(
         (config.DATA / "export") if pilot else config.DASHBOARD_DATA
     )
@@ -351,7 +397,7 @@ def bkk_cctv_pipeline(
     results["enrich"] = enrich_task(scraped, force)
 
     results["aggregate"] = aggregate_task(cams, force)
-    if run_analysis:
+    if run_analysis and not pilot:  # 10 cameras are too few for the cross-camera statistics
         results["analysis"] = analysis_task()
     results["export"] = export_task(out_dir, thumbs, results.get("analysis"), force)
     results["validate_contract"] = validate_task(
@@ -365,6 +411,7 @@ def bkk_cctv_pipeline(
 # CLI
 # ---------------------------------------------------------------------------------------------
 def _link_or_copy(src: Path, dst: Path) -> None:
+    """Symlink/junction src at dst, falling back to a copy; no-op if dst exists."""
     if dst.exists() or not src.exists():
         return
     dst.parent.mkdir(parents=True, exist_ok=True)
@@ -388,6 +435,7 @@ def prepare_pilot_dir(base: Path, pilot: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    """CLI entry point; returns the process exit code."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--cams", choices=["pilot", "all"], default="all")
     ap.add_argument("--refresh-web", action="store_true", help="ignore scraper raw cache")

@@ -25,10 +25,10 @@ HOURS = list(range(6, 22))
 CLASSES = ["car", "motorcycle", "bus", "truck"]
 
 STREET_TYPES = {
-    "car-dominant arterial": dict(car=0.62, motorcycle=0.25, bus=0.06, truck=0.07),
-    "motorcycle-heavy": dict(car=0.35, motorcycle=0.55, bus=0.04, truck=0.06),
-    "bus corridor": dict(car=0.48, motorcycle=0.30, bus=0.15, truck=0.07),
-    "mixed local": dict(car=0.45, motorcycle=0.42, bus=0.03, truck=0.10),
+    "car-dominant arterial": {"car": 0.62, "motorcycle": 0.25, "bus": 0.06, "truck": 0.07},
+    "motorcycle-heavy": {"car": 0.35, "motorcycle": 0.55, "bus": 0.04, "truck": 0.06},
+    "bus corridor": {"car": 0.48, "motorcycle": 0.30, "bus": 0.15, "truck": 0.07},
+    "mixed local": {"car": 0.45, "motorcycle": 0.42, "bus": 0.03, "truck": 0.10},
 }
 ROAD_CLASSES = ["primary", "secondary", "tertiary", "trunk", "residential"]
 LAND_USES = [
@@ -140,13 +140,13 @@ def main() -> None:
                     base["motorcycle"] *= 0.8
                 shares = _jitter_shares(base, rng, 0.04) if n_ok_h else None
                 total = rng.uniform(6, 18) * peak
-                row = dict(
-                    camera_id=cid,
-                    date=ds,
-                    hour=h,
-                    n_frames_expected=n_exp,
-                    n_frames_ok=n_ok_h,
-                )
+                row = {
+                    "camera_id": cid,
+                    "date": ds,
+                    "hour": h,
+                    "n_frames_expected": n_exp,
+                    "n_frames_ok": n_ok_h,
+                }
                 for k in CLASSES:
                     row[f"mean_{k}"] = round(total * shares[k], 2) if shares else None
                 row["mean_person"] = round(abs(rng.gauss(2, 1.5)), 2) if n_ok_h else None
@@ -164,7 +164,7 @@ def main() -> None:
                         status = "ok"
                     else:
                         status = "dark" if h >= 19 else rng.choice(FAIL_REASONS)
-                    quality.append(dict(camera_id=cid, ts=ts, status=status))
+                    quality.append({"camera_id": cid, "ts": ts, "status": status})
 
     # street types summary
     counts = Counter(c["street_type"] for c in cameras)
@@ -178,53 +178,53 @@ def main() -> None:
         for t in type_names
     ]
     rain_effect = [
-        dict(scope="all", n_cameras=len(cameras), moto_share_dry=0.38, moto_share_rain=0.32,
-             diff_pp=-6.0, ci_low_pp=-8.5, ci_high_pp=-3.4)
+        {"scope": "all", "n_cameras": len(cameras), "moto_share_dry": 0.38, "moto_share_rain": 0.32,
+             "diff_pp": -6.0, "ci_low_pp": -8.5, "ci_high_pp": -3.4}
     ] + [
-        dict(scope=t, n_cameras=counts[t], moto_share_dry=STREET_TYPES[t]["motorcycle"],
-             moto_share_rain=round(STREET_TYPES[t]["motorcycle"] * 0.85, 3),
-             diff_pp=round(-STREET_TYPES[t]["motorcycle"] * 15, 1),
-             ci_low_pp=round(-STREET_TYPES[t]["motorcycle"] * 25, 1),
-             ci_high_pp=round(-STREET_TYPES[t]["motorcycle"] * 5, 1))
+        {"scope": t, "n_cameras": counts[t], "moto_share_dry": STREET_TYPES[t]["motorcycle"],
+             "moto_share_rain": round(STREET_TYPES[t]["motorcycle"] * 0.85, 3),
+             "diff_pp": round(-STREET_TYPES[t]["motorcycle"] * 15, 1),
+             "ci_low_pp": round(-STREET_TYPES[t]["motorcycle"] * 25, 1),
+             "ci_high_pp": round(-STREET_TYPES[t]["motorcycle"] * 5, 1)}
         for t in type_names
     ]
-    model_eval = dict(
-        n_frames_labelled=600,
-        threshold_f1=0.6,
-        by_class=[
+    model_eval = {
+        "n_frames_labelled": 600,
+        "threshold_f1": 0.6,
+        "by_class": [
             dict(**{"class": "car"}, precision=0.91, recall=0.84, f1=0.87, support=4100),
             dict(**{"class": "motorcycle"}, precision=0.82, recall=0.61, f1=0.70, support=2900),
             dict(**{"class": "bus"}, precision=0.88, recall=0.79, f1=0.83, support=310),
             dict(**{"class": "truck"}, precision=0.66, recall=0.58, f1=0.62, support=420),
             dict(**{"class": "person"}, precision=0.74, recall=0.49, f1=0.59, support=1500),
         ],
-        by_lighting=[
+        "by_lighting": [
             dict(lighting=lt, **{"class": c}, precision=p, recall=rc, f1=round(2 * p * rc / (p + rc), 2))
             for lt, c, p, rc in [
                 ("day", "car", 0.93, 0.88), ("night", "car", 0.85, 0.72),
                 ("day", "motorcycle", 0.85, 0.68), ("night", "motorcycle", 0.70, 0.41),
             ]
         ],
-        inter_annotator=dict(n_overlap=100, count_agreement=0.88),
-    )
+        "inter_annotator": {"n_overlap": 100, "count_agreement": 0.88},
+    }
     ranked = sorted(cameras, key=lambda c: (c["share_motorcycle"] or 0) * (1.2 - c["ai_ready_pct"]),
                     reverse=True)[:10]
     survey = [
-        dict(rank=i + 1, camera_id=c["camera_id"],
-             score=round(1 - i * 0.07, 2),
-             reasons=["MOCK: high visible motorcycle share",
+        {"rank": i + 1, "camera_id": c["camera_id"],
+             "score": round(1 - i * 0.07, 2),
+             "reasons": ["MOCK: high visible motorcycle share",
                       f"MOCK: only {c['ai_ready_pct']:.0%} of frames usable"],
-             confidence=["low", "medium", "high"][i % 3])
+             "confidence": ["low", "medium", "high"][i % 3]}
         for i, c in enumerate(ranked)
     ]
-    meta = dict(
-        contract_version=CONTRACT_VERSION,
-        generated_at=datetime.now().isoformat(timespec="seconds"),
-        is_mock=True,
-        date_start=DATES[0].isoformat(),
-        date_end=DATES[-1].isoformat(),
-        classes=CLASSES + ["person"],
-    )
+    meta = {
+        "contract_version": CONTRACT_VERSION,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "is_mock": True,
+        "date_start": DATES[0].isoformat(),
+        "date_end": DATES[-1].isoformat(),
+        "classes": CLASSES + ["person"],
+    }
 
     print(f"Writing mocks to {MOCK_DIR}")
     _write("meta.json", meta)

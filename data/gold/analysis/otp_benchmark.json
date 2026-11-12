@@ -1,0 +1,110 @@
+{
+ "provisional": true,
+ "note": "Provisional: detector accuracy not yet validated against human labels (issue #6); motorcycle likely under-counted. Re-run after the final detector config is chosen.",
+ "benchmark_year": 2022,
+ "caveat": "OTP figures are 5-11 Sep 2022 hourly volumes/speeds from a different sensor at the nearest OTP camera (<=150 m), not ground truth for 2026; n = 20; our measure is visible vehicles in a still, not flow.",
+ "n_matched": 20,
+ "otp_dist_m_median": 18.0,
+ "spearman": {
+  "visible vehicles per ok frame (daytime)": {
+   "vs OTP mean hourly volume (2022)": {
+    "rho": 0.33,
+    "p": 0.1554,
+    "ci95": [
+     -0.224,
+     0.812
+    ],
+    "n": 20
+   },
+   "vs OTP mean v/c (2022)": {
+    "rho": 0.059,
+    "p": 0.8056,
+    "ci95": [
+     -0.467,
+     0.561
+    ],
+    "n": 20
+   }
+  },
+  "motorcycle share (daytime)": {
+   "vs OTP mean hourly volume (2022)": {
+    "rho": -0.356,
+    "p": 0.1239,
+    "ci95": [
+     -0.728,
+     0.157
+    ],
+    "n": 20
+   },
+   "vs OTP mean v/c (2022)": {
+    "rho": -0.127,
+    "p": 0.595,
+    "ci95": [
+     -0.587,
+     0.402
+    ],
+    "n": 20
+   }
+  },
+  "car share (daytime)": {
+   "vs OTP mean hourly volume (2022)": {
+    "rho": 0.42,
+    "p": 0.065,
+    "ci95": [
+     -0.02,
+     0.724
+    ],
+    "n": 20
+   },
+   "vs OTP mean v/c (2022)": {
+    "rho": -0.003,
+    "p": 0.9899,
+    "ci95": [
+     -0.46,
+     0.437
+    ],
+    "n": 20
+   }
+  },
+  "persons per ok frame (daytime)": {
+   "vs OTP mean hourly volume (2022)": {
+    "rho": 0.032,
+    "p": 0.8947,
+    "ci95": [
+     -0.475,
+     0.548
+    ],
+    "n": 20
+   },
+   "vs OTP mean v/c (2022)": {
+    "rho": 0.027,
+    "p": 0.9096,
+    "ci95": [
+     -0.472,
+     0.537
+    ],
+    "n": 20
+   }
+  }
+ },
+ "otp_by_street_type": [
+  {
+   "street_type": "motorcycle-heavy",
+   "n": 11,
+   "otp_median_volume": 1266.0,
+   "otp_median_vc": 0.59
+  },
+  {
+   "street_type": "bus corridor",
+   "n": 4,
+   "otp_median_volume": 1213.0,
+   "otp_median_vc": 0.45
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "n": 5,
+   "otp_median_volume": 2439.0,
+   "otp_median_vc": 0.68
+  }
+ ]
+}

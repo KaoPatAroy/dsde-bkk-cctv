@@ -33,7 +33,8 @@ PROVISIONAL_REASON = (
     "detector accuracy not yet validated against human labels (issue #6); "
     "motorcycle likely under-counted"
 )
-# A8 analysis outputs (gold parquet rows == contract JSON rows). Missing -> empty + pending.
+# A8 analysis outputs (gold/analysis parquet rows == contract JSON rows). Missing -> empty + pending.
+ANALYSIS_DIR = "analysis"
 ANALYSIS_FILES = {
     "street_types": "street_types.parquet",
     "rain_effect": "rain_effect.parquet",
@@ -69,6 +70,14 @@ def write_json(out: Path, name: str, obj) -> int:
     return p.stat().st_size
 
 
+def street_type_map() -> pl.DataFrame:
+    """camera_id -> street_type from the A8 clustering; empty (-> null street_type) if not run yet."""
+    p = config.GOLD / ANALYSIS_DIR / "camera_street_type.parquet"
+    if p.exists():
+        return pl.read_parquet(p).select("camera_id", "street_type")
+    return pl.DataFrame(schema={"camera_id": pl.String, "street_type": pl.String})
+
+
 def build_cameras(thumbs: dict[str, str]) -> list[dict]:
     info = pl.read_csv(config.CAMERA_CSV, schema_overrides={"camera_id": pl.String})
     ctx = pl.read_parquet(config.GOLD / "camera_context.parquet")
@@ -95,8 +104,8 @@ def build_cameras(thumbs: dict[str, str]) -> list[dict]:
             ),
             on="camera_id", how="left",
         )
+        .join(street_type_map(), on="camera_id", how="left")  # null until A8 clustering exists
         .with_columns(
-            pl.lit(None, dtype=pl.String).alias("street_type"),  # A8 clustering, pending
             pl.col("camera_id").map_elements(lambda c: thumbs.get(c), return_dtype=pl.String)
             .alias("thumb"),
             pl.col("crashes_500m").cast(pl.Int64),
@@ -149,7 +158,7 @@ def model_eval_placeholder() -> dict:
 def analysis_sections() -> tuple[dict[str, list[dict]], list[str]]:
     out, pending = {}, []
     for name, fn in ANALYSIS_FILES.items():
-        p = config.GOLD / fn
+        p = config.GOLD / ANALYSIS_DIR / fn
         if p.exists():
             out[name] = rows_json(pl.read_parquet(p))
         else:
@@ -230,7 +239,11 @@ def main() -> None:
     out.mkdir(parents=True, exist_ok=True)
     print(f"Exporting to {out}")
 
-    thumbs, notes = ({}, []) if a.no_thumbs else make_thumbs(a.data_root, out)
+    if a.no_thumbs:  # keep the thumbs already on disk referenced from cameras.json
+        existing = {f.stem: f"thumbs/{f.name}" for f in sorted((out / "thumbs").glob("*.jpg"))}
+        thumbs, notes = existing, []
+    else:
+        thumbs, notes = make_thumbs(a.data_root, out)
     for n in notes:
         print(f"  {n}")
     if not a.no_thumbs:

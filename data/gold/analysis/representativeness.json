@@ -1,0 +1,89 @@
+{
+ "provisional": true,
+ "n_cameras_ours": 100,
+ "n_registry_rows": 238,
+ "n_districts_ours": 20,
+ "n_districts_registry": 44,
+ "n_districts_both": 18,
+ "districts_in_registry_not_in_ours": 26,
+ "districts_in_ours_not_in_registry": 2,
+ "share_registry_cameras_in_districts_we_cover": 0.437,
+ "total_variation_distance_district_distribution": 0.669,
+ "spearman_district_counts": {
+  "rho": 0.239,
+  "p": 0.1092,
+  "n_districts_union": 46
+ },
+ "nearest_registry_camera_m": {
+  "median": 582.0,
+  "p25": 289.0,
+  "p75": 904.0,
+  "n_within_150m": 21
+ },
+ "most_over_represented_districts": [
+  {
+   "district": "จตุจักร",
+   "ours": 16,
+   "registry": 7,
+   "share_diff": 0.13058823529411764
+  },
+  {
+   "district": "ดุสิต",
+   "ours": 13,
+   "registry": 7,
+   "share_diff": 0.10058823529411764
+  },
+  {
+   "district": "พระนคร",
+   "ours": 11,
+   "registry": 4,
+   "share_diff": 0.09319327731092437
+  },
+  {
+   "district": "ธนบุรี",
+   "ours": 7,
+   "registry": 1,
+   "share_diff": 0.0657983193277311
+  },
+  {
+   "district": "ป้อมปราบศัตรูพ่าย",
+   "ours": 5,
+   "registry": 1,
+   "share_diff": 0.045798319327731096
+  }
+ ],
+ "most_under_represented_districts": [
+  {
+   "district": "ตลิ่งชัน",
+   "ours": 0,
+   "registry": 30,
+   "share_diff": -0.12605042016806722
+  },
+  {
+   "district": "บางพลัด",
+   "ours": 0,
+   "registry": 26,
+   "share_diff": -0.1092436974789916
+  },
+  {
+   "district": "ทวีวัฒนา",
+   "ours": 2,
+   "registry": 22,
+   "share_diff": -0.07243697478991595
+  },
+  {
+   "district": "บางกอกน้อย",
+   "ours": 0,
+   "registry": 17,
+   "share_diff": -0.07142857142857142
+  },
+  {
+   "district": "ลาดกะบัง",
+   "ours": 0,
+   "registry": 8,
+   "share_diff": -0.03361344537815126
+  }
+ ],
+ "osm_road_class_reference": "not available: OSM was fetched only within 60 m of each camera (no citywide road network), so our road-class mix cannot be compared with Bangkok's road network; only the BMA registry (district distribution) is used.",
+ "note": "The registry is district-office CCTV; whether it is itself representative of Bangkok streets is unknown. Overlap here is descriptive, not a sampling frame."
+}

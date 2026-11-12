@@ -66,10 +66,24 @@ cameras, thumbs exist, and "missing is not zero" (no means/shares when `n_frames
 - `ai_ready_pct` per camera: median 0.967, mean 0.959, min 0.797 (1 camera < 0.8, none < 0.5). Main fail reason:
   missing 93 cameras, frozen 5, blank 2.
 - Camera median motorcycle share: day 9.1%, night 5.5%.
-- Raw rain vs dry motorcycle share, daytime 07-17h, camera-hours with a rain reading and ok frames: dry 12.1%
-  (6,745 camera-hours), rain 6.8% (800). Mean over the 97 cameras with both: 12.2% dry vs 7.4% rain. This is a
-  raw descriptive contrast of an under-counting detector, possibly confounded by rain haze lowering detections,
-  and is not an effect estimate.
+- Raw rain vs dry motorcycle share (daytime 07-17h) is 6.8% in rain vs 12.1% dry, but this pooled contrast is
+  **confounded and should not be read as a rain effect**. All rainy camera-hours fall on 4 dates (25, 29, 30,
+  31 Aug) and mostly at 13-17h, while the dry pool includes the 07-09h peaks and four rain-free weekdays
+  (about 12% motorcycle). Same-date, same-hour-band comparison (13-17h, motorcycle share of visible vehicles,
+  camera-hours in brackets):
+
+| date | rain | dry |
+|---|---|---|
+| 25 Aug | 5.8% (17) | 11.5% (475) |
+| 29 Aug | 6.2% (370) | 8.0% (125) |
+| 30 Aug | 5.5% (263) | 9.3% (237) |
+| 31 Aug | 10.1% (130) | 10.8% (369) |
+
+  The gap shrinks or changes size once date and hour are held fixed (25 Aug has only 17 rainy camera-hours).
+  Other confounds: nearby cameras share one gauge, so rainy camera-hours are strongly clustered; and the
+  detector itself may behave differently in rain (haze, wet glare), so a lower detected share need not mean
+  fewer motorcycles. RQ4 (A8) will stratify by hour band and date and use within-camera differences, with the
+  camera as the unit. These figures are descriptive only.
 
 ## Unresolved
 - Final conf threshold, model-eval numbers and A8 outputs (street types, rain effect, survey priority) are

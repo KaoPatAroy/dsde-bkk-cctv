@@ -119,17 +119,32 @@ def _cam(cid="1", **kw):
     return r
 
 
-def _write_set(d, cams, hourly=None):
+def _hourly_rows(n_cams=100):
+    rows = []
+    for c in range(n_cams):
+        for day in range(25, 32):
+            for hr in range(6, 22):
+                rows.append(dict(
+                    camera_id=str(c), date=f"2026-08-{day}", hour=hr, n_frames_expected=1,
+                    n_frames_ok=0, mean_car=None, mean_motorcycle=None, mean_bus=None,
+                    mean_truck=None, mean_person=None, share_car=None, share_motorcycle=None,
+                    share_bus=None, share_truck=None, rain_mm=None, is_rain=None))
+    return rows
+
+
+def _write_set(d, cams=None, hourly=None, fq=None, meta_over=None):
+    cams = cams if cams is not None else [_cam(str(i)) for i in range(100)]
     meta = dict(contract_version="0.1.0", generated_at="x", is_mock=False, date_start="2026-08-25",
-                date_end="2026-08-31", classes=["car", "motorcycle", "bus", "truck", "person"])
-    hourly = hourly if hourly is not None else [dict(
-        camera_id="1", date="2026-08-25", hour=6, n_frames_expected=6, n_frames_ok=0,
-        mean_car=None, mean_motorcycle=None, mean_bus=None, mean_truck=None, mean_person=None,
-        share_car=None, share_motorcycle=None, share_bus=None, share_truck=None,
-        rain_mm=None, is_rain=None)]
+                date_end="2026-08-31", classes=["car", "motorcycle", "bus", "truck", "person"],
+                provisional=True, provisional_reason="test")
+    meta.update(meta_over or {})
+    hourly = hourly if hourly is not None else _hourly_rows()
+    n_slots = sum(r["n_frames_expected"] for r in hourly)
+    fq = fq if fq is not None else [
+        dict(camera_id="1", ts="2026-08-25T06:00:00", status="ok") for _ in range(n_slots)]
     files = {
         "meta.json": meta, "cameras.json": cams, "camera_hourly_mix.json": hourly,
-        "frame_quality.json": [dict(camera_id="1", ts="2026-08-25T06:00:00", status="ok")],
+        "frame_quality.json": fq,
         "model_eval.json": dict(n_frames_labelled=None, threshold_f1=None, by_class=[],
                                 by_lighting=[], inter_annotator=dict(n_overlap=None, count_agreement=None)),
         "street_types.json": [], "rain_effect.json": [], "survey_priority.json": [],
@@ -139,25 +154,89 @@ def _write_set(d, cams, hourly=None):
 
 
 def test_validator_accepts_valid_set(tmp_path):
-    _write_set(tmp_path, [_cam(str(i)) for i in range(100)])
-    assert validate_contract.validate_dir(tmp_path) == []
+    _write_set(tmp_path)
+    assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
 
 
-def test_validator_catches_problems(tmp_path):
+def _mut_zero_as_missing(h, f):
+    h[0].update(mean_car=0)  # n_frames_ok=0 with a numeric mean
+    return h, f
+
+
+def _mut_drop_hourly_row(h, f):
+    return h[:-1], f
+
+
+def _mut_drop_quality_row(h, f):
+    return h, f[:-1]
+
+
+def _mut_hourly_date(h, f):
+    h[0]["date"] = "2026-09-01"
+    return h, f
+
+
+def _mut_quality_date(h, f):
+    f[0]["ts"] = "2026-08-24T06:00:00"
+    return h, f
+
+
+def _mut_bad_status(h, f):
+    f[0]["status"] = "weird"
+    return h, f
+
+
+def _mut_hour(h, f):
+    h[0]["hour"] = 22
+    return h, f
+
+
+@pytest.mark.parametrize("mutate,needle", [
+    (_mut_zero_as_missing, "n_frames_ok=0 but"),
+    (_mut_drop_hourly_row, "rows, expected 11200"),
+    (_mut_drop_quality_row, "!= 11200 slots"),
+    (_mut_hourly_date, "dates outside"),
+    (_mut_quality_date, "ts outside"),
+    (_mut_bad_status, "bad status"),
+    (_mut_hour, "not in 6-21"),
+])
+def test_validator_row_mutations_fail(tmp_path, mutate, needle):
+    h = _hourly_rows()
+    f = [dict(camera_id="1", ts="2026-08-25T06:00:00", status="ok") for _ in range(len(h))]
+    h, f = mutate(h, f)
+    _write_set(tmp_path, hourly=h, fq=f)
+    msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+    assert needle in msgs
+
+
+@pytest.mark.parametrize("meta_over,needle", [
+    ({"is_mock": True}, "is_mock is True"),
+    ({"provisional": None}, "boolean 'provisional'"),
+    ({"provisional_reason": ""}, "provisional_reason"),
+])
+def test_validator_meta_mutations_fail(tmp_path, meta_over, needle):
+    _write_set(tmp_path, meta_over=meta_over)
+    assert needle in "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+
+
+def test_validator_missing_provisional_key_fails(tmp_path):
+    _write_set(tmp_path)
+    m = json.loads((tmp_path / "meta.json").read_text(encoding="utf-8"))
+    del m["provisional"]
+    (tmp_path / "meta.json").write_text(json.dumps(m), encoding="utf-8")
+    assert any("provisional" in e for e in validate_contract.validate_dir(tmp_path, expect_mock=False))
+
+
+def test_validator_mock_expectation(tmp_path):
+    _write_set(tmp_path, meta_over={"is_mock": False})
+    assert any("is_mock" in e for e in validate_contract.validate_dir(tmp_path, expect_mock=True))
+
+
+def test_validator_camera_mutations_fail(tmp_path):
     bad = [_cam(str(i)) for i in range(98)] + [_cam("98", share_car=1.5), _cam("99", n_frames_ok="8")]
-    zero_as_missing = [dict(
-        camera_id="1", date="2026-08-25", hour=6, n_frames_expected=6, n_frames_ok=0,
-        mean_car=0, mean_motorcycle=None, mean_bus=None, mean_truck=None, mean_person=None,
-        share_car=None, share_motorcycle=None, share_bus=None, share_truck=None,
-        rain_mm=None, is_rain=None)]
-    _write_set(tmp_path, bad, zero_as_missing)
-    (tmp_path / "frame_quality.json").write_text(
-        json.dumps([dict(camera_id="1", ts="2026-08-25T06:00:00", status="weird")]), encoding="utf-8")
-    msgs = "\n".join(validate_contract.validate_dir(tmp_path))
-    assert "outside 0-1" in msgs
-    assert "n_frames_ok" in msgs and "is not i" in msgs
-    assert "n_frames_ok=0 but" in msgs  # zero mean with no ok frames = missing disguised as zero
-    assert "bad status" in msgs
+    _write_set(tmp_path, cams=bad)
+    msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+    assert "outside 0-1" in msgs and "is not i" in msgs
 
 
 def test_validator_missing_file(tmp_path):

@@ -46,6 +46,7 @@ from labeling.common import CLASSES, EVAL_DIR, LABELS_DIR, MANIFEST, load_label,
 from labeling.hybrid import ASSIGNMENTS, read_assignments
 from labeling.sample import lighting_band
 from pipeline import config
+from pipeline.boxes import clip_to_frame, load_inventory
 
 VEHICLES = ["car", "motorcycle", "bus", "truck"]
 NV = len(VEHICLES)
@@ -248,7 +249,8 @@ def load_candidates(data_root: Path, name: str) -> Candidates | None:
     fp = p.with_name(p.stem + "_frames.parquet")
     if not (p.exists() and fp.exists()):
         return None
-    return Candidates(pl.read_parquet(p), pl.read_parquet(fp), name)
+    det = clip_to_frame(pl.read_parquet(p), load_inventory(data_root))  # RT-DETR boxes can overflow
+    return Candidates(det, pl.read_parquet(fp), name)
 
 
 # ---- count metrics -----------------------------------------------------------------------------

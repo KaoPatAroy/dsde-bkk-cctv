@@ -14,8 +14,9 @@ frame; the camera is the unit when bootstrapping the bias correction.
   $n_ai AI (Codex) labelled. AI labels used only for classes accepted by `ai_validation.json`:
   **$accepted**.
 * Exclusions: `$exclusions`.
-* Split (seeded, stratified by stratum x camera): TUNE $n_tune / TEST $n_test frames. The confidence
-  threshold per config is chosen on TUNE only; every number below is TEST unless labelled in-sample.
+* Split (stable hash of frame_id within stratum x camera, over the full manifest): TUNE $n_tune /
+  TEST $n_test frames. Threshold per config and the config ranking use TUNE (day frames) only; the
+  verdict of the selected config is confirmed on TEST. Tables below are TEST unless labelled in-sample.
 * Rain = real gauge (`camera_hourly_rain`, at least 0.5 mm in the hour). Day = lighting band `day`.
 * Human-human agreement on the shared frames: `$agreement`.
 
@@ -23,12 +24,13 @@ frame; the camera is the unit when bootstrapping the bias correction.
 
 On TEST day frames a vehicle class passes iff |share bias| <= $share_limit pp AND count MAE <=
 $mae_limit % of the mean human count. A class failing in dusk/night/dawn has that band excluded for
-the class. Secondary target: motorcycle F1 >= $moto_f1 (day, blind box frames). Winner: most weighted
-passes (motorcycle x2); tie goes to the lowest motorcycle share bias. All configs are reported.
+the class. Secondary target: motorcycle F1 >= $moto_f1 (day, blind box frames). Selection (TUNE half): most
+weighted passes (motorcycle x2); tie goes to the lowest motorcycle share bias. The selected config is
+valid only for the classes that pass on TEST. All configs are reported.
 
 ## Result
 
-Winning config: **$winner** ($winner_decision).
+Selected on TUNE: **$winner**. TEST verdict: $winner_decision.
 
 $ranking
 

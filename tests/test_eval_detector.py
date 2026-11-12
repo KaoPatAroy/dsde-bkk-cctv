@@ -262,12 +262,15 @@ def test_evaluate_config_threshold_independent_of_test_labels():
 
 # ---- ranking ----------------------------------------------------------------------------------
 
-def _res(passes, bias):
+def _res(passes, bias, test_passes=None):
     p = dict(zip(E.VEHICLES, passes, strict=True))
-    return {"status": "ok", "conf_threshold": 0.3,
-            "decision": {"score": sum(E.WEIGHTS[c] for c, v in p.items() if v),
-                         "n_pass": sum(passes), "motorcycle_pass": p["motorcycle"], "pass": p,
-                         "motorcycle_abs_share_bias_pp": bias}}
+    tp = dict(zip(E.VEHICLES, test_passes or passes, strict=True))
+    sel = {"score": sum(E.WEIGHTS[c] for c, v in p.items() if v), "n_pass": sum(passes),
+           "motorcycle_pass": p["motorcycle"], "pass": p, "motorcycle_abs_share_bias_pp": bias}
+    dec = {"score": sum(E.WEIGHTS[c] for c, v in tp.items() if v), "n_pass": sum(tp.values()),
+           "motorcycle_pass": tp["motorcycle"], "pass": tp, "motorcycle_abs_share_bias_pp": 1.0,
+           "valid_classes": [c for c, v in tp.items() if v]}
+    return {"status": "ok", "conf_threshold": 0.3, "selection": sel, "decision": dec}
 
 
 def test_rank_motorcycle_weighted_then_bias_tiebreak():
@@ -320,3 +323,110 @@ def test_box_metrics_scored_per_labeler_and_averaged():
     assert m["classes"]["car"]["recall"] == pytest.approx(0.75)
     assert m["classes"]["car"]["precision"] == 1.0
     assert E.box_metrics([frame], cand, 0.25, blind=False)["n_labelers"] == 0
+
+
+def test_rank_uses_tune_not_test():
+    good_tune = _res([True, True, True, True], 1.0, test_passes=[False] * 4)
+    good_test = _res([False] * 4, 1.0, test_passes=[True] * 4)
+    r = E.rank_configs({"good_test": good_test, "good_tune": good_tune})
+    assert r[0]["config"] == "good_tune"  # selected on tune even though it fails on test
+    assert r[0]["test_n_pass"] == 0 and r[0]["test_note"] == "not used for selection"
+    assert len(r) == 2  # nothing hidden
+
+
+def test_verdict_never_implies_validity():
+    none = E.verdict(_res([False] * 4, 1.0)["decision"])
+    assert none[1] == [] and none[2] is False
+    assert none[0].startswith("no detector meets the pre-registered rule for")
+    no_moto = E.verdict(_res([True, False, True, True], 1.0)["decision"])
+    assert "motorcycle fails" in no_moto[0] and no_moto[1] == ["car", "bus", "truck"]
+    ok = E.verdict(_res([True, True, False, False], 1.0)["decision"])
+    assert ok[2] is True and ok[1] == ["car", "motorcycle"]
+    assert "no detector meets it for bus, truck" in ok[0]
+
+
+def test_contract_marks_unselected_classes(tmp_path):
+    from analysis.eval_synthetic import make_synthetic
+    make_synthetic(tmp_path)
+    full = E.run(tmp_path, tmp_path / "labels", tmp_path / "out", None, ["yolo26m-640"],
+                 tmp_path / "ai_validation.json", n_boot=10)
+    me = json.loads((tmp_path / "out" / "model_eval.json").read_text())
+    assert isinstance(me["decision"], str) and "valid_classes" in me and "selected" in me
+    for row in me["by_class"]:
+        if row["class"] in E.VEHICLES:
+            assert row["selected"] == (row["class"] in full["winner"]["valid_classes"])
+
+
+# ---- split stability / partial labels ---------------------------------------------------------
+
+def test_split_manifest_stable_when_other_frames_change():
+    rows = [{"frame_id": f"{c}_{k}", "camera_id": str(c), "stratum": "day"}
+            for c in range(10) for k in range(3)]
+    full = E.split_manifest(rows)
+    sub = E.split_manifest([r for r in rows if r["camera_id"] in ("1", "2")])
+    assert all(sub[f] == full[f] for f in sub)  # a bucket's assignment ignores other buckets
+    assert E.split_manifest(rows) == full
+
+
+def test_partial_human_labels_are_used(tmp_path):
+    man = _manifest(["p"])
+    asg = [{"frame_id": "p", "labeler": "kao"}, {"frame_id": "p", "labeler": "boomudm"}]
+    _write(tmp_path, "kao", "p", _label({"car": 4}))
+    _write(tmp_path, "boomudm", "p", _label({"car": 9}, done=False))
+    frames, excl = E.build_reference(man, asg, tmp_path, accepted=[])
+    assert frames[0]["counts"]["car"] == 4.0 and excl["human_incomplete"] == 0
+
+
+# ---- tune objective on day frames, sparse guard -----------------------------------------------
+
+def test_tune_objective_sparse_guard_and_day_rows():
+    H = np.zeros((10, 6))
+    H[:, 0] = 5
+    H[0, 2] = 1  # bus: mean 0.1 human count (< 0.2 floor)
+    Y = H.copy()
+    Y[0, 2] = 0  # one missed bus
+    avail = np.ones_like(H, bool)
+    base = E.tune_objective(H, H, avail)
+    # bus MAE 0.1 over floored denominator 0.2 -> 50% -> 50/30 plus a share-bias term
+    cm = E.count_metrics(H, Y, avail, np.ones(10, bool))
+    bus_term = 100 * 0.1 / 0.2 / E.MAE_PCT_MAX
+    share_terms = sum(abs(cm["classes"][c]["share_bias_pp"]) / E.SHARE_BIAS_MAX_PP for c in E.VEHICLES
+                      if cm["classes"][c]["share_bias_pp"] is not None)
+    assert base == 0.0
+    assert E.tune_objective(H, Y, avail) == pytest.approx(bus_term + share_terms)
+    rows = np.zeros(10, bool)
+    rows[5:] = True  # frames without the miss: perfect
+    assert E.tune_objective(H, Y, avail, rows) == 0.0
+
+
+def test_choose_threshold_uses_day_frames_only():
+    ids = [f"{i}_0" for i in range(6)]
+    # day frames (first 3): 4 confident cars + 3 FPs at 0.2 -> best thr > 0.2.
+    # night frames (last 3): human count 7, only reachable with the 0.2 FPs -> would pull thr to 0.10.
+    cand = _cand({i: [("car", 0.9)] * 4 + [("car", 0.2)] * 3 for i in ids})
+    H = np.array([[4, 0, 0, 0, 0, 0]] * 3 + [[7, 0, 0, 0, 0, 0]] * 3, float)
+    avail = np.ones_like(H, bool)
+    day = np.array([True] * 3 + [False] * 3)
+    assert E.choose_threshold(cand, ids, H, avail, day_tune=day)[0] == 0.25
+    assert E.choose_threshold(cand, ids, H, avail)[0] == 0.10
+
+
+# ---- boxes on the TEST half only ---------------------------------------------------------------
+
+def test_box_metrics_headline_on_test_half_only():
+    fr, dets = [], {}
+    for c in range(20):
+        fid = f"{c}_0"
+        box = [{"cls": "car", "x": 0, "y": 0, "w": 10, "h": 10}]
+        fr.append({"frame_id": fid, "camera_id": str(c), "stratum": "day", "band": "day",
+                   "rain": None, "source": "human",
+                   "box_sets": [{"labeler": "kao", "boxes": box, "blind": True}],
+                   "counts": {cl: 0.0 for cl in CLASSES} | {"car": 1.0}})
+        dets[fid] = [("car", 0.9)]
+    cand = _cand(dets)
+    cand.ok_ids = set(dets)
+    test = E.split_halves(fr)
+    r = E.evaluate_config(cand, fr, E.availability(fr, []), E.counts_matrix(fr), test, n_boot=5)
+    assert r["box"]["blind"]["all"]["n_frames"] == int(test.sum())
+    assert r["box_full_in_sample"]["blind"]["all"]["n_frames"] == 20
+    assert r["box"]["blind"]["all"]["n_frames"] < 20

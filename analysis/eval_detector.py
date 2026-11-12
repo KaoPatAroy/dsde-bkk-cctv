@@ -6,19 +6,24 @@ share bias (pooled, among visible vehicles) is within +-5 pp AND per-frame count
 mean human count. Night / dusk / dawn are evaluated separately; a class failing in a band has that
 band excluded for the class (reported, not hidden). Secondary: motorcycle box F1 >= 0.6 (day).
 
-Reference set (see ``build_reference``): the 100 human frames (single labeler, or the mean of both on
-the shared frames; frames either labeler flags unusable are excluded) plus AI (Codex) labels on the
+Reference set (see ``build_reference``): the 100 human frames (the labelers that are done: single
+labeler, or the mean of both on shared frames; a frame any done labeler flags unusable is excluded) plus AI (Codex) labels on the
 remaining frames, but only for classes accepted by ``labeling/eval_set/ai_validation.json``.
 
 Design choices the issue leaves open (all documented in the report):
-* Reference frames are split 50/50 (seeded, stratified by stratum x camera) into TUNE and TEST. The
-  confidence threshold of each config is chosen on TUNE only, minimising
-  ``sum_vehicle (|share bias| / 5pp + MAE% / 30%)`` (each term is 1.0 at its pre-registered limit).
-  All reported metrics are on TEST; the full set is secondary and labelled in-sample.
+* Frames are split 50/50 into TUNE and TEST by a stable hash of frame_id within stratum x camera
+  buckets, over the FULL manifest before any exclusion (partial labels never reshuffle the split).
+  On TUNE: the confidence threshold per config is chosen (DAY frames; minimise
+  ``sum_vehicle (|share bias| / 5pp + MAE% / 30%)``, with MAE% using ``max(mean human count, 0.2)`` so
+  sparse classes cannot dominate) AND configs are ranked. The selected config's verdict is CONFIRMED
+  on TEST only (issue #6, clarification 2). Test results of the other configs are shown as "not used
+  for selection". Full-set numbers are in-sample. Box P/R/F1 are on TEST-half box frames.
+* A selected config is "valid" only for the classes that pass on TEST; if none (or motorcycle fails)
+  the output says so explicitly.
 * Class counts use the frames where that class has a reference (AI frames only for accepted
   classes). The vehicle share uses frames where ALL four vehicle classes have a reference, so the
   denominator is consistent (in practice: AI frames join only if all four are accepted).
-* Ranking score = passed classes, motorcycle weighted 2 (others 1); tie -> lowest |motorcycle share bias|.
+* Ranking score (on TUNE) = passed classes, motorcycle weighted 2 (others 1); tie -> lowest |motorcycle share bias|.
 * Rain stratum = real gauge rain (camera_hourly_rain, rain_mm >= 0.5), not the provisional stratum.
 
     python -m analysis.eval_detector [--data-root D] [--labels-dir L] [--demo DIR]
@@ -27,6 +32,7 @@ Design choices the issue leaves open (all documented in the report):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import string
 from datetime import datetime
@@ -56,6 +62,7 @@ RAIN_MM = 0.5
 IOU_MATCH = 0.5
 WEIGHTS = {"car": 1, "motorcycle": 2, "bus": 1, "truck": 1}
 MIN_FRAMES_WARN = 20
+SPARSE_MEAN = 0.2  # tune objective: MAE% denominator floor (mean human count per frame)
 N_BOOT = 1000
 OUT_DIR = config.GOLD / "eval"
 REPORT = config.ROOT / "docs" / "reports" / "A6_eval.md"
@@ -92,7 +99,7 @@ def build_reference(manifest: list[dict], assignments: list[dict], labels_dir: P
     """Reference frames with counts, source and boxes. Returns (frames, exclusion counts).
 
     human frames: every assigned labeler must be done; any unusable flag excludes the frame; counts
-      are the mean over labelers; ``box_sets`` lists every labeler's boxes (labeler, boxes, blind)
+      are the mean over the DONE labelers (as validate_ai); ``box_sets`` lists every labeler's boxes (labeler, boxes, blind)
       so shared box frames are scored against each labeler separately.
     other frames: AI counts, kept only when at least one class is accepted; unusable/failed/missing
       AI frames are excluded. ``source`` is "human" or "ai"; for "ai" frames only classes in
@@ -112,17 +119,20 @@ def build_reference(manifest: list[dict], assignments: list[dict], labels_dir: P
                 "date": f"{ts:%Y-%m-%d}", "hour": ts.hour, "band": lighting_band(ts.hour),
                 "box_sets": []}
         if fid in by_frame:
-            labs = [load_label(n, fid, labels_dir) for n in sorted(by_frame[fid])]
-            if not all(lab and lab.get("done") for lab in labs):
+            names = sorted(by_frame[fid])
+            loaded = [(n, load_label(n, fid, labels_dir)) for n in names]
+            done = [(n, lab) for n, lab in loaded if lab and lab.get("done")]
+            if not done:
                 excl["human_incomplete"] += 1
                 continue
+            names, labs = [n for n, _ in done], [lab for _, lab in done]
             if any(lab["unusable"] for lab in labs):
                 excl["human_unusable"] += 1
                 continue
             synthetic |= any(lab.get("synthetic") for lab in labs)
             counts = {c: float(np.mean([lab["counts"][c] for lab in labs])) for c in CLASSES}
             box_sets = [{"labeler": n, "boxes": lab["boxes"], "blind": not lab.get("prefilled")}
-                        for n, lab in zip(sorted(by_frame[fid]), labs, strict=True)
+                        for n, lab in zip(names, labs, strict=True)
                         if lab.get("boxes") is not None]
             frames.append({**base, "source": "human", "counts": counts, "box_sets": box_sets})
         else:
@@ -172,24 +182,31 @@ def read_rain(data_root: Path) -> pl.DataFrame:
 
 # ---- deterministic tune/test split -----------------------------------------------------------
 
+def _hash(text: str) -> int:
+    return int(hashlib.sha256(text.encode("utf-8")).hexdigest(), 16)
+
+
+def split_manifest(rows: list[dict], seed: int = SEED) -> dict[str, bool]:
+    """frame_id -> is_test, for the FULL manifest. Within each (stratum, camera) bucket frames are
+    ordered by a stable hash of frame_id; the first half is TEST (an odd bucket's extra frame goes
+    to TEST or TUNE by the hash of the bucket key). Depends on ids only, never on labels, and a
+    bucket's assignment does not change when other frames are excluded or added elsewhere."""
+    buckets: dict[tuple, list[str]] = {}
+    for r in rows:
+        buckets.setdefault((r["stratum"], str(r["camera_id"])), []).append(r["frame_id"])
+    out: dict[str, bool] = {}
+    for key, fids in buckets.items():
+        order = sorted(fids, key=lambda f: _hash(f"{seed}:{f}"))
+        n_test = len(order) // 2 + (len(order) % 2) * (_hash(f"{seed}:{key}") % 2)
+        for i, f in enumerate(order):
+            out[f] = i < n_test
+    return out
+
+
 def split_halves(frames: list[dict], seed: int = SEED) -> np.ndarray:
-    """Bool array, True = TEST. 50/50 within each (stratum, camera) group (seeded); odd groups
-    alternate which half gets the extra frame so the halves stay balanced. Labels never matter."""
-    rng = np.random.default_rng(seed)
-    groups: dict[tuple, list[int]] = {}
-    for i, f in enumerate(frames):
-        groups.setdefault((f["stratum"], f["camera_id"]), []).append(i)
-    test = np.zeros(len(frames), bool)
-    extra_to_test = True
-    for key in sorted(groups):
-        idx = np.array(groups[key])
-        rng.shuffle(idx)
-        n_test = len(idx) // 2
-        if len(idx) % 2:
-            n_test += 1 if extra_to_test else 0
-            extra_to_test = not extra_to_test
-        test[idx[:n_test]] = True
-    return test
+    """Bool array, True = TEST, for frames carrying frame_id / stratum / camera_id."""
+    m = split_manifest(frames, seed)
+    return np.array([m[f["frame_id"]] for f in frames], bool)
 
 
 # ---- candidate detections ----------------------------------------------------------------------
@@ -273,23 +290,30 @@ def decisions(cm: dict) -> dict[str, bool]:
             for c in VEHICLES}
 
 
-def tune_objective(H: np.ndarray, Y: np.ndarray, avail: np.ndarray) -> float:
-    """sum over vehicle classes of |share bias|/5pp + MAE%/30%; undefined terms are skipped."""
-    cm = count_metrics(H, Y, avail, np.ones(len(H), bool))
+def tune_objective(H: np.ndarray, Y: np.ndarray, avail: np.ndarray,
+                   rows: np.ndarray | None = None) -> float:
+    """sum over vehicle classes of |share bias|/5pp + MAE%/30% on ``rows`` (default all frames).
+    MAE% divides by max(mean human count, SPARSE_MEAN) so rare classes (bus, truck) are scaled
+    absolute MAE instead of exploding; reporting still uses the plain MAE%. Undefined terms skipped."""
+    rows = np.ones(len(H), bool) if rows is None else rows
+    cm = count_metrics(H, Y, avail, rows)
     total = 0.0
     for c in VEHICLES:
         d = cm["classes"][c]
         if d.get("share_bias_pp") is not None:
             total += abs(d["share_bias_pp"]) / SHARE_BIAS_MAX_PP
-        if d["mae_pct"] is not None:
-            total += d["mae_pct"] / MAE_PCT_MAX
+        if d["n"]:
+            total += 100 * d["mae"] / max(d["mean_human"], SPARSE_MEAN) / MAE_PCT_MAX
     return total
 
 
 def choose_threshold(cand: Candidates, ids_tune: list[str], H_tune: np.ndarray,
-                     avail_tune: np.ndarray, grid: list[float] = CONF_GRID) -> tuple[float, dict]:
-    """Argmin of the tune objective. Receives TUNE frames only, so test labels cannot leak in."""
-    scores = {t: tune_objective(H_tune, cand.counts(ids_tune, t), avail_tune) for t in grid}
+                     avail_tune: np.ndarray, grid: list[float] = CONF_GRID,
+                     day_tune: np.ndarray | None = None) -> tuple[float, dict]:
+    """Argmin of the tune objective on the TUNE DAY frames (all tune frames if there are none).
+    Receives TUNE frames only, so test labels cannot leak in."""
+    rows = day_tune if day_tune is not None and day_tune.any() else None
+    scores = {t: tune_objective(H_tune, cand.counts(ids_tune, t), avail_tune, rows) for t in grid}
     best = min(grid, key=lambda t: (scores[t], t))
     return best, scores
 
@@ -448,7 +472,7 @@ def evaluate_config(cand: Candidates, frames: list[dict], avail_all: np.ndarray,
     tune = ~test
 
     thr, scores = choose_threshold(cand, [i for i, t in zip(ids, tune, strict=True) if t],
-                                   H[tune], avail[tune])
+                                   H[tune], avail[tune], day_tune=(band == "day")[tune])
     Y = cand.counts(ids, thr)
     allrows = np.ones(len(fr), bool)
     res: dict = {"status": "ok", "conf_threshold": thr, "n_frames": len(fr),
@@ -460,6 +484,7 @@ def evaluate_config(cand: Candidates, frames: list[dict], avail_all: np.ndarray,
         cm["pass"] = decisions(cm)
         return cm
 
+    res["tune_day"] = block(tune & (band == "day"))
     res["test"] = block(test)
     res["test_day"] = block(test & (band == "day"))
     res["test_by_lighting"] = {b: block(test & (band == b)) for b in BANDS}
@@ -474,23 +499,46 @@ def evaluate_config(cand: Candidates, frames: list[dict], avail_all: np.ndarray,
     # Night rule: a class failing in a non-day band has that band excluded for the class.
     res["excluded_bands"] = {c: [b for b in BANDS[1:] if res["test_by_lighting"][b]["n_frames"]
                                  and not res["test_by_lighting"][b]["pass"][c]] for c in VEHICLES}
-    # Boxes: human box frames only (all of them; counts-set tuning does not use boxes).
+    # Boxes: TEST-half human box frames (primary); all box frames reported as in-sample.
     boxf = [f for f in fr if f.get("box_sets")]
-    res["box"] = {"conf_threshold": thr}
-    for name, flag in (("blind", True), ("prefilled", False)):
-        res["box"][name] = {"all": box_metrics(boxf, cand, thr, flag),
-                            "by_lighting": {b: box_metrics([f for f in boxf if f["band"] == b],
-                                                           cand, thr, flag) for b in BANDS}}
-    day_blind = res["box"]["blind"]["by_lighting"]["day"]
-    f1 = day_blind["classes"]["motorcycle"]["f1"] if day_blind["n_frames"] else None
+    is_test = {f["frame_id"]: bool(t) for f, t in zip(fr, test, strict=True)}
+    boxf_test = [f for f in boxf if is_test[f["frame_id"]]]
+
+    def box_block(sel):
+        out = {"conf_threshold": thr}
+        for name, flag in (("blind", True), ("prefilled", False)):
+            out[name] = {"all": box_metrics(sel, cand, thr, flag),
+                         "by_lighting": {b: box_metrics([f for f in sel if f["band"] == b],
+                                                        cand, thr, flag) for b in BANDS}}
+        return out
+
+    res["box"] = box_block(boxf_test)
+    res["box_full_in_sample"] = {"note": "all box frames incl. the TUNE half: secondary only",
+                                 **box_block(boxf)}
+
+    def moto_f1(bb):
+        d = bb["blind"]["by_lighting"]["day"]
+        return d["classes"]["motorcycle"]["f1"] if d["n_frames"] else None
+    f1, f1_in = moto_f1(res["box"]), moto_f1(res["box_full_in_sample"])
     res["motorcycle_f1_day_blind"] = f1
     res["motorcycle_f1_target_met"] = None if f1 is None else bool(f1 >= MOTO_F1_MIN)
+    res["motorcycle_f1_day_blind_in_sample"] = f1_in
     # Bias-correction option (report only, never applied).
     vr = test & (band == "day") & avail[:, :NV].all(axis=1)
     res["bias_correction_day_test"] = bias_correction(H[vr, :NV], Y[vr, :NV], cams[vr], n_boot)
-    # Pre-registered decision on TEST day frames.
+    # SELECTION basis: TUNE day frames (config ranking uses only this).
+    tp = res["tune_day"]["pass"]
+    tm = res["tune_day"]["classes"]["motorcycle"].get("share_bias_pp")
+    res["selection"] = {
+        "basis": "TUNE half, day frames", "n_day_tune_frames": res["tune_day"]["n_frames"],
+        "pass": tp, "n_pass": int(sum(tp.values())),
+        "score": int(sum(WEIGHTS[c] for c, v in tp.items() if v)),
+        "motorcycle_pass": bool(tp["motorcycle"]),
+        "motorcycle_abs_share_bias_pp": None if tm is None else abs(tm)}
+    # Pre-registered VERDICT on TEST day frames (confirmation; never used for selection).
     passed = res["test_day"]["pass"]
     res["decision"] = {
+        "basis": "TEST half, day frames",
         "rule": f"day frames: |share bias| <= {SHARE_BIAS_MAX_PP} pp and count MAE <= "
                 f"{MAE_PCT_MAX}% of mean human count",
         "n_day_test_frames": res["test_day"]["n_frames"],
@@ -499,22 +547,28 @@ def evaluate_config(cand: Candidates, frames: list[dict], avail_all: np.ndarray,
         "motorcycle_pass": bool(passed["motorcycle"]),
         "motorcycle_abs_share_bias_pp": (
             None if res["test_day"]["classes"]["motorcycle"]["share_bias_pp"] is None
-            else abs(res["test_day"]["classes"]["motorcycle"]["share_bias_pp"]))}
+            else abs(res["test_day"]["classes"]["motorcycle"]["share_bias_pp"])),
+        "valid_classes": [c for c in VEHICLES if passed[c]]}
     return res
 
 
 def rank_configs(results: dict[str, dict]) -> list[dict]:
-    """Most weighted passes first (motorcycle x2); tie -> lowest |motorcycle share bias| on test."""
+    """Rank on TUNE-half metrics: most weighted passes first (motorcycle x2); tie -> lowest
+    |motorcycle share bias| on tune. TEST pass/fail is attached for confirmation only."""
     rows = []
     for name, r in results.items():
         if r.get("status") != "ok":
             rows.append({"config": name, "status": r.get("status", "missing")})
             continue
-        d = r["decision"]
-        bias = d["motorcycle_abs_share_bias_pp"]
+        d, t = r["selection"], r["decision"]
         rows.append({"config": name, "status": "ok", "score": d["score"], "n_pass": d["n_pass"],
                      "motorcycle_pass": d["motorcycle_pass"], "conf_threshold": r["conf_threshold"],
-                     "motorcycle_abs_share_bias_pp": bias, "pass": d["pass"]})
+                     "motorcycle_abs_share_bias_pp": d["motorcycle_abs_share_bias_pp"],
+                     "pass": d["pass"],
+                     "test_pass": t["pass"], "test_n_pass": t["n_pass"],
+                     "test_motorcycle_pass": t["motorcycle_pass"],
+                     "test_motorcycle_abs_share_bias_pp": t["motorcycle_abs_share_bias_pp"],
+                     "test_note": "not used for selection"})
     ok = sorted((r for r in rows if r["status"] == "ok"),
                 key=lambda r: (-r["score"], float("inf") if r["motorcycle_abs_share_bias_pp"] is None
                                else r["motorcycle_abs_share_bias_pp"], r["config"]))
@@ -523,11 +577,27 @@ def rank_configs(results: dict[str, dict]) -> list[dict]:
     return ok + [r for r in rows if r["status"] != "ok"]
 
 
+def verdict(decision: dict) -> tuple[str, list[str], bool]:
+    """(text, valid_classes, selected). Valid = passes the pre-registered rule on TEST day frames."""
+    valid = list(decision["valid_classes"])
+    fails = [c for c in VEHICLES if c not in valid]
+    if not valid:
+        return ("no detector meets the pre-registered rule for " + ", ".join(VEHICLES), valid, False)
+    if "motorcycle" not in valid:
+        return ((f"no detector meets the pre-registered rule for {', '.join(fails)} "
+                f"(motorcycle fails); valid only for: {', '.join(valid)}"), valid, True)
+    msg = f"selected config meets the pre-registered rule for: {', '.join(valid)} (TEST day frames)"
+    if fails:
+        msg += f"; no detector meets it for {', '.join(fails)}"
+    return msg, valid, True
+
+
 # ---- outputs ----------------------------------------------------------------------------------
 
 def contract_model_eval(win: dict, name: str, n_ref: int, ia: dict, sources: dict, synthetic: bool,
                         accepted: list[str]) -> dict:
     box = win["box"]["blind"]
+    text, valid, selected = verdict(win["decision"])
     by_class = []
     for c in CLASSES:
         b = box["all"]["classes"][c]
@@ -536,7 +606,8 @@ def contract_model_eval(win: dict, name: str, n_ref: int, ia: dict, sources: dic
             "class": c, "precision": b["precision"], "recall": b["recall"], "f1": b["f1"],
             "support": b["support"], "count_mae_pct_day": d["mae_pct"],
             "share_bias_pp_day": d.get("share_bias_pp"),
-            "passed": win["decision"]["pass"].get(c)})
+            "passed": win["decision"]["pass"].get(c),
+            "selected": (c in valid) if c in VEHICLES else None})
     by_light = []
     for band in BANDS:
         for c in CLASSES:
@@ -550,10 +621,12 @@ def contract_model_eval(win: dict, name: str, n_ref: int, ia: dict, sources: dic
         "by_class": by_class, "by_lighting": by_light,
         "inter_annotator": {"n_overlap": ia["n_overlap"], "count_agreement": ia["count_agreement"]},
         "config": name, "conf_threshold": win["conf_threshold"], "reference_source": sources,
-        "ai_accepted_classes": accepted, "decision": win["decision"],
+        "ai_accepted_classes": accepted, "decision": text, "selected": selected,
+        "valid_classes": valid, "decision_detail": win["decision"],
+        "selection_basis": "config and threshold chosen on the TUNE half; verdict on the TEST half",
         "motorcycle_f1_day_blind": win["motorcycle_f1_day_blind"], "synthetic": synthetic,
-        "note": "Box P/R/F1 from the blind human box frames only (small n); count fields from the "
-                "TEST half. null = no data.",
+        "note": "Box P/R/F1 from blind human box frames in the TEST half only (small n); count "
+                "fields from the TEST half. null = no data. A class is usable only if selected=true.",
     }
 
 
@@ -576,11 +649,14 @@ def render_report(full: dict, template: Path = TEMPLATE) -> str:
     banner = ("> **SYNTHETIC DATA: these numbers come from generated labels and detections and mean "
               "nothing. Do not cite or commit.**\n" if full["synthetic"] else "")
     rank_t = md_table(
-        ["rank", "config", "status", "score (moto x2)", "classes passed", "motorcycle", "conf thr",
-         "|moto share bias| pp"],
-        [[r.get("rank", "-"), r["config"], r["status"], r.get("score", "-"), r.get("n_pass", "-"),
+        ["TUNE rank", "config", "status", "conf thr", "TUNE score (moto x2)", "TUNE passed",
+         "TUNE moto", "TUNE \\|moto bias\\| pp", "TEST passed (not used for selection)", "TEST moto"],
+        [[r.get("rank", "-"), r["config"], r["status"], _f(r.get("conf_threshold")),
+          r.get("score", "-"), r.get("n_pass", "-"),
           "PASS" if r.get("motorcycle_pass") else ("FAIL" if r["status"] == "ok" else "-"),
-          _f(r.get("conf_threshold")), _f(r.get("motorcycle_abs_share_bias_pp"))] for r in rank])
+          _f(r.get("motorcycle_abs_share_bias_pp")), r.get("test_n_pass", "-"),
+          "PASS" if r.get("test_motorcycle_pass") else ("FAIL" if r["status"] == "ok" else "-")]
+         for r in rank])
 
     def class_rows(cm, with_pass=True):
         rows = []
@@ -614,12 +690,13 @@ def render_report(full: dict, template: Path = TEMPLATE) -> str:
         bx = r["box"]
         for g in ("blind", "prefilled"):
             allb = bx[g]["all"]
-            s += [f"**Boxes, IoU 0.5, {g}** ({allb['n_frames']} frames)", "",
+            s += [f"**Boxes, IoU 0.5, {g}, TEST-half box frames** ({allb['n_frames']} frames)", "",
                   md_table(["class", "precision", "recall", "F1", "TP", "FP", "FN"],
                            [[c, _f(m["precision"]), _f(m["recall"]), _f(m["f1"]), m["tp"], m["fp"],
                              m["fn"]] for c, m in allb["classes"].items()]), ""]
-        s += [(f"Motorcycle F1 (day, blind): {_f(r['motorcycle_f1_day_blind'])} "
-              f"(target {MOTO_F1_MIN}; met: {r['motorcycle_f1_target_met']})."), ""]
+        s += [(f"Motorcycle F1 (day, blind, TEST half): {_f(r['motorcycle_f1_day_blind'])} "
+              f"(target {MOTO_F1_MIN}; met: {r['motorcycle_f1_target_met']}). In-sample, all box "
+              f"frames: {_f(r['motorcycle_f1_day_blind_in_sample'])}."), ""]
         bc = r["bias_correction_day_test"]
         s += [f"**Bias correction (not applied; day test, {bc['n_cameras']} cameras, camera bootstrap)**",
               "", md_table(["class", "ratio human/YOLO", "95% CI", "corrected share %", "95% CI"],
@@ -642,8 +719,9 @@ def render_report(full: dict, template: Path = TEMPLATE) -> str:
         exclusions=json.dumps({k: v for k, v in src["excluded"].items() if k != "synthetic"}),
         n_tune=full["split"]["n_tune"], n_test=full["split"]["n_test"],
         winner=win["config"] if win else "none", ranking=rank_t,
-        winner_decision=(", ".join(f"{c}: {'PASS' if v else 'FAIL'}"
-                                   for c, v in win["decision"]["pass"].items()) if win else "n/a"),
+        winner_decision=((verdict(win["decision"])[0] + " [" + ", ".join(
+            f"{c}: {'PASS' if v else 'FAIL'}" for c, v in win["decision"]["pass"].items()) + "]")
+            if win else "n/a"),
         agreement=json.dumps(full["inter_annotator"], default=float), per_config="\n".join(sections),
         share_limit=SHARE_BIAS_MAX_PP, mae_limit=MAE_PCT_MAX, moto_f1=MOTO_F1_MIN)
 
@@ -672,7 +750,8 @@ def run(data_root: Path = config.DATA, labels_dir: Path = LABELS_DIR, out: Path 
     excl["synthetic"] = synthetic
     join_rain(frames, read_rain(data_root))
     H, avail = counts_matrix(frames), availability(frames, accepted)
-    test = split_halves(frames) if frames else np.zeros(0, bool)
+    test_map = split_manifest(manifest)  # full manifest, before exclusions
+    test = np.array([test_map[f["frame_id"]] for f in frames], bool)
     results = {}
     for name in configs or CONFIGS:
         cand = load_candidates(data_root, name)
@@ -692,7 +771,9 @@ def run(data_root: Path = config.DATA, labels_dir: Path = LABELS_DIR, out: Path 
             "ai_accepted_classes": accepted, "reference": src,
             "split": {"n_tune": int((~test).sum()), "n_test": int(test.sum()), "seed": SEED},
             "inter_annotator": ia, "ranking": ranking,
-            "winner": ({"config": win_name, "decision": win["decision"]} if win else None),
+            "winner": ({"config": win_name, "selection": win["selection"], "decision": win["decision"],
+                        "valid_classes": win["decision"]["valid_classes"],
+                        "selected": verdict(win["decision"])[2]} if win else None),
             "configs": results}
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

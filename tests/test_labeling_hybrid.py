@@ -84,7 +84,7 @@ def test_stratum_share_matches_sample():
 def test_committed_assignments_match_manifest():
     rows = hybrid.read_assignments()
     m = read_manifest()
-    assert rows == hybrid.build_assignments(m)
+    assert rows == hybrid.apply_plan(hybrid.build_assignments(m))
     assert {r["frame_id"] for r in rows} <= {r["frame_id"] for r in m}
 
 
@@ -326,3 +326,19 @@ def test_validate_compute_end_to_end(tmp_path):
     r = validate_ai.compute(rows, labels_dir=tmp_path)
     assert r["frames_compared"] == 4 and r["decision"] == "evaluated"
     assert r["human_human_shared"]["frames_compared"] == 4
+
+
+def test_kao_solo_plan_moves_only_single_frames(plan):
+    _, rows = plan
+    solo = hybrid.apply_plan(rows, "kao_solo")
+    assert {r["frame_id"] for r in solo} == {r["frame_id"] for r in rows}  # same 100 frames
+    assert Counter(r["labeler"] for r in solo) == {"kao": 100, "boomudm": 20}
+    g = Counter(r["group"] for r in solo if r["labeler"] == "kao")
+    assert g == {"kao_only": 80, "shared": 20}
+    shared = {r["frame_id"] for r in solo if r["group"] == "shared"}
+    assert all(r["group"] == "shared" for r in solo if r["labeler"] == "boomudm")
+    assert len(shared) == 20
+    assert sum(r["in_box_set"] for r in solo if r["labeler"] == "kao") == 20
+    assert hybrid.apply_plan(rows, "split") == rows
+    with pytest.raises(ValueError):
+        hybrid.apply_plan(rows, "nope")

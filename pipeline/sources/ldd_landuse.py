@@ -11,19 +11,18 @@ import argparse
 import json
 
 import pandas as pd
-from pyproj import Transformer
 from shapely import STRtree
 from shapely.geometry import MultiPolygon, Point, Polygon
 from shapely.ops import unary_union
 
 from pipeline import config
-from pipeline.sources import _http
+from pipeline.sources import _geo, _http
 
 SOURCE = "ldd"
 URL = "https://mapportal.ldd.go.th/arcgis/rest/services/Hosted/BKK_gdb/FeatureServer/0/query"
 BUFFER_M = 200
 PAGE = 2000
-_to_m = Transformer.from_crs(4326, 32647, always_xy=True)
+_to_m = _geo.to_metric
 L1 = {"U": "urban", "A": "agri", "F": "forest", "W": "water", "M": "misc"}
 
 
@@ -106,7 +105,7 @@ def fetch_layer(refresh: bool) -> list[dict]:
         d = query(
             {
                 "where": "1=1", "outFields": "lu_code,lu_des_en,lu_des_th", "returnGeometry": "true",
-                "outSR": 32647, "maxAllowableOffset": 1, "resultOffset": offset,
+                "outSR": _geo.EPSG_METRIC, "maxAllowableOffset": 1, "resultOffset": offset,
                 "resultRecordCount": PAGE, "orderByFields": "objectid",
             },
             key=f"layer_{offset}", refresh=refresh,

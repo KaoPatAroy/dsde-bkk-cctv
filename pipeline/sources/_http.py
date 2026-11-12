@@ -1,5 +1,8 @@
 """Polite HTTP helper: one Session, <=1 req/s, retries with backoff, on-disk raw cache.
 
+The 1 request/second throttle is enforced per process only (module-level timer): run one
+fetching process at a time per host. Do not start parallel workers against a live site.
+
 Every network response is stored under ``data/raw/web/<source>/<key>.<ext>`` together with a
 ``<key>.<ext>.meta.json`` sidecar (url, method, status, fetched_at). Re-runs read the cache
 unless ``refresh=True``.

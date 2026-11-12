@@ -1,3 +1,5 @@
+"""Make the repo root importable so tests can `import pipeline` without installing it."""
+
 import sys
 from pathlib import Path
 

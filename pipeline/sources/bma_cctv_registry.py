@@ -14,11 +14,12 @@ import re
 import pandas as pd
 
 from pipeline.sources import _http
+from pipeline.sources._geo import BBOX_BKK
 
 SOURCE = "bma_cctv_registry"
 PKG_URL = "https://data.go.th/api/3/action/package_show"
 DATASET = "bma-cctv"
-BBOX = (13.45, 14.05, 100.30, 101.00)
+BBOX = BBOX_BKK
 
 
 def parse_coord(v) -> float | None:

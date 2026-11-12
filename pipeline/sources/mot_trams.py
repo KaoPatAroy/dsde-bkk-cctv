@@ -13,11 +13,12 @@ import json
 import pandas as pd
 
 from pipeline.sources import _http
+from pipeline.sources._geo import BBOX_BKK
 
 SOURCE = "mot_trams"
 PKG_URL = "https://datagov.mot.go.th/api/3/action/package_show"
 YEARS = (2025, 2026)
-BBOX = (13.45, 14.05, 100.30, 101.00)  # lat_min, lat_max, lon_min, lon_max (Bangkok + margin)
+BBOX = BBOX_BKK
 
 COLS = {  # Thai header -> tidy name
     "วันที่เกิดเหตุ": "date_raw",
@@ -57,14 +58,17 @@ ALIASES = {  # 2025 header -> 2026 header
 
 
 def parse_dates(date_raw: pd.Series, time_raw: pd.Series) -> pd.Series:
-    """'1/1/2026' + '0:01' (d/m/Y; Buddhist years tolerated) -> datetime."""
-    d = date_raw.astype(str).str.extract(r"(\d{1,2})/(\d{1,2})/(\d{4})").astype(float)
-    y = d[2].where(d[2] < 2400, d[2] - 543)
+    """Date + time -> datetime. Date is '1/1/2026' (d/m/Y, Buddhist years tolerated, 2026 file)
+    or an Excel serial such as 45658 = 2025-01-01 (2025 file, origin 1899-12-30)."""
+    raw = date_raw.astype(str).str.strip()
+    dmy = raw.str.extract(r"^(\d{1,2})/(\d{1,2})/(\d{4})$").astype(float)
+    y = dmy[2].where(dmy[2] < 2400, dmy[2] - 543)
+    d_text = pd.to_datetime({"year": y, "month": dmy[1], "day": dmy[0]}, errors="coerce")
+    serial = pd.to_numeric(raw.where(~raw.str.contains("/")), errors="coerce")
+    d_serial = pd.Timestamp("1899-12-30") + pd.to_timedelta(serial.floordiv(1), unit="D")
+    day = d_text.fillna(d_serial)
     t = time_raw.astype(str).str.extract(r"(\d{1,2}):(\d{2})").astype(float)
-    return pd.to_datetime(
-        {"year": y, "month": d[1], "day": d[0], "hour": t[0].fillna(0), "minute": t[1].fillna(0)},
-        errors="coerce",
-    )
+    return day + pd.to_timedelta(t[0].fillna(0), unit="h") + pd.to_timedelta(t[1].fillna(0), unit="m")
 
 
 def clean(df: pd.DataFrame) -> pd.DataFrame:
@@ -112,6 +116,7 @@ def main(argv: list[str] | None = None) -> None:
     out = pd.concat(frames, ignore_index=True)
     _http.SILVER.mkdir(parents=True, exist_ok=True)
     out.to_parquet(_http.SILVER / "mot_trams.parquet", index=False)
+    print(out.groupby([out.ts.dt.year, out.ts.dt.month]).size().rename("crashes").to_string())
     print(f"total {len(out)}; date range {out.ts.min()} .. {out.ts.max()}; moto involved {out.moto_involved.sum()}")
 
 

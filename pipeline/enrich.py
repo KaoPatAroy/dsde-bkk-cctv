@@ -13,9 +13,9 @@ import json
 
 import numpy as np
 import pandas as pd
-from pyproj import Transformer
 
 from pipeline import config
+from pipeline.sources._geo import to_metric as _to_m
 
 SILVER = config.DATA / "silver"
 GOLD = config.DATA / "gold"
@@ -23,7 +23,6 @@ CRASH_R = 500
 OTP_MATCH_M = 150
 RAIN_THRESHOLD_MM = 0.5
 MIN_GAUGE_COVERAGE = 0.5  # share of study-hour 5-min readings a gauge needs to be eligible
-_to_m = Transformer.from_crs(4326, 32647, always_xy=True)
 
 
 def haversine_m(lat1, lon1, lat2, lon2) -> np.ndarray:
@@ -123,24 +122,44 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
     ctx["otp_mean_volume_day"] = np.where(m, otp.mean_volume_day.values[oi], np.nan)
     ctx["otp_mean_vc_day"] = np.where(m, otp.mean_vc_day.values[oi], np.nan)
 
-    # Camera x date x hour rain from nearest eligible gauge
+    # Camera x date x hour rain: nearest gauge WITH data for that hour (any station with coords)
     h = hourly.copy()
     h["date"] = h.hour_start.dt.date.astype(str)
     h["hour"] = h.hour_start.dt.hour
-    gauge = ctx[["camera_id", "nearest_rain_station_id", "rain_station_dist_m"]]
-    grid = pd.MultiIndex.from_product(
-        [gauge.camera_id, study_days(), range(config.HOUR_START, config.HOUR_END + 1)],
-        names=["camera_id", "date", "hour"],
-    ).to_frame(index=False)
-    grid = grid.merge(gauge, on="camera_id")
-    rain = grid.merge(
-        h[["station_id", "date", "hour", "rain_mm"]],
-        left_on=["nearest_rain_station_id", "date", "hour"], right_on=["station_id", "date", "hour"],
-        how="left",
-    )
+    allst = stations[stations.lat.notna()].reset_index(drop=True)
+    ax, ay = _to_m.transform(allst.lon.values, allst.lat.values)
+    dist = np.hypot(cx[:, None] - ax[None, :], cy[:, None] - ay[None, :])
+    hours = range(config.HOUR_START, config.HOUR_END + 1)
+    parts = []
+    for day in study_days():
+        for hr in hours:
+            x = h[(h.date == day) & (h.hour == hr)].set_index("station_id").rain_mm
+            vals = x.reindex(allst.id.values).values.astype(float)
+            dm = np.where(np.isnan(vals)[None, :], np.inf, dist)
+            j = dm.argmin(axis=1)
+            ok = np.isfinite(dm[np.arange(len(j)), j])
+            parts.append(
+                pd.DataFrame(
+                    {
+                        "camera_id": ctx.camera_id.values, "date": day, "hour": hr,
+                        "rain_mm": np.where(ok, vals[j], np.nan),
+                        "gauge_id": np.where(ok, allst.id.values[j], -1),
+                        "gauge_dist_m": np.where(ok, dm[np.arange(len(j)), j].round(0), np.nan),
+                    }
+                )
+            )
+    rain = pd.concat(parts, ignore_index=True)
     rain["is_rain"] = (rain.rain_mm >= RAIN_THRESHOLD_MM).where(rain.rain_mm.notna())
-    rain = rain.rename(columns={"nearest_rain_station_id": "gauge_id", "rain_station_dist_m": "gauge_dist_m"})
-    rain = rain[["camera_id", "date", "hour", "rain_mm", "is_rain", "gauge_id", "gauge_dist_m"]]
+    rain["gauge_id"] = rain.gauge_id.where(rain.gauge_id >= 0).astype("Int64")
+    rain["gauge_is_static_nearest"] = rain.gauge_id.values == ctx.set_index("camera_id").nearest_rain_station_id.reindex(
+        rain.camera_id
+    ).values
+    rain = rain[["camera_id", "date", "hour", "rain_mm", "is_rain", "gauge_id", "gauge_dist_m", "gauge_is_static_nearest"]]
+
+    # contract-named aliases (data/contract/schema.md cameras.json); descriptive columns kept too
+    ctx["nearest_rain_station"] = ctx.nearest_rain_station_name
+    ctx["land_use"] = ctx.land_use_dominant_nonroad_200m  # point class is "Road" for 71/100 cameras
+    ctx["district"] = ctx.district_th.str.replace(r"^เขต\s*", "", regex=True)
 
     return ctx, rain
 
@@ -159,18 +178,20 @@ def main() -> None:
     print(f"gauge distance m: median {ctx.rain_station_dist_m.median():.0f}, max {ctx.rain_station_dist_m.max():.0f}")
     print(f"hours with rain data {rain.rain_mm.notna().mean():.1%}; wet hours {rain.is_rain.mean():.1%}")
     print(f"unique nearest gauges used: {ctx.nearest_rain_station_id.nunique()}")
-    report_rain_variability(rain)
+    print(f"camera-hours using a gauge other than the static nearest: {(~rain.gauge_is_static_nearest).mean():.1%}")
+    day = "2026-08-29"
+    print(f"cameras with wet vs dry gauge by hour, {day}:")
+    print(report_rain_variability(rain, day).T.to_string())
 
 
-def report_rain_variability(rain: pd.DataFrame, day: str = "2026-08-29") -> None:
+def report_rain_variability(rain: pd.DataFrame, day: str = "2026-08-29") -> pd.DataFrame:
     """For each hour of `day`: how many cameras' nearest gauge is wet vs dry."""
     r = rain[rain.date == day].groupby("hour").agg(
         wet=("is_rain", lambda s: int((s == True).sum())),
         dry=("is_rain", lambda s: int((s == False).sum())),
     )
     r["wet_share"] = (r.wet / (r.wet + r.dry)).round(2)
-    print(f"cameras with wet vs dry nearest gauge by hour, {day}:")
-    print(r.T.to_string())
+    return r
 
 
 if __name__ == "__main__":

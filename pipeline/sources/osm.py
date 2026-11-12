@@ -7,16 +7,16 @@ Run: python -m pipeline.sources.osm [--refresh]
 from __future__ import annotations
 
 import argparse
+import difflib
 import json
 import re
 
 import numpy as np
 import pandas as pd
-from pyproj import Transformer
 from shapely.geometry import LineString, Point
 
 from pipeline import config
-from pipeline.sources import _http
+from pipeline.sources import _geo, _http
 
 SOURCE = "osm"
 URL = "https://overpass-api.de/api/interpreter"
@@ -33,7 +33,8 @@ CLASS_RANK = {
     "steps": 14, "track": 13,
 }
 MAJOR = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential"}
-_to_m = Transformer.from_crs(4326, 32647, always_xy=True)
+_to_m = _geo.to_metric
+AMBIGUOUS_M = 15  # a differently named road this close (m) to the nearest makes the match ambiguous
 
 POI_FILTERS = {
     "bus_stops": ['nwr["highway"="bus_stop"]', 'nwr["public_transport"="platform"]["bus"="yes"]',
@@ -44,20 +45,56 @@ POI_FILTERS = {
 }
 
 
+ROMAN = {"i": 1, "ii": 2, "iii": 3, "iv": 4, "v": 5, "vi": 6, "vii": 7, "viii": 8, "ix": 9, "x": 10}
+GENERIC = {"road", "rd", "thanon", "th", "street", "st", "soi"}
+SPLIT = re.compile(r"\b(?:on|near|at|in front of|from|towards|to|of|the)\b")
+
+
 def norm_name(s: str) -> str:
-    s = s.lower()
-    s = re.sub(r"\b(road|rd\.?|thanon|th\.|street|st\.|soi)\b", " ", s)
-    return re.sub(r"[^a-z0-9ก-๙]+", "", s)
+    """Canonical key: lower case, generic words dropped, Roman numerals -> digits
+    (Rama IV = rama4), 'dh' -> 'th' (Naradhiwas = Narathiwas)."""
+    toks = []
+    for t in re.sub(r"[^a-z0-9ก-๙]+", " ", s.lower()).split():
+        if t in GENERIC:
+            continue
+        toks.append(str(ROMAN[t]) if t in ROMAN else t)
+    return "".join(toks).replace("dh", "th")
 
 
 def road_names_in_text(text: str) -> str:
-    return re.sub(r"[^a-z0-9ก-๙]+", "", text.lower())
+    return norm_name(text)
+
+
+def text_road_phrases(text_en: str) -> list[str]:
+    """Pieces of the camera text that end with 'Road' (e.g. 'Rama 4 Road (Inbound)')."""
+    return [p.strip() for p in SPLIT.split(text_en.lower()) if re.search(r"\b(road|rd)\b", p)]
+
+
+def _digits(k: str) -> str:
+    m = re.search(r"\d+$", k)
+    return m.group(0) if m else ""
+
+
+def _names_close(kw: str, kp: str) -> bool:
+    """Substring either way, common 6-char prefix, or fuzzy ratio >= 0.85, with equal numeric suffix."""
+    if _digits(kw) != _digits(kp):
+        return False
+    if kw in kp or kp in kw:
+        return True
+    if len(kw) >= 6 and len(kp) >= 6 and kw[:6] == kp[:6]:
+        return True
+    return difflib.SequenceMatcher(None, kw, kp).ratio() >= 0.85
 
 
 def name_matches(way_tags: dict, cam_text_en: str, cam_text_th: str) -> bool:
-    en = way_tags.get("name:en") or ""
-    if len(norm_name(en)) >= 4 and norm_name(en) in road_names_in_text(cam_text_en):
-        return True
+    kw = norm_name(way_tags.get("name:en") or "")
+    if len(kw) >= 4:
+        if kw in road_names_in_text(cam_text_en):
+            return True
+        for piece in text_road_phrases(cam_text_en):
+            kp = norm_name(piece)
+            if len(kp) >= 4 and _names_close(kw, kp):
+                return True
     th = way_tags.get("name") or ""
     th_core = re.sub(r"^(ถนน|ซอย)", "", th).strip()
     return len(th_core) >= 3 and th_core in cam_text_th.replace(" ", "")
@@ -69,7 +106,7 @@ def choose_road(cands: list[dict], cam_text_en: str, cam_text_th: str) -> dict |
         return None
     named = [c for c in cands if name_matches(c["tags"], cam_text_en, cam_text_th)]
     if named:
-        best = min(named, key=lambda c: (c["dist"]))
+        best = min(named, key=lambda c: (CLASS_RANK.get(c["tags"].get("highway"), 99) > 7, c["dist"]))
         return {**best, "confidence": "name_match"}
     pool = [c for c in cands if c["tags"].get("highway") in MAJOR] or cands
     pool = sorted(pool, key=lambda c: (c["dist"]))
@@ -77,7 +114,7 @@ def choose_road(cands: list[dict], cam_text_en: str, cam_text_th: str) -> dict |
     # ambiguous: another differently-named road of comparable class within 15 m of the nearest
     rivals = [
         c for c in pool[1:]
-        if c["dist"] - best["dist"] <= 15
+        if c["dist"] - best["dist"] <= AMBIGUOUS_M
         and (c["tags"].get("name") or c["tags"].get("ref")) != (best["tags"].get("name") or best["tags"].get("ref"))
         and abs(CLASS_RANK.get(c["tags"].get("highway"), 99) - CLASS_RANK.get(best["tags"].get("highway"), 99)) <= 2
     ]
@@ -157,7 +194,7 @@ def process(cams: pd.DataFrame, road_els: list[dict], poi_els: list[dict]) -> li
         txt_en = f"{r.location_en or ''} {r.location_detail_en or ''}"
         txt_th = f"{r.location or ''}{r.location_detail or ''}".replace(" ", "")
         ch = choose_road(cands, txt_en, txt_th)
-        row = {"camera_id": str(r.camera_id), "n_roads_60m": len(cands)}
+        row = {"camera_id": str(r.camera_id), "n_roads_60m": len(cands), "road_match_note": None}
         if ch:
             t = ch["tags"]
             row |= {
@@ -169,6 +206,12 @@ def process(cams: pd.DataFrame, road_els: list[dict], poi_els: list[dict]) -> li
             }
         else:
             row |= {"road_match_confidence": "none"}
+        phrases = text_road_phrases(txt_en)
+        if phrases and row["road_match_confidence"] != "name_match":
+            row["road_match_note"] = (
+                f"label conflict: text names '{phrases[0]}' but no OSM way of that name within "
+                f"{ROAD_R} m; chosen road is '{row.get('road_name')}'"
+            )
         for k in POI_FILTERS:
             row[f"{k}_300m"] = sum(1 for (x, y) in pois[k].values() if np.hypot(x - cx, y - cy) <= POI_R)
         rd = [np.hypot(x - cx, y - cy) for (x, y) in pois["rail"].values()]

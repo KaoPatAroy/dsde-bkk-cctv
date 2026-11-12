@@ -99,3 +99,16 @@ def test_otp_to_num_and_registry_coords():
     assert bma_cctv_registry.clean_coords("100.50", "13.75") == (13.75, 100.5, "swapped")
     assert bma_cctv_registry.clean_coords("0", "0")[2] == "out_of_bbox"
     assert bma_cctv_registry.parse_coord("13.7.123") == pytest.approx(13.7123)
+
+
+def test_name_normalisation_variants():
+    assert osm.norm_name("Rama IV Road") == osm.norm_name("Rama 4 Road") == "rama4"
+    assert osm.norm_name("Narathiwas Rd") == osm.norm_name("Naradhiwas Road")
+    assert osm.name_matches({"name:en": "Rama IV Road"}, "Near the police box on Rama 4 Road (Inbound)", "")
+    assert osm.name_matches({"name:en": "Naradhiwas Rajanagarindra Road"}, "x on Narathiwas Road", "")
+    assert not osm.name_matches({"name:en": "Rama VI Road"}, "x on Rama 4 Road", "")
+
+
+def test_mot_excel_serial_dates():
+    ts = mot_trams.parse_dates(pd.Series(["45658", "1/1/2026"]), pd.Series(["0:01", "13:30"]))
+    assert ts[0] == pd.Timestamp("2025-01-01 00:01") and ts[1] == pd.Timestamp("2026-01-01 13:30")

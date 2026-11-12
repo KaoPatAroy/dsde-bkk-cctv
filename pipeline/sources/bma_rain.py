@@ -173,7 +173,6 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--refresh", action="store_true")
     ap.add_argument("--start", default=config.DATE_START)
     ap.add_argument("--end", default=config.DATE_END)
-    ap.add_argument("--rotate", type=int, default=0, help="start at station N (parallel workers)")
     ap.add_argument("--limit", type=int, default=0, help="only first N stations (debug)")
     a = ap.parse_args(argv)
 
@@ -185,7 +184,7 @@ def main(argv: list[str] | None = None) -> None:
     d0, d1 = date.fromisoformat(a.start), date.fromisoformat(a.end)
     days = [d0 + timedelta(days=i) for i in range((d1 - d0).days + 1)]
     sids = st.station_id.tolist()
-    sids = (sids[a.rotate :] + sids[: a.rotate])[: a.limit or None]
+    sids = sids[: a.limit or None]
     rows: list[dict] = []
     for n, sid in enumerate(sids, 1):
         for day in days:

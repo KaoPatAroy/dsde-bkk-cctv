@@ -10,6 +10,10 @@ Design (decided by the project lead):
   the manifest's overlap frames; the 80 single-labeler frames from its non-overlap frames.
 * Each group is stratified (day / rain_prov / night / dusk / dawn, same shares as ``sample.py``) and
   spread over cameras (least-used camera first, over all 100 picks).
+* Active plan (``ACTIVE_PLAN``, changed 2026-11-12 before any human label existed): ``kao_solo`` -
+  Kao labels all 100 frames (the 40 ``boomudm_only`` frames move to Kao and become ``kao_only``);
+  Boomudm labels only the 20 ``shared`` frames (optional, ~7 min) so human-human agreement can still be
+  measured. Frame selection, strata and box frames are unchanged; only who labels changes.
 
     python -m labeling.hybrid
 """
@@ -31,6 +35,8 @@ GROUP_BOX = {"shared": 4, "kao_only": 8, "boomudm_only": 8}
 # Same stratum shares as labeling/sample.py (a test checks they stay equal).
 STRATUM_SHARE = {"day": 0.40, "rain_prov": 1 / 6, "night": 0.20, "dusk": 2 / 15, "dawn": 0.10}
 FIELDS = ["frame_id", "labeler", "group", "in_box_set"]
+PLANS = ("split", "kao_solo")
+ACTIVE_PLAN = "kao_solo"
 
 
 def largest_remainder(weights: dict[str, float], k: int) -> dict[str, int]:
@@ -84,6 +90,22 @@ def build_assignments(manifest: list[dict], seed: int = SEED, sizes: dict[str, i
                 out.append({"frame_id": r["frame_id"], "labeler": name, "group": g,
                             "in_box_set": r["frame_id"] in box_ids})
     return out
+
+
+def apply_plan(rows: list[dict], plan: str = ACTIVE_PLAN,
+               labelers: tuple[str, str] = LABELER_NAMES) -> list[dict]:
+    """Reassign labelers without changing which frames are in the study.
+
+    ``split``: as built (40 / 40 / 20). ``kao_solo``: the second labeler's single frames go to the first
+    labeler (group becomes ``kao_only``); shared frames keep both labelers.
+    """
+    if plan not in PLANS:
+        raise ValueError(f"unknown plan {plan!r}; choose from {PLANS}")
+    if plan == "split":
+        return [dict(r) for r in rows]
+    first = labelers[0]
+    return [{**r, "labeler": first, "group": "kao_only"} if r["group"] == "boomudm_only"
+            else dict(r) for r in rows]
 
 
 def write_assignments(rows: list[dict], path: Path = ASSIGNMENTS) -> None:
@@ -140,7 +162,7 @@ def summarize(rows: list[dict], manifest: list[dict] | None = None) -> str:
 
 def main() -> None:
     manifest = read_manifest()
-    rows = build_assignments(manifest)
+    rows = apply_plan(build_assignments(manifest))
     write_assignments(rows)
     print(summarize(rows, manifest))
     print("written", ASSIGNMENTS)

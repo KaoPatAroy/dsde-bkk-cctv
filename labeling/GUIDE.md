@@ -6,16 +6,19 @@ Count what a careful person can **clearly see**. If you have to guess, do not co
 
 ## 1. What you do (hybrid plan)
 
-An AI labeler (Codex CLI, a different model family from YOLO) counts all 600 frames. **You only label 60 frames**
-(~20 min) so we can measure how good the AI labels are. **Deadline: Fri 20 Nov.**
+An AI labeler (Codex CLI, a different model family from YOLO) counts all 600 frames. Humans label **100 frames**
+so we can measure how good the AI labels are. **Deadline: Fri 20 Nov.**
 
-| Set | Frames per person | What you enter |
-|---|---|---|
-| Count frames | 48 (16 of them shared) | number of each class |
-| Box frames (tagged **BOX**) | 12 (4 of them shared) | a box around every road user (counts are computed from boxes) |
+**Current plan (`kao_solo`, set 12 Nov before any labels):**
 
-Of the 100 hybrid frames, 40 are only Kao's, 40 only Boomudm's, and 20 are **shared** (both of us, independently,
-shown with the OVERLAP tag). Do not discuss the shared frames or compare answers until both of us are finished.
+| Who | Frames | Count frames | Box frames (tagged **BOX**) | Time |
+|---|---|---|---|---|
+| Kao | all 100 (20 of them shared) | 80 | 20 | ~35 min |
+| Boomudm (optional) | the 20 shared only | 16 | 4 | ~7 min |
+
+The 20 **shared** frames (OVERLAP tag) are labelled by both people independently, so we can measure how
+consistent two humans are. If Boomudm skips them, that agreement check is reported as missing. Do not discuss
+the shared frames or compare answers until both are finished.
 
 **You never see model output.** No YOLO boxes and no AI counts are shown anywhere: every frame starts empty, box
 frames included. Judge only what you see, by the rules in section 3.
@@ -28,7 +31,7 @@ Needs only Python 3.12+ and no installs. From the repo root, after `git pull`:
 python -m labeling.app --labeler kao        # or: --labeler boomudm
 ```
 
-A browser tab opens at http://localhost:8077/ and serves exactly your 60 frames (the plan is in
+A browser tab opens at http://localhost:8077/ and serves exactly your frames (Kao 100, Boomudm 20; the plan is in
 `labeling/eval_set/assignments_hybrid.csv`; `--plan full` is the old 600-frame plan, not needed now). The tool jumps to
 your first unlabelled frame. Frames come from `labeling/frames/` (already in the repo). Everything is autosaved to
 `labeling/labels/<your name>/<frame>.json`. Close the tab and come back any time; you resume where you stopped.
@@ -127,7 +130,7 @@ git commit -m "labels: kao hybrid 60"
 git push -u origin labeling/5-labels-kao
 ```
 
-First time: open a Pull Request into `main` titled "Labels: kao" (body: how many of your 60 frames are done).
+First time: open a Pull Request into `main` titled "Labels: kao" (body: how many of your frames are done).
 Only touch your own `labeling/labels/<name>/` folder, so there are never merge conflicts.
 Do not change `labeling/eval_set/manifest.csv` or `assignments_hybrid.csv`: they fix which frames are in the study.
 

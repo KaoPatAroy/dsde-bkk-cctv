@@ -1,0 +1,50 @@
+flowchart LR
+  IMG[("CCTV images<br/>61,319 snapshots<br/>100 cameras")]
+  WEB[("6 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list")]
+
+  subgraph BRONZE["BRONZE - checked raw data"]
+    INV["Inventory + 10-min slots<br/>(what exists, what is missing)"]
+    QG{"Quality gate<br/>ok / blank / frozen /<br/>corrupt / ..."}
+  end
+
+  subgraph SILVER["SILVER - cleaned tables"]
+    DET["Vehicle detections<br/>(YOLO, usable frames only)"]
+    SCR["Scraped tables<br/>(rain, roads, land use ...)"]
+  end
+
+  subgraph GOLD["GOLD - answers"]
+    MIX["Hourly vehicle mix<br/>per camera"]
+    CTX["Camera context<br/>(road, land use, rain)"]
+    ANA["Analysis RQ2-RQ5<br/>(types, rain, count-next list)"]
+  end
+
+  CJ["Contract JSON<br/>(fixed file format)"]
+  DASH["React dashboard<br/>(map, trust, compare)"]
+
+  subgraph LAB["LABEL + CHECK LOOP"]
+    HUM["Human labels<br/>100 frames"]
+    AI["Codex AI labels<br/>600 frames"]
+    SEL["Pick detector +<br/>measure accuracy"]
+  end
+
+  PF(["Prefect flow runs every step"])
+
+  IMG --> INV --> QG
+  QG -->|usable frames| DET
+  WEB --> SCR
+  DET --> MIX
+  SCR --> CTX
+  MIX --> ANA
+  CTX --> ANA
+  MIX --> CJ
+  CTX --> CJ
+  ANA --> CJ
+  QG -->|trust scores| CJ
+  CJ --> DASH
+  HUM -->|checks| AI
+  HUM --> SEL
+  AI --> SEL
+  SEL -.->|choose model, threshold| DET
+  PF -.-> BRONZE
+  PF -.-> SILVER
+  PF -.-> GOLD

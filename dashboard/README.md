@@ -1,5 +1,19 @@
 # Dashboard (Person B)
 
-Vite + React + TypeScript static site. Scaffold in issue B1.
+Vite + React + TypeScript dashboard for B1–B3:
 
-Data: build against `../data/contract/mock/*.json` (see `../data/contract/schema.md`). Real data later lands in `public/data/` with the same names.
+- B1: shared application shell and navigation
+- B2: Bangkok camera map with filters and contextual layers
+- B3: interactive camera-detail workspace and timeline
+
+The app reads the generated contract files in `public/data/`. Do not edit those
+files by hand; regenerate them with `python -m pipeline.export` from the repository
+root.
+
+```bash
+cd dashboard
+npm ci
+npm run dev
+```
+
+Run `npm run build` before submitting dashboard changes.

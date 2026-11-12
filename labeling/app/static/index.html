@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CCTV labeling</title>
+<style>
+  :root { --bg:#f6f6f4; --fg:#1d1d1b; --card:#fff; --line:#d9d9d4; --accent:#1769aa; --ok:#2e7d32; --warn:#b26a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#161616; --fg:#eeeeea; --card:#222; --line:#3a3a38; --accent:#5aaaf0; --ok:#6fcf74; --warn:#f0b050; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.4 system-ui, sans-serif; }
+  header { display:flex; align-items:center; gap:16px; padding:10px 16px; border-bottom:1px solid var(--line); background:var(--card); flex-wrap:wrap; }
+  .bar { flex:1 1 200px; height:10px; background:var(--line); border-radius:5px; overflow:hidden; min-width:120px; }
+  .bar > div { height:100%; width:0; background:var(--ok); transition:width .2s; }
+  .tag { padding:2px 8px; border-radius:10px; border:1px solid var(--line); font-size:13px; }
+  .tag.box { color:var(--accent); border-color:var(--accent); }
+  .tag.ov { color:var(--warn); border-color:var(--warn); }
+  main { display:flex; gap:16px; padding:16px; flex-wrap:wrap; align-items:flex-start; }
+  #stage { position:relative; background:#000; line-height:0; }
+  canvas { display:block; max-width:100%; cursor:default; }
+  canvas.draw { cursor:crosshair; }
+  aside { flex:1 1 300px; max-width:420px; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:12px 14px; }
+  .row { display:flex; align-items:center; gap:8px; padding:5px 0; }
+  .row .name { width:100px; font-weight:600; }
+  .row .key { font:12px ui-monospace, monospace; color:var(--accent); width:46px; }
+  .row input { width:60px; font-size:18px; text-align:center; padding:3px; }
+  button { font:inherit; padding:5px 12px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--fg); cursor:pointer; }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+  button.sm { padding:2px 10px; font-size:18px; line-height:1.1; }
+  .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .row.cur { background:rgba(23,105,170,.12); border-radius:6px; }
+  .note { font-size:13px; color:var(--warn); margin:6px 0; }
+  .help { font-size:13px; opacity:.75; margin-top:10px; }
+  .nav { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+  #panel.unusable .counts { opacity:.35; pointer-events:none; }
+  #saved { font-size:12px; opacity:.7; margin-left:auto; }
+  #done { display:none; padding:24px; font-size:18px; }
+</style>
+</head>
+<body>
+<header>
+  <strong id="who"></strong>
+  <div class="bar"><div id="barfill"></div></div>
+  <span id="prog"></span>
+  <span id="meta"></span>
+  <span id="tags"></span>
+  <span id="saved"></span>
+</header>
+<div id="done">All frames labelled. Commit and push your labels (see labeling/GUIDE.md).</div>
+<main id="mainarea">
+  <div id="stage"><canvas id="cv" tabindex="0"></canvas></div>
+  <aside id="panel">
+    <label><input type="checkbox" id="unusable"> Unusable frame <span class="key" style="color:var(--accent)">[u]</span>
+      <span style="opacity:.7">(black, frozen, no road visible)</span></label>
+    <div class="counts">
+      <div id="modeNote" class="note"></div>
+      <div id="rows"></div>
+    </div>
+    <div class="nav">
+      <button id="back">&larr; Back [b]</button>
+      <button id="next" class="primary">Save &amp; next [Enter]</button>
+      <button id="nextOpen" title="jump to first unlabelled frame">Next unlabelled [n]</button>
+    </div>
+    <div class="help" id="help"></div>
+  </aside>
+</main>
+<script>
+const KEYS = ["q","w","e","r","t","y"];
+const COLORS = ["#e53935","#fb8c00","#8e24aa","#1e88e5","#43a047","#00acc1"];
+const SCALE = 2;
+let CLASSES = [], frames = [], idx = 0, cur = null, img = null;
+let boxMode = false, boxes = [], sel = -1, curCls = 0, counts = {}, unusable = false;
+let drag = null, saveTimer = null, loadSeq = 0;
+const $ = id => document.getElementById(id);
+const cv = $("cv"), ctx = cv.getContext("2d");
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  if (!r.ok) throw new Error(path + " " + r.status);
+  return r.json();
+}
+
+async function init() {
+  const d = await api("/api/frames");
+  CLASSES = d.classes; frames = d.frames;
+  $("who").textContent = d.labeler;
+  buildRows();
+  const first = frames.findIndex(f => !f.done);
+  await load(first < 0 ? 0 : first);
+}
+
+function buildRows() {
+  $("rows").innerHTML = "";
+  CLASSES.forEach((c, i) => {
+    const row = document.createElement("div");
+    row.className = "row"; row.id = "row" + i;
+    row.innerHTML = `<span class="sw" style="background:${COLORS[i]}"></span>
+      <span class="name">${c}${c === "bicycle" ? " <small>(opt.)</small>" : ""}</span>
+      <button class="sm" data-d="-1">&minus;</button>
+      <input type="number" min="0" id="n${i}" value="0">
+      <button class="sm" data-d="1">+</button>
+      <span class="key"></span>`;
+    row.querySelectorAll("button").forEach(b => b.onclick = () => bump(i, +b.dataset.d));
+    row.querySelector("input").oninput = e => { counts[c] = Math.max(0, parseInt(e.target.value || "0", 10)); changed(); };
+    row.addEventListener("click", () => { if (boxMode) setCls(i); });
+    $("rows").appendChild(row);
+  });
+}
+
+function bump(i, d) {
+  if (boxMode) return;
+  const c = CLASSES[i];
+  counts[c] = Math.max(0, (counts[c] || 0) + d);
+  refreshRows(); changed();
+}
+
+function derivedCounts() {
+  const c = Object.fromEntries(CLASSES.map(k => [k, 0]));
+  boxes.forEach(b => c[b.cls]++);
+  return c;
+}
+
+function refreshRows() {
+  if (boxMode) counts = derivedCounts();
+  CLASSES.forEach((c, i) => {
+    const inp = $("n" + i);
+    inp.value = counts[c] || 0;
+    inp.disabled = boxMode;
+    $("row" + i).classList.toggle("cur", boxMode && i === curCls);
+    $("row" + i).querySelectorAll("button").forEach(b => b.disabled = boxMode);
+    $("row" + i).querySelector(".key").textContent = boxMode ? "[" + (i + 1) + "]" : "[" + KEYS[i] + "]";
+  });
+}
+
+async function load(i) {
+  if (i < 0 || i >= frames.length) return;
+  const seq = ++loadSeq;
+  idx = i; cur = frames[i];
+  $("mainarea").style.display = ""; $("done").style.display = "none";
+  boxMode = cur.in_box_set;
+  const [lab] = await Promise.all([api("/api/label/" + cur.frame_id)]);
+  let prefilled = false;
+  if (lab) {
+    unusable = !!lab.unusable; counts = lab.counts || {};
+    boxes = lab.boxes || [];
+  } else {
+    unusable = false; counts = Object.fromEntries(CLASSES.map(k => [k, 0]));
+    boxes = [];
+    if (boxMode) { boxes = (await api("/api/yolo/" + cur.frame_id)).map(b => ({cls: b.cls, x: b.x, y: b.y, w: b.w, h: b.h})); prefilled = boxes.length > 0; }
+  }
+  if (seq !== loadSeq) return;
+  sel = -1; curCls = 0;
+  img = new Image();
+  img.onload = () => { if (seq === loadSeq) { cv.width = img.width * SCALE; cv.height = img.height * SCALE; cv.style.width = cv.width + "px"; redraw(); } };
+  img.src = "/api/frame/" + cur.frame_id + "/image";
+  $("unusable").checked = unusable;
+  $("panel").classList.toggle("unusable", unusable);
+  cv.classList.toggle("draw", boxMode);
+  $("modeNote").textContent = boxMode
+    ? (prefilled ? "BOX FRAME: boxes pre-filled by the model. Delete wrong ones, fix classes, draw missed ones. Do not trust them." : "BOX FRAME: draw a box around every clearly visible road user. Counts are computed from the boxes.")
+    : "";
+  $("help").innerHTML = boxMode
+    ? "Drag = draw box. Click = select. <b>1-6</b> = class (of selected box / next box). <b>Delete</b> or <b>x</b> = remove selected. Esc = deselect."
+    : "<b>q w e r t y</b> = +1 car, motorcycle, bus, truck, person, bicycle. <b>Shift</b>+key = &minus;1. Count only clearly visible road users (see GUIDE).";
+  refreshRows(); updateHeader();
+}
+
+function updateHeader() {
+  const done = frames.filter(f => f.done).length;
+  $("barfill").style.width = (100 * done / frames.length) + "%";
+  $("prog").textContent = `${done}/${frames.length} done · frame ${idx + 1}`;
+  $("meta").textContent = `cam ${cur.camera_id} · ${cur.ts} · ${cur.stratum}`;
+  $("tags").innerHTML = (cur.in_box_set ? '<span class="tag box">BOX</span> ' : "") + (cur.overlap ? '<span class="tag ov">OVERLAP</span>' : "") + (cur.done ? ' <span class="tag">saved</span>' : "");
+}
+
+function redraw() {
+  if (!img || !img.complete) return;
+  ctx.drawImage(img, 0, 0, cv.width, cv.height);
+  if (!boxMode) return;
+  ctx.font = "bold 13px system-ui"; ctx.textBaseline = "top";
+  boxes.forEach((b, i) => {
+    const k = CLASSES.indexOf(b.cls), col = COLORS[k];
+    ctx.lineWidth = i === sel ? 3 : 1.5; ctx.strokeStyle = col;
+    ctx.strokeRect(b.x * SCALE, b.y * SCALE, b.w * SCALE, b.h * SCALE);
+    const t = b.cls, w = ctx.measureText(t).width + 6;
+    ctx.fillStyle = col; ctx.fillRect(b.x * SCALE, b.y * SCALE - 15, w, 15);
+    ctx.fillStyle = "#fff"; ctx.fillText(t, b.x * SCALE + 3, b.y * SCALE - 14);
+  });
+  if (drag) {
+    ctx.setLineDash([5, 4]); ctx.strokeStyle = COLORS[curCls]; ctx.lineWidth = 2;
+    const r = dragRect(); ctx.strokeRect(r.x * SCALE, r.y * SCALE, r.w * SCALE, r.h * SCALE);
+    ctx.setLineDash([]);
+  }
+}
+
+function pos(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) * cv.width / r.width / SCALE, y: (e.clientY - r.top) * cv.height / r.height / SCALE };
+}
+function dragRect() {
+  const x = Math.min(drag.x0, drag.x1), y = Math.min(drag.y0, drag.y1);
+  return { x, y, w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0) };
+}
+cv.addEventListener("mousedown", e => { if (!boxMode) return; const p = pos(e); drag = { x0: p.x, y0: p.y, x1: p.x, y1: p.y }; });
+window.addEventListener("mousemove", e => { if (!drag) return; const p = pos(e); drag.x1 = p.x; drag.y1 = p.y; redraw(); });
+window.addEventListener("mouseup", () => {
+  if (!drag) return;
+  const r = dragRect(); const moved = Math.hypot(drag.x1 - drag.x0, drag.y1 - drag.y0);
+  const p = { x: drag.x0, y: drag.y0 }; drag = null;
+  if (moved < 3) {           // click: select smallest box under the pointer
+    let best = -1, area = 1e12;
+    boxes.forEach((b, i) => { if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h && b.w * b.h < area) { best = i; area = b.w * b.h; } });
+    sel = best;
+    if (sel >= 0) { curCls = CLASSES.indexOf(boxes[sel].cls); refreshRows(); }
+  } else if (r.w >= 3 && r.h >= 3) {
+    const W = img.width, H = img.height;
+    const x = Math.max(0, r.x), y = Math.max(0, r.y);
+    boxes.push({ cls: CLASSES[curCls], x, y, w: Math.min(W, r.x + r.w) - x, h: Math.min(H, r.y + r.h) - y });
+    sel = boxes.length - 1; changed();
+  }
+  redraw();
+});
+
+function setCls(i) {
+  curCls = i;
+  if (sel >= 0) { boxes[sel].cls = CLASSES[i]; changed(); }
+  refreshRows(); redraw();
+}
+function delSel() { if (sel >= 0) { boxes.splice(sel, 1); sel = -1; changed(); redraw(); } }
+
+function payload(done) {
+  return { done, unusable, counts: boxMode ? derivedCounts() : counts, has_boxes: boxMode,
+           boxes: boxMode ? boxes : null, img_w: img ? img.width : 0, img_h: img ? img.height : 0 };
+}
+async function save(done) {
+  clearTimeout(saveTimer);
+  const f = cur;
+  const keepDone = f.done || done;
+  await api("/api/label/" + f.frame_id, { method: "POST", body: JSON.stringify(payload(keepDone)) });
+  f.done = keepDone; $("saved").textContent = "saved " + new Date().toLocaleTimeString();
+}
+function changed() {
+  if (boxMode) refreshRows();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => save(false).catch(err => $("saved").textContent = "SAVE FAILED: " + err), 600);
+  redraw();
+}
+
+async function go(delta, markDone) {
+  try { await save(markDone); } catch (err) { alert("Could not save: " + err); return; }
+  const n = idx + delta;
+  if (n >= frames.length) { updateHeader(); $("mainarea").style.display = "none"; $("done").style.display = "block"; return; }
+  if (n >= 0) await load(n);
+}
+async function nextOpen() {
+  try { await save(false); } catch (err) { alert("Could not save: " + err); return; }
+  const k = frames.findIndex((f, i) => !f.done && i !== idx);
+  if (k >= 0) await load(k);
+}
+
+$("unusable").onchange = e => { unusable = e.target.checked; $("panel").classList.toggle("unusable", unusable); changed(); };
+$("back").onclick = () => go(-1, false);
+$("next").onclick = () => go(1, true);
+$("nextOpen").onclick = nextOpen;
+
+document.addEventListener("keydown", e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || !cur) return;
+  const k = e.key;
+  if (k === "Enter") { e.preventDefault(); document.activeElement.blur(); go(1, true); return; }
+  if (e.target.type === "number" && !boxMode && (k.length > 1 || /\d/.test(k))) return; // typing in a count box
+  const lk = k.toLowerCase();
+  if (lk === "u") { $("unusable").click(); e.preventDefault(); }
+  else if (lk === "b" && !e.shiftKey) { go(-1, false); }
+  else if (lk === "n") { nextOpen(); }
+  else if (boxMode) {
+    if (/^[1-6]$/.test(k) && +k <= CLASSES.length) setCls(+k - 1);
+    else if (k === "Delete" || k === "Backspace" || lk === "x") { e.preventDefault(); delSel(); }
+    else if (k === "Escape") { sel = -1; redraw(); }
+  } else {
+    const i = KEYS.indexOf(lk);
+    if (i >= 0 && i < CLASSES.length) { e.preventDefault(); bump(i, e.shiftKey ? -1 : 1); }
+  }
+});
+
+init().catch(err => { document.body.innerHTML = "<pre>Failed to start: " + err + "</pre>"; });
+</script>
+</body>
+</html>

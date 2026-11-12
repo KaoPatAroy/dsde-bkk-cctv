@@ -1,3 +1,15 @@
 # Labeling
 
-Human eval set for YOLO validation (~600 frames, both teammates; 100-frame overlap for agreement). Tool + guide in issue A5.
+Human eval set for YOLO validation: 600 count frames (per-class counts), 100 of them with boxes,
+100 labelled by both teammates (agreement). Rules and how-to: [GUIDE.md](GUIDE.md).
+
+| Path | What |
+|---|---|
+| `sample.py` | stratified sampling -> `eval_set/manifest.csv` (deterministic, seed in file) |
+| `export_frames.py` | copy manifest frames as JPEG into `frames/` (needs raw images) |
+| `app/` | local labeling tool: `python -m labeling.app --labeler <name>` |
+| `agreement.py` | inter-annotator agreement -> `eval_set/agreement.json` |
+| `labels/<name>/<frame_id>.json` | labels (committed) |
+
+Regenerate: `python -m pipeline.ingest && python -m pipeline.quality && python -m labeling.sample`
+then `python -m labeling.export_frames`.

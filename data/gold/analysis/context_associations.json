@@ -3,18 +3,18 @@
  "note": "Provisional: detector accuracy not yet validated against human labels (issue #6); motorcycle likely under-counted. Re-run after the final detector config is chosen.",
  "n_cameras": 100,
  "road_class_counts": {
-  "tertiary": 9,
+  "trunk": 2,
   "secondary": 37,
   "primary": 50,
-  "trunk": 2,
+  "tertiary": 9,
   "unclassified": 2
  },
  "land_use_nonroad_counts": {
+  "River, Canal": 1,
+  "Institutional land": 11,
   "City, Town, Commercial": 83,
   "Village": 2,
-  "Recreation area": 3,
-  "River, Canal": 1,
-  "Institutional land": 11
+  "Recreation area": 3
  },
  "n_tests_in_family": 13,
  "multiple_testing": "Holm and Benjamini-Hochberg over all tests listed; exploratory, small n",

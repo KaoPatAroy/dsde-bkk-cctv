@@ -1,0 +1,264 @@
+{
+ "provisional": true,
+ "note": "Provisional: detector accuracy not yet validated against human labels (issue #6); motorcycle likely under-counted. Re-run after the final detector config is chosen.",
+ "label": "Suggested sites for manual counts (for verification)",
+ "weights": {
+  "moto_high": 0.3,
+  "mix_unique": 0.1,
+  "detector_uncertainty": 0.3,
+  "crash_context": 0.15,
+  "otp_gap": 0.15
+ },
+ "components": {
+  "moto_high": "percentile of daytime motorcycle share",
+  "mix_unique": "distance of standardized CLR mix from the median camera, percentile",
+  "detector_uncertainty": "mean of small median box, dense scenes, ai_ready shortfall below 0.97",
+  "crash_context": "log1p(moto crashes within 500 m) / log1p(max); context only",
+  "otp_gap": "1 if no OTP 2022 camera within 150 m"
+ },
+ "rank_note": "scores equal at 2 decimals share a rank (competition ranking); differences inside the top group are not meaningful",
+ "confidence_definition": "share of 2000 weight perturbations in which the camera is in the top 10 (>=0.8 high, >=0.5 medium, else low); rank stability, not accuracy",
+ "sensitivity": {
+  "dirichlet": {
+   "draws": 2000,
+   "concentration": 20.0,
+   "mean_top10_jaccard": 0.57,
+   "p10_top10_jaccard": 0.333,
+   "mean_spearman_scores": 0.907
+  },
+  "baseline_top10_inclusion_freq": {
+   "500": 0.936,
+   "118": 0.897,
+   "256": 0.938,
+   "88": 0.841,
+   "595": 0.707,
+   "120": 0.689,
+   "603": 0.61,
+   "604": 0.538,
+   "82": 0.368,
+   "363": 0.486,
+   "332": 0.328,
+   "1188": 0.446,
+   "186": 0.175,
+   "1589": 0.059,
+   "11": 0.006
+  },
+  "leave_one_component_out_top10_overlap_with_baseline": {
+   "moto_high": 1,
+   "mix_unique": 7,
+   "detector_uncertainty": 5,
+   "crash_context": 10,
+   "otp_gap": 9
+  },
+  "equal_weights_top10_overlap_with_baseline": 6
+ },
+ "top20": [
+  {
+   "rank": 1,
+   "camera_id": "500",
+   "score": 0.6211870295309786,
+   "reasons": [
+    "Motorcycles are 32% of visible vehicles in daytime (top 4% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "high"
+  },
+  {
+   "rank": 1,
+   "camera_id": "118",
+   "score": 0.6209618477771344,
+   "reasons": [
+    "Motorcycles are 42% of visible vehicles in daytime (top 2% of cameras; provisional detector)",
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "high"
+  },
+  {
+   "rank": 1,
+   "camera_id": "256",
+   "score": 0.6186868686868687,
+   "reasons": [
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "high"
+  },
+  {
+   "rank": 4,
+   "camera_id": "88",
+   "score": 0.5979801191565897,
+   "reasons": [
+    "Motorcycles are 25% of visible vehicles in daytime (top 11% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "high"
+  },
+  {
+   "rank": 5,
+   "camera_id": "595",
+   "score": 0.5940213637977215,
+   "reasons": [
+    "Motorcycles are 22% of visible vehicles in daytime (top 17% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "rank": 5,
+   "camera_id": "120",
+   "score": 0.5896969696969696,
+   "reasons": [
+    "Motorcycles are 24% of visible vehicles in daytime (top 13% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "rank": 7,
+   "camera_id": "603",
+   "score": 0.584137399431517,
+   "reasons": [
+    "Motorcycles are 46% of visible vehicles in daytime (top 1% of cameras; provisional detector)",
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "rank": 7,
+   "camera_id": "604",
+   "score": 0.582529909588733,
+   "reasons": [
+    "Motorcycles are 22% of visible vehicles in daytime (top 18% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "medium"
+  },
+  {
+   "rank": 7,
+   "camera_id": "82",
+   "score": 0.5764213564213564,
+   "reasons": [
+    "No single standout signal; highest relative component is mix uniqueness (79%)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 10,
+   "camera_id": "363",
+   "score": 0.5742237663256771,
+   "reasons": [
+    "Motorcycles are 27% of visible vehicles in daytime (top 8% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 11,
+   "camera_id": "332",
+   "score": 0.5632900432900433,
+   "reasons": [
+    "Motorcycles are 26% of visible vehicles in daytime (top 10% of cameras; provisional detector)",
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 11,
+   "camera_id": "1188",
+   "score": 0.561367525248003,
+   "reasons": [
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "32 motorcycle-involved crashes within 500 m in 2025-26 (context only, not a risk rate)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 11,
+   "camera_id": "186",
+   "score": 0.5560978203083465,
+   "reasons": [
+    "No single standout signal; highest relative component is mix uniqueness (73%)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 11,
+   "camera_id": "1589",
+   "score": 0.555050505050505,
+   "reasons": [
+    "Motorcycles are 20% of visible vehicles in daytime (top 20% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 15,
+   "camera_id": "11",
+   "score": 0.5542371079213184,
+   "reasons": [
+    "No single standout signal; highest relative component is motorcycle share (65%)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 15,
+   "camera_id": "251",
+   "score": 0.5537662337662337,
+   "reasons": [
+    "No single standout signal; highest relative component is motorcycle share (80%)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 15,
+   "camera_id": "1362",
+   "score": 0.5512167782756017,
+   "reasons": [
+    "Motorcycles are 30% of visible vehicles in daytime (top 6% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 15,
+   "camera_id": "124",
+   "score": 0.5498777246145667,
+   "reasons": [
+    "No single standout signal; highest relative component is motorcycle share (75%)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 19,
+   "camera_id": "371",
+   "score": 0.5415947109766445,
+   "reasons": [
+    "Motorcycles are 33% of visible vehicles in daytime (top 3% of cameras; provisional detector)",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  },
+  {
+   "rank": 19,
+   "camera_id": "70",
+   "score": 0.5409090909090909,
+   "reasons": [
+    "Motorcycles are 26% of visible vehicles in daytime (top 9% of cameras; provisional detector)",
+    "Visible vehicle mix is unusual compared with the typical camera",
+    "No OTP 2022 count camera within 150 m to compare against"
+   ],
+   "confidence": "low"
+  }
+ ],
+ "n_high": 4,
+ "n_medium": 4
+}

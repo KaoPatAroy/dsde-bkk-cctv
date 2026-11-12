@@ -1,0 +1,412 @@
+{
+ "provisional": true,
+ "note": "Provisional: detector accuracy not yet validated against human labels (issue #6); motorcycle likely under-counted. Re-run after the final detector config is chosen.",
+ "n_cameras": 100,
+ "road_class_counts": {
+  "trunk": 2,
+  "secondary": 37,
+  "primary": 50,
+  "tertiary": 9,
+  "unclassified": 2
+ },
+ "land_use_nonroad_counts": {
+  "River, Canal": 1,
+  "Institutional land": 11,
+  "City, Town, Commercial": 83,
+  "Village": 2,
+  "Recreation area": 3
+ },
+ "n_tests_in_family": 13,
+ "multiple_testing": "Holm and Benjamini-Hochberg over all tests listed; exploratory, small n",
+ "tests": [
+  {
+   "test": "street_type x road_class (3 groups)",
+   "kind": "perm chi-square",
+   "chi2": 17.742,
+   "cramers_v": 0.298,
+   "v_ci95": [
+    0.203,
+    0.455
+   ],
+   "p_perm": 0.0015,
+   "n": 100,
+   "p_holm": 0.015,
+   "p_bh": 0.0049
+  },
+  {
+   "test": "street_type x land_use (commercial vs other)",
+   "kind": "perm chi-square",
+   "chi2": 1.371,
+   "cramers_v": 0.117,
+   "v_ci95": [
+    0.036,
+    0.319
+   ],
+   "p_perm": 0.4806,
+   "n": 100,
+   "p_holm": 1.0,
+   "p_bh": 0.568
+  },
+  {
+   "test": "moto_share_day by road_class (3 groups)",
+   "kind": "Kruskal-Wallis",
+   "H": 14.505,
+   "p": 0.0007,
+   "epsilon2": 0.129,
+   "epsilon2_ci95": [
+    0.035,
+    0.293
+   ],
+   "group_n": {
+    "other": 13,
+    "primary": 50,
+    "secondary": 37
+   },
+   "group_median": {
+    "other": 0.055,
+    "primary": 0.076,
+    "secondary": 0.135
+   },
+   "p_holm": 0.0084,
+   "p_bh": 0.0035
+  },
+  {
+   "test": "moto_share_day: commercial vs other land use",
+   "kind": "Mann-Whitney",
+   "U": 682.0,
+   "p": 0.8328,
+   "rank_biserial": -0.033,
+   "rank_biserial_ci95": [
+    -0.344,
+    0.258
+   ],
+   "n_flag": 83,
+   "n_other": 17,
+   "median_flag": 0.09,
+   "median_other": 0.094,
+   "p_holm": 1.0,
+   "p_bh": 0.8328
+  },
+  {
+   "test": "moto_share_day: secondary vs primary",
+   "kind": "Mann-Whitney",
+   "U": 1316.0,
+   "p": 0.0008,
+   "rank_biserial": 0.423,
+   "rank_biserial_ci95": [
+    0.193,
+    0.627
+   ],
+   "n_flag": 37,
+   "n_other": 50,
+   "median_flag": 0.135,
+   "median_other": 0.076,
+   "p_holm": 0.0088,
+   "p_bh": 0.0035
+  },
+  {
+   "test": "moto_share_day vs dist_rail_station_m",
+   "kind": "Spearman",
+   "rho": 0.073,
+   "p": 0.4711,
+   "ci95": [
+    -0.135,
+    0.288
+   ],
+   "n": 100,
+   "p_holm": 1.0,
+   "p_bh": 0.568
+  },
+  {
+   "test": "moto_share_day vs bus_stops_300m",
+   "kind": "Spearman",
+   "rho": 0.076,
+   "p": 0.4525,
+   "ci95": [
+    -0.11,
+    0.264
+   ],
+   "n": 100,
+   "p_holm": 1.0,
+   "p_bh": 0.568
+  },
+  {
+   "test": "moto_share_day vs pois_300m (schools+hospitals+markets)",
+   "kind": "Spearman",
+   "rho": 0.267,
+   "p": 0.0073,
+   "ci95": [
+    0.056,
+    0.472
+   ],
+   "n": 100,
+   "p_holm": 0.0657,
+   "p_bh": 0.019
+  },
+  {
+   "test": "moto_share_day vs lanes (OSM, n~71)",
+   "kind": "Spearman",
+   "rho": -0.059,
+   "p": 0.628,
+   "ci95": [
+    -0.281,
+    0.19
+   ],
+   "n": 71,
+   "p_holm": 1.0,
+   "p_bh": 0.6803
+  },
+  {
+   "test": "moto_share_day vs moto_crashes_500m (context only)",
+   "kind": "Spearman",
+   "rho": -0.195,
+   "p": 0.0515,
+   "ci95": [
+    -0.377,
+    0.006
+   ],
+   "n": 100,
+   "p_holm": 0.412,
+   "p_bh": 0.1116
+  },
+  {
+   "test": "moto_share_day vs log median box area (view-distance confounder check)",
+   "kind": "Spearman",
+   "rho": 0.345,
+   "p": 0.0004,
+   "ci95": [
+    0.136,
+    0.528
+   ],
+   "n": 100,
+   "p_holm": 0.0052,
+   "p_bh": 0.0035
+  },
+  {
+   "test": "person_per_frame_day vs dist_rail_station_m",
+   "kind": "Spearman",
+   "rho": -0.078,
+   "p": 0.4389,
+   "ci95": [
+    -0.285,
+    0.147
+   ],
+   "n": 100,
+   "p_holm": 1.0,
+   "p_bh": 0.568
+  },
+  {
+   "test": "person_per_frame_day vs bus_stops_300m",
+   "kind": "Spearman",
+   "rho": 0.074,
+   "p": 0.4638,
+   "ci95": [
+    -0.124,
+    0.269
+   ],
+   "n": 100,
+   "p_holm": 1.0,
+   "p_bh": 0.568
+  }
+ ],
+ "fractional_logit_moto_share": {
+  "model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100, adjusted for log median box area (view distance)",
+  "reference": "road class = primary; land use = not commercial",
+  "terms": {
+   "const": {
+    "odds_ratio": 0.013,
+    "or_ci95": [
+     0.002,
+     0.066
+    ],
+    "p": 0.0
+   },
+   "secondary": {
+    "odds_ratio": 1.819,
+    "or_ci95": [
+     1.245,
+     2.657
+    ],
+    "p": 0.002
+   },
+   "other_class": {
+    "odds_ratio": 0.838,
+    "or_ci95": [
+     0.483,
+     1.452
+    ],
+    "p": 0.5279
+   },
+   "commercial": {
+    "odds_ratio": 0.925,
+    "or_ci95": [
+     0.659,
+     1.299
+    ],
+    "p": 0.6533
+   },
+   "log_rail_km": {
+    "odds_ratio": 0.91,
+    "or_ci95": [
+     0.717,
+     1.154
+    ],
+    "p": 0.4372
+   },
+   "bus_stops_300m": {
+    "odds_ratio": 0.996,
+    "or_ci95": [
+     0.943,
+     1.053
+    ],
+    "p": 0.8943
+   },
+   "log_median_box_px2": {
+    "odds_ratio": 1.397,
+    "or_ci95": [
+     1.07,
+     1.823
+    ],
+    "p": 0.0141
+   }
+  }
+ },
+ "fractional_logit_moto_share_unadjusted_for_view": {
+  "model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100",
+  "reference": "road class = primary; land use = not commercial",
+  "terms": {
+   "const": {
+    "odds_ratio": 0.093,
+    "or_ci95": [
+     0.057,
+     0.15
+    ],
+    "p": 0.0
+   },
+   "secondary": {
+    "odds_ratio": 1.994,
+    "or_ci95": [
+     1.367,
+     2.909
+    ],
+    "p": 0.0003
+   },
+   "other_class": {
+    "odds_ratio": 0.869,
+    "or_ci95": [
+     0.503,
+     1.502
+    ],
+    "p": 0.6158
+   },
+   "commercial": {
+    "odds_ratio": 0.967,
+    "or_ci95": [
+     0.683,
+     1.369
+    ],
+    "p": 0.8498
+   },
+   "log_rail_km": {
+    "odds_ratio": 0.874,
+    "or_ci95": [
+     0.688,
+     1.111
+    ],
+    "p": 0.2722
+   },
+   "bus_stops_300m": {
+    "odds_ratio": 1.007,
+    "or_ci95": [
+     0.951,
+     1.067
+    ],
+    "p": 0.8101
+   }
+  }
+ },
+ "crosstab_street_type_by_road_class": [
+  {
+   "street_type": "bus corridor",
+   "road_class3": "other",
+   "len": 7
+  },
+  {
+   "street_type": "bus corridor",
+   "road_class3": "primary",
+   "len": 18
+  },
+  {
+   "street_type": "bus corridor",
+   "road_class3": "secondary",
+   "len": 7
+  },
+  {
+   "street_type": "motorcycle-heavy",
+   "road_class3": "other",
+   "len": 3
+  },
+  {
+   "street_type": "motorcycle-heavy",
+   "road_class3": "primary",
+   "len": 17
+  },
+  {
+   "street_type": "motorcycle-heavy",
+   "road_class3": "secondary",
+   "len": 27
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "road_class3": "other",
+   "len": 3
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "road_class3": "primary",
+   "len": 15
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "road_class3": "secondary",
+   "len": 3
+  }
+ ],
+ "crosstab_street_type_by_commercial_land_use": [
+  {
+   "street_type": "bus corridor",
+   "commercial": false,
+   "len": 7
+  },
+  {
+   "street_type": "bus corridor",
+   "commercial": true,
+   "len": 25
+  },
+  {
+   "street_type": "motorcycle-heavy",
+   "commercial": false,
+   "len": 8
+  },
+  {
+   "street_type": "motorcycle-heavy",
+   "commercial": true,
+   "len": 39
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "commercial": false,
+   "len": 2
+  },
+  {
+   "street_type": "truck/van-heavy",
+   "commercial": true,
+   "len": 19
+  }
+ ],
+ "caveats": [
+  "100 cameras are not a random sample of Bangkok streets",
+  "83/100 cameras are in commercial land use, so land-use contrasts rest on ~17 cameras",
+  "29 of 100 camera-road matches are ambiguous or nearest-only (road_class may be wrong)"
+ ]
+}

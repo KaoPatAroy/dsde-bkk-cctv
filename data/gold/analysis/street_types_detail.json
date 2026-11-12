@@ -1,0 +1,620 @@
+{
+ "provisional": true,
+ "note": "Provisional: detector accuracy not yet validated against human labels (issue #6); motorcycle likely under-counted. Re-run after the final detector config is chosen.",
+ "features": "CLR of day (07-17h) car/motorcycle/bus/truck shares (ratio of sums over ok frames), pseudocount 0.005 in share space, standardized",
+ "n_cameras": 100,
+ "k_table": [
+  {
+   "k": 2,
+   "silhouette_kmeans": 0.328,
+   "silhouette_ward": 0.387,
+   "sizes": [
+    70,
+    30
+   ],
+   "min_size": 30,
+   "ari_kmeans_vs_ward": 0.347,
+   "stability_ari_camera_subsample_median": 0.803,
+   "stability_ari_camera_subsample_p10": 0.519,
+   "stability_ari_date_bootstrap_median": 0.879,
+   "stability_ari_date_bootstrap_p10": 0.688
+  },
+  {
+   "k": 3,
+   "silhouette_kmeans": 0.295,
+   "silhouette_ward": 0.311,
+   "sizes": [
+    47,
+    32,
+    21
+   ],
+   "min_size": 21,
+   "ari_kmeans_vs_ward": 0.361,
+   "stability_ari_camera_subsample_median": 0.893,
+   "stability_ari_camera_subsample_p10": 0.758,
+   "stability_ari_date_bootstrap_median": 0.862,
+   "stability_ari_date_bootstrap_p10": 0.757
+  },
+  {
+   "k": 4,
+   "silhouette_kmeans": 0.273,
+   "silhouette_ward": 0.24,
+   "sizes": [
+    36,
+    28,
+    25,
+    11
+   ],
+   "min_size": 11,
+   "ari_kmeans_vs_ward": 0.442,
+   "stability_ari_camera_subsample_median": 0.713,
+   "stability_ari_camera_subsample_p10": 0.53,
+   "stability_ari_date_bootstrap_median": 0.738,
+   "stability_ari_date_bootstrap_p10": 0.559
+  },
+  {
+   "k": 5,
+   "silhouette_kmeans": 0.296,
+   "silhouette_ward": 0.268,
+   "sizes": [
+    29,
+    22,
+    21,
+    14,
+    14
+   ],
+   "min_size": 14,
+   "ari_kmeans_vs_ward": 0.782,
+   "stability_ari_camera_subsample_median": 0.675,
+   "stability_ari_camera_subsample_p10": 0.468,
+   "stability_ari_date_bootstrap_median": 0.67,
+   "stability_ari_date_bootstrap_p10": 0.472
+  },
+  {
+   "k": 6,
+   "silhouette_kmeans": 0.308,
+   "silhouette_ward": 0.281,
+   "sizes": [
+    29,
+    21,
+    21,
+    14,
+    9,
+    6
+   ],
+   "min_size": 6,
+   "ari_kmeans_vs_ward": 0.772,
+   "stability_ari_camera_subsample_median": 0.766,
+   "stability_ari_camera_subsample_p10": 0.578,
+   "stability_ari_date_bootstrap_median": 0.753,
+   "stability_ari_date_bootstrap_p10": 0.604
+  }
+ ],
+ "chosen_k": 3,
+ "selection_rule": "k in 3..5 with min size >= 5 and median subsample ARI >= 0.6; among those within 0.02 silhouette of the best, the highest subsample stability",
+ "kmeans_vs_ward_ari_at_chosen_k": 0.361,
+ "silhouette_chosen": 0.295,
+ "clusters": [
+  {
+   "cluster_id": 0,
+   "street_type": "motorcycle-heavy",
+   "n_cameras": 47,
+   "median_share": {
+    "car": 0.68,
+    "motorcycle": 0.167,
+    "bus": 0.025,
+    "truck": 0.096
+   },
+   "pooled_share": {
+    "car": 0.685,
+    "motorcycle": 0.179,
+    "bus": 0.025,
+    "truck": 0.111
+   },
+   "person_per_frame_median": 2.233,
+   "vehicles_per_frame_median": 7.871,
+   "median_box_area_px2": 746.0,
+   "mean_silhouette": 0.342,
+   "camera_ids": [
+    "1028",
+    "1039",
+    "1060",
+    "1063",
+    "1071",
+    "1112",
+    "118",
+    "119",
+    "1195",
+    "120",
+    "124",
+    "136",
+    "1361",
+    "1362",
+    "137",
+    "150",
+    "158",
+    "1589",
+    "18",
+    "188",
+    "219",
+    "228",
+    "230",
+    "233",
+    "251",
+    "26",
+    "301",
+    "332",
+    "36",
+    "363",
+    "370",
+    "371",
+    "413",
+    "432",
+    "500",
+    "556",
+    "595",
+    "599",
+    "603",
+    "604",
+    "619",
+    "630",
+    "68",
+    "70",
+    "75",
+    "88",
+    "913"
+   ]
+  },
+  {
+   "cluster_id": 1,
+   "street_type": "bus corridor",
+   "n_cameras": 32,
+   "median_share": {
+    "car": 0.761,
+    "motorcycle": 0.063,
+    "bus": 0.049,
+    "truck": 0.094
+   },
+   "pooled_share": {
+    "car": 0.75,
+    "motorcycle": 0.079,
+    "bus": 0.06,
+    "truck": 0.111
+   },
+   "person_per_frame_median": 1.281,
+   "vehicles_per_frame_median": 8.215,
+   "median_box_area_px2": 541.0,
+   "mean_silhouette": 0.28,
+   "camera_ids": [
+    "1070",
+    "1078",
+    "11",
+    "1103",
+    "1132",
+    "123",
+    "1368",
+    "139",
+    "1408",
+    "170",
+    "176",
+    "177",
+    "178",
+    "179",
+    "1804",
+    "186",
+    "194",
+    "211",
+    "212",
+    "215",
+    "239",
+    "250",
+    "256",
+    "277",
+    "32",
+    "411",
+    "412",
+    "414",
+    "542",
+    "546",
+    "576",
+    "82"
+   ]
+  },
+  {
+   "cluster_id": 2,
+   "street_type": "truck/van-heavy",
+   "n_cameras": 21,
+   "median_share": {
+    "car": 0.777,
+    "motorcycle": 0.02,
+    "bus": 0.015,
+    "truck": 0.18
+   },
+   "pooled_share": {
+    "car": 0.78,
+    "motorcycle": 0.022,
+    "bus": 0.019,
+    "truck": 0.178
+   },
+   "person_per_frame_median": 0.301,
+   "vehicles_per_frame_median": 6.885,
+   "median_box_area_px2": 313.0,
+   "mean_silhouette": 0.213,
+   "camera_ids": [
+    "1076",
+    "112",
+    "1188",
+    "125",
+    "126",
+    "127",
+    "135",
+    "141",
+    "169",
+    "1815",
+    "196",
+    "206",
+    "224",
+    "225",
+    "395",
+    "529",
+    "569",
+    "572",
+    "915",
+    "938",
+    "939"
+   ]
+  }
+ ],
+ "profiles_by_k": {
+  "3": [
+   {
+    "street_type": "motorcycle-heavy",
+    "n_cameras": 47,
+    "pooled_share": {
+     "car": 0.685,
+     "motorcycle": 0.179,
+     "bus": 0.025,
+     "truck": 0.111
+    }
+   },
+   {
+    "street_type": "bus corridor",
+    "n_cameras": 32,
+    "pooled_share": {
+     "car": 0.75,
+     "motorcycle": 0.079,
+     "bus": 0.06,
+     "truck": 0.111
+    }
+   },
+   {
+    "street_type": "truck/van-heavy",
+    "n_cameras": 21,
+    "pooled_share": {
+     "car": 0.78,
+     "motorcycle": 0.022,
+     "bus": 0.019,
+     "truck": 0.178
+    }
+   }
+  ],
+  "4": [
+   {
+    "street_type": "motorcycle-heavy",
+    "n_cameras": 36,
+    "pooled_share": {
+     "car": 0.653,
+     "motorcycle": 0.213,
+     "bus": 0.026,
+     "truck": 0.108
+    }
+   },
+   {
+    "street_type": "car-dominant arterial",
+    "n_cameras": 28,
+    "pooled_share": {
+     "car": 0.797,
+     "motorcycle": 0.061,
+     "bus": 0.024,
+     "truck": 0.118
+    }
+   },
+   {
+    "street_type": "bus corridor",
+    "n_cameras": 25,
+    "pooled_share": {
+     "car": 0.725,
+     "motorcycle": 0.088,
+     "bus": 0.071,
+     "truck": 0.115
+    }
+   },
+   {
+    "street_type": "truck/van-heavy",
+    "n_cameras": 11,
+    "pooled_share": {
+     "car": 0.744,
+     "motorcycle": 0.009,
+     "bus": 0.017,
+     "truck": 0.23
+    }
+   }
+  ],
+  "5": [
+   {
+    "street_type": "motorcycle-heavy",
+    "n_cameras": 29,
+    "pooled_share": {
+     "car": 0.648,
+     "motorcycle": 0.232,
+     "bus": 0.025,
+     "truck": 0.094
+    }
+   },
+   {
+    "street_type": "car-dominant arterial",
+    "n_cameras": 22,
+    "pooled_share": {
+     "car": 0.826,
+     "motorcycle": 0.065,
+     "bus": 0.032,
+     "truck": 0.077
+    }
+   },
+   {
+    "street_type": "mixed traffic",
+    "n_cameras": 21,
+    "pooled_share": {
+     "car": 0.714,
+     "motorcycle": 0.095,
+     "bus": 0.026,
+     "truck": 0.165
+    }
+   },
+   {
+    "street_type": "bus corridor",
+    "n_cameras": 14,
+    "pooled_share": {
+     "car": 0.679,
+     "motorcycle": 0.095,
+     "bus": 0.088,
+     "truck": 0.138
+    }
+   },
+   {
+    "street_type": "truck/van-heavy",
+    "n_cameras": 14,
+    "pooled_share": {
+     "car": 0.771,
+     "motorcycle": 0.012,
+     "bus": 0.018,
+     "truck": 0.199
+    }
+   }
+  ]
+ },
+ "sensitivity_moto_underdetection": {
+  "moto x1.5 (uniform)": {
+   "ari_vs_baseline": 0.829,
+   "n_switched": 6,
+   "switched": [
+    {
+     "camera_id": "1076",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "141",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "196",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "206",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "224",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "32",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    }
+   ]
+  },
+  "moto x2 (uniform)": {
+   "ari_vs_baseline": 0.829,
+   "n_switched": 6,
+   "switched": [
+    {
+     "camera_id": "1076",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "141",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "196",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "206",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "224",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "32",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    }
+   ]
+  },
+  "moto x2 on far-view third only (small boxes)": {
+   "ari_vs_baseline": 0.6,
+   "n_switched": 14,
+   "switched": [
+    {
+     "camera_id": "1070",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "1076",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "135",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "1368",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "141",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "1815",
+     "from": "truck/van-heavy",
+     "to": "bus corridor"
+    },
+    {
+     "camera_id": "196",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "206",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "212",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "224",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "250",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "32",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "542",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "546",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    }
+   ]
+  },
+  "moto x2 on far-view third, x1.5 on middle third": {
+   "ari_vs_baseline": 0.699,
+   "n_switched": 10,
+   "switched": [
+    {
+     "camera_id": "1070",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "1076",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "141",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "1804",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "196",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "206",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "224",
+     "from": "truck/van-heavy",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "32",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "542",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    },
+    {
+     "camera_id": "546",
+     "from": "bus corridor",
+     "to": "motorcycle-heavy"
+    }
+   ]
+  },
+  "random per-camera factor (x1.5 * lognormal sd 0.4), 200 draws": {
+   "ari_median": 0.679,
+   "ari_p10": 0.556,
+   "cameras_switching_in_over_half_of_draws": [
+    {
+     "camera_id": "1076",
+     "from": "truck/van-heavy",
+     "switch_freq": 0.53
+    },
+    {
+     "camera_id": "599",
+     "from": "motorcycle-heavy",
+     "switch_freq": 0.52
+    }
+   ],
+   "n_cameras_ever_switching_over_20pct": 24
+  }
+ },
+ "sensitivity_note": "Standardized CLR is invariant to a constant multiplicative change of one part, so uniform motorcycle scaling mostly leaves cluster membership unchanged; what can change it is under-detection that differs between cameras (far views lose more small objects)."
+}

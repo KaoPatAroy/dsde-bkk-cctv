@@ -19,12 +19,22 @@ Rule of thumb: **use RQ0 numbers freely. Use anything else only after the "FINAL
 
 ## 2. What the course PDF asks for (check the PDF too)
 
-The PDF pages that matter are p.6 to p.8 (see PROPOSAL A9). Make sure the video clearly shows:
+Source: `2110403_2026s1_Project_CEDT.pdf` (kept outside git; ask KaoPat). Grading p.8: implementation 10% (completeness + interestingness: effort, execution, technical quality) and submission package 5%.
+
+**Submission package (PDF p.9–10):**
+
+- [ ] **Video, 15 minutes**, uploaded to **YouTube as unlisted or public**. Presentation quality is a key grading factor.
+- [ ] The video must include: (1) **the data used, including the additional web sources**; (2) **a breakdown of each required component, with a diagram showing how they connect**, and the analysis results; (3) **a demo of interesting results**.
+- [ ] **Slides as PDF** + **source code** (the GitHub repo, exported).
+- [ ] **Google Drive folder** with viewer access for anyone. Its link is submitted on **myCourseVille by Sun 6 Dec 2026** (late = score reduction). **If YouTube or Drive links don't open, the score is 0**, so test both in a logged-out browser.
+- [ ] Post the video in Discord **#project-showroom** with a short project description.
+
+**What the video should show:**
 
 - [ ] **The data.** Show real data on screen: the raw images, a blank or frozen example, a table of usable frames, the scraped tables.
 - [ ] **The component diagram.** Use `architecture_full.png` and explain it left to right.
 - [ ] **A demo.** A live or recorded walk through the dashboard.
-- [ ] **Scraping.** Say clearly that there are 6 web sources. The course needs at least 3 simple sources or 1 interactive source. Name them (table in `pipeline/sources/README.md`).
+- [ ] **Scraping.** Say clearly that there are 6 web sources. The course needs at least 3 simple sources or 1 interactive source (PDF p.7), and scraping is graded **separately** from Data Engineering (p.6), so don't present scraping as the DE part. Name the sources (table in `pipeline/sources/README.md`).
 - [ ] **Data engineering.** Bronze / Silver / Gold, the quality gate, the Prefect flow.
 - [ ] **Data science.** Detector, how it was checked with labels, street types, rain comparison.
 - [ ] **BI.** The dashboard.

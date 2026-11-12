@@ -16,7 +16,7 @@ DSDE 2110403 final project: trust-gated vehicle mix from 61,319 Bangkok CCTV sna
 
 ## Hard rules
 - Never modify, move or delete anything in `cctv_images/` or `cctv_images.zip`. Repairs write new files elsewhere.
-- Data quirks: 504 files are PNG with `.jpg` name (some blank); JPEGs have ~600 bytes of HTML after EOI; 27 Aug 06–08h shared outage. Missing image ≠ zero traffic.
+- Data quirks: 504 files are PNG with `.jpg` name (all blank white); JPEGs have ~600 bytes of HTML after EOI; 27 Aug 06–08h shared outage. Missing image ≠ zero traffic.
 - Claims: "share of visible detected vehicles in usable frames". Never traffic flow, vehicles/hour, speed, crash risk/rate, causal rain effect, citywide/long-term trends.
 - Statistics: camera is the unit of analysis (avoid pseudo-replication across ~600 frames per camera).
 - Scrapers: cache raw responses with fetch timestamp, ≤1 req/s, cite source URL. BMA rain site shows Buddhist-era years (2569 = 2026).

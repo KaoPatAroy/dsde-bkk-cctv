@@ -1,0 +1,255 @@
+"""Export contract JSON (+ thumbnails with detection boxes) to dashboard/public/data/.
+
+Spec: data/contract/schema.md. Only writes inside the output directory (default
+``config.DASHBOARD_DATA``). Output is PROVISIONAL until the detector is validated on human labels
+(issue #6); ``meta.json`` says so. Sections that depend on later analysis (A8) are written as empty
+arrays and listed in ``meta.sections_pending`` -- never filled with fake data.
+
+Usage: python -m pipeline.export [--data-root DIR] [--out DIR] [--conf 0.25] [--no-thumbs]
+  --data-root: where bronze/ and silver/ live (default config.DATA); gold/ is read from config.GOLD.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from datetime import datetime
+from pathlib import Path
+
+import cv2
+import numpy as np
+import polars as pl
+
+from pipeline import config
+from pipeline.frame_counts import COUNT_CONF
+from pipeline.ingest import decode_bytes
+
+CONTRACT_VERSION = "0.1.0"  # same as pipeline.make_mocks
+CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
+VEHICLES = CLASSES[:4]
+PROVISIONAL_REASON = (
+    "detector accuracy not yet validated against human labels (issue #6); "
+    "motorcycle likely under-counted"
+)
+# A8 analysis outputs (gold parquet rows == contract JSON rows). Missing -> empty + pending.
+ANALYSIS_FILES = {
+    "street_types": "street_types.parquet",
+    "rain_effect": "rain_effect.parquet",
+    "survey_priority": "survey_priority.parquet",
+}
+# BGR box colours per class
+COLORS = {
+    "car": (230, 140, 40),
+    "motorcycle": (30, 140, 255),
+    "bus": (60, 190, 60),
+    "truck": (50, 50, 230),
+    "person": (200, 200, 200),
+}
+THUMB_HOURS = (10, 14)  # representative frame: ok daytime frame near the camera's median load
+JPEG_QUALITY = 80
+
+
+def clean(v):
+    """JSON-safe scalar: NaN/inf -> None, floats rounded to 3 decimals."""
+    if isinstance(v, float):
+        return None if (math.isnan(v) or math.isinf(v)) else round(v, 3)
+    return v
+
+
+def rows_json(df: pl.DataFrame) -> list[dict]:
+    return [{k: clean(v) for k, v in r.items()} for r in df.iter_rows(named=True)]
+
+
+def write_json(out: Path, name: str, obj) -> None:
+    p = out / name
+    p.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"  {name}  ({p.stat().st_size / 1024:.0f} KB)")
+
+
+def build_cameras(thumbs: dict[str, str]) -> list[dict]:
+    info = pl.read_csv(config.CAMERA_CSV, schema_overrides={"camera_id": pl.String})
+    ctx = pl.read_parquet(config.GOLD / "camera_context.parquet")
+    summ = pl.read_parquet(config.GOLD / "camera_summary.parquet")
+    df = (
+        info.select(
+            "camera_id",
+            pl.col("location").fill_null("").alias("name_th"),
+            # contract says string, but some English fields are empty in cctv_info.csv: fall back
+            pl.coalesce("location_en", "location").fill_null("").alias("name_en"),
+            pl.col("location_detail").fill_null("").alias("detail_th"),
+            pl.coalesce("location_detail_en", "location_detail").fill_null("").alias("detail_en"),
+            pl.col("latitude").alias("lat"), pl.col("longitude").alias("lon"),
+        )
+        .join(
+            ctx.select("camera_id", "road_class", "land_use", "district", "nearest_rain_station",
+                       "rain_station_dist_m", "crashes_500m"),
+            on="camera_id", how="left",
+        )
+        .join(
+            summ.select(
+                "camera_id", "n_frames_total", "n_frames_ok", "ai_ready_pct", "main_fail_reason",
+                *[f"share_{c}" for c in VEHICLES], "person_mean",
+            ),
+            on="camera_id", how="left",
+        )
+        .with_columns(
+            pl.lit(None, dtype=pl.String).alias("street_type"),  # A8 clustering, pending
+            pl.col("camera_id").map_elements(lambda c: thumbs.get(c), return_dtype=pl.String)
+            .alias("thumb"),
+            pl.col("crashes_500m").cast(pl.Int64),
+            pl.col("n_frames_total").cast(pl.Int64),
+            pl.col("n_frames_ok").cast(pl.Int64),
+        )
+        .select(
+            "camera_id", "name_th", "name_en", "detail_th", "detail_en", "lat", "lon",
+            "road_class", "land_use", "district", "n_frames_total", "n_frames_ok", "ai_ready_pct",
+            "main_fail_reason", "street_type", *[f"share_{c}" for c in VEHICLES], "person_mean",
+            "nearest_rain_station", "rain_station_dist_m", "crashes_500m", "thumb",
+        )
+        .sort("camera_id")
+    )
+    # keep lat/lon at full precision (rows_json rounds floats to 3 decimals)
+    rows = rows_json(df.drop("lat", "lon"))
+    ll = {r["camera_id"]: (r["lat"], r["lon"]) for r in df.select("camera_id", "lat", "lon").iter_rows(named=True)}
+    for r in rows:
+        r["lat"], r["lon"] = ll[r["camera_id"]]
+    return rows
+
+
+def build_hourly() -> list[dict]:
+    h = pl.read_parquet(config.GOLD / "camera_hourly_mix.parquet")
+    h = h.drop([c for c in h.columns if c.startswith("sum_")]).with_columns(
+        pl.col("date").cast(pl.String), pl.col("hour").cast(pl.Int64)
+    )
+    return rows_json(h)
+
+
+def build_frame_quality(root: Path) -> list[dict]:
+    fq = pl.read_parquet(root / "bronze" / "frame_quality.parquet")
+    fq = fq.select(
+        "camera_id", pl.col("ts").dt.strftime("%Y-%m-%dT%H:%M:%S").alias("ts"), "status"
+    ).sort("camera_id", "ts")
+    return rows_json(fq)
+
+
+def model_eval_placeholder() -> dict:
+    return {
+        "n_frames_labelled": None,
+        "threshold_f1": None,
+        "by_class": [],
+        "by_lighting": [],
+        "inter_annotator": {"n_overlap": None, "count_agreement": None},
+        "note": "No human labels evaluated yet (issue #6); all values pending.",
+    }
+
+
+def analysis_sections() -> tuple[dict[str, list[dict]], list[str]]:
+    out, pending = {}, []
+    for name, fn in ANALYSIS_FILES.items():
+        p = config.GOLD / fn
+        if p.exists():
+            out[name] = rows_json(pl.read_parquet(p))
+        else:
+            out[name] = []
+            pending.append(name)
+    return out, pending
+
+
+# ---- thumbnails -------------------------------------------------------------------------------
+
+def pick_thumb_frames(counts: pl.DataFrame) -> pl.DataFrame:
+    """One ok daytime frame per camera: vehicle count closest to the camera's median in 10-14h."""
+    c = counts.filter(pl.col("ts").dt.hour().is_between(*THUMB_HOURS)).with_columns(
+        pl.sum_horizontal([pl.col(f"n_{k}") for k in VEHICLES]).alias("nv")
+    )
+    c = c.with_columns(pl.col("nv").median().over("camera_id").alias("med"))
+    c = c.with_columns((pl.col("nv") - pl.col("med")).abs().alias("dist"))
+    return c.sort("camera_id", "dist", "ts").group_by("camera_id", maintain_order=True).first()
+
+
+def draw_boxes(img: np.ndarray, boxes: list[tuple[str, float, float, float, float, float]]):
+    out = img.copy()
+    for cls, _conf, x1, y1, x2, y2 in boxes:
+        col = COLORS.get(cls, (255, 255, 255))
+        th = 1 if cls == "person" else 2
+        cv2.rectangle(out, (int(x1), int(y1)), (int(x2), int(y2)), col, th)
+    return out
+
+
+def make_thumbs(root: Path, out: Path, conf: float) -> dict[str, str]:
+    counts = pl.read_parquet(root / "silver" / "frame_counts.parquet")
+    det = pl.read_parquet(root / "silver" / "detections.parquet")
+    pick = pick_thumb_frames(counts)
+    det = det.filter((pl.col("conf") >= conf) & pl.col("path").is_in(pick["path"].implode()))
+    by_path = {k[0]: g for k, g in det.group_by("path")}
+    tdir = out / "thumbs"
+    tdir.mkdir(parents=True, exist_ok=True)
+    done: dict[str, str] = {}
+    for r in pick.iter_rows(named=True):
+        p = config.IMAGES_DIR / r["path"]
+        if not p.exists():
+            continue
+        img, _fmt, _tr, err = decode_bytes(p.read_bytes())
+        if img is None:
+            print(f"  thumb skipped {r['camera_id']}: {err}")
+            continue
+        g = by_path.get(r["path"])
+        boxes = [] if g is None else [
+            (b["class_name"], b["conf"], b["x1"], b["y1"], b["x2"], b["y2"])
+            for b in g.iter_rows(named=True) if b["class_name"] in COLORS
+        ]
+        ok, buf = cv2.imencode(".jpg", draw_boxes(img, boxes), [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
+        if ok:
+            (tdir / f"{r['camera_id']}.jpg").write_bytes(buf.tobytes())
+            done[r["camera_id"]] = f"thumbs/{r['camera_id']}.jpg"
+    print(f"  thumbs: {len(done)}/{pick.height} cameras")
+    return done
+
+
+README = """# Generated data
+
+These files are generated by `python -m pipeline.export` (data contract: `data/contract/schema.md`).
+Do not edit by hand; re-run the export instead. `meta.json` says whether the data is provisional.
+"""
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-root", type=Path, default=config.DATA)
+    ap.add_argument("--out", type=Path, default=config.DASHBOARD_DATA)
+    ap.add_argument("--conf", type=float, default=COUNT_CONF)
+    ap.add_argument("--no-thumbs", action="store_true")
+    a = ap.parse_args()
+    out: Path = a.out
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"Exporting to {out}")
+
+    thumbs = {} if a.no_thumbs else make_thumbs(a.data_root, out, a.conf)
+    sections, pending = analysis_sections()
+    meta = {
+        "contract_version": CONTRACT_VERSION,
+        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "is_mock": False,
+        "date_start": config.DATE_START,
+        "date_end": config.DATE_END,
+        "classes": CLASSES,
+        "provisional": True,
+        "provisional_reason": PROVISIONAL_REASON,
+        "count_conf_threshold": a.conf,
+        "sections_pending": pending + ["model_eval"],
+    }
+    write_json(out, "meta.json", meta)
+    write_json(out, "cameras.json", build_cameras(thumbs))
+    write_json(out, "camera_hourly_mix.json", build_hourly())
+    write_json(out, "frame_quality.json", build_frame_quality(a.data_root))
+    write_json(out, "model_eval.json", model_eval_placeholder())
+    for name, rows in sections.items():
+        write_json(out, f"{name}.json", rows)
+    (out / "README.md").write_text(README, encoding="utf-8")
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    main()

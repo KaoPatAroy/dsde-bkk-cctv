@@ -243,15 +243,16 @@ def camera_summary(fq: pl.DataFrame) -> pl.DataFrame:
     ).sort("camera_id")
 
 
-def main() -> None:
+def run(gate_only: bool = False, metrics_only: bool = False, workers: int = 16) -> None:
+    """Frame metrics (from the bronze inventory) then the quality gate."""
     config.BRONZE.mkdir(parents=True, exist_ok=True)
     mpath = config.BRONZE / "frame_metrics.parquet"
-    if "--gate-only" in sys.argv:
+    if gate_only:
         metrics = pl.read_parquet(mpath)
     else:
-        metrics = compute_metrics()
+        metrics = compute_metrics(workers)
         metrics.write_parquet(mpath)
-    if "--metrics-only" in sys.argv:
+    if metrics_only:
         return
     slots = pl.read_parquet(config.BRONZE / "slots.parquet")
     fq, cq = apply_gate(metrics, slots)
@@ -259,6 +260,10 @@ def main() -> None:
     cq.write_parquet(config.BRONZE / "camera_quality.parquet")
     print(fq.group_by("status").len().sort("len", descending=True))
     print(cq.select("ai_ready_pct").describe())
+
+
+def main() -> None:
+    run("--gate-only" in sys.argv, "--metrics-only" in sys.argv)
 
 
 if __name__ == "__main__":

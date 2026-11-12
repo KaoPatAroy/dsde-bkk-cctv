@@ -112,3 +112,33 @@ def test_name_normalisation_variants():
 def test_mot_excel_serial_dates():
     ts = mot_trams.parse_dates(pd.Series(["45658", "1/1/2026"]), pd.Series(["0:01", "13:30"]))
     assert ts[0] == pd.Timestamp("2025-01-01 00:01") and ts[1] == pd.Timestamp("2026-01-01 13:30")
+
+
+def test_throttle_is_per_host_and_thread_safe(monkeypatch):
+    import itertools
+    import threading
+    import time
+
+    from pipeline.sources import _http
+
+    monkeypatch.setattr(_http, "MIN_INTERVAL_S", 0.2)
+    _http._host_last.clear()
+    stamps: list[float] = []
+
+    def hit():
+        _http._throttle("https://data.go.th/api")
+        stamps.append(time.monotonic())
+
+    ts = [threading.Thread(target=hit) for _ in range(3)]
+    t0 = time.monotonic()
+    for t in ts:
+        t.start()
+    for t in ts:
+        t.join()
+    stamps.sort()
+    assert all(b - a >= 0.18 for a, b in itertools.pairwise(stamps))
+    # a different host is not delayed by that host's history
+    t1 = time.monotonic()
+    _http._throttle("https://overpass-api.de/x")
+    assert time.monotonic() - t1 < 0.1
+    assert t1 - t0 >= 0.35

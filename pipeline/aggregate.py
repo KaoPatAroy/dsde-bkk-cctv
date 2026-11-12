@@ -149,17 +149,21 @@ def build(root: Path) -> tuple[pl.DataFrame, pl.DataFrame]:
     return hourly, camera_summary(hourly, cq)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--data-root", type=Path, default=config.DATA)
-    a = ap.parse_args()
-    hourly, summary = build(a.data_root)
+def run(data_root: Path | None = None) -> None:
+    hourly, summary = build(data_root or config.DATA)
     config.GOLD.mkdir(parents=True, exist_ok=True)
     hourly.write_parquet(config.GOLD / "camera_hourly_mix.parquet", compression="zstd")
     summary.write_parquet(config.GOLD / "camera_summary.parquet", compression="zstd")
     print(f"camera_hourly_mix: {hourly.shape}; camera_summary: {summary.shape}")
     bad = summary.filter(pl.col("n_ok_counted") != pl.col("n_frames_ok")).height
     print(f"cameras where counted ok frames != camera_quality.n_frames_ok: {bad}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data-root", type=Path, default=config.DATA)
+    a = ap.parse_args()
+    run(a.data_root)
 
 
 if __name__ == "__main__":

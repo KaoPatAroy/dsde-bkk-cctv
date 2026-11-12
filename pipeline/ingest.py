@@ -138,17 +138,22 @@ def _inspect(args: tuple[str, str]) -> dict:
     return row
 
 
-def list_files(root: Path) -> list[str]:
+def list_files(root: Path, cameras: list[str] | None = None) -> list[str]:
     out = []
+    keep = set(cameras) if cameras else None
     for d in sorted(p for p in root.iterdir() if p.is_dir()):
+        if keep is not None and d.name not in keep:
+            continue
         for f in sorted(d.iterdir()):
             if f.is_file():
                 out.append(f"{d.name}/{f.name}")
     return out
 
 
-def build_inventory(root: Path = config.IMAGES_DIR, workers: int = 16) -> pl.DataFrame:
-    files = list_files(root)
+def build_inventory(
+    root: Path = config.IMAGES_DIR, workers: int = 16, cameras: list[str] | None = None
+) -> pl.DataFrame:
+    files = list_files(root, cameras)
     with ProcessPoolExecutor(workers) as ex:
         rows = list(ex.map(_inspect, [(f, str(root)) for f in files], chunksize=256))
     schema = {
@@ -225,13 +230,13 @@ def build_slots(inv: pl.DataFrame) -> pl.DataFrame:
     )
 
 
-def main() -> None:
+def run(slots_only: bool = False, cameras: list[str] | None = None, workers: int = 16) -> None:
+    """Build bronze inventory + slots (optionally for a camera subset)."""
     config.BRONZE.mkdir(parents=True, exist_ok=True)
-    if "--slots-only" in sys.argv:
+    if slots_only:
         inv = pl.read_parquet(config.BRONZE / "inventory.parquet")
     else:
-        inv = build_inventory()
-    if "--slots-only" not in sys.argv:
+        inv = build_inventory(workers=workers, cameras=cameras)
         inv.write_parquet(config.BRONZE / "inventory.parquet")
     slots = build_slots(inv)
     slots.write_parquet(config.BRONZE / "slots.parquet")
@@ -241,6 +246,10 @@ def main() -> None:
     print("truncated jpeg:", int(inv["jpeg_truncated"].sum()))
     print("trailers:", int(inv["has_trailer"].sum()), "decode failures:", n_fail)
     print(f"slots: {slots.height}, missing: {int(slots['is_missing'].sum())}")
+
+
+def main() -> None:
+    run(slots_only="--slots-only" in sys.argv)
 
 
 if __name__ == "__main__":

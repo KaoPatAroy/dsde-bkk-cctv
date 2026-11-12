@@ -12,11 +12,17 @@ every 5 minutes, each batch covering about half of the cameras, so every camera 
 10-min level. We use a per-camera grid instead:
 
 * interior gap between two consecutive files of one camera (same day) of g seconds hides
-  ``max(0, floor((g + 300) / 600) - 1)`` slots (so a late capture of up to 14 min is NOT a gap,
-  while 15 min or more is one missing slot, 25 min two, ...);
+  ``max(0, floor((g + 150) / 600) - 1)`` slots: gaps below 1050 s are not missing slots, 1050-1649 s
+  is one, 1650-2249 s two, ... Evidence: the per-camera gap histogram has a distinct spike at
+  890-910 s (~650 gaps, 485 at exactly 900 s) between normal ~600 s neighbours, i.e. a one-time
+  +5 min phase shift of that camera, not a lost frame (almost nothing near 1200 s; per camera-day
+  span/600 + 1 - n is only ~0.6 slots). Such gaps get no fake slot row;
 * leading / trailing slots: the camera's expected first / last capture of the day is its median
   time-of-day over the 7 days; slots missing before the first / after the last file are counted
-  with the same rule against that expectation. This is what exposes the 27 Aug morning outage.
+  with the same rule against that expectation. This is what exposes the 27 Aug morning outage;
+* the grid is not clipped to a fixed hour range: every capture on disk is a slot, so the last
+  captures of the evening (up to 21:0x, hour 21: 354 files) are included as the final slot of
+  each day, and ``ai_ready`` denominators are the stored slots.
 Missing slots get an interpolated timestamp. ``cluster_rounds`` (single-linkage on the sorted
 network-wide timestamps) is kept to recover the 5-min batches for network-level outage checks.
 """
@@ -45,7 +51,8 @@ _TS_RE = re.compile(r"_(\d{8})_(\d{6})$")
 # Batches (~80 s sweeps every 5 min) are separated by gaps larger than this.
 BATCH_GAP_SECONDS = 100
 SLOT_S = 600  # nominal per-camera capture period
-SLOT_TOLERANCE_S = 300  # a capture up to SLOT_S + tolerance after the previous one is not a gap
+# A gap g hides floor((g + 150) / 600) - 1 slots: 900 s gaps are NOT missing slots (see docstring).
+SLOT_TOLERANCE_S = 150
 
 
 def parse_filename(name: str) -> tuple[str, datetime] | None:
@@ -79,6 +86,11 @@ def trim_jpeg(data: bytes) -> tuple[bytes, bool]:
     return data[:end], end < len(data)
 
 
+def is_truncated_jpeg(data: bytes) -> bool:
+    """JPEG without an EOI marker (cut off mid-stream)."""
+    return sniff_format(data) == "jpeg" and data.rfind(EOI) < 0
+
+
 def decode_bytes(data: bytes) -> tuple[np.ndarray | None, str, bool, str | None]:
     """Decode image bytes in memory. Returns (BGR array|None, format, has_trailer, error)."""
     fmt = sniff_format(data)
@@ -104,6 +116,7 @@ def _inspect(args: tuple[str, str]) -> dict:
         "format": "unknown",
         "size_bytes": 0,
         "has_trailer": False,
+        "jpeg_truncated": False,
         "decode_ok": False,
         "width": None,
         "height": None,
@@ -117,6 +130,7 @@ def _inspect(args: tuple[str, str]) -> dict:
     row["size_bytes"] = len(data)
     img, fmt, trailer, err = decode_bytes(data)
     row.update(format=fmt, has_trailer=trailer, error=err)
+    row["jpeg_truncated"] = is_truncated_jpeg(data)
     if img is not None:
         row.update(decode_ok=True, height=int(img.shape[0]), width=int(img.shape[1]))
     if parsed is None:
@@ -140,6 +154,7 @@ def build_inventory(root: Path = config.IMAGES_DIR, workers: int = 16) -> pl.Dat
     schema = {
         "camera_id": pl.String, "path": pl.String, "ts": pl.Datetime("us"),
         "format": pl.String, "size_bytes": pl.Int64, "has_trailer": pl.Boolean,
+        "jpeg_truncated": pl.Boolean,
         "decode_ok": pl.Boolean, "width": pl.Int32, "height": pl.Int32, "error": pl.String,
     }
     return pl.DataFrame(rows, schema=schema)
@@ -223,6 +238,7 @@ def main() -> None:
     print(f"inventory rows: {inv.height}")
     print(inv.group_by("format").len().sort("len", descending=True))
     n_fail = int((~inv["decode_ok"]).sum())
+    print("truncated jpeg:", int(inv["jpeg_truncated"].sum()))
     print("trailers:", int(inv["has_trailer"].sum()), "decode failures:", n_fail)
     print(f"slots: {slots.height}, missing: {int(slots['is_missing'].sum())}")
 

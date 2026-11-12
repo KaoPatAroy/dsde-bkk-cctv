@@ -14,7 +14,8 @@ Raw images were only read, never modified.
 | **total** | **61,319** | 60,813 | **0** |
 
 - Row count = 61,319 and every file has a decoded status (`decode_ok` true for all; trimming after the last
-  `FF D9` plus in-memory decode is enough, no file needs repair). 2 JPEGs (cam 595, 26 Aug 15:30/15:40) have no trailer.
+  `FF D9` plus in-memory decode is enough, no file needs repair). 2 JPEGs (cam 595, 26 Aug 15:30/15:40) have no
+  EOI marker at all (`jpeg_truncated` = true in the inventory); they decode but are gated as `corrupt`.
 - **All 504 PNGs are blank white 400x266 placeholders** (gray std 0.0), not just "some". They occur in every
   camera (max 10 per camera) and come in network-wide bursts around 07:25-08:40 each day (e.g. 111 on 26 Aug
   07:40-07:45), so they are a feed/gateway event, not a camera fault.
@@ -26,42 +27,49 @@ Raw images were only read, never modified.
 
 Observed capture pattern: the network is swept every 5 minutes in ~80 s batches (~180 batches/day, ~50 cameras
 each), and each camera is captured every ~10 min (540-660 s) with a fixed phase. There are therefore no
-network-wide 10-minute "rounds" to cluster (clustering at the 5-min batch level would flag every camera half of
-the time). The rule used instead, per camera (documented in `pipeline/ingest.py`):
+network-wide 10-minute "rounds" to cluster. The rule used instead, per camera (documented in `pipeline/ingest.py`):
 
-- gap g seconds between consecutive files of one camera on one day hides `max(0, floor((g+300)/600) - 1)` slots
-  (a capture up to 14 min after the previous one is not a gap; 15 min = 1 missing slot, 25 min = 2, ...);
-- leading/trailing slots are measured against the camera's median first/last capture time over the 7 days.
-- missing slots get an interpolated timestamp; `slots.parquet` has one row per expected slot (63,357 = 61,319 files + 2,038 missing).
+- a gap of g seconds between consecutive files of one camera on one day hides `max(0, floor((g+150)/600) - 1)`
+  slots: gaps below 1050 s are not missing slots, 1050-1649 s is one, 1650-2249 s two, ...
+  Evidence: the per-camera gap histogram has a distinct spike at 890-910 s (~650 gaps, 485 at exactly 900 s)
+  between normal ~600 s neighbours, i.e. a one-time +5 min phase shift of that camera, not a lost frame; almost
+  nothing sits near 1200 s. An earlier version (tolerance 300) counted these as missing and invented ~650
+  fake slots (2,038 missing instead of 1,494);
+- leading/trailing slots are measured against the camera's median first/last capture time over the 7 days;
+- missing slots get an interpolated timestamp. `slots.parquet` has one row per expected slot
+  (62,813 = 61,319 files + 1,494 missing);
+- the grid is not clipped to 06-21h: every capture on disk is a slot, so the last captures of the evening
+  (hour 21: 354 files, latest 21:01:19) are included as each day's final slot, and all `ai_ready` denominators
+  are the stored slots.
 
 | date | expected | missing | missing % |
 |---|---|---|---|
-| 2026-08-25 | 9053 | 116 | 1.3 |
-| 2026-08-26 | 9063 | 110 | 1.2 |
-| **2026-08-27** | 8955 | **1517** | **16.9** |
-| 2026-08-28 | 9056 | 41 | 0.5 |
-| 2026-08-29 | 9109 | 145 | 1.6 |
-| 2026-08-30 | 9062 | 60 | 0.7 |
-| 2026-08-31 | 9059 | 49 | 0.5 |
+| 2026-08-25 | 8948 | 11 | 0.1 |
+| 2026-08-26 | 8964 | 11 | 0.1 |
+| **2026-08-27** | 8892 | **1454** | **16.4** |
+| 2026-08-28 | 9016 | 1 | 0.0 |
+| 2026-08-29 | 8968 | 4 | 0.0 |
+| 2026-08-30 | 9013 | 11 | 0.1 |
+| 2026-08-31 | 9012 | 2 | 0.0 |
 
 | hour | expected | missing | % | | hour | expected | missing | % |
 |---|---|---|---|---|---|---|---|---|
-| 6 | 4072 | 586 | 14.4 | | 14 | 4206 | 19 | 0.5 |
-| 7 | 4241 | 642 | 15.1 | | 15 | 4209 | 27 | 0.6 |
-| 8 | 4205 | 502 | 11.9 | | 16 | 4207 | 31 | 0.7 |
-| 9 | 4206 | 21 | 0.5 | | 17 | 4216 | 32 | 0.8 |
-| 10 | 4205 | 23 | 0.5 | | 18 | 4203 | 30 | 0.7 |
-| 11 | 4212 | 35 | 0.8 | | 19 | 4208 | 23 | 0.5 |
-| 12 | 4206 | 31 | 0.7 | | 20 | 4205 | 13 | 0.3 |
-| 13 | 4202 | 23 | 0.5 | | 21 | 354 | 0 | 0.0 |
+| 6 | 3958 | 472 | 11.9 | | 14 | 4187 | 0 | 0.0 |
+| 7 | 4114 | 515 | 12.5 | | 15 | 4184 | 2 | 0.0 |
+| 8 | 4189 | 486 | 11.6 | | 16 | 4176 | 0 | 0.0 |
+| 9 | 4185 | 0 | 0.0 | | 17 | 4185 | 1 | 0.0 |
+| 10 | 4184 | 2 | 0.0 | | 18 | 4177 | 4 | 0.1 |
+| 11 | 4184 | 7 | 0.2 | | 19 | 4185 | 0 | 0.0 |
+| 12 | 4178 | 3 | 0.1 | | 20 | 4192 | 0 | 0.0 |
+| 13 | 4181 | 2 | 0.0 | | 21 | 354 | 0 | 0.0 |
 
-**27 Aug outage confirmed**: on 27 Aug, 96.4% / 85.5% / 81.0% of expected slots are missing in hours 06 / 07 / 08
-and 0.5% from 09h on. Files per 30 min on that morning: 9, 9, 76, 11, 9 (06:00-08:30) vs 105 at 08:30 and ~299 from
+**27 Aug outage confirmed**: on 27 Aug, 96.2% / 85.5% / 81.0% of expected slots are missing in hours 06 / 07 / 08
+and 0% from 09h on. Files per 30 min on that morning: 9, 9, 76, 11, 9 (06:00-08:30) vs 105 at 08:30 and ~299 from
 09:00 (normal ~300); the few files present before 08:30 are almost all blank PNG placeholders (74 of 76 at
-07:00-07:30). Excluding this window only 564 of 61,664 slots (0.9%) are missing.
+07:00-07:30). Excluding this window only 41 of 61,141 slots (0.07%) are missing.
 
-Per camera: missing share 0.8%-5.0% (median 3.2%); excluding 27 Aug the worst camera is 36 with 17 missing slots.
-Worst cameras overall: 36 (5.0%), 1076 (4.7%), 1195 (4.4%), 1078 (4.3%), 595 (4.1%). The ~3% floor on every camera is the shared outage.
+Per camera: missing share 0.0%-3.2% (median 2.4%); excluding 27 Aug at most 5 slots per camera (cam 88).
+The ~2.4% on almost every camera is the shared outage.
 
 ## 3. Quality metrics and thresholds (A3)
 
@@ -74,52 +82,51 @@ previous frame of the same camera. `quality.py --gate-only` re-applies threshold
 |---|---|---|
 | corrupt | decode failed | 0 files |
 | blank | gray std < 6, or pure-primary share > 0.30 | std: the 504 white PNGs are exactly 0.0 and every other frame >= 17.8, so 6 is safe. Pure-primary: colour-bar test pattern = 0.478 (33 frames), highest real frame 0.074 (red bus) |
-| corrupt | green-fill share > 0.02, or constant bottom rows > 30% | truncated JPEG decodes with (0,135,0) fill: 17 frames (cams 500 x13, 630 x2, 32, 913), 2.3%-91%; real frames 0%. Even 2% shows a smeared region |
-| frozen | mean abs diff to prev < 0.35 and dHash dist <= 2 | 599 frames at exactly 0.0, next lowest in the week is 2.4 (nothing in 0.35-2.2). 550 are labelled frozen (the rest are blank placeholders/colour bars caught first) |
+| corrupt | green-fill share > 0.02, constant bottom rows > 30%, or JPEG without EOI | truncated JPEG decodes with (0,135,0) fill: 17 frames (cams 500 x13, 630 x2, 32, 913), 2.3%-91%; real frames 0%. Even 2% shows a smeared region. Plus the 2 EOI-less JPEGs of cam 595 (19 corrupt in total) |
+| frozen | mean abs diff to prev good frame < 0.35 and dHash dist <= 2 | 599 frames at exactly 0.0, next lowest in the week is 2.4 (nothing in 0.35-2.2). 553 are labelled frozen (the rest are blank placeholders/colour bars caught first). The reference is the last frame that passed the blank/corrupt checks, so a stale frame after a white PNG is still caught |
 | dark | gray mean < 35 **and** p99 < 90 | night is not unusable: the darkest frames (cam 1028 at 19-20h, mean 29-35) still show headlights and vehicles. Lowest p99 in the week is 117, so 0 frames qualify |
 | glare | saturated share (>=250) of the lower 60% > 40% | max in the week is 23% and is a white bus filling the view, not glare. 0 frames. A whole-frame mean > 200 rule was tried and dropped (cam 170 bright haze, vehicles clear) |
 | blur | Laplacian variance < 25 | p1 = 97; only ~25 frames < 45, nearly all night lens fog on cam 370 and rain haze on 126/529. < 25: no vehicle discernible; 25-45: hazy but a vehicle is visible (kept) |
 
-### Status distribution (63,357 expected slots)
+### Status distribution (62,813 expected slots)
 
 | status | slots | % |
 |---|---|---|
-| ok | 60,213 | 95.04 |
-| missing | 2,038 | 3.22 |
-| frozen | 550 | 0.87 |
+| ok | 60,208 | 95.85 |
+| missing | 1,494 | 2.38 |
+| frozen | 553 | 0.88 |
 | blank | 537 (504 white PNG + 33 colour bars) | 0.85 |
-| corrupt | 17 | 0.03 |
+| corrupt | 19 (17 green fill + 2 no-EOI JPEG) | 0.03 |
 | blur | 2 | 0.00 |
 | dark / glare | 0 / 0 | 0 |
 
-Excluding the 27 Aug 06-08h window the network-wide ok rate is 97.5%. Frozen runs: 59 runs; longest are cam 206
-(85 frames, 29 Aug 10:46 to 30 Aug 09:46), cam 150 (82 frames, 27 Aug 07:46 to 28 Aug 06:11), cams 938/939
-(51/50 frames, 25 Aug 14:00 to 26 Aug 07:30), cam 395 (48 frames, 28 Aug 08:10-16:00).
+Excluding the 27 Aug 06-08h window the network-wide ok rate is 98.3%. Frozen runs: 60 runs; longest are cam 206
+(85 frames, 29 Aug 10:46 to 30 Aug 09:46), cam 150 (83 frames, 27 Aug 07:36 to 28 Aug 06:11), cam 395 (49 frames,
+28 Aug 08:00-16:00), cams 938/939 (45/44 frames, 25 Aug 14:00 to 26 Aug 06:15).
 
 ### Per camera (`camera_quality.parquet`; ai_ready_pct = ok / expected slots)
 
-Range 0.792-0.967, mean 0.950, median 0.959. The 0.96-0.97 plateau is capped by the shared 27 Aug outage.
+Range 0.797-0.973, mean 0.959, median 0.967. The ~0.97 plateau is capped by the shared 27 Aug outage.
 
 Bottom 10:
 
-| camera | expected | ok | ai_ready | main fail | missing | frozen | blank | corrupt | blur |
-|---|---|---|---|---|---|---|---|---|---|
-| 150 | 636 | 504 | 0.792 | frozen | 5 | 123 | 4 | 0 | 0 |
-| 938 | 634 | 508 | 0.801 | frozen | 22 | 97 | 7 | 0 | 0 |
-| 939 | 633 | 509 | 0.804 | frozen | 20 | 94 | 10 | 0 | 0 |
-| 206 | 635 | 511 | 0.805 | frozen | 25 | 95 | 4 | 0 | 0 |
-| 395 | 633 | 537 | 0.848 | frozen | 19 | 71 | 6 | 0 | 0 |
-| 36 | 639 | 598 | 0.936 | missing | 32 | 4 | 5 | 0 | 0 |
-| 500 | 631 | 593 | 0.940 | missing | 18 | 0 | 7 | 13 | 0 |
-| 595 | 637 | 599 | 0.940 | missing | 26 | 6 | 6 | 0 | 0 |
-| 1076 | 634 | 597 | 0.942 | missing | 30 | 3 | 4 | 0 | 0 |
-| 1195 | 637 | 600 | 0.942 | missing | 28 | 5 | 4 | 0 | 0 |
+| camera | ai_ready | main fail |
+|---|---|---|
+| 150 | 0.797 | frozen (124 frozen) |
+| 938 | 0.806 | frozen (98) |
+| 939 | 0.808 | frozen (95) |
+| 206 | 0.816 | frozen (95) |
+| 395 | 0.852 | frozen (72) |
+| 500 | 0.944 | missing (15 missing, 13 corrupt) |
+| 595 | 0.955 | missing (15 missing, 2 corrupt) |
+| 36 | 0.957 | missing |
+| 603 | 0.957 | missing |
+| 158 | 0.958 | missing |
 
-Top 10 (best first): 599 (0.967), 250, 1589, 118, 18, 211, 177, 68, 1028, 112 (0.964-0.967; 608-613 ok frames each).
+Top 10 (best first): 250 (0.973), 137, 212, 599, 1589, 211, 75, 1070, 170, 256 (0.971-0.973; 609-613 ok frames each).
 `main_fail_reason` is `frozen` for 5 cameras (150, 938, 939, 206, 395), `blank` for 2 (1804, 432: colour-bar
-placeholders, 16-17 frames each plus white PNGs) and `missing` for the other 93 (there the largest non-ok
-category is the shared 27 Aug outage, so `missing` is uninformative for them; the per-status counts are in
-`camera_quality.parquet`).
+placeholders plus white PNGs) and `missing` for the other 93 (there the largest non-ok category is the shared
+27 Aug outage, so `missing` is uninformative for them; per-status counts are in `camera_quality.parquet`).
 
 ## 4. Frames visually checked
 
@@ -155,24 +162,22 @@ About 75 views (~65 distinct frames) in montages built from the raw files; metri
 
 `config.PILOT_CAMERAS` (reason in code comments): 915 (far roundabout, clean), 500 (dense motorcycle
 intersection, decode glitches), 126 (far straight road, haze), 370 (close view, night fog), 150 (frozen runs,
-79% ai_ready), 1028 (night glare intersection), 1815 (very far elevated view), 1188 (west edge overpass,
-sodium light), 603 (near, motorcycle-heavy central), 75 (near straight dense queue). Pilot ai_ready: 915 0.962,
-500 0.940, 126 0.957, 370 0.960, 150 0.792, 1028 0.965, 1815 0.959, 1188 0.960, 603 0.953, 75 0.962.
+80% ai_ready), 1028 (night glare intersection), 1815 (very far elevated view), 1188 (west edge overpass,
+sodium light), 603 (near, motorcycle-heavy central), 75 (near straight dense queue). Pilot ai_ready: 915 0.962, 500 0.944, 126 0.963, 370 0.962, 150 0.797, 1028 0.971, 1815 0.968, 1188 0.967, 603 0.957, 75 0.971.
 
 ## 6. Open issues
 
 1. The gate is much milder than expected: 0 dark and 0 glare frames. The data seem to be auto-exposed/lit; real
-   weakness is frozen cameras (5 cameras, 480 frames), the placeholders and the shared outage. Dark/glare/blur
+   weakness is frozen cameras (5 cameras, 484 frames), the placeholders and the shared outage. Dark/glare/blur
    rules stay as safety nets but are untested on positives apart from the 2 blur frames.
 2. Heavy macroblocking/smear without green fill (camera 500) is not detected; only green-fill cases are flagged.
    A blockiness metric could be added after seeing detector output on camera 500.
 3. Hand check covered ~65 distinct frames, not the 200 mentioned in issue #3; 30 flagged-frame checks are done.
    A second reviewer should confirm the borderline blur frames (lap 25-30) and the 2% green cut.
-4. Frozen detection compares with the previous file of the camera, including across nights (cam 206 stays frozen
-   overnight); the first identical frame of a run is kept ok because it is a genuine frame.
+4. Frozen detection compares with the previous *good* frame of the camera, including across nights (cam 206 stays
+   frozen overnight); the first identical frame of a run is kept ok because it is a genuine frame.
 5. Burned-in overlay clocks do not always match filenames (cam 150 shows about 1h earlier, cam 395 about 1h
    earlier while frozen); filename time is used throughout. Not investigated further.
-6. Slot rule is per camera (no shared 10-min grid exists). The 15-minute gap tolerance is a judgement call
-   from the interval histogram (most intervals 540-660 s, a few hundred 720-900 s); a few late captures of
-   14-15 min could be mis-counted either way.
+6. Slot rule is per camera (no shared 10-min grid exists); the 900 s gaps are treated as phase shifts, not losses
+   (see section 2). A genuinely lost single frame during such a shift cannot be told apart.
 7. `ruff check pipeline tests` reports 12 pre-existing warnings in `pipeline/make_mocks.py` (not touched here).

@@ -1,3 +1,5 @@
+"""Tests for filename parsing, JPEG trailer trimming, decoding and the slot gap rule."""
+
 from datetime import datetime
 
 import cv2
@@ -6,6 +8,7 @@ import numpy as np
 from pipeline.ingest import (
     cluster_rounds,
     decode_bytes,
+    is_truncated_jpeg,
     missing_between,
     parse_filename,
     sniff_format,
@@ -29,7 +32,8 @@ def _png() -> bytes:
 
 
 def test_parse_filename_basic():
-    cam, ts = parse_filename("915_TF-KS-01-วงเวียนใหญ่_วงเวียนใหญ่_20260825_061505.jpg")
+    name = "915_TF-KS-01-วงเวียนใหญ่_วงเวียนใหญ่_20260825_061505.jpg"
+    cam, ts = parse_filename(name)
     assert cam == "915"
     assert ts == datetime(2026, 8, 25, 6, 15, 5)
 
@@ -87,10 +91,16 @@ def test_cluster_rounds_gap():
     assert cluster_rounds(times[::-1], 100) == [2, 1, 1, 0, 0, 0]
 
 
-def test_missing_between_tolerates_drift():
+def test_missing_between_slot_rule():
     assert missing_between(600) == 0
     assert missing_between(660) == 0
-    assert missing_between(840) == 0  # 14 min: late capture, not a gap
-    assert missing_between(900) == 1
+    assert missing_between(900) == 0  # +5 min phase shift, not a lost frame
+    assert missing_between(1049) == 0
     assert missing_between(1200) == 1
     assert missing_between(1800) == 2
+
+
+def test_is_truncated_jpeg():
+    assert is_truncated_jpeg(_jpeg()[:-2]) is True
+    assert is_truncated_jpeg(_jpeg() + HTML) is False
+    assert is_truncated_jpeg(_png()) is False

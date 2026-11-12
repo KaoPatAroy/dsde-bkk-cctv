@@ -25,7 +25,7 @@ import polars as pl
 from PIL import Image
 
 from pipeline import config
-from pipeline.ingest import decode_bytes
+from pipeline.ingest import decode_bytes, is_truncated_jpeg
 
 # ---------------------------------------------------------------------------------------------
 # Thresholds. Chosen from the full-week metric distributions plus visual inspection of frames
@@ -103,6 +103,17 @@ def _gray_metrics(gray: np.ndarray, img: np.ndarray) -> dict:
     }
 
 
+def _is_unusable(row: dict) -> bool:
+    """Blank / colour-bar / partly decoded / truncated frame: never a reference for 'frozen'."""
+    return bool(
+        row["gray_std"] < BLANK_STD
+        or row["pure_color_frac"] > COLORBAR_PURE_FRAC
+        or row["green_fill_frac"] > GREEN_FILL_FRAC
+        or row["flat_tail_frac"] > CORRUPT_FLAT_ROWS
+        or row["jpeg_truncated"]
+    )
+
+
 def _camera_task(args: tuple[str, list[tuple[str, str]], str]) -> list[dict]:
     cam, items, root = args
     rows = []
@@ -124,6 +135,7 @@ def _camera_task(args: tuple[str, list[tuple[str, str]], str]) -> list[dict]:
             continue
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         row["decode_ok"] = True
+        row["jpeg_truncated"] = is_truncated_jpeg(data)
         row.update(_gray_metrics(gray, img))
         pil = Image.fromarray(gray)
         dh = imagehash.dhash(pil)
@@ -135,8 +147,9 @@ def _camera_task(args: tuple[str, list[tuple[str, str]], str]) -> list[dict]:
             row["phash_dist_prev"] = int(ph - prev_dhash[1])
             if prev_gray.shape == gray.shape:
                 row["mad_prev"] = float(np.abs(gray.astype(np.int16) - prev_gray).mean())
-        prev_gray = gray.astype(np.int16)
-        prev_dhash = (dh, ph)
+        if not _is_unusable(row):  # keep the last good frame as the frozen reference
+            prev_gray = gray.astype(np.int16)
+            prev_dhash = (dh, ph)
         rows.append(row)
     return rows
 
@@ -154,7 +167,8 @@ def compute_metrics(workers: int = 16) -> pl.DataFrame:
         "gray_mean": pl.Float64, "gray_std": pl.Float64, "gray_p01": pl.Float64,
         "gray_p50": pl.Float64, "gray_p99": pl.Float64, "lap_var": pl.Float64,
         "sat_pct": pl.Float64, "flat_tail_frac": pl.Float64,
-        "sat_pct_road": pl.Float64, "green_fill_frac": pl.Float64, "pure_color_frac": pl.Float64, "dhash": pl.String,
+        "sat_pct_road": pl.Float64, "green_fill_frac": pl.Float64,
+        "pure_color_frac": pl.Float64, "jpeg_truncated": pl.Boolean, "dhash": pl.String,
         "phash": pl.String, "dhash_dist_prev": pl.Int32, "phash_dist_prev": pl.Int32,
         "mad_prev": pl.Float64,
     }
@@ -165,14 +179,19 @@ def compute_metrics(workers: int = 16) -> pl.DataFrame:
 def classify(r: dict) -> str:
     """Status of one frame from its metrics (first matching rule wins).
 
-    corrupt (undecodable) > blank (white placeholder / colour bars) > corrupt (partial decode)
+    corrupt (undecodable) > blank (white placeholder, colour bars) >
+    corrupt (partial decode, no EOI)
     > frozen > dark > glare > blur > ok.
     """
     if not r["decode_ok"]:
         return "corrupt"
     if r["gray_std"] < BLANK_STD or r["pure_color_frac"] > COLORBAR_PURE_FRAC:
         return "blank"
-    if r["green_fill_frac"] > GREEN_FILL_FRAC or r["flat_tail_frac"] > CORRUPT_FLAT_ROWS:
+    if (
+        r["green_fill_frac"] > GREEN_FILL_FRAC
+        or r["flat_tail_frac"] > CORRUPT_FLAT_ROWS
+        or r["jpeg_truncated"]
+    ):
         return "corrupt"
     if (
         r["mad_prev"] is not None

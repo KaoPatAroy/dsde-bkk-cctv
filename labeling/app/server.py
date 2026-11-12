@@ -52,8 +52,10 @@ def warn(msg: str) -> None:
 
 
 def prefill_allowed(row: dict) -> bool:
-    """Pre-fill only on box frames labelled by one person; overlap frames stay blind."""
-    return row["in_box_set"] and len(row["labelers"]) == 1
+    """Pre-fill only on box frames labelled by one person; overlap frames stay blind.
+
+    Hybrid-plan rows carry ``no_prefill`` and are never pre-filled."""
+    return row["in_box_set"] and len(row["labelers"]) == 1 and not row.get("no_prefill")
 
 
 class YoloBoxes:
@@ -283,8 +285,16 @@ def make_handler(labeler: str, manifest: list[dict], labels_dir: Path = LABELS_D
     return Handler
 
 
-def serve(labeler: str, port: int = 8077, open_browser: bool = True, manifest_path=None) -> None:
+def serve(labeler: str, port: int = 8077, open_browser: bool = True, manifest_path=None,
+          plan: str = "hybrid", assignments_path=None) -> None:
+    if plan not in ("hybrid", "full"):
+        raise SystemExit("plan must be 'hybrid' or 'full'")
     manifest = read_manifest(manifest_path) if manifest_path else read_manifest()
+    if plan == "hybrid":
+        from labeling.hybrid import ASSIGNMENTS, hybrid_manifest, read_assignments
+
+        assignments = read_assignments(assignments_path or ASSIGNMENTS)
+        manifest = hybrid_manifest(manifest, assignments)
     names = sorted({x for r in manifest for x in r["labelers"]})
     if not valid_name(labeler) or labeler not in names:
         raise SystemExit(f"unknown labeler '{labeler}'. Use one of: {', '.join(names)}")
@@ -292,7 +302,7 @@ def serve(labeler: str, port: int = 8077, open_browser: bool = True, manifest_pa
     srv = ThreadingHTTPServer(("127.0.0.1", port), handler)
     url = f"http://localhost:{port}/"
     n = sum(1 for r in manifest if labeler in r["labelers"])
-    print(f"Labeling as '{labeler}': {n} frames. Open {url}  (Ctrl+C to stop)")
+    print(f"Labeling as '{labeler}' (plan: {plan}): {n} frames. Open {url}  (Ctrl+C to stop)")
     if open_browser:
         webbrowser.open(url)
     try:

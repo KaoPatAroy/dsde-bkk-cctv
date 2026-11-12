@@ -49,12 +49,17 @@ OUT_DIR = config.SILVER / "eval_candidates"
 TILE_GRID = 2  # 2x2 tiles
 TILE_OVERLAP = 0.20  # fraction of a tile shared with its neighbour
 MERGE_IOU = 0.5  # class-wise NMS when merging tile and full-frame boxes
+CONTAIN_IOS = 0.7  # tiled merge: drop a box covered >70 % (of the smaller area) by a better box
 IMGSZ = 640
+REPORT_CONF = 0.25  # conf used for the summary counts in timing.json / the report
+WARMUP_HW = (288, 352)  # typical frame (h, w) for the CUDA warm-up pass
 
 CONFIGS: dict[str, dict] = {
     "yolo26m-640": {"weights": "yolo26m", "tile": False},
     "yolo26m-tile2x2": {"weights": "yolo26m", "tile": True},
     "yolo26x-640": {"weights": "yolo26x", "tile": False},
+    "rtdetr-l-640": {"weights": "rtdetr-l", "tile": False},
+    "rtdetr-x-640": {"weights": "rtdetr-x", "tile": False},
 }
 
 
@@ -100,11 +105,43 @@ def _predict(model, imgs: list[np.ndarray]):
     ]
 
 
-def detect_frame_tiled(model, img: np.ndarray):
+def suppress_contained(
+    boxes: np.ndarray, conf: np.ndarray, cls: np.ndarray, ios: float = CONTAIN_IOS
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Drop a box when a higher-confidence box of the same class covers most of it.
+
+    Intersection-over-smaller-area catches the partial boxes a tile cut leaves on one object,
+    which plain IoU-NMS keeps. Risk: a genuinely occluded small bike inside a bigger one is lost.
+    """
+    order = np.argsort(-conf)
+    kept: list[int] = []
+    for i in order:
+        bi = boxes[i]
+        ai = max((bi[2] - bi[0]) * (bi[3] - bi[1]), 1e-6)
+        dup = False
+        for j in kept:
+            if cls[j] != cls[i]:
+                continue
+            bj = boxes[j]
+            iw = min(bi[2], bj[2]) - max(bi[0], bj[0])
+            ih = min(bi[3], bj[3]) - max(bi[1], bj[1])
+            if iw <= 0 or ih <= 0:
+                continue
+            aj = max((bj[2] - bj[0]) * (bj[3] - bj[1]), 1e-6)
+            if iw * ih / min(ai, aj) > ios:
+                dup = True
+                break
+        if not dup:
+            kept.append(int(i))
+    k = np.array(sorted(kept), dtype=int)
+    return boxes[k], conf[k], cls[k]
+
+
+def detect_frame_tiled(model, img: np.ndarray, predict_fn=_predict):
     """Full frame + tiles; tile boxes are shifted back to frame coordinates, then merged."""
     h, w = img.shape[:2]
     tiles = tile_boxes(w, h)
-    outs = _predict(model, [img] + [img[y0:y1, x0:x1] for x0, y0, x1, y1 in tiles])
+    outs = predict_fn(model, [img] + [img[y0:y1, x0:x1] for x0, y0, x1, y1 in tiles])
     cls_all, conf_all, box_all = [outs[0][0]], [outs[0][1]], [outs[0][2]]
     for (x0, y0, _, _), (c, p, b) in zip(tiles, outs[1:], strict=True):
         if len(b):
@@ -115,21 +152,22 @@ def detect_frame_tiled(model, img: np.ndarray):
     boxes, conf, cls = merge_nms(
         np.concatenate(box_all), np.concatenate(conf_all), np.concatenate(cls_all)
     )
+    boxes, conf, cls = suppress_contained(boxes, conf, cls)
     return cls, conf, boxes
 
 
 def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame) -> dict:
-    from ultralytics import YOLO
+    from ultralytics import RTDETR, YOLO
 
     wpath = Path(weights) if Path(weights).suffix == ".pt" else MODEL_DIR / f"{weights}.pt"
-    model = YOLO(str(wpath))
+    model = (RTDETR if "rtdetr" in wpath.name else YOLO)(str(wpath))
     rows_all = frames.rows()
     pool = ThreadPoolExecutor(READ_WORKERS)
     out_rows: list[dict] = []
     failed: list[str] = []
     t_infer = 0.0
     # warm-up so CUDA init / cudnn autotune is not billed to the first batch
-    _predict(model, [np.zeros((288, 352, 3), dtype=np.uint8)])
+    _predict(model, [np.zeros((*WARMUP_HW, 3), dtype=np.uint8)])
     t_start = time.time()
     for bi in range(0, len(rows_all), BATCH):
         batch = rows_all[bi:bi + BATCH]
@@ -158,7 +196,7 @@ def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame) -> dic
         "config": name, "frames": len(rows_all), "decode_failed": len(failed),
         "detections": det.height,
         "motorcycle_conf025": int(det.filter((pl.col("class_name") == "motorcycle")
-                                             & (pl.col("conf") >= 0.25)).height),
+                                             & (pl.col("conf") >= REPORT_CONF)).height),
         "infer_s": round(t_infer, 1), "img_per_s": round(n_ok / t_infer, 1),
         "wall_s": round(time.time() - t_start, 1),
     }

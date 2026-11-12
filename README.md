@@ -1,0 +1,39 @@
+# Who Uses Bangkok's Streets? — Trust-Gated Vehicle Mix from CCTV
+
+DSDE 2110403 final project (CEDT, 2026/1). Topic status: **candidate**, see [docs/PROPOSAL.md](docs/PROPOSAL.md).
+
+From 61,319 BMA CCTV snapshots (100 cameras, 25–31 Aug 2026) we:
+1. **Trust**: decide which frames are fit for AI (blank, frozen, dark, blur, glare, missing).
+2. **Mix**: count visible cars / motorcycles / buses / trucks / people with YOLO, validated against our own labels.
+3. **Context**: explain the mix with road class (OSM), land use (LDD), local rain (BMA gauges), crashes (MOT), 2022 traffic (OTP).
+4. **Dashboard**: React site — map, camera detail, compare, trust, "count here next".
+
+We report **share of visible vehicles**, not traffic flow, speed, crash risk or causal rain effects.
+
+## Layout
+```
+pipeline/            Python pipeline (Person A)
+  sources/           web scrapers (BMA rain, OSM, LDD, MOT, OTP, BMA CCTV registry)
+  config.py          paths + constants
+  make_mocks.py      mock dashboard data
+analysis/            notebooks + stats
+labeling/            labeling tool + human eval set
+dashboard/           React dashboard (Person B)
+data/contract/       schema.md + mock/ — the pipeline ↔ dashboard interface
+data/gold/           final analysis tables (committed)
+docs/                proposal, research context
+```
+Raw images (`cctv_images/`, 1.5 GB) are **not in git** — get them from the course Google Drive link and unzip into the repo root (or set `CCTV_IMAGES_DIR`).
+
+## Setup (pipeline)
+```bash
+python -m pip install uv
+uv sync                      # installs deps incl. CUDA torch
+uv run python -m pipeline.make_mocks
+```
+
+## Setup (dashboard)
+Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
+
+## Team workflow
+See [CONTRIBUTING.md](CONTRIBUTING.md).

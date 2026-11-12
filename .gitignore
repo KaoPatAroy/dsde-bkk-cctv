@@ -1,0 +1,34 @@
+# --- raw inputs (shared via course Google Drive, never in git) ---
+cctv_images/
+*.zip
+2110403_2026s1_Project_CEDT.pdf
+
+# --- pipeline intermediates (rebuilt by the pipeline) ---
+data/raw/
+data/bronze/
+data/silver/
+data/cache/
+runs/
+*.pt
+*.onnx
+
+# --- python ---
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.pytest_cache/
+.ruff_cache/
+
+# --- node / dashboard ---
+node_modules/
+dashboard/dist/
+.vercel/
+
+# --- local tooling / secrets ---
+.claude/
+.env
+.env.*
+!.env.example
+.DS_Store
+Thumbs.db

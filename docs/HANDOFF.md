@@ -34,7 +34,7 @@ Source: `2110403_2026s1_Project_CEDT.pdf` (kept outside git; ask KaoPat). Gradin
 - [ ] **The data.** Show real data on screen: the raw images, a blank or frozen example, a table of usable frames, the scraped tables.
 - [ ] **The component diagram.** Use `architecture_full.png` and explain it left to right.
 - [ ] **A demo.** A live or recorded walk through the dashboard.
-- [ ] **Scraping.** Say clearly that there are 6 web sources. The course needs at least 3 simple sources or 1 interactive source (PDF p.7), and scraping is graded **separately** from Data Engineering (p.6), so don't present scraping as the DE part. Name the sources (table in `pipeline/sources/README.md`).
+- [ ] **Scraping.** Say clearly that there are 6 web sources. The course needs at least 3 simple sources or 1 interactive source (PDF p.7), and scraping is graded **separately** from Data Engineering (p.6), so don't present scraping as the DE part. Name the sources: plain-language table + data-flow picture in `docs/DATA_SOURCES.md`.
 - [ ] **Data engineering.** Bronze / Silver / Gold, the quality gate, the Prefect flow.
 - [ ] **Data science.** Detector, how it was checked with labels, street types, rain comparison.
 - [ ] **BI.** The dashboard.

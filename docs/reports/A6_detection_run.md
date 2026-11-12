@@ -32,8 +32,11 @@ Moto share = motorcycle / (car + motorcycle + bus + truck).
 Mean conf of kept detections is 0.46-0.60 for every class and config (motorcycle 0.46-0.49), so confidence does
 not separate the configs.
 
-Pattern: upscaling beyond 640 moves detections from motorcycle/car to truck, and at 1280 whole objects disappear
-(person and car counts fall by roughly a third). The truck count explodes with image size, which is almost
+Not a full grid: yolo26 was never run at 1280 (8 s/m configs at 640 and 960, 2 yolo11 models at three sizes = 10 runs).
+The "larger is worse for motorcycles" pattern is established for yolo11 (s: 3,838 -> 2,744 -> 1,525; m: 5,090 -> 4,310
+-> 2,479 for 640/960/1280). For yolo26 only 960 was tested: motorcycles fall 6 % for m (5,214 -> 4,883) and 20 % for s
+(5,398 -> 4,343). Upscaling beyond 640 moves detections from motorcycle/car to truck, and at 1280 whole objects disappear
+(yolo11 person and car counts fall by roughly a third). The truck count explodes with image size, which is almost
 certainly car -> truck relabelling of SUVs/pickups at larger apparent size, not more trucks.
 
 ## 2. Visual inspection (12 pilot frames, 2 config pairs, boxes at conf >= 0.25)
@@ -84,13 +87,17 @@ counts, to be replaced by the label-based score. All 10 pilot configs are kept a
 
 Vehicles (car + motorcycle + bus + truck) = 436,446. 3,487 of 60,208 frames (5.8 %) have zero detected vehicles.
 
-### Motorcycle share among detected vehicles (hours by capture time)
+### Motorcycle share among detected vehicles (pre-registered day = 07:00-17:59, hours 7-17 inclusive; night = hours 19-21)
 
 | slice | frames | vehicles | motorcycles | pooled share | median of per-camera shares |
 |---|---|---|---|---|---|
 | all ok frames | 60,208 | 436,446 | 47,372 | 0.109 | n/a |
-| day 07-17h | 39,824 | 317,945 | 36,906 | 0.116 | 0.090 |
-| night 19-21h | 8,654 | 36,682 | 1,915 | 0.052 | 0.018 |
+| day 07:00-17:59 (hours 7-17) | 43,969 | 353,041 | 40,924 | 0.116 | 0.091 |
+| night 19:00-21:xx (hours 19-21) | 8,654 | 36,682 | 1,915 | 0.052 | 0.018 |
+
+Window notes: hour 21 holds only 351 ok frames (the 21:0x slot), so "night" is effectively 19-20h (8,303 frames) plus that
+slot. 536 of the ok frames are 348x261 (camera 395 only); the rest are 352x288. No frame failed to decode (0 excluded);
+the run now records decode failures and `frame_counts` excludes them instead of counting zeros.
 
 The drop at night is real in the output but cannot be interpreted yet: the overlays show that night motorcycles
 (small, dark, headlight-only) are the class the detector misses most, so this is partly a detection artefact.
@@ -124,10 +131,10 @@ mentioned in the A3 report), so low counts may be far/empty views or misses.
 ## Reproduce
 
 ```
-python -m pipeline.ingest && python -m pipeline.quality          # bronze
-python -m pipeline.detect --pilot --model yolo26m --imgsz 640     # one pilot config
-python -m pipeline.detect                                          # chosen default, all ok frames
-python -m pipeline.frame_counts
+python -m uv run --frozen python -m pipeline.ingest && python -m uv run --frozen python -m pipeline.quality          # bronze
+python -m uv run --frozen python -m pipeline.detect --pilot --model yolo26m --imgsz 640     # one pilot config
+python -m uv run --frozen python -m pipeline.detect                                          # chosen default, all ok frames
+python -m uv run --frozen python -m pipeline.frame_counts
 ```
 
 Weights download to `data/cache/models/` (gitignored). Not done and left for the eval step: label-based

@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import logging
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,8 @@ import polars as pl
 from pipeline import config
 from pipeline.ingest import decode_bytes
 
+log = logging.getLogger("pipeline.detect")
+
 # COCO class id -> name for the six classes we keep.
 COCO_KEEP: dict[int, str] = {
     0: "person", 1: "bicycle", 2: "car", 3: "motorcycle", 5: "bus", 7: "truck",
@@ -38,6 +41,8 @@ DEFAULT_MODEL = "yolo26m"  # chosen on the pilot comparison, see docs/reports/A6
 DEFAULT_IMGSZ = 640  # larger sizes (960/1280) lost motorcycles and added car->truck confusion
 CHUNK = 1024  # frames per resumable part file
 BATCH = 32
+READ_WORKERS = 8  # image decode threads
+DEVICE = 0  # CUDA device index
 MODEL_DIR = config.DATA / "cache" / "models"
 CMP_DIR = config.SILVER / "detections_cmp"
 PARTS_DIR = config.SILVER / "_parts"
@@ -97,8 +102,44 @@ def _chunk_id(paths: list[str]) -> str:
     return hashlib.md5("\n".join(paths).encode()).hexdigest()[:12]
 
 
+def part_tag(model: str, imgsz: int, scope: str) -> str:
+    """Part-directory name. Includes everything that changes the output (model, size, floor)."""
+    return f"{model}_{imgsz}_c{round(CONF_FLOOR * 100):03d}_{scope}"
+
+
+def chunk_ids(paths: list[str], chunk: int = CHUNK) -> list[str]:
+    """Ids of the chunks the current frame list is split into (order preserved)."""
+    return [_chunk_id(paths[i:i + chunk]) for i in range(0, len(paths), chunk)]
+
+
+def collect_parts(parts: Path, ids: list[str]) -> pl.DataFrame:
+    """Concatenate ONLY the expected chunk files (stale parts from an older frame list are
+    ignored) and drop exact duplicate boxes as a backstop."""
+    frames = [pl.read_parquet(parts / f"{i}.parquet") for i in ids]
+    det = pl.concat(frames) if frames else pl.DataFrame(schema=SCHEMA)
+    return det.unique(
+        subset=["path", "class_id", "x1", "y1", "x2", "y2"], keep="first", maintain_order=True
+    )
+
+
+def split_decoded(batch: list[tuple], imgs: list) -> tuple[list[tuple], list[str]]:
+    """Separate (meta, image) pairs that decoded from the paths that did not."""
+    valid = [(m, im) for m, im in zip(batch, imgs, strict=True) if im is not None]
+    failed = [m[2] for m, im in zip(batch, imgs, strict=True) if im is None]
+    return valid, failed
+
+
+def frames_file(det_path: Path) -> Path:
+    """Companion file listing the frames a detections file covers."""
+    return det_path.with_name(det_path.stem + "_frames.parquet")
+
+
 def run(frames: pl.DataFrame, model_name: str, imgsz: int, out: Path, tag: str) -> dict:
-    """Detect on ``frames`` (camera_id, ts, path); write ``out``. Returns timing stats."""
+    """Detect on ``frames`` (camera_id, ts, path); write ``out`` and ``<out>_frames.parquet``.
+
+    The frames file lists every frame of the run with ``decode_failed``; ``frame_counts`` uses it
+    to tell "no detection" (zero counts) from "never processed / undecodable" (excluded).
+    """
     model = load_model(model_name)
     parts = PARTS_DIR / tag
     parts.mkdir(parents=True, exist_ok=True)
@@ -106,24 +147,29 @@ def run(frames: pl.DataFrame, model_name: str, imgsz: int, out: Path, tag: str) 
     n = len(rows_all)
     t_infer, n_done, n_infer = 0.0, 0, 0
     t_start = time.time()
-    pool = ThreadPoolExecutor(8)
+    pool = ThreadPoolExecutor(READ_WORKERS)
     for ci in range(0, n, CHUNK):
         chunk = rows_all[ci:ci + CHUNK]
-        pf = parts / f"{_chunk_id([r[2] for r in chunk])}.parquet"
+        cid = _chunk_id([r[2] for r in chunk])
+        pf = parts / f"{cid}.parquet"
         if pf.exists():
             n_done += len(chunk)
             continue
         out_rows: list[dict] = []
+        chunk_failed: list[str] = []
         for bi in range(0, len(chunk), BATCH):
             batch = chunk[bi:bi + BATCH]
             imgs = list(pool.map(_read, [r[2] for r in batch]))
-            valid = [(m, im) for m, im in zip(batch, imgs, strict=True) if im is not None]
+            valid, failed = split_decoded(batch, imgs)
+            for f in failed:
+                log.warning("decode failed, frame excluded: %s", f)
+            chunk_failed += failed
             if not valid:
                 continue
             t0 = time.time()
             res = model.predict(
                 [im for _, im in valid], imgsz=imgsz, conf=CONF_FLOOR, classes=list(COCO_KEEP),
-                half=True, device=0, verbose=False,
+                half=True, device=DEVICE, verbose=False,
             )
             t_infer += time.time() - t0
             n_infer += len(valid)
@@ -134,16 +180,28 @@ def run(frames: pl.DataFrame, model_name: str, imgsz: int, out: Path, tag: str) 
                     meta, b.cls.cpu().numpy(), b.conf.cpu().numpy(),
                     b.xyxy.cpu().numpy(), model_name, imgsz,
                 )
+        # failed list first, part last: the part file marks the chunk as done
+        (parts / f"{cid}.failed").write_text("\n".join(chunk_failed), encoding="utf-8")
         pl.DataFrame(out_rows, schema=SCHEMA).write_parquet(pf)
         n_done += len(chunk)
-        print(f"[{tag}] {n_done}/{n} frames, {time.time() - t_start:.0f}s elapsed", flush=True)
+        log.info("[%s] %d/%d frames, %.0fs elapsed", tag, n_done, n, time.time() - t_start)
     pool.shutdown()
-    det = pl.concat([pl.read_parquet(p) for p in sorted(parts.glob("*.parquet"))])
-    det = det.join(frames.select("path"), on="path", how="semi").sort("camera_id", "ts", "conf")
+    ids = chunk_ids([r[2] for r in rows_all])
+    det = collect_parts(parts, ids).sort("camera_id", "ts", "conf")
+    failed_all: set[str] = set()
+    for i in ids:
+        ff = parts / f"{i}.failed"
+        if ff.exists():
+            failed_all.update(x for x in ff.read_text(encoding="utf-8").split("\n") if x)
     out.parent.mkdir(parents=True, exist_ok=True)
     det.write_parquet(out)
+    covered = frames.with_columns(pl.col("path").is_in(list(failed_all)).alias("decode_failed"))
+    covered.write_parquet(frames_file(out))
+    if failed_all:
+        log.warning("%d frames failed to decode and are excluded", len(failed_all))
     return {
-        "frames": n, "detections": det.height, "infer_s": round(t_infer, 1),
+        "frames": n, "detections": det.height, "decode_failed": len(failed_all),
+        "infer_s": round(t_infer, 1),
         "img_per_s_infer_only": round(n_infer / t_infer, 1) if t_infer else None,
         "wall_s": round(time.time() - t_start, 1),
     }
@@ -155,10 +213,14 @@ def main() -> None:
     ap.add_argument("--imgsz", type=int, default=DEFAULT_IMGSZ)
     ap.add_argument("--pilot", action="store_true", help="10 pilot cameras -> detections_cmp/")
     a = ap.parse_args()
-    tag = f"{a.model}_{a.imgsz}" + ("_pilot" if a.pilot else "_all")
-    out = CMP_DIR / f"{tag}.parquet" if a.pilot else config.SILVER / "detections.parquet"
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+    tag = part_tag(a.model, a.imgsz, "pilot" if a.pilot else "all")
+    out = (
+        CMP_DIR / f"{a.model}_{a.imgsz}_pilot.parquet"
+        if a.pilot else config.SILVER / "detections.parquet"
+    )
     stats = run(ok_frames(a.pilot), a.model, a.imgsz, out, tag)
-    print(tag, stats)
+    log.info("%s %s", tag, stats)
 
 
 if __name__ == "__main__":

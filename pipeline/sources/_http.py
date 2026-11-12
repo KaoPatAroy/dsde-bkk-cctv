@@ -1,0 +1,109 @@
+"""Polite HTTP helper: one Session, <=1 req/s, retries with backoff, on-disk raw cache.
+
+Every network response is stored under ``data/raw/web/<source>/<key>.<ext>`` together with a
+``<key>.<ext>.meta.json`` sidecar (url, method, status, fetched_at). Re-runs read the cache
+unless ``refresh=True``.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import time
+from datetime import UTC, datetime
+from pathlib import Path
+
+import requests
+
+from pipeline import config
+
+USER_AGENT = "dsde-bkk-cctv student research (Chulalongkorn)"
+MIN_INTERVAL_S = 1.0
+RAW_WEB = config.DATA / "raw" / "web"
+SILVER = config.DATA / "silver"
+GOLD = config.DATA / "gold"
+
+_session: requests.Session | None = None
+_last_request = 0.0
+
+
+def session() -> requests.Session:
+    global _session
+    if _session is None:
+        _session = requests.Session()
+        _session.headers["User-Agent"] = USER_AGENT
+    return _session
+
+
+def _throttle() -> None:
+    global _last_request
+    wait = MIN_INTERVAL_S - (time.monotonic() - _last_request)
+    if wait > 0:
+        time.sleep(wait)
+    _last_request = time.monotonic()
+
+
+def cache_key(*parts: object) -> str:
+    return hashlib.sha1("|".join(map(str, parts)).encode()).hexdigest()[:16]
+
+
+def fetch(
+    source: str,
+    url: str,
+    *,
+    method: str = "GET",
+    data: dict | str | None = None,
+    params: dict | None = None,
+    key: str | None = None,
+    ext: str = "html",
+    refresh: bool = False,
+    retries: int = 4,
+    timeout: int = 90,
+) -> bytes:
+    """Return the response body (bytes), from cache when available."""
+    d = RAW_WEB / source
+    d.mkdir(parents=True, exist_ok=True)
+    key = key or cache_key(
+        method,
+        url,
+        json.dumps(data, sort_keys=True, default=str),
+        json.dumps(params, sort_keys=True, default=str),
+    )
+    path = d / f"{key}.{ext}"
+    if path.exists() and not refresh:
+        return path.read_bytes()
+    last_exc: Exception | None = None
+    for attempt in range(retries):
+        _throttle()
+        try:
+            r = session().request(method, url, data=data, params=params, timeout=timeout)
+            if r.status_code in (429, 500, 502, 503, 504):
+                raise requests.HTTPError(f"HTTP {r.status_code}")
+            r.raise_for_status()
+            path.write_bytes(r.content)
+            meta = {
+                "url": r.url if method == "GET" else url,
+                "method": method,
+                "status": r.status_code,
+                "fetched_at": datetime.now(UTC).isoformat(timespec="seconds"),
+                "bytes": len(r.content),
+            }
+            Path(str(path) + ".meta.json").write_text(json.dumps(meta), encoding="utf-8")
+            return r.content
+        except requests.RequestException as e:
+            last_exc = e
+            time.sleep(2 * 2**attempt)
+    raise RuntimeError(f"fetch failed after {retries} tries: {url}: {last_exc}")
+
+
+def fetch_json(source: str, url: str, **kw):
+    return json.loads(fetch(source, url, ext="json", **kw))
+
+
+def fetched_at(source: str) -> str:
+    """Latest fetch timestamp among the sidecars of a source (for the README/report)."""
+    ts = [
+        json.loads(p.read_text(encoding="utf-8"))["fetched_at"]
+        for p in (RAW_WEB / source).glob("*.meta.json")
+    ]
+    return max(ts) if ts else ""

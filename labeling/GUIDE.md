@@ -4,29 +4,34 @@ You are creating the ground truth we use to check how well the vehicle detector 
 352x288 Bangkok CCTV frames. Your counts are the "right answer", so consistent rules matter more than speed.
 Count what a careful person can **clearly see**. If you have to guess, do not count it.
 
-## 1. What you do
+## 1. What you do (hybrid plan)
 
-| Set | Frames | What you enter | Time |
-|---|---|---|---|
-| Count set | 600 total (you get ~350: 250 only yours + 100 overlap shared with the other person) | number of each class | ~20 s/frame |
-| Box set | ~100 of the 600 (you get ~65, marked **BOX**) | a box around every road user (counts are computed from boxes) | ~1-2 min/frame |
+An AI labeler (Codex CLI, a different model family from YOLO) counts all 600 frames. **You only label 60 frames**
+(~20 min) so we can measure how good the AI labels are. **Deadline: Fri 20 Nov.**
 
-The 100 **OVERLAP** frames are labelled by both of us independently, so we can measure how much two
-people agree. Do not discuss these frames or compare answers until both of us are finished.
+| Set | Frames per person | What you enter |
+|---|---|---|
+| Count frames | 48 (16 of them shared) | number of each class |
+| Box frames (tagged **BOX**) | 12 (4 of them shared) | a box around every road user (counts are computed from boxes) |
+
+Of the 100 hybrid frames, 40 are only Kao's, 40 only Boomudm's, and 20 are **shared** (both of us, independently,
+shown with the OVERLAP tag). Do not discuss the shared frames or compare answers until both of us are finished.
+
+**You never see model output.** No YOLO boxes and no AI counts are shown anywhere: every frame starts empty, box
+frames included. Judge only what you see, by the rules in section 3.
 
 ## 2. Run the tool
 
-Needs only Python 3.12+ and no installs for counting. Pre-filled boxes (non-overlap box frames, only once a
-detections file exists) additionally need `polars` (`uv sync` installs it); the raw-image fallback needs `opencv`. From the repo root, after `git pull`:
+Needs only Python 3.12+ and no installs. From the repo root, after `git pull`:
 
 ```bash
-python -m labeling.app --labeler boomudm      # or: --labeler kao
+python -m labeling.app --labeler kao        # or: --labeler boomudm
 ```
 
-A browser tab opens at http://localhost:8077/ . The tool jumps to your first unlabelled frame.
-Frames come from `labeling/frames/` (already in the repo); if that folder is missing, it falls back to the raw
-images in `CCTV_IMAGES_DIR`. Everything is autosaved to `labeling/labels/<your name>/<frame>.json`.
-Close the tab and come back any time; you resume where you stopped.
+A browser tab opens at http://localhost:8077/ and serves exactly your 60 frames (the plan is in
+`labeling/eval_set/assignments_hybrid.csv`; `--plan full` is the old 600-frame plan, not needed now). The tool jumps to
+your first unlabelled frame. Frames come from `labeling/frames/` (already in the repo). Everything is autosaved to
+`labeling/labels/<your name>/<frame>.json`. Close the tab and come back any time; you resume where you stopped.
 
 ### Count frames (no BOX tag)
 
@@ -53,16 +58,9 @@ Bicycle is optional (do it if you have time, but the number may be left 0 consis
 | `Esc` | deselect |
 | `Enter`, `b`, `u`, `n` | same as above |
 
-**Pre-fill and blind frames.** If the model has already run, box frames that only **one** of us labels (no OVERLAP tag)
-start with YOLO boxes (confidence >= 0.25), saved as `prefilled: true`. Correct them, do not approve them: delete wrong
-boxes, fix classes, delete and redraw sloppy boxes, add everything it missed. Pre-filled boxes anchor you toward the
-model's answer, which makes the model look better than it is. Judge every box against the rules below as if it
-were not there. **OVERLAP box frames and all count-only frames never show model output**: both of us start from an empty
-frame, so agreement is not inflated. If no detections file exists you start empty everywhere. Box frames always get
-their counts from the boxes (computed by the server), so there is no separate typing.
-
-Because of the anchoring risk, box-set metrics (P/R/F1) are reported **separately** and labelled as model-assisted
-ground truth. The **500 independent count frames** (never pre-filled) are the primary accuracy measure.
+**Blind frames.** Hybrid frames are never pre-filled: draw every box yourself on an empty frame. Box frames always
+get their counts from the boxes (computed by the server), so there is no separate typing. Because only 20 frames have
+boxes, detector precision/recall is reported from these 20 human box frames only.
 
 ## 3. Rules: what counts
 
@@ -116,26 +114,28 @@ really our class definitions. The analysis accounts for this (per-class confusio
 results are interpreted with this rule in mind); do not bend the rules to match the model.
 
 When unsure between two classes (for example a large van vs a small truck): pick the one most people would say,
-do not agonise, and move on. Consistency across 350 frames matters more than any single frame.
+do not agonise, and move on. Consistency across your frames matters more than any single frame.
 
 ## 5. Save your labels to git
 
-Labels are small files committed to the repo. Do this at the end of every labelling session (and at least daily):
+Labels are small files committed to the repo. Do this when you finish (and after any long session):
 
 ```bash
-git checkout -b labeling/5-labels-boomudm     # first time only; later: git checkout labeling/5-labels-boomudm
-git add labeling/labels/boomudm            # your own folder only
-git commit -m "labels: boomudm batch 1"
-git push -u origin labeling/5-labels-boomudm
+git checkout -b labeling/5-labels-kao         # first time only (use boomudm for Boomudm); later: git checkout labeling/5-labels-kao
+git add labeling/labels/kao                   # your own folder only
+git commit -m "labels: kao hybrid 60"
+git push -u origin labeling/5-labels-kao
 ```
 
-First time: open a Pull Request into `main` titled "Labels: boomudm" (body: how many frames done). Later pushes
-update the same PR. Only touch your own `labeling/labels/<name>/` folder, so there are never merge conflicts.
-Do not change `labeling/eval_set/manifest.csv`: it fixes which frames are in the study.
+First time: open a Pull Request into `main` titled "Labels: kao" (body: how many of your 60 frames are done).
+Only touch your own `labeling/labels/<name>/` folder, so there are never merge conflicts.
+Do not change `labeling/eval_set/manifest.csv` or `assignments_hybrid.csv`: they fix which frames are in the study.
 
 ## 6. For the analysis (not for labelers)
 
-* `python -m labeling.agreement` computes agreement on the 100 overlap frames (exact match, MAE, weighted kappa,
+* `python -m labeling.validate_ai` compares the AI labels with the human labels on the 100 hybrid frames and applies the
+  pre-registered pass rule (see its docstring) -> `labeling/eval_set/ai_validation.json`.
+* `python -m labeling.agreement` (old full plan only) computes agreement on the 100 overlap frames (exact match, MAE, weighted kappa,
   ICC) into `labeling/eval_set/agreement.json`.
 * Rain stratum in the manifest (`rain_prov`) is **provisional**: it is only date + hour windows that are probably
   rainy (28 Aug 11-16h, 29 Aug 13-18h, 31 Aug 12-17h) until rain-gauge data is joined.

@@ -2,28 +2,28 @@
  {
   "street_type": "motorcycle-heavy",
   "n_cameras": 47,
-  "description": "motorcycle-heavy: on average 19% motorcycles, 68% cars, 2% buses, 11% trucks/vans among visible vehicles (daytime; labels are relative to the other 99 cameras; provisional detector)",
-  "share_car": 0.6795944998641418,
-  "share_motorcycle": 0.18684862782089948,
-  "share_bus": 0.024658905557773777,
-  "share_truck": 0.108897966757185
+  "description": "motorcycle-heavy: pooled 18% motorcycles, 69% cars, 2% buses, 11% trucks/vans of visible vehicles (daytime). Exploratory group on a continuum (silhouette ~0.3), name is relative to the other cameras; provisional detector",
+  "share_car": 0.6850425955059515,
+  "share_motorcycle": 0.17890706165217132,
+  "share_bus": 0.02492801804743388,
+  "share_truck": 0.11112232479444328
  },
  {
   "street_type": "bus corridor",
   "n_cameras": 32,
-  "description": "bus corridor: on average 8% motorcycles, 75% cars, 6% buses, 11% trucks/vans among visible vehicles (daytime; labels are relative to the other 99 cameras; provisional detector)",
-  "share_car": 0.7527404416997382,
-  "share_motorcycle": 0.07567297081783647,
-  "share_bus": 0.059981835679414154,
-  "share_truck": 0.11160475180301095
+  "description": "bus corridor: pooled 8% motorcycles, 75% cars, 6% buses, 11% trucks/vans of visible vehicles (daytime). Exploratory group on a continuum (silhouette ~0.3), name is relative to the other cameras; provisional detector",
+  "share_car": 0.7501480015561306,
+  "share_motorcycle": 0.07875374232506216,
+  "share_bus": 0.059716513590771465,
+  "share_truck": 0.11138174252803572
  },
  {
   "street_type": "truck/van-heavy",
   "n_cameras": 21,
-  "description": "truck/van-heavy: on average 2% motorcycles, 77% cars, 2% buses, 19% trucks/vans among visible vehicles (daytime; labels are relative to the other 99 cameras; provisional detector)",
-  "share_car": 0.7666073414957065,
-  "share_motorcycle": 0.023429379312514657,
-  "share_bus": 0.01903240552924278,
-  "share_truck": 0.19093087366253608
+  "description": "truck/van-heavy: pooled 2% motorcycles, 78% cars, 2% buses, 18% trucks/vans of visible vehicles (daytime). Exploratory group on a continuum (silhouette ~0.3), name is relative to the other cameras; provisional detector",
+  "share_car": 0.7804804533260994,
+  "share_motorcycle": 0.022244325888416676,
+  "share_bus": 0.018823281188775357,
+  "share_truck": 0.17845193959670858
  }
 ]

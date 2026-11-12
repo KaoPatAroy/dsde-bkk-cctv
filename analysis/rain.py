@@ -33,6 +33,9 @@ import polars as pl
 from analysis import common as C
 
 PRIMARY_BAND = [(13, 17)]
+RAIN_MM = 0.5  # hour counts as rain at/above this (matches gold is_rain); dry = below it
+ELOGIT_PSEUDO = 0.5  # pseudo-count added to moto and other counts for the empirical logit
+ARTIFACT_FLOORS = (0, 5)  # min vehicles per camera-hour for the artifact check (0 = no floor)
 MIN_VEH = 20  # min visible vehicles in a camera-hour to enter the rain analysis
 N_BOOT = 2000
 
@@ -40,8 +43,8 @@ N_BOOT = 2000
 @dataclass
 class Spec:
     name: str = "baseline"
-    rain_thr: float = 0.5
-    dry_thr: float = 0.5  # dry = rain_mm < dry_thr; rows between dry_thr and rain_thr are dropped
+    rain_thr: float = RAIN_MM
+    dry_thr: float = RAIN_MM  # dry = rain_mm < dry_thr; rows between dry_thr and rain_thr are dropped
     bands: list = field(default_factory=lambda: list(PRIMARY_BAND))
     drop_dates: tuple = ()
     max_gauge_m: float | None = None
@@ -211,7 +214,7 @@ def model_mixed(x: pd.DataFrame) -> dict:
     import statsmodels.formula.api as smf
 
     x = _fe_frame(x)
-    x["elogit"] = np.log((x["moto"] + 0.5) / (x["other"] + 0.5))
+    x["elogit"] = np.log((x["moto"] + ELOGIT_PSEUDO) / (x["other"] + ELOGIT_PSEUDO))
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         res = smf.mixedlm("elogit ~ is_rain + hour_f + date", data=x, groups=x["camera_id"]).fit()
@@ -251,7 +254,7 @@ def raw_confound_table(d: pd.DataFrame) -> list[dict]:
     x = d[(d["hour"] >= 13) & (d["hour"] <= 17) & (d["veh"] > 0)]
     rows = []
     for date, g in x.groupby("date"):
-        r_, dr = g[g["rain_mm"] >= 0.5], g[g["rain_mm"] < 0.5]
+        r_, dr = g[g["rain_mm"] >= RAIN_MM], g[g["rain_mm"] < RAIN_MM]
         rows.append({"date": date,
                      "rain_share": C.r(r_["moto"].sum() / r_["veh"].sum(), 4) if len(r_) else None,
                      "rain_camera_hours": len(r_),
@@ -266,7 +269,7 @@ def sensitivity_specs() -> list[Spec]:
     return [
         Spec("baseline: rain>=0.5 vs dry<0.5, 13-17h"),
         Spec("rain>=2 vs dry<2 mm", rain_thr=2.0, dry_thr=2.0),
-        Spec("rain>=2 vs dry<0.5 (0.5-2 mm hours dropped)", rain_thr=2.0, dry_thr=0.5),
+        Spec("rain>=2 vs dry<0.5 (0.5-2 mm hours dropped)", rain_thr=2.0, dry_thr=RAIN_MM),
         Spec("drop 29 Aug", drop_dates=("2026-08-29",)),
         Spec("drop 25 Aug (few rain hours)", drop_dates=("2026-08-25",)),
         Spec("drop 29 and 30 Aug", drop_dates=("2026-08-29", "2026-08-30")),
@@ -286,13 +289,31 @@ def run(data_root, out, n_boot: int = N_BOOT) -> dict:
     x = apply_spec(d, base)
     primary = estimate_A(x, base, n_boot)
     models = {"logit_fe": model_logit_fe(x), "lpm_fe": model_lpm_fe(x), "mixed": model_mixed(x),
-              "artifact_check_poisson": artifact_check(x)}
+              "artifact_check_poisson": artifact_check(x)}  # with the >=20-vehicle floor
+    for fl in ARTIFACT_FLOORS:  # the floor drops more rain than dry hours, so also show it without
+        xf = apply_spec(d, Spec(min_veh=fl))
+        models[f"artifact_check_poisson_floor_{fl}"] = {"n_obs": len(xf), **artifact_check(xf)}
+    # dates are the effective clusters (a storm hits many gauges at once): per-date and leave-one-out
+    dates = sorted(strata(x)["date"].unique())
+    per_date = [estimate_A(apply_spec(d, Spec(drop_dates=tuple(o for o in sorted(d["date"].unique()) if o != dt))),
+                           Spec(name=f"only {dt}"), boot=False) | {"date": dt} for dt in dates]
+    loo = [estimate_A(apply_spec(d, Spec(drop_dates=(dt,))), Spec(name=f"drop {dt}"), boot=False) | {"dropped": dt}
+           for dt in dates]
+    pdv = [e["diff_pp"] for e in per_date]
+    lov = [e["diff_pp"] for e in loo]
+    by_date = {
+        "per_date": per_date, "leave_one_date_out": loo,
+        "range_per_date_pp": [min(pdv), max(pdv)], "range_leave_one_date_out_pp": [min(lov), max(lov)],
+        "note": ("Rain is shared across gauges within a storm, so the 4 rain dates (~3 storms) are the "
+                 "effective clusters; the camera and gauge bootstraps ignore date-level correlation and are too "
+                 "narrow. 4 clusters are too few for a reliable date-cluster CI (a wild bootstrap would be "
+                 "unreliable), so report the per-date range next to the CI.")}
     sens = [estimate_A(apply_spec(d, s), s, n_boot) for s in sensitivity_specs()]
     # model on the full 07-17 window (hour FE absorbs time of day) and on alternative thresholds
     x_all = apply_spec(d, Spec(bands=[(7, 17)]))
     models["logit_fe_daytime_07_17"] = model_logit_fe(x_all)
     models["lpm_fe_daytime_07_17"] = model_lpm_fe(x_all)
-    x2 = apply_spec(d, Spec(rain_thr=2.0, dry_thr=0.5))
+    x2 = apply_spec(d, Spec(rain_thr=2.0, dry_thr=RAIN_MM))
     models["logit_fe_rain2_vs_dry05"] = model_logit_fe(x2)
     x3 = apply_spec(d, Spec(drop_dates=("2026-08-29",)))
     models["logit_fe_drop_29aug"] = model_logit_fe(x3)
@@ -312,11 +333,11 @@ def run(data_root, out, n_boot: int = N_BOOT) -> dict:
             ("detector behaviour in rain unknown until labels (eval set rain stratum); a lower detected moto "
             "share may be missed motorcycles, not fewer riders"),
             ("rainy camera-hours cluster on four dates and in the afternoon; cameras share gauges "
-            "(gauge-cluster bootstrap/SEs used)"),
+            "(gauge-cluster bootstrap/SEs used, but they ignore date-level correlation: see by_date)"),
             "gauge may be km away from the camera (rain_station_dist_m)"],
         "primary_estimator": ("A: camera x date x 13-17h band matched, rain>=0.5mm vs dry<0.5mm, weights = "
                               "harmonic mean of vehicle totals; contract CI = gauge-cluster bootstrap"),
-        "primary": primary, "models": models, "sensitivity": sens, "by_street_type": by_type,
+        "primary": primary, "by_date": by_date, "models": models, "sensitivity": sens, "by_street_type": by_type,
         "raw_confound_table_13_17h": raw_confound_table(d),
         "n_hours_total_usable": len(d),
     }

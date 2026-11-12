@@ -4,7 +4,7 @@
  "caveats": [
   "association within this week, not a causal effect of rain",
   "detector behaviour in rain unknown until labels (eval set rain stratum); a lower detected moto share may be missed motorcycles, not fewer riders",
-  "rainy camera-hours cluster on four dates and in the afternoon; cameras share gauges (gauge-cluster bootstrap/SEs used)",
+  "rainy camera-hours cluster on four dates and in the afternoon; cameras share gauges (gauge-cluster bootstrap/SEs used, but they ignore date-level correlation: see by_date)",
   "gauge may be km away from the camera (rain_station_dist_m)"
  ],
  "primary_estimator": "A: camera x date x 13-17h band matched, rain>=0.5mm vs dry<0.5mm, weights = harmonic mean of vehicle totals; contract CI = gauge-cluster bootstrap",
@@ -28,6 +28,125 @@
    -1.65
   ],
   "share_cameras_with_negative_diff": 0.685
+ },
+ "by_date": {
+  "per_date": [
+   {
+    "spec": "only 2026-08-25",
+    "n_cameras": 15,
+    "n_strata": 15,
+    "n_rain_camera_hours": 16,
+    "n_dry_camera_hours": 58,
+    "n_gauges": 8,
+    "moto_share_rain": 0.0587,
+    "moto_share_dry": 0.0958,
+    "diff_pp": -3.71,
+    "diff_pp_unweighted_camera_mean": -3.51,
+    "date": "2026-08-25"
+   },
+   {
+    "spec": "only 2026-08-29",
+    "n_cameras": 69,
+    "n_strata": 69,
+    "n_rain_camera_hours": 233,
+    "n_dry_camera_hours": 90,
+    "n_gauges": 27,
+    "moto_share_rain": 0.0579,
+    "moto_share_dry": 0.0694,
+    "diff_pp": -1.15,
+    "diff_pp_unweighted_camera_mean": -0.39,
+    "date": "2026-08-29"
+   },
+   {
+    "spec": "only 2026-08-30",
+    "n_cameras": 86,
+    "n_strata": 86,
+    "n_rain_camera_hours": 219,
+    "n_dry_camera_hours": 181,
+    "n_gauges": 32,
+    "moto_share_rain": 0.057,
+    "moto_share_dry": 0.0947,
+    "diff_pp": -3.77,
+    "diff_pp_unweighted_camera_mean": -4.02,
+    "date": "2026-08-30"
+   },
+   {
+    "spec": "only 2026-08-31",
+    "n_cameras": 77,
+    "n_strata": 77,
+    "n_rain_camera_hours": 114,
+    "n_dry_camera_hours": 255,
+    "n_gauges": 30,
+    "moto_share_rain": 0.101,
+    "moto_share_dry": 0.1109,
+    "diff_pp": -0.99,
+    "diff_pp_unweighted_camera_mean": -1.11,
+    "date": "2026-08-31"
+   }
+  ],
+  "leave_one_date_out": [
+   {
+    "spec": "drop 2026-08-25",
+    "n_cameras": 92,
+    "n_strata": 232,
+    "n_rain_camera_hours": 566,
+    "n_dry_camera_hours": 526,
+    "n_gauges": 32,
+    "moto_share_rain": 0.0728,
+    "moto_share_dry": 0.0939,
+    "diff_pp": -2.11,
+    "diff_pp_unweighted_camera_mean": -1.93,
+    "dropped": "2026-08-25"
+   },
+   {
+    "spec": "drop 2026-08-29",
+    "n_cameras": 91,
+    "n_strata": 178,
+    "n_rain_camera_hours": 349,
+    "n_dry_camera_hours": 494,
+    "n_gauges": 32,
+    "moto_share_rain": 0.0765,
+    "moto_share_dry": 0.1019,
+    "diff_pp": -2.55,
+    "diff_pp_unweighted_camera_mean": -2.73,
+    "dropped": "2026-08-29"
+   },
+   {
+    "spec": "drop 2026-08-30",
+    "n_cameras": 88,
+    "n_strata": 161,
+    "n_rain_camera_hours": 363,
+    "n_dry_camera_hours": 403,
+    "n_gauges": 32,
+    "moto_share_rain": 0.0804,
+    "moto_share_dry": 0.0936,
+    "diff_pp": -1.32,
+    "diff_pp_unweighted_camera_mean": -0.58,
+    "dropped": "2026-08-30"
+   },
+   {
+    "spec": "drop 2026-08-31",
+    "n_cameras": 90,
+    "n_strata": 170,
+    "n_rain_camera_hours": 468,
+    "n_dry_camera_hours": 329,
+    "n_gauges": 32,
+    "moto_share_rain": 0.0575,
+    "moto_share_dry": 0.0856,
+    "diff_pp": -2.81,
+    "diff_pp_unweighted_camera_mean": -2.85,
+    "dropped": "2026-08-31"
+   }
+  ],
+  "range_per_date_pp": [
+   -3.77,
+   -0.99
+  ],
+  "range_leave_one_date_out_pp": [
+   -2.81,
+   -1.32
+  ],
+  "note": "Rain is shared across gauges within a storm, so the 4 rain dates (~3 storms) are the effective clusters; the camera and gauge bootstraps ignore date-level correlation and are too narrow. 4 clusters are too few for a reliable date-cluster CI (a wild bootstrap would be unreliable), so report the per-date range next to the CI."
  },
  "models": {
   "logit_fe": {
@@ -93,6 +212,62 @@
      -6.5
     ],
     "p": 0.0002
+   }
+  },
+  "artifact_check_poisson_floor_0": {
+   "n_obs": 3474,
+   "model": "Poisson FE (camera+date+hour), offset log(ok frames), gauge-cluster SE",
+   "motorcycle": {
+    "pct_change_per_frame": -28.3,
+    "ci95_pct": [
+     -36.0,
+     -19.8
+    ],
+    "p": 0.0
+   },
+   "other vehicles (car+bus+truck)": {
+    "pct_change_per_frame": -3.1,
+    "ci95_pct": [
+     -5.7,
+     -0.5
+    ],
+    "p": 0.0214
+   },
+   "person (incl. riders)": {
+    "pct_change_per_frame": -14.4,
+    "ci95_pct": [
+     -20.7,
+     -7.6
+    ],
+    "p": 0.0001
+   }
+  },
+  "artifact_check_poisson_floor_5": {
+   "n_obs": 3466,
+   "model": "Poisson FE (camera+date+hour), offset log(ok frames), gauge-cluster SE",
+   "motorcycle": {
+    "pct_change_per_frame": -28.3,
+    "ci95_pct": [
+     -35.9,
+     -19.7
+    ],
+    "p": 0.0
+   },
+   "other vehicles (car+bus+truck)": {
+    "pct_change_per_frame": -3.2,
+    "ci95_pct": [
+     -5.8,
+     -0.5
+    ],
+    "p": 0.0203
+   },
+   "person (incl. riders)": {
+    "pct_change_per_frame": -14.3,
+    "ci95_pct": [
+     -20.6,
+     -7.5
+    ],
+    "p": 0.0001
    }
   },
   "logit_fe_daytime_07_17": {

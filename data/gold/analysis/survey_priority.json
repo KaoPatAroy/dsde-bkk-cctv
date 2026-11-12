@@ -10,7 +10,7 @@
   "confidence": "high"
  },
  {
-  "rank": 2,
+  "rank": 1,
   "camera_id": "118",
   "score": 0.6209618477771344,
   "reasons": [
@@ -21,7 +21,7 @@
   "confidence": "high"
  },
  {
-  "rank": 3,
+  "rank": 1,
   "camera_id": "256",
   "score": 0.6186868686868687,
   "reasons": [
@@ -51,7 +51,7 @@
   "confidence": "medium"
  },
  {
-  "rank": 6,
+  "rank": 5,
   "camera_id": "120",
   "score": 0.5896969696969696,
   "reasons": [
@@ -72,7 +72,7 @@
   "confidence": "medium"
  },
  {
-  "rank": 8,
+  "rank": 7,
   "camera_id": "604",
   "score": 0.582529909588733,
   "reasons": [
@@ -82,7 +82,7 @@
   "confidence": "medium"
  },
  {
-  "rank": 9,
+  "rank": 7,
   "camera_id": "82",
   "score": 0.5764213564213564,
   "reasons": [
@@ -113,7 +113,7 @@
   "confidence": "low"
  },
  {
-  "rank": 12,
+  "rank": 11,
   "camera_id": "1188",
   "score": 0.561367525248003,
   "reasons": [
@@ -124,7 +124,7 @@
   "confidence": "low"
  },
  {
-  "rank": 13,
+  "rank": 11,
   "camera_id": "186",
   "score": 0.5560978203083465,
   "reasons": [
@@ -134,7 +134,7 @@
   "confidence": "low"
  },
  {
-  "rank": 14,
+  "rank": 11,
   "camera_id": "1589",
   "score": 0.555050505050505,
   "reasons": [
@@ -154,7 +154,7 @@
   "confidence": "low"
  },
  {
-  "rank": 16,
+  "rank": 15,
   "camera_id": "251",
   "score": 0.5537662337662337,
   "reasons": [
@@ -164,7 +164,7 @@
   "confidence": "low"
  },
  {
-  "rank": 17,
+  "rank": 15,
   "camera_id": "1362",
   "score": 0.5512167782756017,
   "reasons": [
@@ -174,7 +174,7 @@
   "confidence": "low"
  },
  {
-  "rank": 18,
+  "rank": 15,
   "camera_id": "124",
   "score": 0.5498777246145667,
   "reasons": [
@@ -194,7 +194,7 @@
   "confidence": "low"
  },
  {
-  "rank": 20,
+  "rank": 19,
   "camera_id": "70",
   "score": 0.5409090909090909,
   "reasons": [

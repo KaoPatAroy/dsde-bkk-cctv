@@ -83,7 +83,7 @@ def fig_context(data_root, out: Path, fdir: Path) -> None:
     data = [t.filter(pl.col("road_class3") == o)["share_motorcycle_day"].to_numpy() for o in order]
     ax[0].boxplot(data, tick_labels=[f"{o}\n(n={len(x)})" for o, x in zip(order, data)], widths=0.5)
     for i, x in enumerate(data, 1):
-        ax[0].scatter(np.random.default_rng(1).normal(i, 0.05, len(x)), x, s=6, alpha=0.5, color=PALETTE[0])
+        ax[0].scatter(np.random.default_rng(C.SEED).normal(i, 0.05, len(x)), x, s=6, alpha=0.5, color=PALETTE[0])
     ax[0].set(ylabel="daytime motorcycle share", title="Moto share by OSM road class")
     xt = t.group_by("road_class3", "street_type").len()
     types = sorted(t["street_type"].unique().to_list())

@@ -31,6 +31,15 @@ from analysis import common as C
 WEIGHTS = {"moto_high": 0.30, "mix_unique": 0.10, "detector_uncertainty": 0.30,
            "crash_context": 0.15, "otp_gap": 0.15}
 TOP_N = 20  # rows in the contract file
+AI_READY_REF = 0.97  # ai_ready_pct at or above this has no uncertainty penalty
+AI_READY_SPAN = 0.10  # shortfall that saturates the penalty (0.87 and below -> 1)
+REASON_MOTO_PCT = 0.8  # percentile above which the moto-share reason is shown
+REASON_UNIQUE_PCT = 0.8
+REASON_UNC_MIN = 0.6  # detector-uncertainty component above which that reason is shown
+REASON_AI_LOW = 0.93  # ai_ready_pct below this is called out
+REASON_CRASH_MIN = 0.5
+CONF_HIGH, CONF_MED = 0.8, 0.5  # top-10 inclusion frequency cutoffs
+SCORE_TIE_DECIMALS = 2  # scores equal at this precision share a rank (competition ranking)
 N_DRAWS = 2000
 DIRICHLET_CONC = 20.0
 
@@ -45,7 +54,7 @@ def components(t: pl.DataFrame) -> pl.DataFrame:
     box = np.where(np.isnan(box), np.nanmedian(box), box)
     ai = t["ai_ready_pct"].to_numpy()
     dens = t["vehicles_per_frame_day"].to_numpy()
-    ai_deficit = np.clip((0.97 - ai) / 0.10, 0.0, 1.0)
+    ai_deficit = np.clip((AI_READY_REF - ai) / AI_READY_SPAN, 0.0, 1.0)
     unc = ((1 - C.percentile_rank(box)) + C.percentile_rank(dens) + ai_deficit) / 3
     crash = t["moto_crashes_500m"].to_numpy().astype(float)
     cr = np.log1p(crash) / np.log1p(crash.max()) if crash.max() > 0 else np.zeros(len(crash))
@@ -107,22 +116,22 @@ def sensitivity(comp: pl.DataFrame, cams: list[str]) -> dict:
 
 def reasons_for(row: dict) -> list[str]:
     out = []
-    if row["c_moto_high"] >= 0.8:
+    if row["c_moto_high"] >= REASON_MOTO_PCT:
         top_pct = max(1, int(np.ceil((1 - row["c_moto_high"]) * 100)))
         out.append(f"Motorcycles are {row['share_motorcycle_day']:.0%} of visible vehicles in daytime "
                    f"(top {top_pct}% of cameras; provisional detector)")
-    if row["c_mix_unique"] >= 0.8:
+    if row["c_mix_unique"] >= REASON_UNIQUE_PCT:
         out.append("Visible vehicle mix is unusual compared with the typical camera")
-    if row["c_detector_uncertainty"] >= 0.6:
+    if row["c_detector_uncertainty"] >= REASON_UNC_MIN:
         bits = []
         if row["median_box_area_px2"] is not None and row["median_box_area_px2"] <= row["box_p33"]:
             bits.append("small vehicle boxes (far view, motorcycles easier to miss)")
         if row["vehicles_per_frame_day"] >= row["dens_p67"]:
             bits.append(f"dense scenes (~{row['vehicles_per_frame_day']:.0f} visible vehicles per frame, overlap)")
-        if row["ai_ready_pct"] < 0.93:
+        if row["ai_ready_pct"] < REASON_AI_LOW:
             bits.append(f"only {row['ai_ready_pct']:.0%} of expected frames usable")
         out.append("Detector counts likely less reliable here: " + ("; ".join(bits) or "several uncertainty signals"))
-    if row["moto_crashes_500m"] and row["moto_crashes_500m"] > 0 and row["c_crash_context"] >= 0.5:
+    if row["moto_crashes_500m"] and row["moto_crashes_500m"] > 0 and row["c_crash_context"] >= REASON_CRASH_MIN:
         out.append(f"{int(row['moto_crashes_500m'])} motorcycle-involved crashes within 500 m in 2025-26 "
                    "(context only, not a risk rate)")
     if not out:
@@ -149,7 +158,9 @@ def run(data_root, out) -> dict:
     df = t.join(comp, on="camera_id").with_columns(
         pl.Series("score", s), pl.Series("top10_inclusion_freq", freq))
     df = df.sort("score", descending=True).with_columns(
-        pl.int_range(1, pl.len() + 1).alias("rank"))
+        pl.col("score").round(SCORE_TIE_DECIMALS).alias("_tier"))
+    df = df.with_columns(  # competition ranking on rounded score: 1, 1, 1, 4, ...
+        (pl.col("_tier").rank("min", descending=True)).cast(pl.Int64).alias("rank")).drop("_tier")
     box_p33 = float(np.nanpercentile(df["median_box_area_px2"].to_numpy(), 33))
     dens_p67 = float(np.percentile(df["vehicles_per_frame_day"].to_numpy(), 67))
     rows = []
@@ -159,7 +170,7 @@ def run(data_root, out) -> dict:
         rows.append({
             "rank": rw["rank"], "camera_id": rw["camera_id"], "score": float(rw["score"]),
             "reasons": reasons_for(rw),
-            "confidence": "high" if f >= 0.8 else ("medium" if f >= 0.5 else "low"),
+            "confidence": "high" if f >= CONF_HIGH else ("medium" if f >= CONF_MED else "low"),
         })
     top = pl.DataFrame(rows[:TOP_N], schema={"rank": pl.Int64, "camera_id": pl.String, "score": pl.Float64,
                                              "reasons": pl.List(pl.String), "confidence": pl.String})
@@ -178,6 +189,8 @@ def run(data_root, out) -> dict:
             "mix from the median camera, percentile", "detector_uncertainty": "mean of small median box, dense scenes, "
             "ai_ready shortfall below 0.97", "crash_context": "log1p(moto crashes within 500 m) / "
             "log1p(max); context only", "otp_gap": "1 if no OTP 2022 camera within 150 m"},
+        "rank_note": "scores equal at 2 decimals share a rank (competition ranking); differences inside "
+                     "the top group are not meaningful",
         "confidence_definition": "share of 2000 weight perturbations in which the camera is in the top 10 "
                                  "(>=0.8 high, >=0.5 medium, else low); rank stability, not accuracy",
         "sensitivity": sens, "top20": rows[:TOP_N],

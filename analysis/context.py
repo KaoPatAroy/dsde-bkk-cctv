@@ -146,7 +146,7 @@ def camera_table(data_root, out) -> pl.DataFrame:
     )
 
 
-def fractional_logit(t: pl.DataFrame) -> dict:
+def fractional_logit(t: pl.DataFrame, adjust_box: bool = True) -> dict:
     """Fractional logit (binomial GLM on the share, HC3 robust SEs): motorcycle share ~ road class +
     commercial land use + log distance to rail + bus stops. Camera is the unit."""
     import pandas as pd
@@ -160,6 +160,8 @@ def fractional_logit(t: pl.DataFrame) -> dict:
         "log_rail_km": np.log((t["dist_rail_station_m"] / 1000).to_numpy()),
         "bus_stops_300m": t["bus_stops_300m"].cast(pl.Float64).to_numpy(),
     })
+    if adjust_box:  # view distance: far views (small boxes) lose motorcycles and differ by road class
+        d["log_median_box_px2"] = np.log(t["median_box_area_px2"].to_numpy())
     x = sm.add_constant(d.drop(columns="y"))
     res = sm.GLM(d["y"], x, family=sm.families.Binomial()).fit(cov_type="HC3")
     ci = res.conf_int()
@@ -168,7 +170,8 @@ def fractional_logit(t: pl.DataFrame) -> dict:
         rows[name] = {"odds_ratio": C.r(np.exp(res.params[name])),
                       "or_ci95": [C.r(np.exp(ci.loc[name, 0])), C.r(np.exp(ci.loc[name, 1]))],
                       "p": C.r(res.pvalues[name], 4)}
-    return {"model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100",
+    return {"model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100"
+                     + (", adjusted for log median box area (view distance)" if adjust_box else ""),
             "reference": "road class = primary; land use = not commercial", "terms": rows}
 
 
@@ -199,6 +202,8 @@ def context_associations(t: pl.DataFrame) -> dict:
              "moto_crashes_500m (context only)": t["moto_crashes_500m"].to_numpy().astype(float)}
     for nm, xv in preds.items():
         add(f"moto_share_day vs {nm}", "Spearman", spearman(xv, moto))
+    add("moto_share_day vs log median box area (view-distance confounder check)", "Spearman",
+        spearman(t["median_box_area_px2"].to_numpy(), moto))
     for nm in ["dist_rail_station_m", "bus_stops_300m"]:
         add(f"person_per_frame_day vs {nm}", "Spearman", spearman(preds[nm], person))
     holm, bh = adjust_p([x["_p"] for x in tests])
@@ -216,7 +221,9 @@ def context_associations(t: pl.DataFrame) -> dict:
                                      t["land_use_dominant_nonroad_200m"].value_counts().iter_rows()},
         "n_tests_in_family": len(tests),
         "multiple_testing": "Holm and Benjamini-Hochberg over all tests listed; exploratory, small n",
-        "tests": tests, "fractional_logit_moto_share": fractional_logit(t),
+        "tests": tests,
+        "fractional_logit_moto_share": fractional_logit(t, adjust_box=True),  # primary
+        "fractional_logit_moto_share_unadjusted_for_view": fractional_logit(t, adjust_box=False),
         "crosstab_street_type_by_road_class": xt.to_dicts(),
         "crosstab_street_type_by_commercial_land_use": xl.to_dicts(),
         "caveats": ["100 cameras are not a random sample of Bangkok streets",

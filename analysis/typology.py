@@ -234,10 +234,11 @@ def run(data_root, out) -> dict:
     clusters = []
     for c in range(k):
         m = lab == c
-        cent = shares[m].mean(axis=0)
+        cent = veh[m].sum(axis=0) / veh[m].sum()  # pooled (ratio of sums) over the type's cameras
         nm = names[c]
-        desc = (f"{nm}: on average {cent[1]:.0%} motorcycles, {cent[0]:.0%} cars, {cent[2]:.0%} buses, "
-                f"{cent[3]:.0%} trucks/vans among visible vehicles (daytime; labels are relative to the other 99 cameras; provisional detector)")
+        desc = (f"{nm}: pooled {cent[1]:.0%} motorcycles, {cent[0]:.0%} cars, {cent[2]:.0%} buses, "
+                f"{cent[3]:.0%} trucks/vans of visible vehicles (daytime). Exploratory group on a continuum "
+                f"(silhouette ~0.3), name is relative to the other cameras; provisional detector")
         clusters.append({
             "street_type": nm, "n_cameras": int(m.sum()), "description": desc,
             **{f"share_{cl}": float(cent[i]) for i, cl in enumerate(C.VEHICLES)},

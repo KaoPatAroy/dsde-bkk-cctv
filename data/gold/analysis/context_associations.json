@@ -4,19 +4,19 @@
  "n_cameras": 100,
  "road_class_counts": {
   "trunk": 2,
-  "unclassified": 2,
+  "secondary": 37,
   "primary": 50,
   "tertiary": 9,
-  "secondary": 37
+  "unclassified": 2
  },
  "land_use_nonroad_counts": {
-  "Recreation area": 3,
-  "City, Town, Commercial": 83,
   "River, Canal": 1,
   "Institutional land": 11,
-  "Village": 2
+  "City, Town, Commercial": 83,
+  "Village": 2,
+  "Recreation area": 3
  },
- "n_tests_in_family": 12,
+ "n_tests_in_family": 13,
  "multiple_testing": "Holm and Benjamini-Hochberg over all tests listed; exploratory, small n",
  "tests": [
   {
@@ -31,7 +31,7 @@
    "p_perm": 0.0015,
    "n": 100,
    "p_holm": 0.015,
-   "p_bh": 0.006
+   "p_bh": 0.0049
   },
   {
    "test": "street_type x land_use (commercial vs other)",
@@ -45,7 +45,7 @@
    "p_perm": 0.4806,
    "n": 100,
    "p_holm": 1.0,
-   "p_bh": 0.5767
+   "p_bh": 0.568
   },
   {
    "test": "moto_share_day by road_class (3 groups)",
@@ -68,7 +68,7 @@
     "secondary": 0.135
    },
    "p_holm": 0.0084,
-   "p_bh": 0.0048
+   "p_bh": 0.0035
   },
   {
    "test": "moto_share_day: commercial vs other land use",
@@ -102,7 +102,7 @@
    "median_flag": 0.135,
    "median_other": 0.076,
    "p_holm": 0.0088,
-   "p_bh": 0.0048
+   "p_bh": 0.0035
   },
   {
    "test": "moto_share_day vs dist_rail_station_m",
@@ -115,7 +115,7 @@
    ],
    "n": 100,
    "p_holm": 1.0,
-   "p_bh": 0.5767
+   "p_bh": 0.568
   },
   {
    "test": "moto_share_day vs bus_stops_300m",
@@ -128,7 +128,7 @@
    ],
    "n": 100,
    "p_holm": 1.0,
-   "p_bh": 0.5767
+   "p_bh": 0.568
   },
   {
    "test": "moto_share_day vs pois_300m (schools+hospitals+markets)",
@@ -141,7 +141,7 @@
    ],
    "n": 100,
    "p_holm": 0.0657,
-   "p_bh": 0.0219
+   "p_bh": 0.019
   },
   {
    "test": "moto_share_day vs lanes (OSM, n~71)",
@@ -154,7 +154,7 @@
    ],
    "n": 71,
    "p_holm": 1.0,
-   "p_bh": 0.6851
+   "p_bh": 0.6803
   },
   {
    "test": "moto_share_day vs moto_crashes_500m (context only)",
@@ -167,7 +167,20 @@
    ],
    "n": 100,
    "p_holm": 0.412,
-   "p_bh": 0.1236
+   "p_bh": 0.1116
+  },
+  {
+   "test": "moto_share_day vs log median box area (view-distance confounder check)",
+   "kind": "Spearman",
+   "rho": 0.345,
+   "p": 0.0004,
+   "ci95": [
+    0.136,
+    0.528
+   ],
+   "n": 100,
+   "p_holm": 0.0052,
+   "p_bh": 0.0035
   },
   {
    "test": "person_per_frame_day vs dist_rail_station_m",
@@ -180,7 +193,7 @@
    ],
    "n": 100,
    "p_holm": 1.0,
-   "p_bh": 0.5767
+   "p_bh": 0.568
   },
   {
    "test": "person_per_frame_day vs bus_stops_300m",
@@ -193,10 +206,72 @@
    ],
    "n": 100,
    "p_holm": 1.0,
-   "p_bh": 0.5767
+   "p_bh": 0.568
   }
  ],
  "fractional_logit_moto_share": {
+  "model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100, adjusted for log median box area (view distance)",
+  "reference": "road class = primary; land use = not commercial",
+  "terms": {
+   "const": {
+    "odds_ratio": 0.013,
+    "or_ci95": [
+     0.002,
+     0.066
+    ],
+    "p": 0.0
+   },
+   "secondary": {
+    "odds_ratio": 1.819,
+    "or_ci95": [
+     1.245,
+     2.657
+    ],
+    "p": 0.002
+   },
+   "other_class": {
+    "odds_ratio": 0.838,
+    "or_ci95": [
+     0.483,
+     1.452
+    ],
+    "p": 0.5279
+   },
+   "commercial": {
+    "odds_ratio": 0.925,
+    "or_ci95": [
+     0.659,
+     1.299
+    ],
+    "p": 0.6533
+   },
+   "log_rail_km": {
+    "odds_ratio": 0.91,
+    "or_ci95": [
+     0.717,
+     1.154
+    ],
+    "p": 0.4372
+   },
+   "bus_stops_300m": {
+    "odds_ratio": 0.996,
+    "or_ci95": [
+     0.943,
+     1.053
+    ],
+    "p": 0.8943
+   },
+   "log_median_box_px2": {
+    "odds_ratio": 1.397,
+    "or_ci95": [
+     1.07,
+     1.823
+    ],
+    "p": 0.0141
+   }
+  }
+ },
+ "fractional_logit_moto_share_unadjusted_for_view": {
   "model": "binomial GLM on moto share (fractional logit), HC3 SEs, n=100",
   "reference": "road class = primary; land use = not commercial",
   "terms": {

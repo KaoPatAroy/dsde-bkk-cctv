@@ -33,6 +33,17 @@ PROVISIONAL_REASON = (
     "detector accuracy not yet validated against human labels (issue #6); "
     "motorcycle likely under-counted"
 )
+ANALYSIS_NOTES = {
+    "street_types": "Exploratory groups on a continuum (silhouette ~0.3, k-means vs Ward agree poorly at k=3); "
+                    "shares are pooled over each type's cameras; types are hypotheses until labels validate "
+                    "the detector.",
+    "rain_effect": "Association in this week, not a causal effect of rain. CI = camera/gauge bootstrap and "
+                   "ignores date-level correlation (4 rain dates); also read the per-date range in "
+                   "data/gold/analysis/rain_effect_detail.json (by_date).",
+    "survey_priority": "Suggested sites for manual counts (for verification). Weights are judgment; ties at 2 "
+                       "decimals share a rank. confidence = share of weight perturbations keeping the camera "
+                       "in the top 10 (>=0.8 high, >=0.5 medium), i.e. rank stability, not accuracy.",
+}
 # A8 analysis outputs (gold/analysis parquet rows == contract JSON rows). Missing -> empty + pending.
 ANALYSIS_DIR = "analysis"
 ANALYSIS_FILES = {
@@ -260,6 +271,7 @@ def main() -> None:
         "provisional_reason": PROVISIONAL_REASON,
         "count_conf_threshold": COUNT_CONF,
         "sections_pending": pending + ["model_eval"],
+        "analysis_notes": {k: v for k, v in ANALYSIS_NOTES.items() if k not in pending},
     }
     files = {
         "meta.json": meta,

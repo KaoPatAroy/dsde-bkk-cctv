@@ -30,10 +30,11 @@ dependencies = [
     "scikit-learn>=1.5",
     "statsmodels>=0.14",
     "scipy>=1.14",
+    "matplotlib>=3.9",
 ]
 
 [dependency-groups]
-dev = ["ruff>=0.7", "pytest>=8.3", "jupyterlab>=4.2", "matplotlib>=3.9"]
+dev = ["ruff>=0.7", "pytest>=8.3", "jupyterlab>=4.2"]
 
 [tool.uv]
 package = false

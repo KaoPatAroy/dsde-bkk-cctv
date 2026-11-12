@@ -39,9 +39,12 @@ within 0.02 of the best.
 | 6 | 0.31 / 0.28 | 29, 21, 21, 14, 9, 6 | 0.77 / 0.75 | 0.77 |
 
 **Honest reading:** silhouettes are ~0.3 everywhere, i.e. the mix is closer to a continuum than to separated
-street types. k=3 is chosen because it is the most stable; k=5 ties it on silhouette and is the only k where
-k-means and Ward agree (ARI 0.78) but is less stable (its profiles are in `street_types_detail.json`,
-`profiles_by_k`; k=5 adds a car-dominant arterial type and a "mixed" type). Figure: `figures/a8_k_selection.png`.
+street types; k=2 has the best silhouette (0.33 / 0.39), and at the chosen k=3 k-means and Ward agree poorly
+(ARI 0.36). The types are hypotheses on a continuum, not classes. k=3 is a convenient summary (the most stable of
+3..5 under camera/date resampling); k=5 ties it on silhouette and is the only k where k-means and Ward agree
+(ARI 0.78) but is less stable (profiles in `street_types_detail.json`, `profiles_by_k`; k=5 adds a
+car-dominant arterial type and a "mixed" type). Cluster descriptions in `street_types.json` use pooled
+(ratio-of-sums) shares and carry this hedge. Figure: `figures/a8_k_selection.png`.
 
 **Chosen k=3** (pooled daytime shares of visible vehicles; names are relative to the other cameras):
 
@@ -74,7 +77,7 @@ labels give the per-class bias.
 
 Road class collapsed to primary (50) / secondary (37) / other (13: tertiary, trunk, unclassified); land use =
 dominant non-road class within 200 m: 83 commercial vs 17 other. Permutation chi-square (20,000), Kruskal-Wallis,
-Mann-Whitney, Spearman, fractional logit (HC3). CIs are bootstrap over cameras. Holm / BH adjusted over 12 tests.
+Mann-Whitney, Spearman, fractional logit (HC3). CIs are bootstrap over cameras. Holm / BH adjusted over the 13 tests in the family (odds ratios from the regression are not in the family).
 Figure: `figures/a8_context.png`.
 
 | association | effect (95% CI) | p (raw / Holm) |
@@ -82,14 +85,19 @@ Figure: `figures/a8_context.png`.
 | street type x road class | Cramer's V 0.30 (0.20-0.46) | 0.0015 / 0.015 |
 | moto share by road class: median other 5.5%, primary 7.6%, secondary 13.5% | epsilon^2 0.13 (0.04-0.29) | 0.0007 / 0.008 |
 | moto share, secondary vs primary | rank-biserial 0.42 (0.19-0.63) | 0.0008 / 0.009 |
-| fractional logit, secondary vs primary (adjusted for land use, rail distance, bus stops) | odds ratio 1.99 (1.37-2.91) | 0.0003 |
+| **fractional logit, secondary vs primary, adjusted for view distance (log median box area), land use, rail distance, bus stops (primary)** | **odds ratio 1.82 (1.25-2.66)** | 0.002 (not in Holm family) |
+| same without the view-distance term (unadjusted for view) | odds ratio 1.99 (1.37-2.91) | 0.0003 |
+| confounder check: moto share vs log median box area (larger box = closer view) | Spearman 0.35 | 0.0004 / 0.005 |
 | moto share vs schools+hospitals+markets within 300 m | Spearman 0.27 (0.06-0.47) | 0.007 / 0.066 (BH 0.022) |
 | street type x land use (commercial vs other); moto share commercial vs other | V 0.12 (0.04-0.32); rank-biserial -0.03 (-0.34 to 0.26) | 0.48 / 1; 0.83 / 1 |
 | moto share vs distance to rail, bus stops, lanes (n=71) | rho 0.07, 0.08, -0.06 (all CIs span 0) | all > 0.4 |
 | moto share vs motorcycle-involved crashes within 500 m (context only) | rho -0.20 (-0.38 to 0.01) | 0.052 / 0.41 |
 
 Reading: the one robust pattern is that secondary roads carry a higher motorcycle share and motorcycle-heavy
-cameras are mostly on secondary roads. Land use does not discriminate because 83% of cameras sit in commercial
+cameras are mostly on secondary roads. The multiplicity-adjusted result is the Mann-Whitney secondary-vs-primary
+test (Holm p 0.009); the regression odds ratios are not part of the Holm family. View distance confounds road
+class (secondary cameras have larger median boxes, 721 vs 438 px^2, and box area correlates with moto share);
+adjusting for it shrinks the odds ratio from 1.99 to 1.82 but it stays clearly above 1. Land use does not discriminate because 83% of cameras sit in commercial
 land use. The POI association is suggestive only after multiplicity. 29 of 100 camera-road matches are
 ambiguous/nearest-only, so road class has label noise; view geometry (box size) also varies with road class.
 
@@ -116,6 +124,21 @@ share a gauge move together) and, separately, cameras; the contract CI is their 
 | motorcycle-heavy (42) | 14.6% | 11.4% | -3.2 pp (-4.5 to -1.9) |
 | truck/van-heavy (19) | 1.9% | 1.2% | -0.6 pp (-1.3 to -0.1) |
 
+**Dates are the effective clusters.** Rain is shared across gauges within a storm, so the 4 rain dates (~3
+storms) carry the real uncertainty; the camera and gauge bootstraps above ignore date-level correlation and are
+too narrow. A date-cluster (wild) bootstrap with 4 clusters would not be reliable, so the range across dates is
+reported alongside the CI instead:
+
+| date | moto share rain / dry | diff (pp) | cameras | rain camera-hours | leave this date out: diff (pp) |
+|---|---|---|---|---|---|
+| 25 Aug | 5.9% / 9.6% | -3.7 | 15 | 16 | -2.1 |
+| 29 Aug | 5.8% / 6.9% | -1.2 | 69 | 233 | -2.6 |
+| 30 Aug | 5.7% / 9.5% | -3.8 | 86 | 219 | -1.3 |
+| 31 Aug | 10.1% / 11.1% | -1.0 | 77 | 114 | -2.8 |
+
+**Headline: about -2.2 pp, range -3.8 to -1.0 pp across the four dates (leave-one-date-out -2.8 to -1.3); the CI
+above (-2.9 to -1.5) understates uncertainty.** The sign is negative on every date.
+
 **Models** (camera + date + hour fixed effects, gauge-clustered SE): binomial GLM odds ratio 0.72 (0.66-0.79),
 average effect on rain hours -2.2 pp (-2.7 to -1.6); weighted linear-probability -2.2 pp (-2.9 to -1.5); mixed
 model (random camera intercept, empirical logit) OR 0.76 (0.69-0.83). Same models on all daytime 07-17h: -3.3 to
@@ -129,8 +152,11 @@ camera: -2.0 (-2.8 to -1.1). Negative in every variant; 69% of cameras individua
 (6.8% vs 12.1%) was inflated by date/hour confounding; the matched estimate is less than half of that gap in pp.
 Rain falls on 4 dates only and mostly in the afternoon, so identification leans on 29-31 Aug.
 
-**Detector-artifact check (Poisson FE, counts per ok frame in rain vs dry hours):** motorcycles -28% (-36 to -20),
-persons (incl. riders) -13.5% (-20 to -7), other vehicles -3% (-5 to -0.5). The detector does not simply see less
+**Detector-artifact check (Poisson FE, counts per ok frame in rain vs dry hours):** the >= 20-vehicle floor drops
+a larger share of rain than dry camera-hours, so this is shown with and without it. With the floor: motorcycles
+-28% (-36 to -20), persons (incl. riders) -13.5% (-20 to -7), other vehicles -3% (-5 to -0.5). With no floor
+(n=3,474): motorcycles -28% (-36 to -20), persons -14% (-21 to -8), other vehicles -3% (-6 to -0.5); a floor of 5
+gives the same. The floor does not change the picture. The detector does not simply see less
 in rain (cars barely move), but a motorcycle-specific drop is exactly what either fewer riders **or** worse
 detection of small, blurred, rain-covered riders would produce. This cannot be separated until the labelled
 eval set's rain stratum is scored. **Association in this week only; not a causal effect of rain.**
@@ -144,20 +170,23 @@ within 150 m. Weights are judgment, stated up front. Confidence = share of 2,000
 in which the camera stays in the top 10 (>= 0.8 high, >= 0.5 medium); it is confidence in the rank, not in the
 share. Figure: `figures/a8_priority.png`.
 
+Ranks are competition ranks on the score rounded to 2 decimals (equal scores share a rank), because the top
+three differ by 0.003.
+
 | rank | camera | motorcycle share (day) | confidence | main reasons |
 |---|---|---|---|---|
-| 1 | 500 | 32% | high | top 4% moto share; no OTP match |
-| 2 | 118 | 42% | high | top 2% moto share; unusual mix |
-| 3 | 256 | - | high | unusual mix |
+| 1 (tie) | 500 | 32% | high | top 4% moto share; no OTP match |
+| 1 (tie) | 118 | 42% | high | top 2% moto share; unusual mix |
+| 1 (tie) | 256 | - | high | unusual mix |
 | 4 | 88 | 25% | high | top 11% moto share |
-| 5 | 595 | 22% | medium | top 17% moto share |
-| 6-10 | 120, 603, 604, 82, 363 | | medium/low | see `survey_priority.json` (top 20) |
+| 5 (tie) | 595, 120 | 22%, 24% | medium | high moto share |
+| 7 (tie) | 603, 604, 82 | | medium/low | see `survey_priority.json` (top 20) |
 
 Sensitivity: only the top 4 are stable (inclusion >= 0.84); mean top-10 Jaccard under perturbed weights 0.57;
 equal weights keep 6 of the 10; dropping the motorcycle component keeps 1 of 10 (it is the main driver),
 mix uniqueness 7, detector uncertainty 5, crash context 10, OTP gap 9. The crash component changes nothing here
 (it is mostly zero where moto share is high). Cameras 603 and 118 are the most extreme motorcycle shares (46%,
-42%). Rank 1-3 scores differ by < 0.01: the order inside the top 5 is not meaningful.
+42%). The order inside tied groups is not meaningful.
 
 ## OTP 2022 benchmark (20 matched cameras, median 18 m apart)
 
@@ -172,8 +201,8 @@ this is a weak sanity check, not validation.
 | Directly demonstrated by this dataset (given the detector as run) | Can only be suggested | Requires more data / validation |
 |---|---|---|
 | Grouping of these 100 cameras by *detected* mix is weak (silhouette ~0.3); k=3 is the most stable split | The three types reflect real user mix rather than view distance / detection bias; that types are stable beyond this week | Detector validity for motorcycle and truck (labels, #6); per-camera bias |
-| Secondary-road cameras show a higher detected motorcycle share than primary (about 13.5% vs 7.6% median; survives multiplicity) | That road hierarchy predicts user mix generally; land-use effects (no signal here, 83% commercial) | Larger / random camera sample, road class confirmed per camera |
-| Within the same camera/date/hour band, detected moto share is ~2 pp lower in rain hours (every sensitivity negative) | That riders actually drop out in rain (vs missed detections); street types differ in size of effect | Eval-set rain stratum; continuous counts; more rain events; causal design |
+| Secondary-road cameras show a higher detected motorcycle share than primary (about 13.5% vs 7.6% median; Mann-Whitney survives Holm; adjusted OR 1.82 after view distance) | That road hierarchy predicts user mix generally; land-use effects (no signal here, 83% commercial) | Larger / random camera sample, road class confirmed per camera |
+| Within the same camera/date/hour band, detected moto share is ~2 pp lower in rain hours (negative on every date, range -3.8 to -1.0) | That riders actually drop out in rain (vs missed detections); street types differ in size of effect | Eval-set rain stratum; continuous counts; more rain events; causal design |
 | Our camera set over-represents inner districts vs the BMA registry | That the pattern generalizes to other Bangkok streets | Citywide sampling frame |
 | Which cameras rank highest on the stated score, and that only the top ~4 are rank-stable | Which sites most deserve a manual count | Manual counts at the top sites vs our estimates |
 | No clear alignment with OTP 2022 volume (n=20) | - | Same-year counts |

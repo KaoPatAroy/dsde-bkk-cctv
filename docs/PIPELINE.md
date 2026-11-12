@@ -80,3 +80,7 @@ python -m uv run python -m pipeline.flows --cams pilot
 ```
 
 Open http://127.0.0.1:4200/runs : the flow run shows the task graph (ingest, quality, detect, six scrape-* tasks, enrich, ...) with durations, for the presentation screenshot. API check: `curl -X POST http://127.0.0.1:4200/api/flow_runs/filter -H "Content-Type: application/json" -d "{}"`.
+
+## Detector scoring step (A6 part 2)
+
+Not part of `pipeline/flows.py`. It runs after the human/AI labels exist and before the final detect / full rerun: `python -m analysis.eval_detector` scores every `silver/eval_candidates/<config>` against the labels (pre-registered rule, issue #6), writes `data/gold/eval/model_eval_full.json`, `model_eval.json` (contract) and `docs/reports/A6_eval.md`, and names the winning config and its chosen confidence threshold. Dry run without labels: `python -m analysis.eval_detector --demo <scratch dir>` (SYNTHETIC output, never commit it).

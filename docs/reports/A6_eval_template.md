@@ -38,6 +38,6 @@ $per_config
 
 ## Caveats
 
-* Box metrics come from the few human box frames only: wide intervals, read the TP/FP/FN counts.
+* Box metrics come from the few human box frames only: wide intervals, read the TP/FP/FN counts. Shared box frames are scored against each labeler separately and the table shows the mean (per-labeler values are in model_eval_full.json).
 * Tuning objective: sum over vehicle classes of |share bias|/5 pp + MAE%/30%.
 * Bias correction is reported only; no downstream table uses it yet.

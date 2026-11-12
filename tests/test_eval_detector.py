@@ -164,7 +164,8 @@ def test_box_frame_prefers_blind_labeler(tmp_path):
     _write(tmp_path, "kao", "f", _label({"car": 1}, boxes=bx, prefilled=True))
     _write(tmp_path, "boomudm", "f", _label({"car": 1}, boxes=bx, prefilled=False))
     (f,), _ = E.build_reference(man, asg, tmp_path, accepted=[])
-    assert f["box_blind"] is True
+    assert sorted((b["labeler"], b["blind"]) for b in f["box_sets"]) == [
+        ("boomudm", True), ("kao", False)]
 
 
 # ---- rain join --------------------------------------------------------------------------------
@@ -242,7 +243,7 @@ def test_evaluate_config_threshold_independent_of_test_labels():
         for k in range(2):
             fid = f"{c}_{k}"
             fr.append({"frame_id": fid, "camera_id": str(c), "stratum": "day", "band": "day",
-                       "rain": None, "boxes": None, "box_blind": None, "source": "human",
+                       "rain": None, "box_sets": [], "source": "human",
                        "counts": {cl: 0.0 for cl in CLASSES} | {"car": 4.0, "motorcycle": 2.0}})
             ids_dets[fid] = [("car", 0.9)] * 4 + [("car", 0.2)] * 3 + [("motorcycle", 0.4)] * 2
     cand = _cand(ids_dets)
@@ -302,3 +303,20 @@ def test_end_to_end_demo_runs_and_stamps_synthetic(tmp_path):
     assert {"n_frames_labelled", "threshold_f1", "by_class", "by_lighting", "inter_annotator"} <= set(me)
     assert "SYNTHETIC" in (tmp_path / "r.md").read_text(encoding="utf-8")
     assert (tmp_path / "out" / "model_eval_full.json").exists()
+
+
+def test_box_metrics_scored_per_labeler_and_averaged():
+    def car(x):
+        return {"cls": "car", "x": x, "y": 0, "w": 10, "h": 10}
+    # YOLO finds the car at x=0 only. A drew x=0 (R=1); B drew x=0 and x=50 (R=0.5).
+    frame = {"frame_id": "f", "box_sets": [
+        {"labeler": "a", "boxes": [car(0)], "blind": True},
+        {"labeler": "b", "boxes": [car(0), car(50)], "blind": True}]}
+    cand = _cand({"f": [("car", 0.9)]})
+    m = E.box_metrics([frame], cand, 0.25, blind=True)
+    assert m["n_frames"] == 1 and m["n_labelers"] == 2
+    assert m["per_labeler"]["a"]["car"]["recall"] == 1.0
+    assert m["per_labeler"]["b"]["car"]["recall"] == 0.5
+    assert m["classes"]["car"]["recall"] == pytest.approx(0.75)
+    assert m["classes"]["car"]["precision"] == 1.0
+    assert E.box_metrics([frame], cand, 0.25, blind=False)["n_labelers"] == 0

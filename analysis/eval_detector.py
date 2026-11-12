@@ -92,8 +92,8 @@ def build_reference(manifest: list[dict], assignments: list[dict], labels_dir: P
     """Reference frames with counts, source and boxes. Returns (frames, exclusion counts).
 
     human frames: every assigned labeler must be done; any unusable flag excludes the frame; counts
-      are the mean over labelers; boxes come from the first (sorted) non-prefilled labeler with boxes
-      (``box_blind``) else a prefilled one.
+      are the mean over labelers; ``box_sets`` lists every labeler's boxes (labeler, boxes, blind)
+      so shared box frames are scored against each labeler separately.
     other frames: AI counts, kept only when at least one class is accepted; unusable/failed/missing
       AI frames are excluded. ``source`` is "human" or "ai"; for "ai" frames only classes in
       ``accepted`` are valid references (see ``availability``).
@@ -110,7 +110,7 @@ def build_reference(manifest: list[dict], assignments: list[dict], labels_dir: P
         ts = datetime.strptime(r["ts"], "%Y-%m-%d %H:%M:%S")
         base = {"frame_id": fid, "camera_id": str(r["camera_id"]), "ts": ts, "stratum": r["stratum"],
                 "date": f"{ts:%Y-%m-%d}", "hour": ts.hour, "band": lighting_band(ts.hour),
-                "boxes": None, "box_blind": None}
+                "box_sets": []}
         if fid in by_frame:
             labs = [load_label(n, fid, labels_dir) for n in sorted(by_frame[fid])]
             if not all(lab and lab.get("done") for lab in labs):
@@ -121,12 +121,10 @@ def build_reference(manifest: list[dict], assignments: list[dict], labels_dir: P
                 continue
             synthetic |= any(lab.get("synthetic") for lab in labs)
             counts = {c: float(np.mean([lab["counts"][c] for lab in labs])) for c in CLASSES}
-            boxed = [lab for lab in labs if lab.get("boxes") is not None]
-            blind = [lab for lab in boxed if not lab.get("prefilled")]
-            pick = (blind or boxed or [None])[0]
-            frames.append({**base, "source": "human", "counts": counts,
-                           "boxes": pick["boxes"] if pick else None,
-                           "box_blind": (not pick.get("prefilled")) if pick else None})
+            box_sets = [{"labeler": n, "boxes": lab["boxes"], "blind": not lab.get("prefilled")}
+                        for n, lab in zip(sorted(by_frame[fid]), labs, strict=True)
+                        if lab.get("boxes") is not None]
+            frames.append({**base, "source": "human", "counts": counts, "box_sets": box_sets})
         else:
             if not accepted:
                 excl["ai_not_accepted"] += 1
@@ -333,18 +331,36 @@ def prf(tp: int, fp: int, fn: int) -> dict:
     return {"precision": p, "recall": r, "f1": f1, "tp": tp, "fp": fp, "fn": fn, "support": tp + fn}
 
 
-def box_metrics(frames: list[dict], cand: Candidates, conf: float) -> dict:
-    """Per-class P/R/F1 at IoU 0.5 over the given human box frames (pooled TP/FP/FN)."""
-    tot = {c: [0, 0, 0] for c in CLASSES}
+def box_metrics(frames: list[dict], cand: Candidates, conf: float, blind: bool | None = None) -> dict:
+    """Per-class P/R/F1 at IoU 0.5 against EACH labeler's boxes separately (pooled TP/FP/FN per
+    labeler); the headline per-class P/R/F1 is the mean over labelers, ``per_labeler`` has each.
+    ``blind`` filters box sets (True = not prefilled, False = prefilled, None = all)."""
+    tot: dict[str, dict[str, list[int]]] = {}
+    fids = set()
     for f in frames:
         det = cand.boxes(f["frame_id"], conf)
-        for j, c in enumerate(CLASSES):
-            gt = [(b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]) for b in f["boxes"]
-                  if b["cls"] == c]
-            dd = [d[1:6] for d in det if d[0] == j]
-            for k, v in enumerate(match_greedy(gt, dd)):
-                tot[c][k] += v
-    return {"n_frames": len(frames), "classes": {c: prf(*tot[c]) for c in CLASSES}}
+        for bs in f["box_sets"]:
+            if blind is not None and bs["blind"] != blind:
+                continue
+            fids.add(f["frame_id"])
+            t = tot.setdefault(bs["labeler"], {c: [0, 0, 0] for c in CLASSES})
+            for j, c in enumerate(CLASSES):
+                gt = [(b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"]) for b in bs["boxes"]
+                      if b["cls"] == c]
+                dd = [d[1:6] for d in det if d[0] == j]
+                for k, v in enumerate(match_greedy(gt, dd)):
+                    t[c][k] += v
+    per = {lab: {c: prf(*v) for c, v in t.items()} for lab, t in sorted(tot.items())}
+    classes = {}
+    for c in CLASSES:
+        ms = [per[lab][c] for lab in per]
+        m = {}
+        for k in ("precision", "recall", "f1"):
+            vals = [x[k] for x in ms if x[k] is not None]
+            m[k] = float(np.mean(vals)) if vals else None
+        m.update({k: sum(x[k] for x in ms) for k in ("tp", "fp", "fn", "support")})
+        classes[c] = m
+    return {"n_frames": len(fids), "n_labelers": len(per), "classes": classes, "per_labeler": per}
 
 
 # ---- bias correction (report only) -------------------------------------------------------------
@@ -459,13 +475,12 @@ def evaluate_config(cand: Candidates, frames: list[dict], avail_all: np.ndarray,
     res["excluded_bands"] = {c: [b for b in BANDS[1:] if res["test_by_lighting"][b]["n_frames"]
                                  and not res["test_by_lighting"][b]["pass"][c]] for c in VEHICLES}
     # Boxes: human box frames only (all of them; counts-set tuning does not use boxes).
-    boxf = [f for f in fr if f.get("boxes") is not None]
+    boxf = [f for f in fr if f.get("box_sets")]
     res["box"] = {"conf_threshold": thr}
-    for name, sel in (("blind", [f for f in boxf if f["box_blind"]]),
-                      ("prefilled", [f for f in boxf if not f["box_blind"]])):
-        res["box"][name] = {"all": box_metrics(sel, cand, thr),
-                            "by_lighting": {b: box_metrics([f for f in sel if f["band"] == b],
-                                                           cand, thr) for b in BANDS}}
+    for name, flag in (("blind", True), ("prefilled", False)):
+        res["box"][name] = {"all": box_metrics(boxf, cand, thr, flag),
+                            "by_lighting": {b: box_metrics([f for f in boxf if f["band"] == b],
+                                                           cand, thr, flag) for b in BANDS}}
     day_blind = res["box"]["blind"]["by_lighting"]["day"]
     f1 = day_blind["classes"]["motorcycle"]["f1"] if day_blind["n_frames"] else None
     res["motorcycle_f1_day_blind"] = f1

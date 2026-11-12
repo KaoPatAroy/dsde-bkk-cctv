@@ -1,0 +1,298 @@
+"""Validate a directory of contract JSON files against data/contract/schema.md.
+
+Checks required fields and types for every file (rows must have exactly the contract keys; extra
+keys are allowed only in meta.json and model_eval.json, where the contract allows additive
+fields), plus a few semantic rules (shares in 0-1, hour 6-21, status enum, 100 unique cameras,
+thumbs exist). Works for the mocks and for the real export.
+
+Real exports (is_mock must be false, provisional flag present) vs mocks (is_mock must be true) are
+distinguished by directory: the mock dir expects mocks, every other dir expects a real export.
+Also checks row counts (hourly = cameras x days x 16 hours; frame_quality = sum of expected slots)
+and that all dates fall inside the study window.
+
+Usage: python -m pipeline.validate_contract [DIR ...]   (default: mock dir + dashboard data dir)
+Exit code 1 if any directory has errors.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sys
+from datetime import date
+from pathlib import Path
+
+from pipeline import config
+
+STATUSES = {"ok", "missing", "blank", "frozen", "dark", "blur", "glare", "corrupt"}
+CONF = {"high", "medium", "low"}
+CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
+
+# type codes: s=str i=int n=number b=bool; trailing ? = nullable; [s] = list of str
+META = {
+    "contract_version": "s", "generated_at": "s", "is_mock": "b", "date_start": "s",
+    "date_end": "s", "classes": "[s]",
+}
+CAMERAS = {
+    "camera_id": "s", "name_th": "s", "name_en": "s", "detail_th": "s", "detail_en": "s",
+    "lat": "n", "lon": "n", "road_class": "s?", "land_use": "s?", "district": "s?",
+    "n_frames_total": "i", "n_frames_ok": "i", "ai_ready_pct": "n", "main_fail_reason": "s?",
+    "street_type": "s?", "share_car": "n?", "share_motorcycle": "n?", "share_bus": "n?",
+    "share_truck": "n?", "person_mean": "n?", "nearest_rain_station": "s?",
+    "rain_station_dist_m": "n?", "crashes_500m": "i?", "thumb": "s?",
+}
+HOURLY = {
+    "camera_id": "s", "date": "s", "hour": "i", "n_frames_expected": "i", "n_frames_ok": "i",
+    **{f"mean_{c}": "n?" for c in CLASSES},
+    **{f"share_{c}": "n?" for c in CLASSES[:4]},
+    "rain_mm": "n?", "is_rain": "b?",
+}
+QUALITY = {"camera_id": "s", "ts": "s", "status": "s"}
+MODEL_EVAL = {
+    "n_frames_labelled": "i?", "threshold_f1": "n?", "by_class": "list", "by_lighting": "list",
+    "inter_annotator": "dict",
+}
+BY_CLASS = {"class": "s", "precision": "n", "recall": "n", "f1": "n", "support": "i"}
+BY_LIGHT = {"lighting": "s", "class": "s", "precision": "n", "recall": "n", "f1": "n"}
+STREET = {
+    "street_type": "s", "n_cameras": "i", "description": "s",
+    **{f"share_{c}": "n" for c in CLASSES[:4]},
+}
+RAIN = {
+    "scope": "s", "n_cameras": "i", "moto_share_dry": "n", "moto_share_rain": "n",
+    "diff_pp": "n", "ci_low_pp": "n", "ci_high_pp": "n",
+}
+SURVEY = {
+    "rank": "i", "camera_id": "s", "score": "n", "reasons": "[s]", "confidence": "s",
+}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+TS_RE = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$")
+
+
+def _is(v, code: str) -> bool:
+    if code.endswith("?"):
+        if v is None:
+            return True
+        code = code[:-1]
+    if code == "s":
+        return isinstance(v, str)
+    if code == "b":
+        return isinstance(v, bool)
+    if code == "i":
+        return isinstance(v, int) and not isinstance(v, bool)
+    if code == "n":
+        return isinstance(v, (int, float)) and not isinstance(v, bool)
+    if code == "[s]":
+        return isinstance(v, list) and all(isinstance(x, str) for x in v)
+    if code == "list":
+        return isinstance(v, list)
+    if code == "dict":
+        return isinstance(v, dict)
+    raise ValueError(code)
+
+
+def check_obj(obj, spec: dict[str, str], where: str, errs: list[str], extra_ok: bool = False) -> None:
+    if not isinstance(obj, dict):
+        errs.append(f"{where}: not an object")
+        return
+    for k, code in spec.items():
+        if k not in obj:
+            errs.append(f"{where}: missing field '{k}'")
+        elif not _is(obj[k], code):
+            errs.append(f"{where}: field '{k}' = {obj[k]!r} is not {code}")
+    if not extra_ok:
+        for k in obj:
+            if k not in spec:
+                errs.append(f"{where}: unexpected field '{k}'")
+
+
+class _Errs(list):
+    """Error list that stops recording one message type after a few repeats per file."""
+
+    def __init__(self, limit: int = 8) -> None:
+        super().__init__()
+        self.limit, self.dropped = limit, 0
+
+    def append(self, item) -> None:
+        if len(self) < self.limit:
+            super().append(item)
+        else:
+            self.dropped += 1
+
+
+def check_rows(rows, spec, name: str, errs: list[str], extra=None) -> None:
+    if not isinstance(rows, list):
+        errs.append(f"{name}: top level must be an array")
+        return
+    local = _Errs()
+    for i, r in enumerate(rows):
+        check_obj(r, spec, f"{name}[{i}]", local)
+        if extra:
+            extra(r, f"{name}[{i}]", local)
+    errs.extend(local)
+    if local.dropped:
+        errs.append(f"{name}: ... {local.dropped} more errors")
+
+
+def _shares(r: dict, where: str, errs, with_person: bool = False) -> None:
+    vals = []
+    for c in CLASSES[:4]:
+        v = r.get(f"share_{c}")
+        if v is not None:
+            if not 0 <= v <= 1:
+                errs.append(f"{where}: share_{c}={v} outside 0-1")
+            vals.append(v)
+    if vals and len(vals) == 4 and abs(sum(vals) - 1) > 0.01:
+        errs.append(f"{where}: shares sum to {sum(vals):.3f}, expected 1")
+    if vals and len(vals) < 4:
+        errs.append(f"{where}: some shares null and some not")
+
+
+def _hourly_extra(r, where, errs) -> None:
+    if not isinstance(r.get("hour"), int) or not 6 <= r["hour"] <= 21:
+        errs.append(f"{where}: hour {r.get('hour')!r} not in 6-21")
+    if isinstance(r.get("date"), str) and not DATE_RE.match(r["date"]):
+        errs.append(f"{where}: bad date {r['date']!r}")
+    ok, exp = r.get("n_frames_ok"), r.get("n_frames_expected")
+    if isinstance(ok, int) and isinstance(exp, int) and ok > exp:
+        errs.append(f"{where}: n_frames_ok {ok} > n_frames_expected {exp}")
+    if ok == 0:  # missing != zero: no frames means no means/shares
+        bad = [k for k in r if (k.startswith(("mean_", "share_"))) and r[k] is not None]
+        if bad:
+            errs.append(f"{where}: n_frames_ok=0 but {bad} not null")
+    _shares(r, where, errs)
+
+
+def _camera_extra(r, where, errs) -> None:
+    p = r.get("ai_ready_pct")
+    if isinstance(p, (int, float)) and not 0 <= p <= 1:
+        errs.append(f"{where}: ai_ready_pct {p} outside 0-1")
+    _shares(r, where, errs)
+
+
+def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
+    """expect_mock: True for mocks, False for a real export, None = do not check."""
+    errs: list[str] = []
+
+    def load(name: str):
+        p = d / name
+        if not p.exists():
+            errs.append(f"{name}: file missing")
+            return None
+        try:
+            return json.loads(p.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as e:
+            errs.append(f"{name}: invalid JSON ({e})")
+            return None
+
+    meta = load("meta.json")
+    if meta is not None:
+        check_obj(meta, META, "meta.json", errs, extra_ok=True)
+        if isinstance(meta, dict) and meta.get("classes") != CLASSES:
+            errs.append(f"meta.json: classes should be {CLASSES}")
+        if isinstance(meta, dict) and expect_mock is not None:
+            if meta.get("is_mock") is not expect_mock:
+                errs.append(f"meta.json: is_mock is {meta.get('is_mock')!r}, expected {expect_mock}")
+            if expect_mock is False and not isinstance(meta.get("provisional"), bool):
+                errs.append("meta.json: real export must carry boolean 'provisional'")
+            if expect_mock is False and meta.get("provisional") and not meta.get("provisional_reason"):
+                errs.append("meta.json: provisional export needs 'provisional_reason'")
+    cams = load("cameras.json")
+    if cams is not None:
+        check_rows(cams, CAMERAS, "cameras.json", errs, _camera_extra)
+        if isinstance(cams, list):
+            ids = [c.get("camera_id") for c in cams if isinstance(c, dict)]
+            if len(ids) != len(set(ids)):
+                errs.append("cameras.json: duplicate camera_id")
+            if len(ids) != 100:
+                errs.append(f"cameras.json: {len(ids)} cameras, expected 100")
+            for c in cams:
+                t = c.get("thumb") if isinstance(c, dict) else None
+                if t and not (d / t).exists():
+                    errs.append(f"cameras.json: thumb {t} does not exist")
+    d0, d1 = config.DATE_START, config.DATE_END
+    if isinstance(meta, dict):
+        d0, d1 = meta.get("date_start", d0), meta.get("date_end", d1)
+    n_days = (date.fromisoformat(d1) - date.fromisoformat(d0)).days + 1
+    n_cams = len(cams) if isinstance(cams, list) else 0
+    hourly = load("camera_hourly_mix.json")
+    if hourly is not None:
+        check_rows(hourly, HOURLY, "camera_hourly_mix.json", errs, _hourly_extra)
+        if isinstance(hourly, list):
+            keys = [(r.get("camera_id"), r.get("date"), r.get("hour")) for r in hourly if isinstance(r, dict)]
+            if len(keys) != len(set(keys)):
+                errs.append("camera_hourly_mix.json: duplicate camera/date/hour rows")
+            want = n_cams * n_days * 16
+            if len(hourly) != want:
+                errs.append(f"camera_hourly_mix.json: {len(hourly)} rows, expected {want} "
+                            f"({n_cams} cameras x {n_days} days x 16 hours)")
+            bad = [r.get("date") for r in hourly if isinstance(r, dict)
+                   and isinstance(r.get("date"), str) and not d0 <= r["date"] <= d1]
+            if bad:
+                errs.append(f"camera_hourly_mix.json: {len(bad)} dates outside {d0}..{d1}, e.g. {bad[0]}")
+    fq = load("frame_quality.json")
+    if fq is not None:
+
+        def q_extra(r, where, e):
+            if r.get("status") not in STATUSES:
+                e.append(f"{where}: bad status {r.get('status')!r}")
+            if isinstance(r.get("ts"), str) and not TS_RE.match(r["ts"]):
+                e.append(f"{where}: bad ts {r['ts']!r}")
+
+        check_rows(fq, QUALITY, "frame_quality.json", errs, q_extra)
+        if isinstance(fq, list):
+            bad = [r.get("ts") for r in fq if isinstance(r, dict) and isinstance(r.get("ts"), str)
+                   and not d0 <= r["ts"][:10] <= d1]
+            if bad:
+                errs.append(f"frame_quality.json: {len(bad)} ts outside {d0}..{d1}, e.g. {bad[0]}")
+            if isinstance(hourly, list):
+                slots = sum(r.get("n_frames_expected", 0) for r in hourly
+                            if isinstance(r, dict) and isinstance(r.get("n_frames_expected"), int))
+                if len(fq) != slots:
+                    errs.append(f"frame_quality.json: {len(fq)} rows != {slots} slots "
+                                "(sum of camera_hourly_mix n_frames_expected)")
+    me = load("model_eval.json")
+    if me is not None:
+        check_obj(me, MODEL_EVAL, "model_eval.json", errs, extra_ok=True)
+        if isinstance(me, dict):
+            check_rows(me.get("by_class", []), BY_CLASS, "model_eval.by_class", errs)
+            check_rows(me.get("by_lighting", []), BY_LIGHT, "model_eval.by_lighting", errs)
+            ia = me.get("inter_annotator")
+            if isinstance(ia, dict):
+                for k in ("n_overlap", "count_agreement"):
+                    if k not in ia:
+                        errs.append(f"model_eval.inter_annotator: missing '{k}'")
+    st = load("street_types.json")
+    if st is not None:
+        check_rows(st, STREET, "street_types.json", errs)
+    re_ = load("rain_effect.json")
+    if re_ is not None:
+        check_rows(re_, RAIN, "rain_effect.json", errs)
+    sp = load("survey_priority.json")
+    if sp is not None:
+
+        def s_extra(r, where, e):
+            if r.get("confidence") not in CONF:
+                e.append(f"{where}: bad confidence {r.get('confidence')!r}")
+            if isinstance(r.get("score"), (int, float)) and not 0 <= r["score"] <= 1:
+                e.append(f"{where}: score outside 0-1")
+
+        check_rows(sp, SURVEY, "survey_priority.json", errs, s_extra)
+    return errs
+
+
+def main(argv: list[str]) -> int:
+    dirs = [Path(a) for a in argv] or [config.MOCK_DIR, config.DASHBOARD_DATA]
+    bad = 0
+    for d in dirs:
+        errs = validate_dir(d, expect_mock=d.resolve() == config.MOCK_DIR.resolve())
+        print(f"{d}: {'OK' if not errs else f'{len(errs)} problem(s)'}")
+        for e in errs:
+            print("  -", e)
+        bad += bool(errs)
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.exit(main(sys.argv[1:]))

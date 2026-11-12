@@ -35,5 +35,8 @@ uv run python -m pipeline.make_mocks
 ## Setup (dashboard)
 Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
 
+## Web data sources
+Six scraped sources, what they contain and where they flow: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+
 ## Team workflow
 See [CONTRIBUTING.md](CONTRIBUTING.md).

@@ -22,8 +22,7 @@ import cv2
 import numpy as np
 import polars as pl
 
-from pipeline import config
-from pipeline.frame_counts import COUNT_CONF
+from pipeline import config, detector
 from pipeline.ingest import decode_bytes
 
 CONTRACT_VERSION = "0.2.0"  # same as pipeline.make_mocks
@@ -166,6 +165,37 @@ def model_eval_placeholder() -> dict:
     }
 
 
+def evaluation_state(root: Path, eval_path: Path | None = None) -> dict:
+    """model_eval to export + provisional flag, from the evaluation and the active detector.
+
+    Pending (placeholder, provisional) unless gold/eval/model_eval.json exists and is not synthetic.
+    Evaluated: the real model_eval is exported and dropped from sections_pending; still provisional if
+    the active detector is not the evaluated winner, or motorcycle is not a valid class.
+    """
+    eval_path = eval_path or config.GOLD / "eval" / "model_eval.json"
+    sel = detector.current(root)
+    name = sel["detector"] if sel else detector.BASELINE
+    conf = float(sel["count_conf"]) if sel else detector.DEFAULT_COUNT_CONF
+    base = {"detector": {"name": name, "count_conf": conf,
+                         "source": sel["source"] if sel else "default"},
+            "count_conf_threshold": conf}
+    me = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else None
+    if not me or me.get("synthetic") or me.get("n_frames_labelled") is None:
+        return {**base, "model_eval": model_eval_placeholder(), "pending": True,
+                "provisional": True, "provisional_reason": PROVISIONAL_REASON}
+    valid = me.get("valid_classes") or []
+    if me.get("config") != name or conf != me.get("conf_threshold"):
+        reason = (f"active detector {name} @ {conf} is not the evaluated winner "
+                  f"{me.get('config')} @ {me.get('conf_threshold')}: run "
+                  "`python -m pipeline.flows --cams all --skip-detect --detector auto`")
+    elif "motorcycle" not in valid:
+        reason = f"evaluated: {me.get('decision')}; motorcycle shares are not validated"
+    else:
+        reason = None
+    return {**base, "model_eval": me, "pending": False, "provisional": reason is not None,
+            "provisional_reason": reason}
+
+
 def analysis_sections() -> tuple[dict[str, list[dict]], list[str]]:
     out, pending = {}, []
     for name, fn in ANALYSIS_FILES.items():
@@ -199,10 +229,12 @@ def draw_boxes(img: np.ndarray, boxes: list[tuple[str, float, float, float, floa
     return out
 
 
-def make_thumbs(root: Path, out: Path, conf: float = COUNT_CONF) -> tuple[dict[str, str], list[str]]:
-    """Write thumbs; returns ({camera_id: relative path}, notes about skipped cameras)."""
+def make_thumbs(root: Path, out: Path, conf: float | None = None) -> tuple[dict[str, str], list[str]]:
+    """Write thumbs (boxes of the active detector); returns ({camera_id: path}, skip notes)."""
+    det_path, _, active_conf = detector.active_paths(root)
+    conf = active_conf if conf is None else conf
     counts = pl.read_parquet(root / "silver" / "frame_counts.parquet")
-    det = pl.read_parquet(root / "silver" / "detections.parquet")
+    det = pl.read_parquet(det_path)
     pick = pick_thumb_frames(counts)
     det = det.filter((pl.col("conf") >= conf) & pl.col("path").is_in(pick["path"].implode()))
     by_path = {k[0]: g for k, g in det.group_by("path")}
@@ -260,6 +292,7 @@ def main() -> None:
     if not a.no_thumbs:
         print(f"  thumbs: {len(thumbs)}/100 cameras")
     sections, pending = analysis_sections()
+    ev = evaluation_state(a.data_root)
     meta = {
         "contract_version": CONTRACT_VERSION,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -267,10 +300,11 @@ def main() -> None:
         "date_start": config.DATE_START,
         "date_end": config.DATE_END,
         "classes": CLASSES,
-        "provisional": True,
-        "provisional_reason": PROVISIONAL_REASON,
-        "count_conf_threshold": COUNT_CONF,
-        "sections_pending": pending + ["model_eval"],
+        "provisional": ev["provisional"],
+        "provisional_reason": ev["provisional_reason"],
+        "count_conf_threshold": ev["count_conf_threshold"],
+        "detector": ev["detector"],
+        "sections_pending": pending + (["model_eval"] if ev["pending"] else []),
         "analysis_notes": {k: v for k, v in ANALYSIS_NOTES.items() if k not in pending},
     }
     files = {
@@ -278,7 +312,7 @@ def main() -> None:
         "cameras.json": build_cameras(thumbs),
         "camera_hourly_mix.json": build_hourly(),
         "frame_quality.json": build_frame_quality(a.data_root),
-        "model_eval.json": model_eval_placeholder(),
+        "model_eval.json": ev["model_eval"],
         **{f"{name}.json": rows for name, rows in sections.items()},
     }
     for name, obj in files.items():

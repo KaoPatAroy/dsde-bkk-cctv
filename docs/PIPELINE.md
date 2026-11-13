@@ -84,3 +84,29 @@ Open http://127.0.0.1:4200/runs : the flow run shows the task graph (ingest, qua
 ## Detector scoring step (A6 part 2)
 
 Not part of `pipeline/flows.py`. It runs after the human/AI labels exist and before the final detect / full rerun: `python -m analysis.eval_detector` scores every `silver/eval_candidates/<config>` against the labels (pre-registered rule, issue #6), writes `data/gold/eval/model_eval_full.json`, `model_eval.json` (contract) and `docs/reports/A6_eval.md`, and names the winning config and its chosen confidence threshold. Dry run without labels: `python -m analysis.eval_detector --demo <scratch dir>` (SYNTHETIC output, never commit it).
+
+## Switching to the evaluated detector
+
+Counts, thumbnails and the analysis read the **active detector** in `data/silver/active/`: boxes clipped
+to the frame, plus `selection.json` with the detector name and count threshold. Before any choice it is
+the baseline `yolo26m-640` at conf 0.25, so all exports stay provisional.
+
+Once the human labels are in:
+
+```bash
+python -m analysis.eval_detector                                   # picks winner + threshold
+python -m pipeline.flows --cams all --skip-detect --detector auto  # switch, rerun downstream
+```
+
+- `--detector auto` reads `data/gold/eval/model_eval.json` and refuses synthetic results.
+- Later runs keep the active detector. `python -m pipeline.detector --show` prints which one is active.
+- A manual choice: `--detector rtdetr-l-640 --count-conf 0.3`.
+- Every non-baseline detector reads `data/silver/candidates_full/<config>/`. Build one with
+  `python -m pipeline.detect_candidates --config <config> --full` (resumable).
+
+The export drops `provisional` only when all three hold:
+- a real evaluation exists
+- the active detector and threshold equal the evaluated winner
+- motorcycle is a valid class
+
+Otherwise `meta.provisional_reason` says why. `meta.detector` always names the active detector.

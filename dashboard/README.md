@@ -17,3 +17,9 @@ npm run dev
 ```
 
 Run `npm run build` before submitting dashboard changes.
+
+## Map tiles
+
+The demo map uses the public `vector.openstreetmap.org` tile service with OpenStreetMap
+attribution. The service does not provide an uptime guarantee, so a production deployment
+should use a managed tile provider or a self-hosted tile service.

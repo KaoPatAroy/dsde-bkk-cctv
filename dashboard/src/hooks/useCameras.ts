@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import type { Camera, DashboardMeta, StreetType } from '../types'
+import { fetchJsonCached } from '../lib/dataClient'
+import { AI_READY_HIGH_THRESHOLD, type Camera, type DashboardMeta, type StreetTypeDefinition } from '../types'
 
 interface RawMeta {
   contract_version: string
@@ -41,61 +42,60 @@ interface RawCamera {
 
 interface RawHourlyMix {
   camera_id: string
-  date: string
-  hour: number
-  rain_mm: number | null
+  is_rain: boolean | null
+}
+
+interface RawStreetType {
+  street_type: string
+  n_cameras: number
+  description: string
 }
 
 interface CameraState {
   cameras: Camera[]
   meta: DashboardMeta | null
-  rainObservedAt: string | null
+  streetTypes: StreetTypeDefinition[]
   loading: boolean
   error: string | null
 }
 
-const streetTypes = new Set<StreetType>(['motorcycle-heavy', 'bus corridor', 'truck/van-heavy'])
+const streetTypeColors = ['#ff6b55', '#61c9f2', '#f5c451', '#b27cf0', '#57d6a2', '#f28ac2']
 
-function normalizeStreetType(value: string | null): StreetType {
-  return value && streetTypes.has(value as StreetType) ? value as StreetType : 'unclassified'
-}
-
-function latestRainSnapshot(rows: RawHourlyMix[]) {
-  const latestKey = rows.reduce((latest, row) => {
-    const key = `${row.date}T${String(row.hour).padStart(2, '0')}:00:00`
-    return key > latest ? key : latest
-  }, '')
-
-  const rainByCamera = new Map<string, number | null>()
+function summarizeRain(rows: RawHourlyMix[]) {
+  const summary = new Map<string, { rainyHours: number; observedHours: number }>()
   rows.forEach((row) => {
-    const key = `${row.date}T${String(row.hour).padStart(2, '0')}:00:00`
-    if (key === latestKey) rainByCamera.set(row.camera_id, row.rain_mm)
+    if (row.is_rain == null) return
+    const current = summary.get(row.camera_id) ?? { rainyHours: 0, observedHours: 0 }
+    current.observedHours += 1
+    if (row.is_rain) current.rainyHours += 1
+    summary.set(row.camera_id, current)
   })
-
-  return { latestKey: latestKey || null, rainByCamera }
-}
-
-async function fetchJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal })
-  if (!response.ok) throw new Error(`โหลดข้อมูลไม่สำเร็จ (${response.status})`)
-  return response.json() as Promise<T>
+  return summary
 }
 
 export function useCameras({ withRain = true }: { withRain?: boolean } = {}): CameraState {
-  const [state, setState] = useState<CameraState>({ cameras: [], meta: null, rainObservedAt: null, loading: true, error: null })
+  const [state, setState] = useState<CameraState>({ cameras: [], meta: null, streetTypes: [], loading: true, error: null })
 
   useEffect(() => {
-    const controller = new AbortController()
+    let cancelled = false
     const dataRoot = `${import.meta.env.BASE_URL}data`
+    setState((current) => ({ ...current, loading: true, error: null }))
 
     Promise.all([
-      fetchJson<RawMeta>(`${dataRoot}/meta.json`, controller.signal),
-      fetchJson<RawCamera[]>(`${dataRoot}/cameras.json`, controller.signal),
-      withRain ? fetchJson<RawHourlyMix[]>(`${dataRoot}/camera_hourly_mix.json`, controller.signal) : Promise.resolve([]),
+      fetchJsonCached<RawMeta>(`${dataRoot}/meta.json`),
+      fetchJsonCached<RawCamera[]>(`${dataRoot}/cameras.json`),
+      fetchJsonCached<RawStreetType[]>(`${dataRoot}/street_types.json`),
+      withRain ? fetchJsonCached<RawHourlyMix[]>(`${dataRoot}/camera_hourly_mix.json`) : Promise.resolve([]),
     ])
-      .then(([rawMeta, rawCameras, hourlyMix]) => {
-        if (!Array.isArray(rawCameras) || rawCameras.length === 0) throw new Error('ไม่พบข้อมูลกล้องที่มีพิกัด')
-        const { latestKey, rainByCamera } = latestRainSnapshot(Array.isArray(hourlyMix) ? hourlyMix : [])
+      .then(([rawMeta, rawCameras, rawStreetTypes, hourlyMix]) => {
+        if (!Array.isArray(rawCameras) || rawCameras.length === 0) throw new Error('No cameras with coordinates were found.')
+        const rainByCamera = summarizeRain(Array.isArray(hourlyMix) ? hourlyMix : [])
+        const streetTypes = (Array.isArray(rawStreetTypes) ? rawStreetTypes : []).map((streetType, index) => ({
+          streetType: streetType.street_type,
+          nCameras: streetType.n_cameras,
+          description: streetType.description,
+          color: streetTypeColors[index % streetTypeColors.length],
+        }))
         const cameras = rawCameras
           .filter((camera) => camera.camera_id && Number.isFinite(camera.lat) && Number.isFinite(camera.lon))
           .map((camera) => ({
@@ -108,8 +108,8 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
             longitude: camera.lon,
             ipAddress: '—',
             imageCount: camera.n_frames_total,
-            status: camera.ai_ready_pct >= 0.9 ? 'active' : 'review',
-            streetType: normalizeStreetType(camera.street_type),
+            status: camera.ai_ready_pct * 100 >= AI_READY_HIGH_THRESHOLD ? 'active' : 'review',
+            streetType: camera.street_type,
             aiReadyPercentage: Math.round(camera.ai_ready_pct * 1000) / 10,
             carShare: camera.share_car == null ? null : Math.round(camera.share_car * 1000) / 10,
             motorcycleShare: camera.share_motorcycle == null ? null : Math.round(camera.share_motorcycle * 1000) / 10,
@@ -122,7 +122,8 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
             framesOk: camera.n_frames_ok,
             mainFailReason: camera.main_fail_reason,
             crashes500m: camera.crashes_500m,
-            rainMm: rainByCamera.get(camera.camera_id) ?? null,
+            rainyHours: rainByCamera.get(camera.camera_id)?.rainyHours ?? null,
+            rainHoursObserved: rainByCamera.get(camera.camera_id)?.observedHours ?? 0,
             nearestRainStation: camera.nearest_rain_station,
             rainStationDistM: camera.rain_station_dist_m,
             thumb: camera.thumb,
@@ -139,14 +140,13 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           sectionsPending: rawMeta.sections_pending ?? [],
         }
 
-        setState({ cameras, meta, rainObservedAt: latestKey, loading: false, error: null })
+        if (!cancelled) setState({ cameras, meta, streetTypes, loading: false, error: null })
       })
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-        setState({ cameras: [], meta: null, rainObservedAt: null, loading: false, error: error instanceof Error ? error.message : 'เกิดข้อผิดพลาด' })
+        if (!cancelled) setState({ cameras: [], meta: null, streetTypes: [], loading: false, error: error instanceof Error ? error.message : 'Unable to load camera data.' })
       })
 
-    return () => controller.abort()
+    return () => { cancelled = true }
   }, [withRain])
 
   return state

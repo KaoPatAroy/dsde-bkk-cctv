@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { fetchJsonCached } from '../lib/dataClient'
 
 export interface CameraHourlyPoint {
   cameraId: string
@@ -49,12 +50,6 @@ interface CameraAnalyticsState {
   error: string | null
 }
 
-async function fetchJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal })
-  if (!response.ok) throw new Error(`โหลดข้อมูลวิเคราะห์ไม่สำเร็จ (${response.status})`)
-  return response.json() as Promise<T>
-}
-
 export function useCameraAnalytics(cameraId: string | undefined): CameraAnalyticsState {
   const [state, setState] = useState<CameraAnalyticsState>({ hourly: [], quality: [], loading: true, error: null })
 
@@ -64,12 +59,13 @@ export function useCameraAnalytics(cameraId: string | undefined): CameraAnalytic
       return
     }
 
-    const controller = new AbortController()
+    let cancelled = false
     const dataRoot = `${import.meta.env.BASE_URL}data`
+    setState({ hourly: [], quality: [], loading: true, error: null })
 
     Promise.all([
-      fetchJson<RawHourlyPoint[]>(`${dataRoot}/camera_hourly_mix.json`, controller.signal),
-      fetchJson<RawFrameQuality[]>(`${dataRoot}/frame_quality.json`, controller.signal),
+      fetchJsonCached<RawHourlyPoint[]>(`${dataRoot}/camera_hourly_mix.json`),
+      fetchJsonCached<RawFrameQuality[]>(`${dataRoot}/frame_quality.json`),
     ])
       .then(([hourlyRows, qualityRows]) => {
         const hourly = (Array.isArray(hourlyRows) ? hourlyRows : [])
@@ -92,14 +88,13 @@ export function useCameraAnalytics(cameraId: string | undefined): CameraAnalytic
           .filter((row) => row.camera_id === cameraId)
           .map((row) => ({ cameraId: row.camera_id, timestamp: row.ts, status: row.status }))
 
-        setState({ hourly, quality, loading: false, error: null })
+        if (!cancelled) setState({ hourly, quality, loading: false, error: null })
       })
       .catch((error: unknown) => {
-        if (error instanceof DOMException && error.name === 'AbortError') return
-        setState({ hourly: [], quality: [], loading: false, error: error instanceof Error ? error.message : 'เกิดข้อผิดพลาด' })
+        if (!cancelled) setState({ hourly: [], quality: [], loading: false, error: error instanceof Error ? error.message : 'Unable to load camera analytics.' })
       })
 
-    return () => controller.abort()
+    return () => { cancelled = true }
   }, [cameraId])
 
   return state

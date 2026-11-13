@@ -10,7 +10,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { FeatureCollection, Point } from 'geojson'
 import { bkkVisionStyle } from '../map/bkkVisionStyle'
-import type { Camera } from '../types'
+import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, type Camera, type StreetTypeDefinition } from '../types'
 
 setWorkerUrl(workerUrl)
 
@@ -23,6 +23,7 @@ interface BangkokVectorMapProps {
   colorMode: CameraColorMode
   showRain: boolean
   showAccidents: boolean
+  streetTypes: StreetTypeDefinition[]
   selectedCameraId: string | null
   onSelectCamera: (camera: Camera) => void
 }
@@ -37,12 +38,13 @@ type CameraProperties = {
   motorcycleShare: Camera['motorcycleShare']
 }
 
-function cameraColorExpression(mode: CameraColorMode) {
+function cameraColorExpression(mode: CameraColorMode, streetTypes: StreetTypeDefinition[]) {
   if (mode === 'streetType') {
-    return ['match', ['get', 'streetType'], 'motorcycle-heavy', '#ff6b55', 'bus corridor', '#61c9f2', 'truck/van-heavy', '#f5c451', '#899795']
+    if (!streetTypes.length) return '#899795'
+    return ['match', ['get', 'streetType'], ...streetTypes.flatMap((item) => [item.streetType, item.color]), '#899795']
   }
   if (mode === 'aiReady') {
-    return ['step', ['get', 'aiReadyPercentage'], '#ef6548', 85, '#f1b84b', 95, '#8bd936']
+    return ['step', ['get', 'aiReadyPercentage'], '#ef6548', AI_READY_REVIEW_THRESHOLD, '#f1b84b', AI_READY_HIGH_THRESHOLD, '#8bd936']
   }
   if (mode === 'motorcycle') {
     return ['case', ['==', ['get', 'motorcycleShare'], null], '#899795', ['interpolate', ['linear'], ['get', 'motorcycleShare'], 0, '#57c7ef', 20, '#f5c451', 45, '#ef6548']]
@@ -50,23 +52,23 @@ function cameraColorExpression(mode: CameraColorMode) {
   return ['match', ['get', 'status'], 'review', '#f1a93b', '#8bd936']
 }
 
-function toRainGeoJson(cameras: Camera[]): FeatureCollection<Point, { intensity: number; rainMm: number }> {
+function toRainGeoJson(cameras: Camera[]): FeatureCollection<Point, { intensity: number; rainyHours: number }> {
   return {
     type: 'FeatureCollection',
     features: cameras
-      .filter((camera) => camera.rainMm != null && camera.rainMm > 0)
+      .filter((camera) => camera.rainyHours != null && camera.rainyHours > 0)
       .map((camera) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
         properties: {
-          intensity: Math.min(1, Math.max(0.35, (camera.rainMm ?? 0) / 4)),
-          rainMm: camera.rainMm ?? 0,
+          intensity: Math.min(1, Math.max(0.3, (camera.rainyHours ?? 0) / 12)),
+          rainyHours: camera.rainyHours ?? 0,
         },
       })),
   }
 }
 
-function toAccidentGeoJson(cameras: Camera[]): FeatureCollection<Point, { severity: 'medium' | 'high'; crashes: number }> {
+function toAccidentGeoJson(cameras: Camera[]): FeatureCollection<Point, { crashes: number }> {
   return {
     type: 'FeatureCollection',
     features: cameras
@@ -75,7 +77,6 @@ function toAccidentGeoJson(cameras: Camera[]): FeatureCollection<Point, { severi
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
         properties: {
-          severity: (camera.crashes500m ?? 0) >= 5 ? 'high' : 'medium',
           crashes: camera.crashes500m ?? 0,
         },
       })),
@@ -177,7 +178,7 @@ function createClusterCameraIcon() {
   return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, selectedCameraId, onSelectCamera }: BangkokVectorMapProps) {
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera }: BangkokVectorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const camerasRef = useRef(cameras)
@@ -186,6 +187,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   const colorModeRef = useRef(colorMode)
   const showRainRef = useRef(showRain)
   const showAccidentsRef = useRef(showAccidents)
+  const streetTypesRef = useRef(streetTypes)
   const cameraGeoJson = useMemo(() => toCameraGeoJson(cameras), [cameras])
   const rainGeoJson = useMemo(() => toRainGeoJson(cameras), [cameras])
   const accidentGeoJson = useMemo(() => toAccidentGeoJson(cameras), [cameras])
@@ -196,6 +198,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   colorModeRef.current = colorMode
   showRainRef.current = showRain
   showAccidentsRef.current = showAccidents
+  streetTypesRef.current = streetTypes
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -285,9 +288,9 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         source: 'accidents',
         layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
         paint: {
-          'circle-color': ['match', ['get', 'severity'], 'high', '#ff4f5f', '#ffb547'],
-          'circle-radius': 15,
-          'circle-opacity': 0.2,
+          'circle-color': '#aebbb7',
+          'circle-radius': 12,
+          'circle-opacity': 0.16,
           'circle-blur': 0.45,
         },
       })
@@ -297,10 +300,10 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         source: 'accidents',
         layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
         paint: {
-          'circle-color': ['match', ['get', 'severity'], 'high', '#ff4f5f', '#ffb547'],
-          'circle-radius': ['interpolate', ['linear'], ['get', 'crashes'], 1, 5, 15, 8, 120, 11],
-          'circle-stroke-color': '#fff2df',
-          'circle-stroke-width': 1.5,
+          'circle-color': '#aebbb7',
+          'circle-radius': 6,
+          'circle-stroke-color': '#edf3f0',
+          'circle-stroke-width': 1.25,
         },
       })
 
@@ -367,7 +370,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         source: 'cameras',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': cameraColorExpression(colorModeRef.current) as never,
+          'circle-color': cameraColorExpression(colorModeRef.current, streetTypesRef.current) as never,
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 15, 12],
           'circle-opacity': 0.22,
           'circle-blur': 0.6,
@@ -380,7 +383,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         source: 'cameras',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': cameraColorExpression(colorModeRef.current) as never,
+          'circle-color': cameraColorExpression(colorModeRef.current, streetTypesRef.current) as never,
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 15, 7],
           'circle-stroke-color': '#d9ffb0',
           'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2],
@@ -454,7 +457,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
       const metrics = document.createElement('small')
       title.textContent = `CAM-${camera.cameraId}`
       location.textContent = camera.location
-      metrics.textContent = `AI ready ${camera.aiReadyPercentage}% · Motorcycle ${camera.motorcycleShare == null ? 'No data' : `${camera.motorcycleShare}%`}`
+      metrics.textContent = `AI-ready slots ${camera.aiReadyPercentage}% · Visible motorcycle share ${camera.motorcycleShare == null ? 'No data' : `${camera.motorcycleShare}%`}`
       content.append(title, location, metrics)
       hoverPopup.setLngLat([coordinates[0], coordinates[1]]).setDOMContent(content).addTo(map)
     })
@@ -499,10 +502,10 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   useEffect(() => {
     const map = mapRef.current
     if (!map || !map.isStyleLoaded() || !map.getLayer('camera-points')) return
-    const color = cameraColorExpression(colorMode) as never
+    const color = cameraColorExpression(colorMode, streetTypes) as never
     map.setPaintProperty('camera-points', 'circle-color', color)
     map.setPaintProperty('camera-points-glow', 'circle-color', color)
-  }, [colorMode])
+  }, [colorMode, streetTypes])
 
   useEffect(() => {
     const map = mapRef.current

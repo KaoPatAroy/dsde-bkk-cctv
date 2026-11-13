@@ -1,5 +1,14 @@
 export type CameraStatus = 'active' | 'review'
-export type StreetType = 'motorcycle-heavy' | 'bus corridor' | 'truck/van-heavy' | 'unclassified'
+
+export const AI_READY_REVIEW_THRESHOLD = 85
+export const AI_READY_HIGH_THRESHOLD = 95
+
+export interface StreetTypeDefinition {
+  streetType: string
+  nCameras: number
+  description: string
+  color: string
+}
 
 export interface DashboardMeta {
   contractVersion: string
@@ -23,7 +32,7 @@ export interface Camera {
   ipAddress: string
   imageCount: number
   status: CameraStatus
-  streetType: StreetType
+  streetType: string | null
   aiReadyPercentage: number
   carShare: number | null
   motorcycleShare: number | null
@@ -36,7 +45,8 @@ export interface Camera {
   framesOk: number
   mainFailReason: string | null
   crashes500m: number | null
-  rainMm: number | null
+  rainyHours: number | null
+  rainHoursObserved: number
   nearestRainStation: string | null
   rainStationDistM: number | null
   thumb: string | null

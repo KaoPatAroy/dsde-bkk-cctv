@@ -24,7 +24,7 @@ const navigation = [
     label: 'Explore',
     items: [
       { label: 'Camera map', icon: Map, to: '/' },
-      { label: 'Dashboards', icon: LayoutDashboard, to: '/dashboards' },
+      { label: 'Compare', icon: LayoutDashboard, to: '/compare' },
     ],
   },
   {
@@ -90,8 +90,8 @@ export function AppShell({ children, dataStart, dataEnd }: AppShellProps) {
           <button type="button" className={topbarPanel === 'help' ? 'active' : ''} aria-label="Help" aria-expanded={topbarPanel === 'help'} onClick={() => setTopbarPanel((panel) => panel === 'help' ? null : 'help')}><CircleHelp size={17} /></button>
           <span className="avatar">B</span>
           {topbarPanel && <div className="topbar-popover">
-            {topbarPanel === 'filters' && <><strong>Camera filters</strong><span>Status and metric filters are available on the camera map.</span><button type="button" onClick={() => { navigate('/'); setTopbarPanel(null) }}>Open camera map</button></>}
-            {topbarPanel === 'help' && <><strong>Workspace help</strong><span>Use the scene controls to inspect the frame, zoom, and move through hourly observations.</span><button type="button" onClick={() => setTopbarPanel(null)}>Got it</button></>}
+            {topbarPanel === 'filters' && <><strong>Page filters</strong><span>Use the controls on the camera map or comparison page to narrow the historical data.</span><button type="button" onClick={() => { navigate('/compare'); setTopbarPanel(null) }}>Open comparisons</button></>}
+            {topbarPanel === 'help' && <><strong>Workspace help</strong><span>Explore camera locations, inspect representative frames, or compare visible detected vehicle shares.</span><button type="button" onClick={() => setTopbarPanel(null)}>Got it</button></>}
           </div>}
         </div>
       </header>

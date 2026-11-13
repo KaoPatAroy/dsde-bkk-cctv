@@ -26,7 +26,7 @@ from pipeline import config
 from pipeline.frame_counts import COUNT_CONF
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.1.0"  # same as pipeline.make_mocks
+CONTRACT_VERSION = "0.2.0"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (

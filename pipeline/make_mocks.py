@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.1.0"
+CONTRACT_VERSION = "0.2.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -188,24 +188,42 @@ def main() -> None:
              "ci_high_pp": round(-STREET_TYPES[t]["motorcycle"] * 5, 1)}
         for t in type_names
     ]
+    # Evaluated shape (as written by analysis.eval_detector). Mock: synthetic=true, fake numbers.
+    # (class, precision, recall, f1, support, count_mae_pct_day, share_bias_pp_day, passed)
+    eval_rows = [
+        ("car", 0.91, 0.84, 0.87, 410, 18.0, 3.1, True),
+        ("motorcycle", 0.82, 0.61, 0.70, 290, 41.0, -6.2, False),
+        ("bus", 0.88, 0.79, 0.83, 31, 24.0, 0.4, True),
+        ("truck", 0.66, 0.58, 0.62, 42, 35.0, 2.7, False),
+        ("person", 0.74, 0.49, 0.59, 150, 52.0, None, None),
+        ("bicycle", None, None, None, 0, None, None, None),
+    ]
     model_eval = {
         "n_frames_labelled": 600,
         "threshold_f1": 0.6,
+        "decision": "MOCK: no detector meets the pre-registered rule for motorcycle, truck "
+                    "(motorcycle fails); valid only for: car, bus",
+        "selected": True,
+        "valid_classes": ["car", "bus"],
+        "synthetic": True,
+        "config": "mock-detector",
+        "conf_threshold": 0.25,
         "by_class": [
-            dict(**{"class": "car"}, precision=0.91, recall=0.84, f1=0.87, support=4100),
-            dict(**{"class": "motorcycle"}, precision=0.82, recall=0.61, f1=0.70, support=2900),
-            dict(**{"class": "bus"}, precision=0.88, recall=0.79, f1=0.83, support=310),
-            dict(**{"class": "truck"}, precision=0.66, recall=0.58, f1=0.62, support=420),
-            dict(**{"class": "person"}, precision=0.74, recall=0.49, f1=0.59, support=1500),
+            {"class": c, "precision": p, "recall": rc, "f1": f1, "support": sup,
+             "count_mae_pct_day": mae, "share_bias_pp_day": bias, "passed": ok,
+             "selected": ok}
+            for c, p, rc, f1, sup, mae, bias, ok in eval_rows
         ],
         "by_lighting": [
-            dict(lighting=lt, **{"class": c}, precision=p, recall=rc, f1=round(2 * p * rc / (p + rc), 2))
-            for lt, c, p, rc in [
-                ("day", "car", 0.93, 0.88), ("night", "car", 0.85, 0.72),
-                ("day", "motorcycle", 0.85, 0.68), ("night", "motorcycle", 0.70, 0.41),
+            dict(lighting=lt, **{"class": c}, precision=p, recall=rc,
+                 f1=round(2 * p * rc / (p + rc), 2), count_mae_pct=mae, share_bias_pp=bias)
+            for lt, c, p, rc, mae, bias in [
+                ("day", "car", 0.93, 0.88, 15.0, 2.5), ("night", "car", 0.85, 0.72, 28.0, 4.0),
+                ("day", "motorcycle", 0.85, 0.68, 38.0, -5.5),
+                ("night", "motorcycle", 0.70, 0.41, 60.0, -9.0),
             ]
         ],
-        "inter_annotator": {"n_overlap": 100, "count_agreement": 0.88},
+        "inter_annotator": {"n_overlap": 20, "count_agreement": 0.88},
     }
     ranked = sorted(cameras, key=lambda c: (c["share_motorcycle"] or 0) * (1.2 - c["ai_ready_pct"]),
                     reverse=True)[:10]

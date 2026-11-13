@@ -52,8 +52,19 @@ MODEL_EVAL = {
     "n_frames_labelled": "i?", "threshold_f1": "n?", "by_class": "list", "by_lighting": "list",
     "inter_annotator": "dict",
 }
-BY_CLASS = {"class": "s", "precision": "n", "recall": "n", "f1": "n", "support": "i"}
-BY_LIGHT = {"lighting": "s", "class": "s", "precision": "n", "recall": "n", "f1": "n"}
+# Present once human labels are evaluated (analysis.eval_detector); absent in the pending placeholder.
+MODEL_EVAL_EVALUATED = {
+    "decision": "s", "selected": "b", "valid_classes": "[s]", "synthetic": "b", "config": "s",
+    "conf_threshold": "n",
+}
+BY_CLASS = {
+    "class": "s", "precision": "n?", "recall": "n?", "f1": "n?", "support": "i?",
+    "count_mae_pct_day": "n?", "share_bias_pp_day": "n?", "passed": "b?", "selected": "b?",
+}
+BY_LIGHT = {
+    "lighting": "s", "class": "s", "precision": "n?", "recall": "n?", "f1": "n?",
+    "count_mae_pct": "n?", "share_bias_pp": "n?",
+}
 STREET = {
     "street_type": "s", "n_cameras": "i", "description": "s",
     **{f"share_{c}": "n" for c in CLASSES[:4]},
@@ -254,6 +265,8 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
     me = load("model_eval.json")
     if me is not None:
         check_obj(me, MODEL_EVAL, "model_eval.json", errs, extra_ok=True)
+        if isinstance(me, dict) and me.get("n_frames_labelled") is not None:
+            check_obj(me, MODEL_EVAL_EVALUATED, "model_eval.json", errs, extra_ok=True)
         if isinstance(me, dict):
             check_rows(me.get("by_class", []), BY_CLASS, "model_eval.by_class", errs)
             check_rows(me.get("by_lighting", []), BY_LIGHT, "model_eval.by_lighting", errs)

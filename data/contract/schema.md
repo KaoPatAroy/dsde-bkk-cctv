@@ -60,12 +60,42 @@ All files are UTF-8 JSON. Times are Asia/Bangkok local time, ISO 8601 without of
 | status | string | `ok` \| `missing` \| `blank` \| `frozen` \| `dark` \| `blur` \| `glare` \| `corrupt` |
 
 ## `model_eval.json`
+Two states. Show the verdict, not just the metrics: a class is usable in claims **only if `selected` is `true`** for that class.
+
+**Pending** (before human labels are evaluated; written by `pipeline.export`): `n_frames_labelled` and `threshold_f1` are `null`, `by_class` and `by_lighting` are `[]`, and `meta.sections_pending` contains `"model_eval"`. Show a "pending" state.
+
+**Evaluated** (written by `analysis.eval_detector`, issue #6):
 ```json
 { "n_frames_labelled": 600, "threshold_f1": 0.6,
-  "by_class": [{ "class": "motorcycle", "precision": 0.8, "recall": 0.6, "f1": 0.69, "support": 1234 }],
-  "by_lighting": [{ "lighting": "day", "class": "motorcycle", "precision": 0.8, "recall": 0.7, "f1": 0.75 }],
-  "inter_annotator": { "n_overlap": 100, "count_agreement": 0.9 } }
+  "decision": "selected config meets the pre-registered rule for: car, motorcycle (TEST day frames); no detector meets it for bus, truck",
+  "selected": true, "valid_classes": ["car", "motorcycle"], "synthetic": false,
+  "config": "rtdetr-l-640", "conf_threshold": 0.3,
+  "by_class": [{ "class": "motorcycle", "precision": 0.96, "recall": 0.63, "f1": 0.76, "support": 57,
+                 "count_mae_pct_day": 26.5, "share_bias_pp_day": -0.8, "passed": true, "selected": true }],
+  "by_lighting": [{ "lighting": "day", "class": "motorcycle", "precision": 0.98, "recall": 0.58, "f1": 0.73,
+                    "count_mae_pct": 26.5, "share_bias_pp": -0.8 }],
+  "inter_annotator": { "n_overlap": 20, "count_agreement": 0.71 } }
 ```
+
+| field | type | note |
+|---|---|---|
+| n_frames_labelled | int \| null | frames with a reference label (human or accepted AI) |
+| threshold_f1 | number \| null | secondary target: motorcycle F1 ≥ this on day frames |
+| decision | string | plain-language verdict; show it as a banner |
+| selected | bool | `false` = no detector meets the pre-registered rule for any vehicle class |
+| valid_classes | string[] | vehicle classes that pass; only these may be presented as reliable |
+| synthetic | bool | `true` = test/demo labels, not real: show a "TEST DATA" banner and treat as not evaluated |
+| config / conf_threshold | string / number | chosen detector and confidence threshold |
+| by_class[] | | one row per class: car, motorcycle, bus, truck, person, bicycle |
+| · precision / recall / f1 | number \| null | fractions 0–1 from blind human **box** frames (TEST half, small n); `null` = no data, never show as 0 |
+| · support | int \| null | human boxes of this class |
+| · count_mae_pct_day | number \| null | count MAE as **percent** of the mean reference count (day frames, TEST half); rule: ≤ 30 |
+| · share_bias_pp_day | number \| null | detector share minus reference share, **percentage points** (day, TEST half); rule: abs ≤ 5 |
+| · passed / selected | bool \| null | pre-registered rule passed / class usable in claims; `null` for person and bicycle (not vehicle-mix classes) |
+| by_lighting[] | | one row per `lighting` (`day` \| `dusk` \| `night` \| `dawn`) × class, same metric fields (`count_mae_pct`, `share_bias_pp`, no pass flags) |
+| inter_annotator | object | `n_overlap` (shared human frames), `count_agreement` (0–1); either may be `null` |
+
+Other fields (`reference_source`, `ai_accepted_classes`, `decision_detail`, `selection_basis`, `motorcycle_f1_day_blind`, `note`) are informational and may be ignored by the dashboard.
 
 ## `street_types.json`
 | field | type | note |

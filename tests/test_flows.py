@@ -79,8 +79,8 @@ def _stub_all(monkeypatch, order):
             return {"step": name, "status": "ran", "seconds": 0.0}
         return fn
 
-    for t in ["ingest_task", "quality_task", "detect_task", "frame_counts_task",
-              "aggregate_task", "analysis_task"]:
+    for t in ["ingest_task", "quality_task", "detect_task", "active_detector_task",
+              "frame_counts_task", "aggregate_task", "analysis_task"]:
         monkeypatch.setattr(flows, t, flows.task(mk(t), name=t))
     monkeypatch.setattr(flows, "scraper_task", flows.task(
         lambda name, refresh=False, force=False: order.append(f"scrape_{name}")
@@ -101,7 +101,8 @@ def test_flow_wiring_order(data_dir, monkeypatch):
     _stub_all(monkeypatch, order)
     res = flows.bkk_cctv_pipeline(cams="all", export_dir=str(data_dir / "out"))
     seq = [o for o in order if not o.startswith("scrape_")]
-    assert seq == ["ingest_task", "quality_task", "detect_task", "frame_counts_task",
+    assert seq == ["ingest_task", "quality_task", "detect_task", "active_detector_task",
+                   "frame_counts_task",
                    "enrich:6", "aggregate_task", "analysis_task", "export", "validate:True"]
     assert {o for o in order if o.startswith("scrape_")} == {f"scrape_{s}" for s in flows.SCRAPERS}
     assert set(res["scrapers"]) == {f"scrape_{s}" for s in flows.SCRAPERS}

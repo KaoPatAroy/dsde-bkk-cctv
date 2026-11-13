@@ -11,6 +11,11 @@ Nothing here is scored: accuracy needs the human labels (issue #5/#6). Configs:
 * ``<name>`` for a fine-tuned weights file via ``--weights`` (see docs/reports/A6b_moto_candidates.md)
 
 Usage: python -m uv run --frozen python -m pipeline.detect_candidates --config yolo26m-tile2x2
+
+``--full`` runs a config on ALL ok frames (same frame list as ``pipeline.detect``) into
+``data/silver/candidates_full/<config>/`` (``detections.parquet``, ``frames.parquet``, ``timing.json``),
+resumable per 1024-frame chunk in ``<config>/_parts/``. This is the input ``pipeline.flows --detector``
+reads once the label-based evaluation has picked a winner.
 """
 
 from __future__ import annotations
@@ -39,13 +44,18 @@ from pipeline.detect import (
     SCHEMA,
     _read,
     boxes_to_rows,
+    chunk_ids,
+    collect_parts,
     frames_file,
+    ok_frames,
+    split_decoded,
 )
 
 log = logging.getLogger("pipeline.detect_candidates")
 
 MANIFEST = config.ROOT / "labeling" / "eval_set" / "manifest.csv"
 OUT_DIR = config.SILVER / "eval_candidates"
+FULL_DIR = config.SILVER / "candidates_full"
 TILE_GRID = 2  # 2x2 tiles
 TILE_OVERLAP = 0.20  # fraction of a tile shared with its neighbour
 MERGE_IOU = 0.5  # class-wise NMS when merging tile and full-frame boxes
@@ -207,18 +217,102 @@ def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame) -> dic
     return stats
 
 
+def _load(weights: str):
+    from ultralytics import RTDETR, YOLO
+
+    wpath = Path(weights) if Path(weights).suffix == ".pt" else MODEL_DIR / f"{weights}.pt"
+    return (RTDETR if "rtdetr" in wpath.name else YOLO)(str(wpath))
+
+
+def run_config_full(name: str, weights: str, tile: bool, frames: pl.DataFrame,
+                    out_dir: Path | None = None, model=None, predict_fn=_predict) -> dict:
+    """Run one config on ``frames`` in resumable chunks -> ``<out_dir>/<name>/``.
+
+    Finished chunks (``_parts/<chunk_id>.parquet``) are skipped on restart; the chunk id is a hash of
+    its frame paths, so a changed frame list never reuses stale parts.
+    """
+    from pipeline.detect import CHUNK, _chunk_id
+
+    dest = (out_dir or FULL_DIR) / name
+    parts = dest / "_parts"
+    parts.mkdir(parents=True, exist_ok=True)
+    model = model if model is not None else _load(weights)
+    rows_all = frames.rows()
+    pool = ThreadPoolExecutor(READ_WORKERS)
+    predict_fn(model, [np.zeros((*WARMUP_HW, 3), dtype=np.uint8)])  # CUDA warm-up
+    t_start, t_infer, n_infer, skipped = time.time(), 0.0, 0, 0
+    for ci in range(0, len(rows_all), CHUNK):
+        chunk = rows_all[ci:ci + CHUNK]
+        cid = _chunk_id([r[2] for r in chunk])
+        pf = parts / f"{cid}.parquet"
+        if pf.exists():
+            skipped += 1
+            continue
+        out_rows: list[dict] = []
+        chunk_failed: list[str] = []
+        for bi in range(0, len(chunk), BATCH):
+            batch = chunk[bi:bi + BATCH]
+            valid, failed = split_decoded(batch, list(pool.map(_read, [r[2] for r in batch])))
+            chunk_failed += failed
+            if not valid:
+                continue
+            t0 = time.time()
+            if tile:
+                outs = [detect_frame_tiled(model, im, predict_fn) for _, im in valid]
+            else:
+                outs = predict_fn(model, [im for _, im in valid])
+            t_infer += time.time() - t0
+            n_infer += len(valid)
+            for (m, _), (c, p, b) in zip(valid, outs, strict=True):
+                meta = {"camera_id": m[0], "ts": m[1], "path": m[2]}
+                out_rows += boxes_to_rows(meta, c, p, b, name, IMGSZ)
+        # failed list first, part last: the part file marks the chunk as done
+        (parts / f"{cid}.failed").write_text("\n".join(chunk_failed), encoding="utf-8")
+        pl.DataFrame(out_rows, schema=SCHEMA).write_parquet(pf)
+        log.info("[%s] %d/%d frames, %.0fs", name, min(ci + CHUNK, len(rows_all)), len(rows_all),
+                 time.time() - t_start)
+    pool.shutdown()
+    ids = chunk_ids([r[2] for r in rows_all])
+    det = collect_parts(parts, ids).sort("camera_id", "ts", "conf")
+    failed_all: set[str] = set()
+    for i in ids:
+        ff = parts / f"{i}.failed"
+        if ff.exists():
+            failed_all.update(x for x in ff.read_text(encoding="utf-8").split("\n") if x)
+    det.write_parquet(dest / "detections.parquet")
+    frames.with_columns(pl.col("path").is_in(list(failed_all)).alias("decode_failed")).write_parquet(
+        dest / "frames.parquet")
+    stats = {
+        "config": name, "frames": len(rows_all), "decode_failed": len(failed_all),
+        "detections": det.height,
+        "motorcycle_conf025": int(det.filter((pl.col("class_name") == "motorcycle")
+                                             & (pl.col("conf") >= REPORT_CONF)).height),
+        "infer_s_this_session": round(t_infer, 1),
+        "wall_s_this_session": round(time.time() - t_start, 1),
+        "img_per_s_infer": round(n_infer / t_infer, 1) if t_infer else None,
+        "chunks_skipped_resume": skipped,
+    }
+    (dest / "timing.json").write_text(json.dumps(stats, indent=1), encoding="utf-8")
+    return stats
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", required=True, help="|".join(CONFIGS) + " or a custom name")
     ap.add_argument("--weights", help="path to a .pt file for a custom config")
     ap.add_argument("--tile", action="store_true", help="tiling for a custom config")
+    ap.add_argument("--full", action="store_true",
+                    help="all ok frames -> data/silver/candidates_full/<config>/ (resumable)")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     if a.weights:
         cfg = {"weights": a.weights, "tile": a.tile}
     else:
         cfg = CONFIGS[a.config]
-    stats = run_config(a.config, cfg["weights"], cfg["tile"], manifest_frames())
+    if a.full:
+        stats = run_config_full(a.config, cfg["weights"], cfg["tile"], ok_frames())
+    else:
+        stats = run_config(a.config, cfg["weights"], cfg["tile"], manifest_frames())
     log.info("%s", stats)
 
 

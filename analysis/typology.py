@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 import numpy as np
 import polars as pl
@@ -27,7 +28,7 @@ from sklearn.cluster import KMeans
 from sklearn.metrics import adjusted_rand_score, silhouette_samples, silhouette_score
 
 from analysis import common as C
-from pipeline.frame_counts import COUNT_CONF
+from pipeline.detector import active_paths
 
 K_RANGE = range(2, 7)
 K_ELIGIBLE = range(3, 6)  # PROPOSAL A10.2: "3-5 street types"
@@ -209,7 +210,7 @@ def run(data_root, out) -> dict:
     veh = C.vehicle_matrix(cc)
     x = features(veh)
     shares = C.counts_to_shares(veh)
-    box = C.camera_box_area(data_root, cams, COUNT_CONF)
+    box = C.camera_box_area(data_root, cams, active_paths(Path(data_root))[2])
 
     by_date = {}
     for d in sorted(hourly["date"].unique().to_list()):

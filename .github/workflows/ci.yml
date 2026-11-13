@@ -20,6 +20,7 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     permissions:
+      contents: read  # job-level permissions replace the workflow-level block (private repo checkout)
       pull-requests: read
     outputs:
       python: ${{ steps.filter.outputs.python }}

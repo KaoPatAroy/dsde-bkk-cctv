@@ -36,7 +36,7 @@ export interface ModelEvaluation {
   framesLabelled: number | null
   thresholdF1: number | null
   decision: string | null
-  selectedConfig: string | null
+  selected: boolean | null
   validClasses: string[]
   synthetic: boolean
   config: string | null
@@ -83,7 +83,7 @@ interface RawModelEvaluation {
   n_frames_labelled: number | null
   threshold_f1: number | null
   decision?: string | null
-  selected?: string | null
+  selected?: boolean | null
   valid_classes?: string[]
   synthetic?: boolean
   config?: string | null
@@ -126,7 +126,7 @@ export function useTrustData(): TrustDataState {
           framesLabelled: rawEvaluation.n_frames_labelled,
           thresholdF1: rawEvaluation.threshold_f1,
           decision: rawEvaluation.decision ?? null,
-          selectedConfig: rawEvaluation.selected ?? null,
+          selected: rawEvaluation.selected ?? null,
           validClasses: Array.isArray(rawEvaluation.valid_classes) ? rawEvaluation.valid_classes : [],
           synthetic: Boolean(rawEvaluation.synthetic),
           config: rawEvaluation.config ?? null,

@@ -132,9 +132,9 @@ def _hourly_rows(n_cams=100):
     return rows
 
 
-def _write_set(d, cams=None, hourly=None, fq=None, meta_over=None):
+def _write_set(d, cams=None, hourly=None, fq=None, meta_over=None, model_eval=None):
     cams = cams if cams is not None else [_cam(str(i)) for i in range(100)]
-    meta = dict(contract_version="0.1.0", generated_at="x", is_mock=False, date_start="2026-08-25",
+    meta = dict(contract_version="0.2.0", generated_at="x", is_mock=False, date_start="2026-08-25",
                 date_end="2026-08-31", classes=["car", "motorcycle", "bus", "truck", "person"],
                 provisional=True, provisional_reason="test")
     meta.update(meta_over or {})
@@ -145,8 +145,9 @@ def _write_set(d, cams=None, hourly=None, fq=None, meta_over=None):
     files = {
         "meta.json": meta, "cameras.json": cams, "camera_hourly_mix.json": hourly,
         "frame_quality.json": fq,
-        "model_eval.json": dict(n_frames_labelled=None, threshold_f1=None, by_class=[],
-                                by_lighting=[], inter_annotator=dict(n_overlap=None, count_agreement=None)),
+        "model_eval.json": model_eval or dict(
+            n_frames_labelled=None, threshold_f1=None, by_class=[], by_lighting=[],
+            inter_annotator=dict(n_overlap=None, count_agreement=None)),
         "street_types.json": [], "rain_effect.json": [], "survey_priority.json": [],
     }
     for k, v in files.items():
@@ -241,3 +242,46 @@ def test_validator_camera_mutations_fail(tmp_path):
 
 def test_validator_missing_file(tmp_path):
     assert any("file missing" in e for e in validate_contract.validate_dir(tmp_path))
+
+
+def _evaluated_model_eval(**over):
+    """Evaluated model_eval.json as analysis.eval_detector writes it (nulls where no data)."""
+    me = dict(
+        n_frames_labelled=600, threshold_f1=0.6, decision="valid only for: car", selected=True,
+        valid_classes=["car"], synthetic=False, config="rtdetr-l-640", conf_threshold=0.3,
+        by_class=[
+            {"class": "car", "precision": 0.9, "recall": 0.8, "f1": 0.85, "support": 40,
+             "count_mae_pct_day": 20.0, "share_bias_pp_day": 1.5, "passed": True, "selected": True},
+            {"class": "bicycle", "precision": None, "recall": None, "f1": None, "support": None,
+             "count_mae_pct_day": None, "share_bias_pp_day": None, "passed": None,
+             "selected": None},
+        ],
+        by_lighting=[{"lighting": "night", "class": "car", "precision": None, "recall": None,
+                      "f1": None, "count_mae_pct": None, "share_bias_pp": None}],
+        inter_annotator=dict(n_overlap=20, count_agreement=0.7))
+    me.update(over)
+    return me
+
+
+def test_validator_accepts_evaluated_model_eval_with_nulls(tmp_path):
+    _write_set(tmp_path, model_eval=_evaluated_model_eval())
+    assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
+
+
+@pytest.mark.parametrize("over,needle", [
+    ({"selected": "rtdetr-l-640"}, "field 'selected'"),
+    ({"decision": None}, "field 'decision'"),
+    ({"synthetic": None}, "field 'synthetic'"),
+])
+def test_validator_evaluated_model_eval_mutations_fail(tmp_path, over, needle):
+    me = _evaluated_model_eval(**over)
+    _write_set(tmp_path, model_eval=me)
+    assert needle in "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+
+
+def test_validator_evaluated_model_eval_missing_verdict_fails(tmp_path):
+    me = _evaluated_model_eval()
+    del me["valid_classes"]
+    _write_set(tmp_path, model_eval=me)
+    assert "missing field 'valid_classes'" in "\n".join(
+        validate_contract.validate_dir(tmp_path, expect_mock=False))

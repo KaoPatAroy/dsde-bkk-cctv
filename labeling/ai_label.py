@@ -7,6 +7,10 @@ detector scoring only if they pass the pre-registered agreement check.
     python -m labeling.ai_label --dry-run --limit 2     # print the exact command, run nothing
     python -m labeling.ai_label --limit 5               # real run (needs `codex` logged in)
     python -m labeling.ai_label --frames id1,id2 --concurrency 2
+    python -m labeling.ai_label --model gpt-6-luna --effort high --limit 5
+
+All 600 frames must use ONE model + reasoning effort (humans validate that one setting); the run refuses
+to mix settings with labels already in ``labeling/labels/ai_codex/``.
 
 For each frame, ``data/cache/ai_label/inputs/<frame_id>/`` gets the full frame upscaled x3 (Lanczos)
 plus a 2x2 grid of overlapping tiles (~20% overlap) upscaled x3. ``codex exec`` is called
@@ -83,12 +87,14 @@ def prepare_inputs(frame_id: str, frames_dir: Path = FRAMES_DIR,
 
 
 def build_command(images: list[Path], out_path: Path, workdir: Path, model: str | None = None,
-                  binary: str = "codex") -> list[str]:
+                  binary: str = "codex", effort: str | None = None) -> list[str]:
     """The ``codex exec`` command. The prompt is NOT an argument: it goes on stdin (``-i`` is greedy)."""
     cmd = [binary, "exec", "--sandbox", "read-only", "--skip-git-repo-check", "--ephemeral",
            "--color", "never", "-C", str(workdir), "-o", str(out_path)]
     if model:
         cmd += ["-m", model]
+    if effort:
+        cmd += ["-c", f'model_reasoning_effort="{effort}"']
     for img in images:
         cmd += ["-i", str(img)]
     return cmd
@@ -174,19 +180,21 @@ def cli_version(binary: str = "codex") -> str:
 
 
 def label_frame(frame_id: str, runner: Runner, *, prompt: str, prompt_version: str,
-                model: str | None = None, version: str = "unknown", retries: int = 2,
+                model: str | None = None, effort: str | None = None, version: str = "unknown",
+                retries: int = 2,
                 timeout: int = 300, frames_dir: Path = FRAMES_DIR, inputs_dir: Path = INPUTS_DIR,
                 labels_dir: Path = AI_LABELS_DIR) -> dict:
     """Label one frame (1 try + ``retries``), write and return the cache record."""
     images = prepare_inputs(frame_id, frames_dir, inputs_dir)
     workdir = inputs_dir / frame_id
-    base = {"frame_id": frame_id, "model": model or "codex-default", "cli_version": version,
+    base = {"frame_id": frame_id, "model": model or "codex-default",
+            "reasoning_effort": effort or "codex-default", "cli_version": version,
             "prompt_version": prompt_version}
     raw, err = "", ""
     for _ in range(retries + 1):
         with tempfile.TemporaryDirectory() as td:
             out_path = Path(td) / "last_message.txt"
-            cmd = build_command(images, out_path, workdir, model)
+            cmd = build_command(images, out_path, workdir, model, effort=effort)
             try:
                 raw = runner(cmd, prompt, timeout, out_path)
                 rec = {**base, **parse_reply(raw), "failed": False,
@@ -199,6 +207,20 @@ def label_frame(frame_id: str, runner: Runner, *, prompt: str, prompt_version: s
            "notes": "", "raw_text": raw[:RAW_MAX], "timestamp": datetime.now().isoformat(timespec="seconds")}
     _write_json(cache_path(frame_id, labels_dir), rec)
     return rec
+
+
+def existing_settings(labels_dir: Path = AI_LABELS_DIR) -> set[tuple[str, str, str]]:
+    """(model, reasoning_effort, prompt_version) of the successful labels already on disk."""
+    out = set()
+    for p in labels_dir.glob("*.json"):
+        try:
+            r = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not r.get("failed"):
+            out.add((r.get("model", "codex-default"), r.get("reasoning_effort", "codex-default"),
+                     r.get("prompt_version", "?")))
+    return out
 
 
 def select_frames(manifest_ids: list[str], frames: str | None, limit: int | None,
@@ -218,26 +240,35 @@ def main(argv: list[str] | None = None, runner: Runner = subprocess_runner) -> i
     ap.add_argument("--dry-run", action="store_true", help="print the exact command, run nothing")
     ap.add_argument("--concurrency", type=int, default=1, choices=(1, 2, 3))
     ap.add_argument("--model", help="pass -m MODEL to codex (default: your Codex default)")
+    ap.add_argument("--effort", choices=("low", "medium", "high", "xhigh"),
+                    help="model_reasoning_effort for codex (default: your Codex default)")
     ap.add_argument("--timeout", type=int, default=300, help="seconds per call")
     ap.add_argument("--retries", type=int, default=2)
     a = ap.parse_args(argv)
 
     ids = select_frames([r["frame_id"] for r in read_manifest()], a.frames, a.limit)
     prompt, pv = load_prompt()
+    want = (a.model or "codex-default", a.effort or "codex-default", pv)
+    have = existing_settings()
+    if have - {want}:
+        raise SystemExit(f"labels on disk use {sorted(have)}, this run would use {want}: all frames "
+                         "must share one setting (move the old labels away to start over)")
     if a.dry_run:
         print(f"[dry-run] {len(ids)} frame(s) to label; prompt_version={pv}; nothing is run")
         for fid in ids:
             imgs = prepare_inputs(fid)
-            cmd = build_command(imgs, INPUTS_DIR / fid / "last_message.txt", INPUTS_DIR / fid, a.model)
+            cmd = build_command(imgs, INPUTS_DIR / fid / "last_message.txt", INPUTS_DIR / fid, a.model,
+                                effort=a.effort)
             print(f"\n# {fid}: prompt ({len(prompt)} chars from {PROMPT_PATH.name}) is piped on stdin")
             print(" ".join(f'"{c}"' if " " in c else c for c in cmd))
         return 0
     version = cli_version()
-    print(f"labeling {len(ids)} frame(s), codex {version}, prompt v{pv}, concurrency {a.concurrency}")
+    print(f"labeling {len(ids)} frame(s), codex {version}, model {want[0]}, effort {want[1]}, "
+          f"prompt v{pv}, concurrency {a.concurrency}")
 
     def one(fid: str) -> dict:
         return label_frame(fid, runner, prompt=prompt, prompt_version=pv, model=a.model,
-                           version=version, retries=a.retries, timeout=a.timeout)
+                           effort=a.effort, version=version, retries=a.retries, timeout=a.timeout)
 
     n_ok = n_fail = 0
     with ThreadPoolExecutor(a.concurrency) as ex:

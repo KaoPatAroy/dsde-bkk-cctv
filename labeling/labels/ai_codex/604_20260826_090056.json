@@ -1,0 +1,20 @@
+{
+ "frame_id": "604_20260826_090056",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 10,
+  "motorcycle": 14,
+  "bus": 0,
+  "truck": 0,
+  "person": 9,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Low resolution makes a few distant road users difficult to distinguish.",
+ "failed": false,
+ "raw_text": "{\"car\":10,\"motorcycle\":14,\"bus\":0,\"truck\":0,\"person\":9,\"bicycle\":0,\"unusable\":false,\"notes\":\"Low resolution makes a few distant road users difficult to distinguish.\"}",
+ "timestamp": "2026-11-14T01:05:33"
+}

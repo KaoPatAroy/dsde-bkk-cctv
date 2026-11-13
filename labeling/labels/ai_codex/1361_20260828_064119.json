@@ -1,0 +1,20 @@
+{
+ "frame_id": "1361_20260828_064119",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 8,
+  "bus": 0,
+  "truck": 0,
+  "person": 5,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A pink car, one road motorcycle, and several parked motorcycles and pedestrians are visible by the roadside.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":8,\"bus\":0,\"truck\":0,\"person\":5,\"bicycle\":0,\"unusable\":false,\"notes\":\"A pink car, one road motorcycle, and several parked motorcycles and pedestrians are visible by the roadside.\"}",
+ "timestamp": "2026-11-14T00:07:20"
+}

@@ -1,0 +1,20 @@
+{
+ "frame_id": "363_20260825_131534",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 9,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "The lower-left motorcycle queue is crowded and overlapping, so some vehicle counts are uncertain.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":9,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"The lower-left motorcycle queue is crowded and overlapping, so some vehicle counts are uncertain.\"}",
+ "timestamp": "2026-11-14T00:47:07"
+}

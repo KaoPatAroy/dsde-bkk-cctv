@@ -1,0 +1,20 @@
+{
+ "frame_id": "1070_20260829_165607",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 13,
+  "motorcycle": 0,
+  "bus": 1,
+  "truck": 0,
+  "person": 4,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Counted the clearly visible tuk-tuk and distant cars once each.",
+ "failed": false,
+ "raw_text": "{\"car\":13,\"motorcycle\":0,\"bus\":1,\"truck\":0,\"person\":4,\"bicycle\":0,\"unusable\":false,\"notes\":\"Counted the clearly visible tuk-tuk and distant cars once each.\"}",
+ "timestamp": "2026-11-13T23:47:03"
+}

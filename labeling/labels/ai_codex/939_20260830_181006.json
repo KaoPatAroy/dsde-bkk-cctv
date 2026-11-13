@@ -1,0 +1,20 @@
+{
+ "frame_id": "939_20260830_181006",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 13,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Cars are visible on the elevated road, with one pedestrian beside it.",
+ "failed": false,
+ "raw_text": "{\"car\":13,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Cars are visible on the elevated road, with one pedestrian beside it.\"}",
+ "timestamp": "2026-11-14T01:16:58"
+}

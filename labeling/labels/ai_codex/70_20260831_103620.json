@@ -1,0 +1,20 @@
+{
+ "frame_id": "70_20260831_103620",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 2,
+  "bus": 0,
+  "truck": 1,
+  "person": 6,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Counted the silver SUV, white pickup, green songthaew, two motorcycles, and clearly visible pedestrians.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":2,\"bus\":0,\"truck\":1,\"person\":6,\"bicycle\":0,\"unusable\":false,\"notes\":\"Counted the silver SUV, white pickup, green songthaew, two motorcycles, and clearly visible pedestrians.\"}",
+ "timestamp": "2026-11-14T01:10:34"
+}

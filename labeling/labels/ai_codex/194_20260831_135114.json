@@ -1,0 +1,20 @@
+{
+ "frame_id": "194_20260831_135114",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 19,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 1,
+  "person": 3,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several distant vehicles are too small to classify confidently and were excluded.",
+ "failed": false,
+ "raw_text": "{\"car\":19,\"motorcycle\":1,\"bus\":0,\"truck\":1,\"person\":3,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several distant vehicles are too small to classify confidently and were excluded.\"}",
+ "timestamp": "2026-11-14T00:28:05"
+}

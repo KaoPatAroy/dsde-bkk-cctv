@@ -1,0 +1,20 @@
+{
+ "frame_id": "500_20260830_170020",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 17,
+  "bus": 0,
+  "truck": 0,
+  "person": 2,
+  "bicycle": 2
+ },
+ "unusable": false,
+ "notes": "Several distant vehicles are too indistinct to classify and were not counted.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":17,\"bus\":0,\"truck\":0,\"person\":2,\"bicycle\":2,\"unusable\":false,\"notes\":\"Several distant vehicles are too indistinct to classify and were not counted.\"}",
+ "timestamp": "2026-11-14T00:56:04"
+}

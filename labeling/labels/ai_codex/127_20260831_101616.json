@@ -1,0 +1,20 @@
+{
+ "frame_id": "127_20260831_101616",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 0,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Three vehicles are clearly visible; the large foreground vehicle is a bus.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":0,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Three vehicles are clearly visible; the large foreground vehicle is a bus.\"}",
+ "timestamp": "2026-11-14T00:06:08"
+}

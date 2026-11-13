@@ -1,0 +1,20 @@
+{
+ "frame_id": "215_20260828_160609",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 8,
+  "motorcycle": 1,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two white cars are at the intersection; distant vehicles are counted only where their car shapes are discernible.",
+ "failed": false,
+ "raw_text": "{\"car\":8,\"motorcycle\":1,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two white cars are at the intersection; distant vehicles are counted only where their car shapes are discernible.\"}",
+ "timestamp": "2026-11-14T00:32:17"
+}

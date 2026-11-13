@@ -1,0 +1,20 @@
+{
+ "frame_id": "126_20260830_192001",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One car has a discernible body; other vehicles are obscured by darkness or glare.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"One car has a discernible body; other vehicles are obscured by darkness or glare.\"}",
+ "timestamp": "2026-11-14T00:05:21"
+}

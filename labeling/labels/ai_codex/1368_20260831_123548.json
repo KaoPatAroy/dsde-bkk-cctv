@@ -1,0 +1,20 @@
+{
+ "frame_id": "1368_20260831_123548",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 4,
+  "bus": 0,
+  "truck": 1,
+  "person": 3,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "The green open-back passenger pickup is counted as a truck.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":4,\"bus\":0,\"truck\":1,\"person\":3,\"bicycle\":0,\"unusable\":false,\"notes\":\"The green open-back passenger pickup is counted as a truck.\"}",
+ "timestamp": "2026-11-14T00:09:34"
+}

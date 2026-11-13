@@ -1,0 +1,20 @@
+{
+ "frame_id": "228_20260830_144620",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 0,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One bus is visible near the top of the frame.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":0,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"One bus is visible near the top of the frame.\"}",
+ "timestamp": "2026-11-14T00:35:46"
+}

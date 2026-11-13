@@ -1,0 +1,20 @@
+{
+ "frame_id": "230_20260830_075530",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One silver car and one pedestrian are clearly visible; the red vehicle is mostly cut off by the frame edge.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"One silver car and one pedestrian are clearly visible; the red vehicle is mostly cut off by the frame edge.\"}",
+ "timestamp": "2026-11-14T00:36:30"
+}

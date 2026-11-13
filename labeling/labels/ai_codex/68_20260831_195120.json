@@ -1,0 +1,20 @@
+{
+ "frame_id": "68_20260831_195120",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 4,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A yellow taxi, two parked cars, three parked motorcycles and one motorcycle with a visible headlight are countable.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":4,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"A yellow taxi, two parked cars, three parked motorcycles and one motorcycle with a visible headlight are countable.\"}",
+ "timestamp": "2026-11-14T01:09:24"
+}

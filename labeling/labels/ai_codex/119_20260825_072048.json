@@ -1,0 +1,20 @@
+{
+ "frame_id": "119_20260825_072048",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 4,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several vehicle shapes and one pedestrian are discernible despite the low light.",
+ "failed": false,
+ "raw_text": "{\"car\":4,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several vehicle shapes and one pedestrian are discernible despite the low light.\"}",
+ "timestamp": "2026-11-13T23:58:09"
+}

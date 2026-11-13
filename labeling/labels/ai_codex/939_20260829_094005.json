@@ -1,0 +1,20 @@
+{
+ "frame_id": "939_20260829_094005",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 8,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "The visible road users are cars and one likely motorcycle; tiny roadside shapes are not clear enough to count.",
+ "failed": false,
+ "raw_text": "{\"car\":8,\"motorcycle\":1,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"The visible road users are cars and one likely motorcycle; tiny roadside shapes are not clear enough to count.\"}",
+ "timestamp": "2026-11-14T01:16:37"
+}

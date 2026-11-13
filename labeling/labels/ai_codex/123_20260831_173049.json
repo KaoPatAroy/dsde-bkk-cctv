@@ -1,0 +1,20 @@
+{
+ "frame_id": "123_20260831_173049",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 9,
+  "motorcycle": 12,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "The van and partially visible cars are counted as cars; riders are not counted as pedestrians.",
+ "failed": false,
+ "raw_text": "{\"car\":9,\"motorcycle\":12,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"The van and partially visible cars are counted as cars; riders are not counted as pedestrians.\"}",
+ "timestamp": "2026-11-14T00:02:34"
+}

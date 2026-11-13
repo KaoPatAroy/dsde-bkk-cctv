@@ -1,0 +1,20 @@
+{
+ "frame_id": "542_20260826_163022",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 10,
+  "motorcycle": 7,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several parked cars are visible along the right side.",
+ "failed": false,
+ "raw_text": "{\"car\":10,\"motorcycle\":7,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several parked cars are visible along the right side.\"}",
+ "timestamp": "2026-11-14T00:57:08"
+}

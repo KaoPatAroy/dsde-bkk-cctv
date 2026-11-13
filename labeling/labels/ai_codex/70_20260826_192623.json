@@ -1,0 +1,20 @@
+{
+ "frame_id": "70_20260826_192623",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 3,
+  "bus": 0,
+  "truck": 0,
+  "person": 2,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One taxi, one motorcycle on the road, two parked motorcycles, and two clearly visible pedestrians.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":3,\"bus\":0,\"truck\":0,\"person\":2,\"bicycle\":0,\"unusable\":false,\"notes\":\"One taxi, one motorcycle on the road, two parked motorcycles, and two clearly visible pedestrians.\"}",
+ "timestamp": "2026-11-14T01:09:49"
+}

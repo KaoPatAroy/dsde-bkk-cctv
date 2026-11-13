@@ -1,0 +1,20 @@
+{
+ "frame_id": "194_20260831_091111",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 8,
+  "motorcycle": 2,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several cars and two motorcycles are visible on the side road; distant traffic is too indistinct to count.",
+ "failed": false,
+ "raw_text": "{\"car\":8,\"motorcycle\":2,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several cars and two motorcycles are visible on the side road; distant traffic is too indistinct to count.\"}",
+ "timestamp": "2026-11-14T00:27:41"
+}

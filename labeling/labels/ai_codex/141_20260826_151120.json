@@ -1,0 +1,20 @@
+{
+ "frame_id": "141_20260826_151120",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 2,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A bus is on the parallel road; distant road users are counted only where their vehicle shapes are discernible.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":2,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"A bus is on the parallel road; distant road users are counted only where their vehicle shapes are discernible.\"}",
+ "timestamp": "2026-11-14T00:13:43"
+}

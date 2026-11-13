@@ -1,0 +1,20 @@
+{
+ "frame_id": "603_20260830_080500",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 4,
+  "bus": 0,
+  "truck": 0,
+  "person": 4,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Four motorcycles are clustered at the lower left, and four pedestrians are visible on the sidewalk.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":4,\"bus\":0,\"truck\":0,\"person\":4,\"bicycle\":0,\"unusable\":false,\"notes\":\"Four motorcycles are clustered at the lower left, and four pedestrians are visible on the sidewalk.\"}",
+ "timestamp": "2026-11-14T01:05:06"
+}

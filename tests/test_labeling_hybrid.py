@@ -239,7 +239,40 @@ def test_select_frames_resume_limit(env):
         ai_label.select_frames(["f1"], "nope", None, env["labels_dir"])
 
 
-def test_dry_run_runs_nothing(capsys):
+def test_effort_flag_and_recorded_setting(env):
+    imgs = ai_label.prepare_inputs("f1", env["frames_dir"], env["inputs_dir"])
+    cmd = ai_label.build_command(imgs, env["labels_dir"] / "o.txt", env["inputs_dir"], effort="high")
+    assert cmd[cmd.index("-c") + 1] == 'model_reasoning_effort="high"'
+    assert cmd.index("-c") < cmd.index("-i")  # options before the greedy -i list
+    assert "-c" not in ai_label.build_command(imgs, env["labels_dir"] / "o.txt", env["inputs_dir"])
+    seen = []
+    ai_label.label_frame("f1", lambda cmd, *a: seen.append(cmd) or json.dumps(GOOD), prompt="P",
+                         prompt_version="1", model="m1", effort="high", **env)
+    assert 'model_reasoning_effort="high"' in seen[0]
+    saved = json.loads((env["labels_dir"] / "f1.json").read_text())
+    assert saved["model"] == "m1" and saved["reasoning_effort"] == "high"
+    assert ai_label.existing_settings(env["labels_dir"]) == {("m1", "high", "1")}
+
+
+def test_main_refuses_to_mix_settings(env, monkeypatch):
+    ai_label.label_frame("f1", lambda *a: json.dumps(GOOD), prompt="P", prompt_version="1",
+                         model="m1", effort="high", **env)
+    monkeypatch.setattr(ai_label, "AI_LABELS_DIR", env["labels_dir"])
+    monkeypatch.setattr(ai_label, "existing_settings",
+                        lambda labels_dir=env["labels_dir"]: {("m1", "high", "1")})
+    with pytest.raises(SystemExit, match="one setting"):
+        ai_label.main(["--dry-run", "--limit", "1", "--model", "m1", "--effort", "medium"],
+                      runner=lambda *a: "")
+
+
+def test_dry_run_runs_nothing(capsys, tmp_path, monkeypatch):
+    # Isolate from the committed labels in labeling/labels/ai_codex/ (all 600 frames are done there).
+    empty = tmp_path / "no_labels"
+    real_select = ai_label.select_frames
+    monkeypatch.setattr(ai_label, "existing_settings", lambda labels_dir=empty: set())
+    monkeypatch.setattr(ai_label, "select_frames",
+                        lambda ids, frames, limit, labels_dir=empty: real_select(ids, frames, limit, empty))
+
     def never(*a):
         raise AssertionError("runner must not be called in dry-run")
 

@@ -1,0 +1,20 @@
+{
+ "frame_id": "120_20260828_090553",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 2,
+  "bus": 1,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two motorcycles are visible near the van; one pedestrian stands by the curb.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":2,\"bus\":1,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two motorcycles are visible near the van; one pedestrian stands by the curb.\"}",
+ "timestamp": "2026-11-14T00:00:35"
+}

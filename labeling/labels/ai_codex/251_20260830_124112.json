@@ -1,0 +1,20 @@
+{
+ "frame_id": "251_20260830_124112",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 13,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 1,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Includes parked cars and one songthaew.",
+ "failed": false,
+ "raw_text": "{\"car\":13,\"motorcycle\":1,\"bus\":0,\"truck\":1,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Includes parked cars and one songthaew.\"}",
+ "timestamp": "2026-11-14T00:41:02"
+}

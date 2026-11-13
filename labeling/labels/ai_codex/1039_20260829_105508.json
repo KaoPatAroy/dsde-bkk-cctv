@@ -1,0 +1,20 @@
+{
+ "frame_id": "1039_20260829_105508",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 1,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A pedestrian is visible beside the right curb; the riders on the motorcycle are not counted as persons.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":1,\"bus\":0,\"truck\":1,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"A pedestrian is visible beside the right curb; the riders on the motorcycle are not counted as persons.\"}",
+ "timestamp": "2026-11-13T23:44:03"
+}

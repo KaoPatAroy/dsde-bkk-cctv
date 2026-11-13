@@ -1,0 +1,20 @@
+{
+ "frame_id": "141_20260825_162620",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 3,
+  "motorcycle": 2,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several distant blobs are too small to classify confidently.",
+ "failed": false,
+ "raw_text": "{\"car\":3,\"motorcycle\":2,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several distant blobs are too small to classify confidently.\"}",
+ "timestamp": "2026-11-14T00:13:48"
+}

@@ -1,0 +1,20 @@
+{
+ "frame_id": "619_20260826_060523",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 2,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two motorcycles are visible in the lower-right roadway; the distant blurry shape is not clear enough to classify.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":2,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two motorcycles are visible in the lower-right roadway; the distant blurry shape is not clear enough to classify.\"}",
+ "timestamp": "2026-11-14T01:06:32"
+}

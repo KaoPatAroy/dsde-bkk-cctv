@@ -1,0 +1,20 @@
+{
+ "frame_id": "36_20260827_210049",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One foreground motorcycle is clearly visible; distant lights obscure other vehicle shapes.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":1,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"One foreground motorcycle is clearly visible; distant lights obscure other vehicle shapes.\"}",
+ "timestamp": "2026-11-14T00:48:01"
+}

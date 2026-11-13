@@ -1,0 +1,20 @@
+{
+ "frame_id": "112_20260830_180041",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 18,
+  "motorcycle": 1,
+  "bus": 1,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Several vehicles are queued on the wet road; partly cut-off objects are excluded.",
+ "failed": false,
+ "raw_text": "{\"car\":18,\"motorcycle\":1,\"bus\":1,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Several vehicles are queued on the wet road; partly cut-off objects are excluded.\"}",
+ "timestamp": "2026-11-13T23:53:39"
+}

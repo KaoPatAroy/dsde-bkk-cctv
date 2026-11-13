@@ -1,0 +1,20 @@
+{
+ "frame_id": "332_20260827_181552",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two cars and one motorcycle are clearly visible; other small shapes are too indistinct to classify.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":1,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two cars and one motorcycle are clearly visible; other small shapes are too indistinct to classify.\"}",
+ "timestamp": "2026-11-14T00:46:34"
+}

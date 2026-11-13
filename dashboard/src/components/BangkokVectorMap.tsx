@@ -1,0 +1,530 @@
+import { useEffect, useMemo, useRef } from 'react'
+import {
+  Map as MapLibreMap,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type MapGeoJSONFeature,
+} from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import type { FeatureCollection, Point } from 'geojson'
+import { bkkVisionStyle } from '../map/bkkVisionStyle'
+import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, type Camera, type StreetTypeDefinition } from '../types'
+
+setWorkerUrl(workerUrl)
+
+export type BangkokMapMode = 'network' | 'coverage' | 'districts'
+export type CameraColorMode = 'status' | 'streetType' | 'aiReady' | 'motorcycle'
+
+interface BangkokVectorMapProps {
+  cameras: Camera[]
+  mode: BangkokMapMode
+  colorMode: CameraColorMode
+  showRain: boolean
+  showAccidents: boolean
+  streetTypes: StreetTypeDefinition[]
+  selectedCameraId: string | null
+  onSelectCamera: (camera: Camera) => void
+}
+
+type CameraProperties = {
+  cameraId: string
+  location: string
+  status: Camera['status']
+  imageCount: number
+  streetType: Camera['streetType']
+  aiReadyPercentage: number
+  motorcycleShare: Camera['motorcycleShare']
+}
+
+function cameraColorExpression(mode: CameraColorMode, streetTypes: StreetTypeDefinition[]) {
+  if (mode === 'streetType') {
+    if (!streetTypes.length) return '#899795'
+    return ['match', ['get', 'streetType'], ...streetTypes.flatMap((item) => [item.streetType, item.color]), '#899795']
+  }
+  if (mode === 'aiReady') {
+    return ['step', ['get', 'aiReadyPercentage'], '#ef6548', AI_READY_REVIEW_THRESHOLD, '#f1b84b', AI_READY_HIGH_THRESHOLD, '#8bd936']
+  }
+  if (mode === 'motorcycle') {
+    return ['case', ['==', ['get', 'motorcycleShare'], null], '#899795', ['interpolate', ['linear'], ['get', 'motorcycleShare'], 0, '#57c7ef', 20, '#f5c451', 45, '#ef6548']]
+  }
+  return ['match', ['get', 'status'], 'review', '#f1a93b', '#8bd936']
+}
+
+function toRainGeoJson(cameras: Camera[]): FeatureCollection<Point, { intensity: number; rainyHours: number }> {
+  return {
+    type: 'FeatureCollection',
+    features: cameras
+      .filter((camera) => camera.rainyHours != null && camera.rainyHours > 0)
+      .map((camera) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
+        properties: {
+          intensity: Math.min(1, Math.max(0.3, (camera.rainyHours ?? 0) / 12)),
+          rainyHours: camera.rainyHours ?? 0,
+        },
+      })),
+  }
+}
+
+function toAccidentGeoJson(cameras: Camera[]): FeatureCollection<Point, { crashes: number }> {
+  return {
+    type: 'FeatureCollection',
+    features: cameras
+      .filter((camera) => camera.crashes500m != null && camera.crashes500m > 0)
+      .map((camera) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
+        properties: {
+          crashes: camera.crashes500m ?? 0,
+        },
+      })),
+  }
+}
+
+function toCameraGeoJson(cameras: Camera[]): FeatureCollection<Point, CameraProperties> {
+  return {
+    type: 'FeatureCollection',
+    features: cameras.map((camera) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
+      properties: {
+        cameraId: camera.cameraId,
+        location: camera.location,
+        status: camera.status,
+        imageCount: camera.imageCount,
+        streetType: camera.streetType,
+        aiReadyPercentage: camera.aiReadyPercentage,
+        motorcycleShare: camera.motorcycleShare,
+      },
+    })),
+  }
+}
+
+function readCameraId(feature: MapGeoJSONFeature | undefined) {
+  const value = feature?.properties?.cameraId
+  return typeof value === 'string' || typeof value === 'number' ? String(value) : null
+}
+
+function roundedRectangle(
+  context: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+) {
+  context.beginPath()
+  context.moveTo(x + radius, y)
+  context.lineTo(x + width - radius, y)
+  context.quadraticCurveTo(x + width, y, x + width, y + radius)
+  context.lineTo(x + width, y + height - radius)
+  context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height)
+  context.lineTo(x + radius, y + height)
+  context.quadraticCurveTo(x, y + height, x, y + height - radius)
+  context.lineTo(x, y + radius)
+  context.quadraticCurveTo(x, y, x + radius, y)
+  context.closePath()
+}
+
+function createClusterCameraIcon() {
+  const size = 56
+  const pixelRatio = 2
+  const canvas = document.createElement('canvas')
+  canvas.width = size * pixelRatio
+  canvas.height = size * pixelRatio
+
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Unable to create camera cluster icon')
+  context.scale(pixelRatio, pixelRatio)
+
+  const drawCard = (x: number, y: number, fill: string, stroke: string) => {
+    context.save()
+    context.shadowColor = 'rgba(3, 12, 13, 0.38)'
+    context.shadowBlur = 4
+    context.shadowOffsetY = 2
+    roundedRectangle(context, x, y, 32, 27, 7)
+    context.fillStyle = fill
+    context.fill()
+    context.shadowColor = 'transparent'
+    context.strokeStyle = stroke
+    context.lineWidth = 1.25
+    context.stroke()
+    context.restore()
+  }
+
+  drawCard(7, 20, '#355740', '#6c9d63')
+  drawCard(12, 14, '#4f813f', '#8dbf66')
+  drawCard(18, 8, '#8bd936', '#d9ffb0')
+
+  context.fillStyle = '#172326'
+  roundedRectangle(context, 26, 16, 14, 10, 2.5)
+  context.fill()
+
+  context.beginPath()
+  context.moveTo(40, 18)
+  context.lineTo(46, 14.5)
+  context.lineTo(46, 27.5)
+  context.lineTo(40, 24)
+  context.closePath()
+  context.fill()
+
+  context.beginPath()
+  context.arc(33, 21, 2.4, 0, Math.PI * 2)
+  context.fillStyle = '#bdf47d'
+  context.fill()
+
+  return context.getImageData(0, 0, canvas.width, canvas.height)
+}
+
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera }: BangkokVectorMapProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null)
+  const mapRef = useRef<MapLibreMap | null>(null)
+  const camerasRef = useRef(cameras)
+  const onSelectRef = useRef(onSelectCamera)
+  const modeRef = useRef(mode)
+  const colorModeRef = useRef(colorMode)
+  const showRainRef = useRef(showRain)
+  const showAccidentsRef = useRef(showAccidents)
+  const streetTypesRef = useRef(streetTypes)
+  const cameraGeoJson = useMemo(() => toCameraGeoJson(cameras), [cameras])
+  const rainGeoJson = useMemo(() => toRainGeoJson(cameras), [cameras])
+  const accidentGeoJson = useMemo(() => toAccidentGeoJson(cameras), [cameras])
+
+  camerasRef.current = cameras
+  onSelectRef.current = onSelectCamera
+  modeRef.current = mode
+  colorModeRef.current = colorMode
+  showRainRef.current = showRain
+  showAccidentsRef.current = showAccidents
+  streetTypesRef.current = streetTypes
+
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return
+
+    const map = new MapLibreMap({
+      container: containerRef.current,
+      style: bkkVisionStyle,
+      center: [100.5018, 13.7563],
+      zoom: 10.7,
+      minZoom: 9.3,
+      maxZoom: 18,
+      maxBounds: [[100.25, 13.57], [100.85, 13.98]],
+      attributionControl: false,
+      pitchWithRotate: false,
+      dragRotate: false,
+      touchPitch: false,
+    })
+
+    mapRef.current = map
+    map.addControl(new NavigationControl({ showCompass: false, visualizePitch: false }), 'bottom-left')
+    const hoverPopup = new Popup({ closeButton: false, closeOnClick: false, offset: 13, className: 'camera-hover-popup' })
+
+    const setInteractionCursor = (cursor: string) => { map.getCanvas().style.cursor = cursor }
+
+    map.on('load', () => {
+      map.addImage('camera-cluster-stack', createClusterCameraIcon(), { pixelRatio: 2 })
+
+      map.addSource('cameras', {
+        type: 'geojson',
+        data: toCameraGeoJson(camerasRef.current),
+        cluster: true,
+        clusterRadius: 42,
+        clusterMaxZoom: 12,
+      })
+
+      map.addLayer({
+        id: 'camera-heat',
+        type: 'heatmap',
+        source: 'cameras',
+        maxzoom: 14,
+        layout: { visibility: modeRef.current === 'coverage' ? 'visible' : 'none' },
+        paint: {
+          'heatmap-weight': ['interpolate', ['linear'], ['get', 'imageCount'], 600, 0.45, 635, 1],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.7, 13, 1.5],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 28, 14, 54],
+          'heatmap-opacity': 0.7,
+          'heatmap-color': [
+            'interpolate', ['linear'], ['heatmap-density'],
+            0, 'rgba(121,200,50,0)',
+            0.25, 'rgba(121,200,50,0.14)',
+            0.55, 'rgba(121,200,50,0.32)',
+            0.8, 'rgba(155,226,75,0.58)',
+            1, 'rgba(214,255,167,0.82)',
+          ],
+        },
+      })
+
+      map.addSource('rain-cells', { type: 'geojson', data: toRainGeoJson(camerasRef.current) })
+      map.addLayer({
+        id: 'rain-layer',
+        type: 'heatmap',
+        source: 'rain-cells',
+        maxzoom: 15,
+        layout: { visibility: showRainRef.current ? 'visible' : 'none' },
+        paint: {
+          'heatmap-weight': ['get', 'intensity'],
+          'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 9, 0.95, 14, 1.65],
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 9, 55, 14, 105],
+          'heatmap-opacity': 0.9,
+          'heatmap-color': [
+            'interpolate', ['linear'], ['heatmap-density'],
+            0, 'rgba(0,229,255,0)',
+            0.16, 'rgba(0,229,255,0.22)',
+            0.34, 'rgba(0,205,255,0.5)',
+            0.54, 'rgba(0,137,255,0.7)',
+            0.72, 'rgba(31,79,255,0.82)',
+            0.88, 'rgba(91,63,255,0.9)',
+            1, 'rgba(183,84,255,0.95)',
+          ],
+        },
+      })
+
+      map.addSource('accidents', { type: 'geojson', data: toAccidentGeoJson(camerasRef.current) })
+      map.addLayer({
+        id: 'accidents-glow',
+        type: 'circle',
+        source: 'accidents',
+        layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
+        paint: {
+          'circle-color': '#aebbb7',
+          'circle-radius': 12,
+          'circle-opacity': 0.16,
+          'circle-blur': 0.45,
+        },
+      })
+      map.addLayer({
+        id: 'accidents-layer',
+        type: 'circle',
+        source: 'accidents',
+        layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
+        paint: {
+          'circle-color': '#aebbb7',
+          'circle-radius': 6,
+          'circle-stroke-color': '#edf3f0',
+          'circle-stroke-width': 1.25,
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-clusters-glow',
+        type: 'circle',
+        source: 'cameras',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': 'rgba(121,200,50,0.2)',
+          'circle-radius': ['step', ['get', 'point_count'], 19, 10, 23, 25, 27],
+          'circle-blur': 0.55,
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-clusters',
+        type: 'symbol',
+        source: 'cameras',
+        filter: ['has', 'point_count'],
+        layout: {
+          'icon-image': 'camera-cluster-stack',
+          'icon-size': ['step', ['get', 'point_count'], 0.8, 10, 0.9, 25, 1],
+          'icon-allow-overlap': true,
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-cluster-badge',
+        type: 'circle',
+        source: 'cameras',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-color': '#172326',
+          'circle-radius': 9,
+          'circle-stroke-color': '#d9ffb0',
+          'circle-stroke-width': 1.5,
+          'circle-translate': [15, 15],
+          'circle-translate-anchor': 'viewport',
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-cluster-count',
+        type: 'symbol',
+        source: 'cameras',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': ['noto_sans_regular'],
+          'text-size': 9,
+          'text-allow-overlap': true,
+        },
+        paint: {
+          'text-color': '#f1f6f2',
+          'text-translate': [15, 15],
+          'text-translate-anchor': 'viewport',
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-points-glow',
+        type: 'circle',
+        source: 'cameras',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': cameraColorExpression(colorModeRef.current, streetTypesRef.current) as never,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 8, 15, 12],
+          'circle-opacity': 0.22,
+          'circle-blur': 0.6,
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-points',
+        type: 'circle',
+        source: 'cameras',
+        filter: ['!', ['has', 'point_count']],
+        paint: {
+          'circle-color': cameraColorExpression(colorModeRef.current, streetTypesRef.current) as never,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 4.5, 15, 7],
+          'circle-stroke-color': '#d9ffb0',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2],
+        },
+      })
+
+      map.addLayer({
+        id: 'camera-labels',
+        type: 'symbol',
+        source: 'cameras',
+        minzoom: 13,
+        filter: ['!', ['has', 'point_count']],
+        layout: {
+          'text-field': ['concat', 'CAM-', ['get', 'cameraId']],
+          'text-font': ['noto_sans_regular'],
+          'text-size': 10,
+          'text-offset': [0, 1.4],
+          'text-anchor': 'top',
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#dce7e2',
+          'text-halo-color': '#172326',
+          'text-halo-width': 1.5,
+        },
+      })
+
+      map.addLayer({
+        id: 'selected-camera',
+        type: 'circle',
+        source: 'cameras',
+        filter: ['==', ['get', 'cameraId'], ''],
+        paint: {
+          'circle-color': 'rgba(0,0,0,0)',
+          'circle-radius': 15,
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 3,
+        },
+      })
+    })
+
+    map.on('click', 'camera-clusters', async (event) => {
+      const feature = event.features?.[0]
+      const clusterId = Number(feature?.properties?.cluster_id)
+      const coordinates = feature?.geometry.type === 'Point' ? feature.geometry.coordinates : null
+      const source = map.getSource('cameras') as GeoJSONSource | undefined
+      if (!source || !coordinates || !Number.isFinite(clusterId)) return
+      const zoom = await source.getClusterExpansionZoom(clusterId)
+      map.easeTo({ center: [coordinates[0], coordinates[1]], zoom })
+    })
+
+    map.on('click', 'camera-points', (event) => {
+      const cameraId = readCameraId(event.features?.[0])
+      const camera = camerasRef.current.find((item) => item.cameraId === cameraId)
+      if (!camera) return
+      onSelectRef.current(camera)
+      map.easeTo({ center: [camera.longitude, camera.latitude], zoom: Math.max(map.getZoom(), 14), duration: 650 })
+    })
+
+    map.on('mouseenter', 'camera-clusters', () => setInteractionCursor('pointer'))
+    map.on('mouseleave', 'camera-clusters', () => setInteractionCursor(''))
+    map.on('mouseenter', 'camera-points', (event) => {
+      setInteractionCursor('pointer')
+      const cameraId = readCameraId(event.features?.[0])
+      const camera = camerasRef.current.find((item) => item.cameraId === cameraId)
+      const coordinates = event.features?.[0]?.geometry.type === 'Point' ? event.features[0].geometry.coordinates : null
+      if (!camera || !coordinates) return
+      const content = document.createElement('div')
+      const title = document.createElement('strong')
+      const location = document.createElement('span')
+      const metrics = document.createElement('small')
+      title.textContent = `CAM-${camera.cameraId}`
+      location.textContent = camera.location
+      metrics.textContent = `AI-ready slots ${camera.aiReadyPercentage}% · Visible motorcycle share ${camera.motorcycleShare == null ? 'No data' : `${camera.motorcycleShare}%`}`
+      content.append(title, location, metrics)
+      hoverPopup.setLngLat([coordinates[0], coordinates[1]]).setDOMContent(content).addTo(map)
+    })
+    map.on('mouseleave', 'camera-points', () => {
+      setInteractionCursor('')
+      hoverPopup.remove()
+    })
+
+    return () => {
+      map.remove()
+      mapRef.current = null
+    }
+  }, [])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const cameraSource = map.getSource('cameras') as GeoJSONSource | undefined
+    const rainSource = map.getSource('rain-cells') as GeoJSONSource | undefined
+    const accidentSource = map.getSource('accidents') as GeoJSONSource | undefined
+    cameraSource?.setData(cameraGeoJson)
+    rainSource?.setData(rainGeoJson)
+    accidentSource?.setData(accidentGeoJson)
+  }, [cameraGeoJson, rainGeoJson, accidentGeoJson])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded() || !map.getLayer('selected-camera')) return
+    map.setFilter('selected-camera', ['==', ['get', 'cameraId'], selectedCameraId ?? ''])
+  }, [selectedCameraId])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    map.setLayoutProperty('camera-heat', 'visibility', mode === 'coverage' ? 'visible' : 'none')
+    map.setPaintProperty('district-boundaries', 'line-opacity', mode === 'districts' ? 0.9 : 0.48)
+    map.setPaintProperty('district-labels', 'text-opacity', mode === 'districts' ? 1 : 0.72)
+    map.setPaintProperty('street-major', 'line-opacity', mode === 'network' ? 1 : 0.72)
+    map.setPaintProperty('street-local', 'line-opacity', mode === 'network' ? 0.72 : 0.42)
+  }, [mode])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded() || !map.getLayer('camera-points')) return
+    const color = cameraColorExpression(colorMode, streetTypes) as never
+    map.setPaintProperty('camera-points', 'circle-color', color)
+    map.setPaintProperty('camera-points-glow', 'circle-color', color)
+  }, [colorMode, streetTypes])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    if (map.getLayer('rain-layer')) map.setLayoutProperty('rain-layer', 'visibility', showRain ? 'visible' : 'none')
+  }, [showRain])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    const visibility = showAccidents ? 'visible' : 'none'
+    if (map.getLayer('accidents-glow')) map.setLayoutProperty('accidents-glow', 'visibility', visibility)
+    if (map.getLayer('accidents-layer')) map.setLayoutProperty('accidents-layer', 'visibility', visibility)
+  }, [showAccidents])
+
+  return (
+    <div className="bangkok-vector-map-wrap">
+      <div ref={containerRef} className="bangkok-vector-map" aria-label="Custom Bangkok street map with CCTV camera locations" />
+      <div className="map-data-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a><span>Styled by BKK Vision</span></div>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CameraRoutePage } from './pages/CameraRoutePage'
 import { ComparePage } from './pages/ComparePage'
 import { MapOverviewPage } from './pages/MapOverviewPage'
@@ -17,7 +17,7 @@ export default function App() {
         <Route path="/survey" element={<SurveyPage />} />
         <Route path="/data-sources" element={<PlaceholderPage title="Data sources" />} />
         <Route path="/storage" element={<PlaceholderPage title="Storage" />} />
-        <Route path="/dashboards" element={<ComparePage />} />
+        <Route path="/dashboards" element={<Navigate to="/compare" replace />} />
       </Routes>
     </HashRouter>
   )

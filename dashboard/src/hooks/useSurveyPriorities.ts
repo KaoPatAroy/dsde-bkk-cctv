@@ -16,7 +16,7 @@ interface RawSurveyPriority {
   camera_id: string
   score: number
   reasons: string[]
-  confidence: SurveyConfidence
+  confidence: string
 }
 
 interface SurveyPriorityState {
@@ -35,13 +35,13 @@ export function useSurveyPriorities(): SurveyPriorityState {
     fetchJsonCached<RawSurveyPriority[]>(`${dataRoot}/survey_priority.json`)
       .then((rows) => {
         const priorities = (Array.isArray(rows) ? rows : [])
-          .filter((row) => row.camera_id && Number.isFinite(row.rank) && Number.isFinite(row.score))
+          .filter((row) => row.camera_id && Number.isFinite(row.rank) && Number.isFinite(row.score) && ['high', 'medium', 'low'].includes(row.confidence))
           .map((row) => ({
             rank: row.rank,
             cameraId: row.camera_id,
             score: row.score,
             reasons: Array.isArray(row.reasons) ? row.reasons : [],
-            confidence: row.confidence,
+            confidence: row.confidence as SurveyConfidence,
           }))
           .sort((left, right) => left.rank - right.rank || right.score - left.score || left.cameraId.localeCompare(right.cameraId, undefined, { numeric: true }))
 

@@ -499,10 +499,15 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
     if (!map || !map.isStyleLoaded()) return
     const selectedSource = map.getSource('selected-camera-point') as GeoJSONSource | undefined
     selectedSource?.setData(toSelectedCameraGeoJson(cameras, selectedCameraId))
+  }, [cameras, selectedCameraId])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
     if (!focusOnSelection || !selectedCameraId) return
-    const selectedCamera = cameras.find((camera) => camera.cameraId === selectedCameraId)
+    const selectedCamera = camerasRef.current.find((camera) => camera.cameraId === selectedCameraId)
     if (selectedCamera) map.easeTo({ center: [selectedCamera.longitude, selectedCamera.latitude], zoom: Math.max(map.getZoom(), 13.4), duration: 650 })
-  }, [cameras, focusOnSelection, selectedCameraId])
+  }, [focusOnSelection, selectedCameraId])
 
   useEffect(() => {
     const map = mapRef.current

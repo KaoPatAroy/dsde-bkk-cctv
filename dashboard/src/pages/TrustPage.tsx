@@ -28,8 +28,22 @@ const statusLabels: Record<FrameQualityStatus, string> = {
 
 const failureOrder: FrameQualityStatus[] = ['missing', 'blank', 'frozen', 'corrupt', 'blur', 'dark', 'glare']
 
-function percent(value: number) {
+function percent(value: number | null) {
+  if (value == null) return '—'
   return `${(value * 100).toFixed(1)}%`
+}
+
+function dateSpanDays(start: string | undefined, end: string | undefined) {
+  if (!start || !end) return 0
+  const startTime = Date.parse(`${start}T00:00:00Z`)
+  const endTime = Date.parse(`${end}T00:00:00Z`)
+  return Number.isFinite(startTime) && Number.isFinite(endTime) ? Math.max(0, Math.round((endTime - startTime) / 86_400_000) + 1) : 0
+}
+
+function selectionLabel(selected: boolean | null) {
+  if (selected === true) return 'Usable'
+  if (selected === false) return 'Not usable'
+  return 'N/A'
 }
 
 function shortDate(date: string) {
@@ -109,7 +123,12 @@ export function TrustPage() {
       })
   }, [byCamera, cameras, query, readiness, sort])
 
-  const modelReady = Boolean(modelEvaluation?.framesLabelled && modelEvaluation.byClass.length)
+  const evaluationPending = meta?.sectionsPending.includes('model_eval') ?? true
+  const hasModelRows = Boolean(modelEvaluation?.byClass.length)
+  const showModelResults = hasModelRows && (!evaluationPending || Boolean(modelEvaluation?.synthetic))
+  const modelReady = Boolean(showModelResults && !modelEvaluation?.synthetic)
+  const modelStatus = modelEvaluation?.synthetic ? 'TEST DATA' : modelReady ? 'EVALUATED' : 'PENDING'
+  const dataDays = dateSpanDays(meta?.dateStart, meta?.dateEnd)
   const loading = camerasLoading || trustLoading
   const error = camerasError ?? trustError
   const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
@@ -133,17 +152,17 @@ export function TrustPage() {
           </section>
 
           <section className="coverage-panel goodvision-widget">
-            <header className="widget-chrome"><div><ShieldCheck size={18} /><strong>Coverage heatmap</strong></div><span>100 CAMERAS · 7 DAYS</span></header>
+            <header className="widget-chrome"><div><ShieldCheck size={18} /><strong>Coverage heatmap</strong></div><span>{cameras.length} CAMERAS · {dataDays || dates.length} DAYS</span></header>
             <div className="widget-context-heading coverage-context-heading"><div><span>TRUST GATE · USABLE FRAMES</span><h2>Where usable frames are available</h2><p>Each cell is the share of expected 10-minute slots that passed the trust gate for one camera-day.</p></div><Info size={18} /></div>
 
             <section className="trust-summary-strip" aria-label="Coverage summary">
               <article><span>USABLE COVERAGE</span><strong>{percent(overallCoverage)}</strong><small>{usableSlots.toLocaleString()} / {totalSlots.toLocaleString()} slots</small></article>
               <article><span>CAMERAS</span><strong>{byCamera.size}</strong><small>of {cameras.length} represented</small></article>
               <article><span>TRUST-GATE READY</span><strong>{readyCameras}</strong><small>≥ {AI_READY_REVIEW_THRESHOLD}% usable</small></article>
-              <article className="warning"><span>MOST COMMON GAP</span><strong>{topFailure ? statusLabels[topFailure.status] : '—'}</strong><small>{topFailure?.count.toLocaleString() ?? 0} slots</small></article>
+              <article className="warning"><span>MOST COMMON GAP</span><strong>{topFailure?.count ? statusLabels[topFailure.status] : '—'}</strong><small>{topFailure?.count ? `${topFailure.count.toLocaleString()} slots` : '—'}</small></article>
             </section>
 
-            <div className="coverage-legend"><span><i className="high"></i>≥ {AI_READY_HIGH_THRESHOLD}% high</span><span><i className="medium"></i>{AI_READY_REVIEW_THRESHOLD}–{AI_READY_HIGH_THRESHOLD - 0.1}% usable</span><span><i className="low"></i>&lt; {AI_READY_REVIEW_THRESHOLD}% review</span><b>{visibleCameras.length} cameras shown</b></div>
+            <div className="coverage-legend"><span><i className="high"></i>≥ {AI_READY_HIGH_THRESHOLD}% high</span><span><i className="medium"></i>{AI_READY_REVIEW_THRESHOLD}–&lt;{AI_READY_HIGH_THRESHOLD}% usable</span><span><i className="low"></i>&lt; {AI_READY_REVIEW_THRESHOLD}% review</span><b>{visibleCameras.length} cameras shown</b></div>
 
             <div className="coverage-table-scroll">
               <div className="coverage-table" style={{ gridTemplateColumns: `minmax(250px, 1.4fr) repeat(${dates.length}, minmax(88px, .7fr)) 88px` }}>
@@ -172,13 +191,15 @@ export function TrustPage() {
           </section>
 
           <section className="model-eval-panel goodvision-widget">
-            <header className="widget-chrome"><div><FlaskConical size={18} /><strong>Model evaluation</strong></div><span className={modelReady ? 'ready' : 'pending'}>{modelReady ? 'EVALUATED' : 'PENDING'}</span></header>
+            <header className="widget-chrome"><div><FlaskConical size={18} /><strong>Model evaluation</strong></div><span className={modelEvaluation?.synthetic ? 'test-data' : modelReady ? 'ready' : 'pending'}>{modelStatus}</span></header>
             <div className="widget-context-heading model-eval-context"><div><span>DETECTOR VALIDATION · HUMAN LABELS</span><h2>Accuracy evidence</h2><p>Precision, recall, and F1 are reported only after comparison with human-labelled frames.</p></div><Info size={18} /></div>
-            {modelReady && modelEvaluation ? <>
-              <div className="model-eval-summary"><article><span>LABELLED FRAMES</span><strong>{modelEvaluation.framesLabelled?.toLocaleString()}</strong></article><article><span>F1 THRESHOLD</span><strong>{modelEvaluation.thresholdF1?.toFixed(2)}</strong></article><article><span>HUMAN AGREEMENT</span><strong>{modelEvaluation.interAnnotator.countAgreement == null ? '—' : percent(modelEvaluation.interAnnotator.countAgreement)}</strong></article></div>
-              <div className="model-metric-table"><div className="model-metric-head"><span>CLASS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>SUPPORT</span></div>{modelEvaluation.byClass.map((metric) => <div className="model-metric-row" key={metric.className}><strong>{metric.className}</strong><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{metric.support.toLocaleString()}</span></div>)}</div>
-            </> : <div className="model-pending-state"><div className="model-pending-icon"><AlertTriangle size={25} /></div><div><span>HUMAN-LABEL CHECK NOT COMPLETE</span><h2>Detector accuracy is not validated yet</h2><p>{modelEvaluation?.note ?? 'No model evaluation rows are available yet.'}</p><ul><li><CheckCircle2 size={14} />Coverage above is measured from the trust gate and remains usable.</li><li><AlertTriangle size={14} />Visible vehicle shares remain provisional; motorcycles may be under-counted.</li></ul></div></div>}
-            <footer className="trust-method-note"><Info size={14} /><p>Precision, recall, and F1 will appear only after human labels are evaluated. This page does not infer missing evaluation results.</p></footer>
+            {showModelResults && modelEvaluation ? <>
+              <div className={`model-decision-banner${modelEvaluation.synthetic ? ' synthetic' : ''}`}><div><span>{modelEvaluation.synthetic ? 'TEST DATA · NOT AN EVALUATION' : 'DECISION'}</span><strong>{modelEvaluation.decision ?? 'No plain-language decision was exported.'}</strong><small>{modelEvaluation.selectedConfig ? `Selected configuration: ${modelEvaluation.selectedConfig}` : 'No detector configuration meets the selection rule.'}</small></div><div><span>USABLE CLASSES</span><strong>{modelEvaluation.validClasses.length ? modelEvaluation.validClasses.join(', ') : 'None'}</strong></div></div>
+              <div className="model-eval-summary"><article><span>LABELLED FRAMES</span><strong>{modelEvaluation.framesLabelled?.toLocaleString() ?? '—'}</strong></article><article><span>F1 THRESHOLD</span><strong>{modelEvaluation.thresholdF1?.toFixed(2) ?? '—'}</strong></article><article><span>HUMAN AGREEMENT</span><strong>{percent(modelEvaluation.interAnnotator.countAgreement)}</strong></article></div>
+              <div className="model-metric-table"><div className="model-metric-head"><span>CLASS</span><span>STATUS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>SUPPORT</span></div>{modelEvaluation.byClass.map((metric) => <div className="model-metric-row" key={metric.className}><strong>{metric.className}</strong><span><b className={`model-selection ${metric.selected === true ? 'usable' : metric.selected === false ? 'not-usable' : 'na'}`}>{selectionLabel(metric.selected)}</b></span><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{metric.support?.toLocaleString() ?? '—'}</span></div>)}</div>
+              {modelEvaluation.byLighting.length > 0 && <div className="model-lighting-section"><header><span>LIGHTING BREAKDOWN</span><strong>Pre-registered day / night checks</strong></header><div className="model-lighting-table"><div className="model-lighting-head"><span>LIGHTING</span><span>CLASS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>COUNT MAE</span><span>SHARE BIAS</span></div>{modelEvaluation.byLighting.map((metric, index) => <div className="model-lighting-row" key={`${metric.lighting}-${metric.className}-${index}`}><strong>{metric.lighting}</strong><span>{metric.className}</span><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{percent(metric.countMaePercentage)}</span><span>{metric.shareBiasPercentagePoints == null ? '—' : `${metric.shareBiasPercentagePoints > 0 ? '+' : ''}${metric.shareBiasPercentagePoints.toFixed(1)} pp`}</span></div>)}</div></div>}
+            </> : <div className="model-pending-state"><div className="model-pending-icon"><AlertTriangle size={25} /></div><div><span>HUMAN-LABEL CHECK NOT COMPLETE</span><h2>Detector accuracy is not validated yet</h2><p>{modelEvaluation?.note ?? 'No model evaluation rows are available yet.'}</p><ul><li><CheckCircle2 size={14} />Coverage above is measured from the trust gate and remains usable.</li><li><AlertTriangle size={14} />{meta?.provisionalReason ?? 'Visible vehicle shares remain provisional until detector validation is complete.'}</li></ul></div></div>}
+            <footer className="trust-method-note"><Info size={14} /><p>{modelReady ? 'Metrics are shown only where the exported evaluation contains observations; missing values remain “—”. Usable-class badges follow the exported detector-selection decision.' : modelEvaluation?.synthetic ? 'Synthetic results are test data and are not treated as evidence that the detector was evaluated.' : 'Precision, recall, and F1 will appear only after human labels are evaluated and model_eval is removed from sections_pending. This page does not infer missing results.'}</p></footer>
           </section>
         </>}
       </section>

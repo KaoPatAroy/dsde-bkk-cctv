@@ -188,31 +188,32 @@ function aggregateDailyShares(hourly: CompareHourlyRow[], startHour: number, end
 
 function aggregateDailyRainfall(hourly: CompareHourlyRow[], cameras: CameraRecord[], startHour: number, endHour: number) {
   const stationByCamera = new Map(cameras.map((camera) => [camera.cameraId, camera.nearestRainStation ?? `camera-${camera.cameraId}`]))
-  const stationHours = new Map<string, { date: string; hour: number; station: string; rainMm: number }>()
+  const stationHours = new Map<string, { date: string; hour: number; station: string; rainMm: number; isRain: boolean | null }>()
 
   hourly.forEach((row) => {
     if (row.hour < startHour || row.hour > endHour || row.rainMm == null) return
     const station = stationByCamera.get(row.cameraId) ?? `camera-${row.cameraId}`
     const key = `${row.date}:${row.hour}:${station}`
-    if (!stationHours.has(key)) stationHours.set(key, { date: row.date, hour: row.hour, station, rainMm: row.rainMm })
+    if (!stationHours.has(key)) stationHours.set(key, { date: row.date, hour: row.hour, station, rainMm: row.rainMm, isRain: row.isRain })
   })
 
-  const hourlyGaugeMeans = new Map<string, { date: string; values: number[]; stations: Set<string> }>()
-  stationHours.forEach(({ date, hour, station, rainMm }) => {
+  const hourlyGaugeMeans = new Map<string, { date: string; values: number[]; rainFlags: boolean[]; stations: Set<string> }>()
+  stationHours.forEach(({ date, hour, station, rainMm, isRain }) => {
     const key = `${date}:${hour}`
-    const current = hourlyGaugeMeans.get(key) ?? { date, values: [], stations: new Set<string>() }
+    const current = hourlyGaugeMeans.get(key) ?? { date, values: [], rainFlags: [], stations: new Set<string>() }
     current.values.push(rainMm)
+    if (isRain != null) current.rainFlags.push(isRain)
     current.stations.add(station)
     hourlyGaugeMeans.set(key, current)
   })
 
   const days = new Map<string, { rainMm: number; rainyHours: number; stations: Set<string> }>()
-  hourlyGaugeMeans.forEach(({ date, values, stations }) => {
+  hourlyGaugeMeans.forEach(({ date, values, rainFlags, stations }) => {
     if (!values.length) return
     const mean = values.reduce((sum, value) => sum + value, 0) / values.length
     const day = days.get(date) ?? { rainMm: 0, rainyHours: 0, stations: new Set<string>() }
     day.rainMm += mean
-    if (mean >= .5) day.rainyHours += 1
+    if (rainFlags.some(Boolean)) day.rainyHours += 1
     stations.forEach((station) => day.stations.add(station))
     days.set(date, day)
   })
@@ -315,7 +316,9 @@ export function ComparePage() {
   const heatValues = visibleDates.flatMap((date) => visibleHours.map((hour) => heatmap.get(`${date}:${hour}`)?.[overviewClass]).filter((value): value is number => value != null))
   const heatMinimum = heatValues.length ? Math.min(...heatValues) : 0
   const heatMaximum = heatValues.length ? Math.max(...heatValues) : 1
+  const minimumHeatmapCameras = Math.max(1, Math.ceil(cameras.length * .8))
   const rainfallMaximum = Math.max(1, ...visibleDates.map((date) => dailyRainfall.get(date)?.rainMm ?? 0))
+  const rainShareMaximum = Math.max(.01, ...rainEffects.flatMap((row) => [row.motorcycleShareDry, row.motorcycleShareRain])) * 1.05
   const contributingCameras = groups.reduce((sum, group) => sum + group.cameraCount, 0)
   const usableHourlyRows = groups.reduce((sum, group) => sum + group.usableHourlyRows, 0)
   const loading = camerasLoading || compareLoading
@@ -376,7 +379,7 @@ export function ComparePage() {
           <label className="compare-select compare-select-to"><span>To</span><select value={endHour} onChange={(event) => { const value = Number(event.target.value); setEndHour(value); if (value < startHour) setStartHour(value) }}>{hours.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}:00</option>)}</select></label>
           <div className="compare-filter-group day-filter">
             <span>Days</span>
-            <div className="segmented-control">{(['all', 'weekday', 'weekend'] as DayFilter[]).map((value) => <button type="button" key={value} className={dayFilter === value ? 'active' : ''} onClick={() => setDayFilter(value)}>{value === 'all' ? 'All' : value === 'weekday' ? 'Weekdays' : 'Weekend'}</button>)}</div>
+            <div className="segmented-control">{(['all', 'weekday', 'weekend'] as DayFilter[]).map((value) => <button type="button" key={value} className={dayFilter === value ? 'active' : ''} onClick={() => { setDayFilter(value); setSelectedDate(null) }}>{value === 'all' ? 'All' : value === 'weekday' ? 'Weekdays' : 'Weekend'}</button>)}</div>
           </div>
           <button type="button" className="reset-filters" onClick={resetFilters}><RotateCcw size={14} /> Reset</button>
         </section>
@@ -424,7 +427,7 @@ export function ComparePage() {
                 </div>
               </> : <div className="compare-empty"><Info size={20} /><strong>No usable observations</strong><span>Try a wider hour range or a different day selection.</span></div>}
 
-              <footer className="method-note"><Info size={14} /><p>Each camera contributes equally within its group. Hourly rows with no usable frames or missing class means are excluded; missing observations are not treated as zero.</p></footer>
+              <footer className="method-note"><Info size={14} /><p>Per-camera shares are frame-weighted before the equal-camera group mean. Hourly rows with no usable frames or missing class means are excluded; missing observations are not treated as zero. One week; 2 weekend days (29–30 Aug); descriptive, not tested.</p></footer>
             </section>}
 
             {overviewSection === 'vehicle' && <section className="weekly-overview-panel goodvision-widget">
@@ -448,12 +451,13 @@ export function ComparePage() {
                           const value = cell?.[overviewClass]
                           const intensity = value == null ? 0 : .2 + (value - heatMinimum) / (heatMaximum - heatMinimum || 1) * .8
                           const label = value == null ? `${dateLabel(date)} ${hour}:00 · no usable observations` : `${dateLabel(date)} ${hour}:00 · ${vehicleClassLabels[overviewClass]} ${percent(value)} · ${cell?.cameras ?? 0} cameras`
-                          return <button type="button" className={`weekly-heat-cell ${value == null ? 'empty' : ''}`} key={hour} disabled={value == null} style={value == null ? undefined : { backgroundColor: `rgba(132, 220, 52, ${intensity})` }} title={label} aria-label={label} onClick={() => setSelectedDate(date)}>{value == null ? '—' : <span>{Math.round(value * 100)}</span>}</button>
+                          const lowSample = Boolean(cell && cell.cameras < minimumHeatmapCameras)
+                          return <button type="button" className={`weekly-heat-cell ${value == null ? 'empty' : ''}${lowSample ? ' low-sample' : ''}`} key={hour} disabled={value == null} style={value == null ? undefined : { backgroundColor: `rgba(132, 220, 52, ${intensity})` }} title={`${label}${lowSample ? ` · dimmed below ${minimumHeatmapCameras}-camera display threshold` : ''}`} aria-label={label} onClick={() => setSelectedDate(date)}>{value == null ? '—' : <span>{Math.round(value * 100)}</span>}</button>
                         })}
                       </div>)}
                     </div>
                   </div>
-                  <div className="weekly-heatmap-footer"><span>Lower {vehicleClassLabels[overviewClass].toLocaleLowerCase()} share</span><div><i></i><i></i><i></i><i></i></div><span>Higher share</span><b>Click a day for detail</b></div>
+                  <div className="weekly-heatmap-footer"><span>Lower {vehicleClassLabels[overviewClass].toLocaleLowerCase()} share</span><div><i></i><i></i><i></i><i></i></div><span>Higher share</span><b>Dimmed below {minimumHeatmapCameras} cameras · click a day</b></div>
                 </div>
 
                 <aside className="weekly-trends">
@@ -468,7 +472,7 @@ export function ComparePage() {
                 </aside>
               </div>
 
-              <footer className="method-note"><Info size={14} /><p>Colour intensity is scaled within the selected class and visible week; hover a square for its exact share. Each camera contributes equally. Missing observations are not treated as zero.</p></footer>
+              <footer className="method-note"><Info size={14} /><p>Colour intensity is scaled within the selected class and visible week; hover a square for its exact share and contributing camera count. Per-camera shares are frame-weighted before the equal-camera mean. Missing observations are not treated as zero.</p></footer>
             </section>}
 
             {overviewSection === 'rain' && <section className="rainfall-overview-panel goodvision-widget">
@@ -480,13 +484,12 @@ export function ComparePage() {
               {visibleDates.some((date) => dailyRainfall.has(date)) ? <div className="rainfall-bars" style={{ gridTemplateColumns: `repeat(${visibleDates.length}, minmax(72px, 1fr))` }}>
                 {visibleDates.map((date) => {
                   const rainfall = dailyRainfall.get(date)
-                  const rainMm = rainfall?.rainMm ?? 0
-                  const label = `${dateLabel(date)} · ${rainMm.toFixed(1)} mm mean accumulated rainfall · ${rainfall?.rainyHours ?? 0} rainy hours · ${rainfall?.stations ?? 0} represented gauges`
+                  const label = rainfall ? `${dateLabel(date)} · ${rainfall.rainMm.toFixed(1)} mm mean accumulated rainfall · ${rainfall.rainyHours} rainy hours · ${rainfall.stations} represented gauges` : `${dateLabel(date)} · no gauge data`
                   return <article key={date} title={label} aria-label={label}>
-                    <strong>{rainMm.toFixed(1)}<small> mm</small></strong>
-                    <div className="rainfall-bar-track"><i style={{ height: `${rainMm ? Math.max(4, rainMm / rainfallMaximum * 100) : 2}%` }}></i></div>
+                    <strong>{rainfall ? <>{rainfall.rainMm.toFixed(1)}<small> mm</small></> : '—'}</strong>
+                    <div className={`rainfall-bar-track${rainfall ? '' : ' missing'}`}>{rainfall && <i style={{ height: `${rainfall.rainMm ? Math.max(4, rainfall.rainMm / rainfallMaximum * 100) : 2}%` }}></i>}</div>
                     <b>{dateLabel(date).split(' ')[0]}</b>
-                    <span>{rainfall?.rainyHours ?? 0} rainy h</span>
+                    <span>{rainfall ? `${rainfall.rainyHours} rainy h` : 'No gauge data'}</span>
                   </article>
                 })}
               </div> : <div className="compare-empty"><CloudRain size={20} /><strong>No rainfall observations</strong><span>No hourly gauge values are available for the selected range.</span></div>}
@@ -495,7 +498,7 @@ export function ComparePage() {
 
             {overviewSection === 'rain' && <aside className="rain-comparison-panel">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Rain comparison</strong></div><span>RAIN VS DRY</span></header>
-              <div className="widget-context-heading rain-comparison-context"><div><span>WEATHER ASSOCIATION · ONE DATA WEEK</span><h2>Visible motorcycle share</h2><p>Compare dry and rainy observations on the same 0–20% scale.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
+              <div className="widget-context-heading rain-comparison-context"><div><span>WEATHER ASSOCIATION · ONE DATA WEEK</span><h2>Visible motorcycle share</h2><p>Dry and rainy observations share a 0–{Math.ceil(rainShareMaximum * 100)}% data-derived scale.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
               <div className="rain-scope-note">Precomputed full-week analysis from <code>rain_effect.json</code>. The hour/day filters do not change this panel.</div>
               {rainEffects.length ? <div className="rain-effect-list">
                 <div className="rain-effect-table-header" aria-hidden="true"><span>Camera group</span><span>Visible motorcycle share</span><span>Rain − dry</span></div>
@@ -503,14 +506,14 @@ export function ComparePage() {
                   <article className="rain-effect-row" key={row.scope}>
                     <div className="rain-effect-title"><strong>{scopeLabel(row.scope)}</strong><span>{row.nCameras} cameras</span></div>
                     <div className="rain-share-bars" aria-label={`${scopeLabel(row.scope)}: dry ${percent(row.motorcycleShareDry)}, rain ${percent(row.motorcycleShareRain)}`}>
-                      <div><span><i className="weather-dot dry"></i>Dry</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareDry / 0.2 * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareDry)}</strong></div>
-                      <div><span><i className="weather-dot rain"></i>Rain</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareRain / 0.2 * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareRain)}</strong></div>
+                      <div><span><i className="weather-dot dry"></i>Dry</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareDry / rainShareMaximum * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareDry)}</strong></div>
+                      <div><span><i className="weather-dot rain"></i>Rain</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareRain / rainShareMaximum * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareRain)}</strong></div>
                     </div>
                     <div className="rain-change-summary"><b className={row.differencePercentagePoints < 0 ? 'negative' : 'positive'}>{row.differencePercentagePoints > 0 ? '+' : ''}{row.differencePercentagePoints.toFixed(2)} pp</b><span>95% CI {row.confidenceIntervalLow.toFixed(2)} to {row.confidenceIntervalHigh.toFixed(2)} pp</span></div>
                   </article>
                 ))}
               </div> : <div className="compare-empty compact"><CloudRain size={20} /><strong>Rain analysis pending</strong><span>No rows are available in <code>rain_effect.json</code>.</span></div>}
-              <footer className="rain-caveat"><Info size={14} /><p><strong>Association in this week, not a causal effect.</strong> CI is the exported 95% confidence interval; detector results remain provisional.</p></footer>
+              <footer className="rain-caveat"><Info size={14} /><p>{meta?.analysisNotes.rainEffect ?? 'Association in this week, not a causal effect of rain. Detector results remain provisional.'}</p></footer>
             </aside>}
           </div>
         )}

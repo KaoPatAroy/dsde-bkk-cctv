@@ -10,8 +10,9 @@ import type { Camera as CameraRecord } from '../types'
 type ConfidenceFilter = 'all' | SurveyConfidence
 
 function csvCell(value: string | number) {
-  const text = String(value)
-  return /[",\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
+  const source = String(value)
+  const text = /^[=+\-@]/.test(source) ? `'${source}` : source
+  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text
 }
 
 function downloadSurveyCsv(priorities: SurveyPriority[], camerasById: Map<string, CameraRecord>) {
@@ -47,6 +48,13 @@ function confidenceLabel(confidence: SurveyConfidence) {
   return 'Low confidence'
 }
 
+function dateSpanDays(start: string | undefined, end: string | undefined) {
+  if (!start || !end) return 0
+  const startTime = Date.parse(`${start}T00:00:00Z`)
+  const endTime = Date.parse(`${end}T00:00:00Z`)
+  return Number.isFinite(startTime) && Number.isFinite(endTime) ? Math.max(0, Math.round((endTime - startTime) / 86_400_000) + 1) : 0
+}
+
 export function SurveyPage() {
   const navigate = useNavigate()
   const { cameras, meta, streetTypes, loading: camerasLoading, error: camerasError } = useCameras({ withRain: false })
@@ -78,13 +86,14 @@ export function SurveyPage() {
   }, [camerasById, confidence, priorities, query])
 
   const confidenceCounts = useMemo(() => priorities.reduce<Record<SurveyConfidence, number>>((counts, priority) => {
-    counts[priority.confidence] += 1
+    if (priority.confidence in counts) counts[priority.confidence] += 1
     return counts
   }, { high: 0, medium: 0, low: 0 }), [priorities])
 
   const loading = camerasLoading || prioritiesLoading
   const error = camerasError ?? prioritiesError
   const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataDays = dateSpanDays(meta?.dateStart, meta?.dateEnd)
 
   return (
     <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd}>
@@ -101,8 +110,10 @@ export function SurveyPage() {
           <section className="survey-toolbar" aria-label="Survey priority controls">
             <label className="survey-search"><Search size={17} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search camera, district, or reason…" /></label>
             <div className="survey-confidence-filter"><span>Confidence</span><div>{(['all', 'high', 'medium', 'low'] as ConfidenceFilter[]).map((value) => <button type="button" key={value} className={confidence === value ? 'active' : ''} onClick={() => setConfidence(value)}>{value === 'all' ? `All ${priorities.length}` : `${value[0].toUpperCase()}${value.slice(1)} ${confidenceCounts[value]}`}</button>)}</div></div>
-            <button type="button" className="survey-download" onClick={() => downloadSurveyCsv(priorities, camerasById)}><Download size={17} /><span>Download CSV</span></button>
+            <button type="button" className="survey-download" onClick={() => downloadSurveyCsv(priorities, camerasById)}><Download size={17} /><span>Download all {priorities.length}</span></button>
           </section>
+
+          {meta?.analysisNotes.surveyPriority && <div className="survey-confidence-note"><Info size={15} /><p>{meta.analysisNotes.surveyPriority}</p></div>}
 
           <section className="survey-workspace goodvision-widget">
             <header className="widget-chrome"><div><ClipboardCheck size={18} /><strong>Manual count priorities</strong></div><span>{priorities.length} SUGGESTED SITES</span></header>
@@ -119,6 +130,7 @@ export function SurveyPage() {
                       <span className={`survey-confidence ${priority.confidence}`}>{confidenceLabel(priority.confidence)}</span>
                     </button>
                   })}
+                  {filteredPriorities.length === 0 && <div className="survey-no-matches"><Search size={19} /><strong>No matching sites</strong><span>Clear the search or choose another confidence level.</span></div>}
                 </div>
               </div>
 
@@ -131,7 +143,7 @@ export function SurveyPage() {
                 {selectedPriority && selectedCamera && <div className="survey-selected-detail">
                   <div className="survey-selected-title"><div><span>PRIORITY #{selectedPriority.rank}</span><h3>CAM-{selectedCamera.cameraId}</h3><p lang="th">{selectedCamera.location}</p></div><span className={`survey-confidence ${selectedPriority.confidence}`}>{confidenceLabel(selectedPriority.confidence)}</span></div>
                   <ul>{selectedPriority.reasons.map((reason) => <li key={reason}><CheckCircle2 size={14} />{reason}</li>)}</ul>
-                  <div className="survey-selected-actions"><span><Eye size={14} />Visible motorcycle share {selectedCamera.motorcycleShare == null ? 'No data' : `${selectedCamera.motorcycleShare}%`}</span><button type="button" onClick={() => navigate(`/camera/${selectedCamera.cameraId}`)}><Camera size={15} />Open camera detail</button></div>
+                  <div className="survey-selected-actions"><span><Eye size={14} />Visible motorcycle share · all hours {selectedCamera.motorcycleShare == null ? 'No data' : `${selectedCamera.motorcycleShare}%`}</span><button type="button" onClick={() => navigate(`/camera/${selectedCamera.cameraId}`)}><Camera size={15} />Open camera detail</button></div>
                 </div>}
               </div>
             </div>
@@ -142,10 +154,10 @@ export function SurveyPage() {
             <div className="survey-limitations-grid">
               <article><span>01</span><div><h3>Visible share is not traffic flow</h3><p>Values describe the share of visible detected vehicles in usable frames. They are not vehicles per hour or total road volume.</p></div></article>
               <article><span>02</span><div><h3>No crash-risk claim</h3><p>Nearby historical crash records are context only. They are not exposure-adjusted rates and do not measure camera-site risk.</p></div></article>
-              <article><span>03</span><div><h3>One historical data week</h3><p>The dashboard covers 7 days and 100 Bangkok cameras. It does not establish citywide or long-term trends.</p></div></article>
+              <article><span>03</span><div><h3>One historical data week</h3><p>The dashboard covers {dataDays || '—'} days and {cameras.length || '—'} Bangkok cameras. It does not establish citywide or long-term trends.</p></div></article>
               <article><span>04</span><div><h3>Rain is an association</h3><p>Rain comparisons describe an association in this week, not a causal effect.</p></div></article>
             </div>
-            <footer className="survey-limitations-note"><Info size={15} /><p>Priorities guide manual verification; they do not identify the most dangerous or busiest roads. Detector results remain provisional until human-label evaluation is complete.</p></footer>
+            <footer className="survey-limitations-note"><Info size={15} /><p>Priorities guide manual verification; they do not identify the most dangerous or busiest roads. {meta?.provisionalReason ?? 'Detector results remain provisional until human-label evaluation is complete.'}</p></footer>
           </section>
         </>}
       </section>

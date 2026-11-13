@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { fetchJsonCached } from '../lib/dataClient'
-import { displayCameraLocation } from '../lib/cameraDisplay'
 import { AI_READY_HIGH_THRESHOLD, type Camera, type DashboardMeta, type StreetTypeDefinition } from '../types'
 
 interface RawMeta {
@@ -12,6 +11,11 @@ interface RawMeta {
   date_start: string
   date_end: string
   sections_pending?: string[]
+  analysis_notes?: {
+    street_types?: string | null
+    rain_effect?: string | null
+    survey_priority?: string | null
+  }
 }
 
 interface RawCamera {
@@ -101,7 +105,7 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           .filter((camera) => camera.camera_id && Number.isFinite(camera.lat) && Number.isFinite(camera.lon))
           .map((camera) => ({
             cameraId: camera.camera_id,
-            location: displayCameraLocation(camera.name_th),
+            location: camera.name_th,
             locationSource: camera.name_th,
             locationDetail: camera.detail_th,
             locationEn: camera.name_en,
@@ -140,6 +144,11 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           dateStart: rawMeta.date_start,
           dateEnd: rawMeta.date_end,
           sectionsPending: rawMeta.sections_pending ?? [],
+          analysisNotes: {
+            streetTypes: rawMeta.analysis_notes?.street_types ?? null,
+            rainEffect: rawMeta.analysis_notes?.rain_effect ?? null,
+            surveyPriority: rawMeta.analysis_notes?.survey_priority ?? null,
+          },
         }
 
         if (!cancelled) setState({ cameras, meta, streetTypes, loading: false, error: null })

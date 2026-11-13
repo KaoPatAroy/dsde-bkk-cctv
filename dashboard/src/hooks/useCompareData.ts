@@ -11,6 +11,7 @@ export interface CompareHourlyRow {
   meanBus: number | null
   meanTruck: number | null
   rainMm: number | null
+  isRain: boolean | null
 }
 
 export interface RainEffectRow {
@@ -33,6 +34,7 @@ interface RawHourlyRow {
   mean_bus: number | null
   mean_truck: number | null
   rain_mm: number | null
+  is_rain: boolean | null
 }
 
 interface RawRainEffectRow {
@@ -75,6 +77,7 @@ export function useCompareData(): CompareDataState {
           meanBus: row.mean_bus,
           meanTruck: row.mean_truck,
           rainMm: row.rain_mm,
+          isRain: row.is_rain,
         }))
         const rainEffects = (Array.isArray(rainEffectRows) ? rainEffectRows : []).map((row) => ({
           scope: row.scope,

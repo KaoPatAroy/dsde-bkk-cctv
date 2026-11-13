@@ -11,19 +11,36 @@ export interface TrustFrameQuality {
 
 export interface ModelClassMetric {
   className: string
-  precision: number
-  recall: number
-  f1: number
-  support: number
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  support: number | null
+  countMaePercentageDay: number | null
+  shareBiasPercentagePointsDay: number | null
+  passed: boolean | null
+  selected: boolean | null
 }
 
-export interface ModelLightingMetric extends ModelClassMetric {
+export interface ModelLightingMetric {
   lighting: string
+  className: string
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  support: number | null
+  countMaePercentage: number | null
+  shareBiasPercentagePoints: number | null
 }
 
 export interface ModelEvaluation {
   framesLabelled: number | null
   thresholdF1: number | null
+  decision: string | null
+  selectedConfig: string | null
+  validClasses: string[]
+  synthetic: boolean
+  config: string | null
+  confidenceThreshold: number | null
   byClass: ModelClassMetric[]
   byLighting: ModelLightingMetric[]
   interAnnotator: {
@@ -41,19 +58,36 @@ interface RawFrameQuality {
 
 interface RawClassMetric {
   class: string
-  precision: number
-  recall: number
-  f1: number
-  support: number
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  support: number | null
+  count_mae_pct_day?: number | null
+  share_bias_pp_day?: number | null
+  passed?: boolean | null
+  selected?: boolean | null
 }
 
-interface RawLightingMetric extends RawClassMetric {
+interface RawLightingMetric {
   lighting: string
+  class: string
+  precision: number | null
+  recall: number | null
+  f1: number | null
+  support?: number | null
+  count_mae_pct?: number | null
+  share_bias_pp?: number | null
 }
 
 interface RawModelEvaluation {
   n_frames_labelled: number | null
   threshold_f1: number | null
+  decision?: string | null
+  selected?: string | null
+  valid_classes?: string[]
+  synthetic?: boolean
+  config?: string | null
+  conf_threshold?: number | null
   by_class?: RawClassMetric[]
   by_lighting?: RawLightingMetric[]
   inter_annotator?: {
@@ -91,8 +125,33 @@ export function useTrustData(): TrustDataState {
         const modelEvaluation = rawEvaluation ? {
           framesLabelled: rawEvaluation.n_frames_labelled,
           thresholdF1: rawEvaluation.threshold_f1,
-          byClass: (rawEvaluation.by_class ?? []).map((row) => ({ className: row.class, precision: row.precision, recall: row.recall, f1: row.f1, support: row.support })),
-          byLighting: (rawEvaluation.by_lighting ?? []).map((row) => ({ lighting: row.lighting, className: row.class, precision: row.precision, recall: row.recall, f1: row.f1, support: row.support })),
+          decision: rawEvaluation.decision ?? null,
+          selectedConfig: rawEvaluation.selected ?? null,
+          validClasses: Array.isArray(rawEvaluation.valid_classes) ? rawEvaluation.valid_classes : [],
+          synthetic: Boolean(rawEvaluation.synthetic),
+          config: rawEvaluation.config ?? null,
+          confidenceThreshold: rawEvaluation.conf_threshold ?? null,
+          byClass: (rawEvaluation.by_class ?? []).map((row) => ({
+            className: row.class,
+            precision: row.precision,
+            recall: row.recall,
+            f1: row.f1,
+            support: row.support,
+            countMaePercentageDay: row.count_mae_pct_day ?? null,
+            shareBiasPercentagePointsDay: row.share_bias_pp_day ?? null,
+            passed: row.passed ?? null,
+            selected: row.selected ?? null,
+          })),
+          byLighting: (rawEvaluation.by_lighting ?? []).map((row) => ({
+            lighting: row.lighting,
+            className: row.class,
+            precision: row.precision,
+            recall: row.recall,
+            f1: row.f1,
+            support: row.support ?? null,
+            countMaePercentage: row.count_mae_pct ?? null,
+            shareBiasPercentagePoints: row.share_bias_pp ?? null,
+          })),
           interAnnotator: {
             overlapFrames: rawEvaluation.inter_annotator?.n_overlap ?? null,
             countAgreement: rawEvaluation.inter_annotator?.count_agreement ?? null,

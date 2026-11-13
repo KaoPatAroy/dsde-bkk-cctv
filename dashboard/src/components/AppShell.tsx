@@ -8,6 +8,7 @@ import {
   Map,
   Radar,
   Search,
+  ShieldCheck,
   SlidersHorizontal,
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
@@ -25,6 +26,7 @@ const navigation = [
     items: [
       { label: 'Camera map', icon: Map, to: '/' },
       { label: 'Compare', icon: LayoutDashboard, to: '/compare' },
+      { label: 'Trust', icon: ShieldCheck, to: '/trust' },
     ],
   },
   {
@@ -91,7 +93,7 @@ export function AppShell({ children, dataStart, dataEnd }: AppShellProps) {
           <span className="avatar">B</span>
           {topbarPanel && <div className="topbar-popover">
             {topbarPanel === 'filters' && <><strong>Page filters</strong><span>Use the controls on the camera map or comparison page to narrow the historical data.</span><button type="button" onClick={() => { navigate('/compare'); setTopbarPanel(null) }}>Open comparisons</button></>}
-            {topbarPanel === 'help' && <><strong>Workspace help</strong><span>Explore camera locations, inspect representative frames, or compare visible detected vehicle shares.</span><button type="button" onClick={() => setTopbarPanel(null)}>Got it</button></>}
+            {topbarPanel === 'help' && <><strong>Workspace help</strong><span>Explore camera locations, inspect representative frames, compare visible detected vehicle shares, or review trust-gate coverage.</span><button type="button" onClick={() => setTopbarPanel(null)}>Got it</button></>}
           </div>}
         </div>
       </header>

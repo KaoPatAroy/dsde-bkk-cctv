@@ -26,6 +26,7 @@ interface BangkokVectorMapProps {
   streetTypes: StreetTypeDefinition[]
   selectedCameraId: string | null
   onSelectCamera: (camera: Camera) => void
+  focusOnSelection?: boolean
 }
 
 type CameraProperties = {
@@ -100,6 +101,10 @@ function toCameraGeoJson(cameras: Camera[]): FeatureCollection<Point, CameraProp
       },
     })),
   }
+}
+
+function toSelectedCameraGeoJson(cameras: Camera[], selectedCameraId: string | null): FeatureCollection<Point, CameraProperties> {
+  return toCameraGeoJson(cameras.filter((camera) => camera.cameraId === selectedCameraId))
 }
 
 function readCameraId(feature: MapGeoJSONFeature | undefined) {
@@ -178,7 +183,7 @@ function createClusterCameraIcon() {
   return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera }: BangkokVectorMapProps) {
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false }: BangkokVectorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const camerasRef = useRef(cameras)
@@ -188,6 +193,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   const showRainRef = useRef(showRain)
   const showAccidentsRef = useRef(showAccidents)
   const streetTypesRef = useRef(streetTypes)
+  const selectedCameraIdRef = useRef(selectedCameraId)
   const cameraGeoJson = useMemo(() => toCameraGeoJson(cameras), [cameras])
   const rainGeoJson = useMemo(() => toRainGeoJson(cameras), [cameras])
   const accidentGeoJson = useMemo(() => toAccidentGeoJson(cameras), [cameras])
@@ -199,6 +205,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   showRainRef.current = showRain
   showAccidentsRef.current = showAccidents
   streetTypesRef.current = streetTypes
+  selectedCameraIdRef.current = selectedCameraId
 
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
@@ -232,6 +239,11 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         cluster: true,
         clusterRadius: 42,
         clusterMaxZoom: 12,
+      })
+
+      map.addSource('selected-camera-point', {
+        type: 'geojson',
+        data: toSelectedCameraGeoJson(camerasRef.current, selectedCameraIdRef.current),
       })
 
       map.addLayer({
@@ -414,13 +426,12 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
       map.addLayer({
         id: 'selected-camera',
         type: 'circle',
-        source: 'cameras',
-        filter: ['==', ['get', 'cameraId'], ''],
+        source: 'selected-camera-point',
         paint: {
-          'circle-color': 'rgba(0,0,0,0)',
-          'circle-radius': 15,
+          'circle-color': 'rgba(139,217,54,0.18)',
+          'circle-radius': 16,
           'circle-stroke-color': '#ffffff',
-          'circle-stroke-width': 3,
+          'circle-stroke-width': 2.5,
         },
       })
     })
@@ -485,9 +496,18 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !map.isStyleLoaded() || !map.getLayer('selected-camera')) return
-    map.setFilter('selected-camera', ['==', ['get', 'cameraId'], selectedCameraId ?? ''])
-  }, [selectedCameraId])
+    if (!map || !map.isStyleLoaded()) return
+    const selectedSource = map.getSource('selected-camera-point') as GeoJSONSource | undefined
+    selectedSource?.setData(toSelectedCameraGeoJson(cameras, selectedCameraId))
+  }, [cameras, selectedCameraId])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !map.isStyleLoaded()) return
+    if (!focusOnSelection || !selectedCameraId) return
+    const selectedCamera = camerasRef.current.find((camera) => camera.cameraId === selectedCameraId)
+    if (selectedCamera) map.easeTo({ center: [selectedCamera.longitude, selectedCamera.latitude], zoom: Math.max(map.getZoom(), 13.4), duration: 650 })
+  }, [focusOnSelection, selectedCameraId])
 
   useEffect(() => {
     const map = mapRef.current

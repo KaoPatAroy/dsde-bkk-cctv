@@ -19,11 +19,17 @@ export interface DashboardMeta {
   dateStart: string
   dateEnd: string
   sectionsPending: string[]
+  analysisNotes: {
+    streetTypes: string | null
+    rainEffect: string | null
+    surveyPriority: string | null
+  }
 }
 
 export interface Camera {
   cameraId: string
   location: string
+  locationSource: string
   locationDetail: string
   locationEn: string
   locationDetailEn: string

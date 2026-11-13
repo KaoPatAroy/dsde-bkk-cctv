@@ -11,6 +11,11 @@ interface RawMeta {
   date_start: string
   date_end: string
   sections_pending?: string[]
+  analysis_notes?: {
+    street_types?: string | null
+    rain_effect?: string | null
+    survey_priority?: string | null
+  }
 }
 
 interface RawCamera {
@@ -101,6 +106,7 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           .map((camera) => ({
             cameraId: camera.camera_id,
             location: camera.name_th,
+            locationSource: camera.name_th,
             locationDetail: camera.detail_th,
             locationEn: camera.name_en,
             locationDetailEn: camera.detail_en,
@@ -138,6 +144,11 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           dateStart: rawMeta.date_start,
           dateEnd: rawMeta.date_end,
           sectionsPending: rawMeta.sections_pending ?? [],
+          analysisNotes: {
+            streetTypes: rawMeta.analysis_notes?.street_types ?? null,
+            rainEffect: rawMeta.analysis_notes?.rain_effect ?? null,
+            surveyPriority: rawMeta.analysis_notes?.survey_priority ?? null,
+          },
         }
 
         if (!cancelled) setState({ cameras, meta, streetTypes, loading: false, error: null })

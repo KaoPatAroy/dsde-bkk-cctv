@@ -1,7 +1,10 @@
-import { HashRouter, Route, Routes } from 'react-router-dom'
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { CameraRoutePage } from './pages/CameraRoutePage'
+import { ComparePage } from './pages/ComparePage'
 import { MapOverviewPage } from './pages/MapOverviewPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { SurveyPage } from './pages/SurveyPage'
+import { TrustPage } from './pages/TrustPage'
 
 export default function App() {
   return (
@@ -9,9 +12,12 @@ export default function App() {
       <Routes>
         <Route path="/" element={<MapOverviewPage />} />
         <Route path="/camera/:cameraId" element={<CameraRoutePage />} />
+        <Route path="/compare" element={<ComparePage />} />
+        <Route path="/trust" element={<TrustPage />} />
+        <Route path="/survey" element={<SurveyPage />} />
         <Route path="/data-sources" element={<PlaceholderPage title="Data sources" />} />
         <Route path="/storage" element={<PlaceholderPage title="Storage" />} />
-        <Route path="/dashboards" element={<PlaceholderPage title="Dashboards" />} />
+        <Route path="/dashboards" element={<Navigate to="/compare" replace />} />
       </Routes>
     </HashRouter>
   )

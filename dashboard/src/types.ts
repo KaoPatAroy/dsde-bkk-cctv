@@ -24,6 +24,7 @@ export interface DashboardMeta {
 export interface Camera {
   cameraId: string
   location: string
+  locationSource: string
   locationDetail: string
   locationEn: string
   locationDetailEn: string

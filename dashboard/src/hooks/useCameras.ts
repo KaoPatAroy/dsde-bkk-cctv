@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchJsonCached } from '../lib/dataClient'
+import { displayCameraLocation } from '../lib/cameraDisplay'
 import { AI_READY_HIGH_THRESHOLD, type Camera, type DashboardMeta, type StreetTypeDefinition } from '../types'
 
 interface RawMeta {
@@ -100,7 +101,8 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
           .filter((camera) => camera.camera_id && Number.isFinite(camera.lat) && Number.isFinite(camera.lon))
           .map((camera) => ({
             cameraId: camera.camera_id,
-            location: camera.name_th,
+            location: displayCameraLocation(camera.name_th),
+            locationSource: camera.name_th,
             locationDetail: camera.detail_th,
             locationEn: camera.name_en,
             locationDetailEn: camera.detail_en,

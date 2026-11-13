@@ -3,6 +3,7 @@ import { CameraRoutePage } from './pages/CameraRoutePage'
 import { ComparePage } from './pages/ComparePage'
 import { MapOverviewPage } from './pages/MapOverviewPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { SurveyPage } from './pages/SurveyPage'
 import { TrustPage } from './pages/TrustPage'
 
 export default function App() {
@@ -13,6 +14,7 @@ export default function App() {
         <Route path="/camera/:cameraId" element={<CameraRoutePage />} />
         <Route path="/compare" element={<ComparePage />} />
         <Route path="/trust" element={<TrustPage />} />
+        <Route path="/survey" element={<SurveyPage />} />
         <Route path="/data-sources" element={<PlaceholderPage title="Data sources" />} />
         <Route path="/storage" element={<PlaceholderPage title="Storage" />} />
         <Route path="/dashboards" element={<ComparePage />} />

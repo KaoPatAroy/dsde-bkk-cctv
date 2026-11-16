@@ -46,15 +46,15 @@ If the PDF wording differs from this list, follow the PDF.
 
 | Time | Part | What to show | Source in PROPOSAL / repo |
 |---|---|---|---|
-| 0:00-1:30 | **Problem.** Congestion maps exist. They do not tell who is on the street, or whether the camera image is usable. | Simple 5-box diagram | A2, A3 |
+| 0:00-1:30 | **Problem.** It is tempting to let AI count traffic on Bangkok's free CCTV snapshots. Can we trust it? Two questions: is the image usable, and is the AI count right? | Simple 5-box diagram | A11 (revised framing), A2 |
 | 1:30-3:00 | **Data.** 61,319 snapshots, 100 cameras, 25-31 Aug 2026, one photo about every 10 min, 06-21h. Show 3 sample frames (good, frozen, blank). | Raw frames | README, `docs/reports/A2_A3_pilot_quality.md` |
 | 3:00-5:00 | **Architecture.** Left to right: sources, Bronze, Silver, Gold, JSON, dashboard. Prefect runs it. | Full diagram | `docs/ARCHITECTURE.md` |
 | 5:00-6:30 | **Scraping.** 6 web sources: what each adds, one line each. Polite scraping (1 request per second, cached, cited). | Source table | A5 layer 3, `pipeline/sources/README.md`, `docs/reports/A4_sources.md` |
 | 6:30-9:00 | **Insight 1, RQ0 (final).** 95.9% usable, worst camera 79.7%, 27 Aug outage, frozen images, blank placeholders. Show a trust card. | RQ0 figure, trust cards | `docs/findings/RQ0_trust_layer.md`, A10.1 row 5 |
-| 9:00-11:00 | **Detector and check.** What the detector counts. How we check it: 100 human-labelled frames, AI labels only if validated. Give accuracy only when final. | Overlay example, eval design | A5 layer 2, `labeling/README.md` |
-| 11:00-13:00 | **Insights 2 to 4 (only final numbers).** Street types, rain within the same camera, count-next sites. Always say "association", "visible vehicles", "this week". | Dashboard demo | A4 RQ2-RQ5, A6, `docs/reports/A8_analysis_provisional.md` |
+| 9:00-11:00 | **Insight 2, RQ1 (final, the headline).** We checked 6 AI detectors against 100 frames counted by a person, with a pass rule fixed in advance. None passed. The dashboard detector shows motorcycles as 12% of vehicles; the person counted 32%. At night 4% vs 32%. An AI labeller (Codex) also failed. | RQ1 figure (`docs/findings/figures/rq1_moto_gap.png`) | `docs/findings/RQ1_detector_validity.md` |
+| 11:00-13:00 | **Insight 3 + dashboard demo.** A simple correction brings the overall motorcycle share close to the human count (exploratory lead, not proof). Then the dashboard: street types and rain are shown as "what the AI says" (not validated); the count-next list says where manual counts are needed first. | Dashboard demo (Trust page shows the verdict) | RQ1 file (Result 4), A11 |
 | 13:00-14:15 | **What we do not claim and what is next.** Evidence tiers. Who could use it (A10.1). | Table of three tiers | A7, A10.1, A10.4 |
-| 14:15-15:00 | **Close.** Method that others can re-run on more data. Repo and dashboard link. | Title card | A10 intro |
+| 14:15-15:00 | **Close.** Free camera snapshots are good for checking camera health, but do not trust them to count motorcycles without human checks. Method and pipeline others can re-run. Repo and dashboard link. | Title card | A11 |
 
 If final numbers for RQ2-RQ5 are late, give the 11:00-13:00 block to the dashboard demo and say "preliminary" on every number.
 
@@ -89,6 +89,11 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Blank white PNG files named .jpg | 504 | same |
 | Web sources | 6 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows) | `docs/reports/A4_sources.md` |
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |
+| Human-labelled check frames | 100 (55 day, 15 dusk, 20 night, 10 dawn) | `docs/findings/RQ1_detector_validity.md` |
+| Detectors passing the pre-registered rule | 0 of 6 | same |
+| Motorcycle share: human vs dashboard AI | 31.7% vs 11.7% (night 32.2% vs 3.8%) | same |
+| AI labeller (Codex) agreement with human | ICC 0.72-0.76 (needed 0.9): not used | same |
+| After exploratory correction (24 test frames) | overall motorcycle share within 5 pp for 5 of 6 detectors; per-frame counts still fail | same (Result 4) |
 
 ## 6. Who to ask
 

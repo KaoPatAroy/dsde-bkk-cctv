@@ -1,20 +1,20 @@
 # Findings index
 
-Status key: **FINAL** = will not change. **PROVISIONAL** = computed, but waiting for human labels (about 20-21 Nov) to check the detector. Do not show provisional numbers as final results.
+Status key: **FINAL** = will not change. **EXPLORATORY** = honest but not pre-registered, a lead for future work. **DETECTOR OUTPUT (not validated)** = computed from the vehicle detector, which failed the accuracy check (RQ1). Show these only as "what the AI says", never as measured facts.
 
 | Finding | Question | Status | File |
 |---|---|---|---|
 | RQ0 Trust | Which frames can AI use, and why do others fail? | **FINAL** | [RQ0_trust_layer.md](RQ0_trust_layer.md) |
-| RQ1 Detector validity | How accurate is the detector per vehicle class, day vs night? | PROVISIONAL (no accuracy yet; labels due about 20-21 Nov) | will be added after labels. Setup: `docs/reports/A6_detection_run.md`, `A6b_moto_candidates.md`, `labeling/README.md` |
-| RQ2 Street types | Do cameras group into street types by visible mix? | PROVISIONAL | `docs/reports/A8_analysis_provisional.md` (section RQ2) |
-| RQ3 Context | Does street type relate to road class and land use? | PROVISIONAL | same file (section RQ3) |
-| RQ4 Rain | Does visible motorcycle share change in rain hours at the same camera? | PROVISIONAL | same file (section RQ4) |
-| RQ5 Count-next list | Which sites deserve a manual count next? | PROVISIONAL | same file (section RQ5) |
+| RQ1 Detector validity | Can off-the-shelf AI count road users from these snapshots? | **FINAL** (+ exploratory calibration) | [RQ1_detector_validity.md](RQ1_detector_validity.md) |
+| RQ2 Street types | Do cameras group into street types by visible mix? | DETECTOR OUTPUT (not validated) | `docs/reports/A8_analysis_provisional.md` (section RQ2) |
+| RQ3 Context | Does street type relate to road class and land use? | DETECTOR OUTPUT (not validated) | same file (section RQ3) |
+| RQ4 Rain | Does visible motorcycle share change in rain hours at the same camera? | DETECTOR OUTPUT (not validated): the effect (-2.2 pp) is smaller than the detector's own error (about -20 pp) | same file (section RQ4) |
+| RQ5 Count-next list | Which sites deserve a manual count next? | Kept, more useful: AI counts cannot replace manual counts | same file (section RQ5) |
 
-Final numbers for RQ1 to RQ5 are expected about 22 Nov. They are re-run with one command (`python -m analysis.run`), so the numbers will change but the structure will not. If the motorcycle class fails the accuracy check, RQ2, RQ4 and RQ5 will drop or limit motorcycle claims (PROPOSAL A8). That is a valid, honest result.
+**Story (revised 16 Nov, PROPOSAL A11):** the headline findings are RQ0 and RQ1. RQ2-RQ4 are shown as an illustration of what one would wrongly conclude by trusting the detector.
 
 ## Project summary (video narrator can read this aloud)
 
-Bangkok has many street cameras, but a camera that is online is not always useful for a computer. Some photos are blank, frozen on an old image, or missing. So our project first asks which photos can be trusted. We collected 61,319 snapshots from 100 cameras over one week in August 2026. About 96 percent of the expected photos were usable. The worst camera was usable only about 80 percent of the time, mostly because its picture froze. Next, we used an AI model to count the cars, motorcycles, buses and trucks it can see in the usable photos. We also collected six public data sources: rain gauges, road maps, land use, crash records, older traffic counts and a list of city cameras. A data pipeline joins all of this, and a dashboard shows it on a map. We are careful about what this can say. It shows the share of vehicles that are visible in usable photos. It does not show how many vehicles pass per hour, how fast they go, how risky a road is, or whether rain causes any change. It is a one-week pilot of 100 cameras, and it is a method other people can re-run on more data.
+Bangkok has many street cameras, and it is tempting to let AI count the traffic they see. We tested whether that works. We collected 61,319 snapshots from 100 cameras over one week in August 2026. First we checked which photos a computer can trust at all: about 96 percent of the expected photos were usable, but some cameras froze or sent blank images, so a camera being online does not mean its pictures are usable. Then we let several AI models count cars, motorcycles, buses and trucks, and we checked them against 100 photos counted carefully by a person. The result is a warning: the AI showed motorcycles as about 12 percent of visible vehicles, while the person counted about 32 percent, and at night the AI saw only about one motorcycle in twenty. A newer AI that reads images, asked to count instead of a person, was not accurate enough either. A simple correction brought the overall motorcycle share close to the human count, which is a promising lead, but not yet proven. Our data pipeline joins all of this with six public data sources such as rain gauges, road maps and crash records, and a dashboard shows it on a map, clearly marking which numbers are checked and which are only what the AI says. In short: free city camera snapshots are useful for checking camera health, but they should not be trusted to count Bangkok's motorcycles without human checks.
 
-(Check the numbers against `RQ0_trust_layer.md` before recording. The rain and street-type results are not in this summary on purpose, because they are not final yet. Add one sentence about them after about 22 Nov.)
+(Numbers: `RQ0_trust_layer.md` and `RQ1_detector_validity.md`.)

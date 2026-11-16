@@ -32,16 +32,20 @@ PROVISIONAL_REASON = (
     "detector accuracy not yet validated against human labels (issue #6); "
     "motorcycle likely under-counted"
 )
+NOT_VALIDATED = ("Built on detector output that FAILED the human-label accuracy check (RQ1: it shows "
+                 "motorcycles as ~12% of visible vehicles where people counted ~32%); read as what the AI "
+                 "says, not as measured fact. ")
 ANALYSIS_NOTES = {
-    "street_types": "Exploratory groups on a continuum (silhouette ~0.3, k-means vs Ward agree poorly at k=3); "
-                    "shares are pooled over each type's cameras; types are hypotheses until labels validate "
-                    "the detector.",
-    "rain_effect": "Association in this week, not a causal effect of rain. CI = camera/gauge bootstrap and "
-                   "ignores date-level correlation (4 rain dates); also read the per-date range in "
+    "street_types": NOT_VALIDATED + "Exploratory groups on a continuum (silhouette ~0.3, k-means vs Ward "
+                    "agree poorly at k=3); shares are pooled over each type's cameras.",
+    "rain_effect": NOT_VALIDATED + "Association in this week, not a causal effect of rain; the effect is "
+                   "smaller than the detector's own motorcycle error. CI = camera/gauge bootstrap and ignores "
+                   "date-level correlation (4 rain dates); per-date range in "
                    "data/gold/analysis/rain_effect_detail.json (by_date).",
-    "survey_priority": "Suggested sites for manual counts (for verification). Weights are judgment; ties at 2 "
-                       "decimals share a rank. confidence = share of weight perturbations keeping the camera "
-                       "in the top 10 (>=0.8 high, >=0.5 medium), i.e. rank stability, not accuracy.",
+    "survey_priority": "Suggested sites for manual counts (for verification): AI counts cannot replace them "
+                       "(RQ1). Weights are judgment; ties at 2 decimals share a rank. confidence = share of "
+                       "weight perturbations keeping the camera in the top 10 (>=0.8 high, >=0.5 medium), "
+                       "i.e. rank stability, not accuracy.",
 }
 # A8 analysis outputs (gold/analysis parquet rows == contract JSON rows). Missing -> empty + pending.
 ANALYSIS_DIR = "analysis"

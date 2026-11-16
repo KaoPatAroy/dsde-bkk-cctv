@@ -137,5 +137,7 @@ Plan fixed in issue #64 before running (`docs/reports/A9_context_validity.md`), 
 
 - One labeller. Human-human agreement is not measured: the second labeller's 20 shared frames were not done.
 - 100 frames, and only 24 TEST daytime frames for the verdict. These numbers are pilot-scale.
+- The camera set is not a citywide sample: our 100 cameras cover 20 of Bangkok's 44 districts in the BMA camera list,
+  and 83% of them sit in commercial areas (LDD land use), so residential streets are barely represented.
 - Results hold for these cameras, this resolution (mostly 352×288) and one week (25 to 31 Aug 2026).
   Higher-resolution feeds or detectors trained on Thai traffic may do better.

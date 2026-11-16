@@ -87,7 +87,7 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Usable slots outside the 27 Aug morning outage | 98.3% | same |
 | Worst / best camera | 79.7% (camera 150) / 97.3% (camera 250) | same |
 | Blank white PNG files named .jpg | 504 | same |
-| Web sources | 7 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
+| Web sources | 7 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries); every source feeds a result or a stated limit: land use = limit (83% commercial cameras), OTP = count-next list (sites with no official counts) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |
 | Human-labelled check frames | 100 (55 day, 15 dusk, 20 night, 10 dawn) | `docs/findings/RQ1_detector_validity.md` |
 | Detectors passing the pre-registered rule | 0 of 6 | same |

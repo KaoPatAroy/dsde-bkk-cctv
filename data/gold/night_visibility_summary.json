@@ -1,0 +1,355 @@
+{
+ "status": "exploratory",
+ "plan_fixed": "2026-11-16",
+ "generated": "2026-11-16T17:20:39",
+ "region": {
+  "rows_from_frac": 0.45,
+  "cols_frac": [
+   0.1,
+   0.9
+  ]
+ },
+ "formula": "contrast * (1 - black) * (1 - glare); contrast = std(gray)/255",
+ "n_cameras": 100,
+ "n_cameras_scored": 100,
+ "n_cameras_without_night_frames": 0,
+ "score_quantiles": {
+  "0.0": 0.059896095620171626,
+  "0.1": 0.11797774879525785,
+  "0.25": 0.14292842047886506,
+  "0.5": 0.16659537402715466,
+  "0.75": 0.19449581936017943,
+  "0.9": 0.21492016634248176,
+  "1.0": 0.24238200869621768
+ },
+ "lowest_10": [
+  {
+   "camera_id": "370",
+   "night_visibility_score": 0.059896095620171626,
+   "n_night_frames": 82
+  },
+  {
+   "camera_id": "371",
+   "night_visibility_score": 0.06608204581752966,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "576",
+   "night_visibility_score": 0.08441885712769442,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "126",
+   "night_visibility_score": 0.09286821677666246,
+   "n_night_frames": 83
+  },
+  {
+   "camera_id": "1060",
+   "night_visibility_score": 0.1028182105791688,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "1071",
+   "night_visibility_score": 0.10549807800478393,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "413",
+   "night_visibility_score": 0.10759342308255765,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "332",
+   "night_visibility_score": 0.11406672889787296,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "124",
+   "night_visibility_score": 0.11539334403920933,
+   "n_night_frames": 83
+  },
+  {
+   "camera_id": "542",
+   "night_visibility_score": 0.11765950165195586,
+   "n_night_frames": 84
+  }
+ ],
+ "highest_10": [
+  {
+   "camera_id": "1078",
+   "night_visibility_score": 0.24238200869621768,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "939",
+   "night_visibility_score": 0.24079685031723777,
+   "n_night_frames": 72
+  },
+  {
+   "camera_id": "206",
+   "night_visibility_score": 0.2317743476602139,
+   "n_night_frames": 72
+  },
+  {
+   "camera_id": "158",
+   "night_visibility_score": 0.22766008340895869,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "395",
+   "night_visibility_score": 0.22735633895855714,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "1815",
+   "night_visibility_score": 0.22627137182167026,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "1076",
+   "night_visibility_score": 0.21965135665733845,
+   "n_night_frames": 83
+  },
+  {
+   "camera_id": "250",
+   "night_visibility_score": 0.21764621470932388,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "32",
+   "night_visibility_score": 0.21737939163731462,
+   "n_night_frames": 84
+  },
+  {
+   "camera_id": "137",
+   "night_visibility_score": 0.2165915243824961,
+   "n_night_frames": 84
+  }
+ ],
+ "night_motorcycle_ratio_spearman": {
+  "n_cameras_with_labelled_night_frame": 20,
+  "cameras": [
+   {
+    "camera_id": "1028",
+    "n_labelled_night_frames": 1,
+    "score": 0.16975049098696743,
+    "human_moto": 0.0,
+    "ai_moto": 0.0,
+    "ai_over_human": null,
+    "human_share": 0.0,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "11",
+    "n_labelled_night_frames": 1,
+    "score": 0.17615467413045435,
+    "human_moto": 5.0,
+    "ai_moto": 1.0,
+    "ai_over_human": 0.2,
+    "human_share": 0.38461538461538464,
+    "ai_share": 0.09090909090909091
+   },
+   {
+    "camera_id": "112",
+    "n_labelled_night_frames": 1,
+    "score": 0.17529098058116804,
+    "human_moto": 22.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.5238095238095238,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "126",
+    "n_labelled_night_frames": 1,
+    "score": 0.09286821677666246,
+    "human_moto": 3.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.42857142857142855,
+    "ai_share": null
+   },
+   {
+    "camera_id": "136",
+    "n_labelled_night_frames": 1,
+    "score": 0.194579283642099,
+    "human_moto": 1.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.16666666666666666,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "137",
+    "n_labelled_night_frames": 1,
+    "score": 0.2165915243824961,
+    "human_moto": 2.0,
+    "ai_moto": 1.0,
+    "ai_over_human": 0.5,
+    "human_share": 0.5,
+    "ai_share": 1.0
+   },
+   {
+    "camera_id": "150",
+    "n_labelled_night_frames": 1,
+    "score": 0.1992655805751498,
+    "human_moto": 2.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.2222222222222222,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "169",
+    "n_labelled_night_frames": 1,
+    "score": 0.20466397282011808,
+    "human_moto": 2.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.2857142857142857,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "179",
+    "n_labelled_night_frames": 1,
+    "score": 0.15280579957566212,
+    "human_moto": 1.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.3333333333333333,
+    "ai_share": null
+   },
+   {
+    "camera_id": "1804",
+    "n_labelled_night_frames": 1,
+    "score": 0.16733236434208834,
+    "human_moto": 0.0,
+    "ai_moto": 0.0,
+    "ai_over_human": null,
+    "human_share": null,
+    "ai_share": null
+   },
+   {
+    "camera_id": "186",
+    "n_labelled_night_frames": 1,
+    "score": 0.17106585395759638,
+    "human_moto": 4.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.4444444444444444,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "211",
+    "n_labelled_night_frames": 1,
+    "score": 0.16659537402715466,
+    "human_moto": 3.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.375,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "250",
+    "n_labelled_night_frames": 1,
+    "score": 0.21764621470932388,
+    "human_moto": 4.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.16,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "370",
+    "n_labelled_night_frames": 1,
+    "score": 0.059896095620171626,
+    "human_moto": 1.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.3333333333333333,
+    "ai_share": null
+   },
+   {
+    "camera_id": "413",
+    "n_labelled_night_frames": 1,
+    "score": 0.10759342308255765,
+    "human_moto": 0.0,
+    "ai_moto": 0.0,
+    "ai_over_human": null,
+    "human_share": null,
+    "ai_share": null
+   },
+   {
+    "camera_id": "569",
+    "n_labelled_night_frames": 1,
+    "score": 0.15392362622417766,
+    "human_moto": 1.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.125,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "572",
+    "n_labelled_night_frames": 1,
+    "score": 0.1653943033292145,
+    "human_moto": 0.0,
+    "ai_moto": 0.0,
+    "ai_over_human": null,
+    "human_share": 0.0,
+    "ai_share": 0.0
+   },
+   {
+    "camera_id": "599",
+    "n_labelled_night_frames": 1,
+    "score": 0.21492016634248176,
+    "human_moto": 9.0,
+    "ai_moto": 1.0,
+    "ai_over_human": 0.1111111111111111,
+    "human_share": 0.3333333333333333,
+    "ai_share": 0.07692307692307693
+   },
+   {
+    "camera_id": "603",
+    "n_labelled_night_frames": 1,
+    "score": 0.1514301221913237,
+    "human_moto": 0.0,
+    "ai_moto": 0.0,
+    "ai_over_human": null,
+    "human_share": null,
+    "ai_share": null
+   },
+   {
+    "camera_id": "939",
+    "n_labelled_night_frames": 1,
+    "score": 0.24079685031723777,
+    "human_moto": 4.0,
+    "ai_moto": 0.0,
+    "ai_over_human": 0.0,
+    "human_share": 0.21052631578947367,
+    "ai_share": 0.0
+   }
+  ],
+  "ai_over_human": {
+   "n": 15,
+   "rho": 0.35,
+   "p_perm": 0.2062
+  },
+  "human_share": {
+   "n": 17,
+   "rho": -0.037,
+   "p_perm": 0.8874
+  },
+  "ai_share": {
+   "n": 14,
+   "rho": 0.327,
+   "p_perm": 0.2622
+  }
+ },
+ "eye_agreement": {
+  "n": 20,
+  "rho": 0.448,
+  "p_perm": 0.05,
+  "n_frames": 20
+ }
+}

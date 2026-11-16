@@ -1,0 +1,5 @@
+{
+ "rater": "AI reviewer (Claude), not a human; ranked blind to the answer key; 1 = most of the road visible",
+ "ranks": {"H": 1, "I": 2, "G": 3, "M": 4, "D": 5, "J": 6, "T": 7, "L": 8, "A": 9, "F": 10,
+           "P": 11, "C": 12, "E": 13, "Q": 14, "R": 15, "B": 16, "S": 17, "O": 18, "K": 19, "N": 20}
+}

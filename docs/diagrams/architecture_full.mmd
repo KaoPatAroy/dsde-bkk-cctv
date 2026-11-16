@@ -8,31 +8,34 @@ flowchart LR
   end
 
   subgraph SILVER["SILVER - cleaned tables"]
-    DET["Vehicle detections<br/>(YOLO, usable frames only)"]
+    DET["Detections, 6 detector<br/>configs on all usable frames"]
+    ACT["Active detector<br/>(clipped boxes +<br/>count threshold)"]
     SCR["Scraped tables<br/>(rain, roads, land use ...)"]
   end
 
   subgraph GOLD["GOLD - answers"]
-    MIX["Hourly vehicle mix<br/>per camera"]
+    MIX["Hourly vehicle mix<br/>per camera<br/>(detector output)"]
     CTX["Camera context<br/>(road, land use, rain)"]
-    ANA["Analysis RQ2-RQ5<br/>(types, rain, count-next list)"]
+    ANA["Analysis RQ2-RQ5<br/>(not validated: types,<br/>rain, count-next list)"]
+    EVAL["Detector verdict<br/>0 of 6 pass the rule<br/>+ exploratory calibration"]
   end
 
   CJ["Contract JSON<br/>(fixed file format)"]
-  DASH["React dashboard<br/>(map, trust, compare)"]
+  DASH["React dashboard<br/>(map, compare, trust,<br/>survey-next)"]
 
-  subgraph LAB["LABEL + CHECK LOOP"]
-    HUM["Human labels<br/>100 frames"]
-    AI["Codex AI labels<br/>600 frames"]
-    SEL["Pick detector +<br/>measure accuracy"]
+  subgraph LAB["LABEL + CHECK LOOP (rule fixed in advance)"]
+    HUM["Human labels<br/>100 frames, blind"]
+    AI["Codex AI labels<br/>600 frames<br/>(not accepted)"]
   end
 
   PF(["Prefect flow runs every step"])
+  CI(["GitHub Actions CI:<br/>tests, lint, contract,<br/>dashboard build"])
 
   IMG --> INV --> QG
   QG -->|usable frames| DET
+  DET --> ACT
   WEB --> SCR
-  DET --> MIX
+  ACT --> MIX
   SCR --> CTX
   MIX --> ANA
   CTX --> ANA
@@ -40,11 +43,13 @@ flowchart LR
   CTX --> CJ
   ANA --> CJ
   QG -->|trust scores| CJ
+  EVAL -->|verdict| CJ
   CJ --> DASH
   HUM -->|checks| AI
-  HUM --> SEL
-  AI --> SEL
-  SEL -.->|choose model, threshold| DET
+  HUM --> EVAL
+  DET --> EVAL
+  EVAL -.->|would pick model + threshold<br/>if one passed| ACT
   PF -.-> BRONZE
   PF -.-> SILVER
   PF -.-> GOLD
+  CI -.-> CJ

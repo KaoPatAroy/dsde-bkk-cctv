@@ -1,0 +1,20 @@
+{
+ "frame_id": "556_20260828_135552",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A motorcycle rider and the partly obscured foreground figure are not counted as pedestrians.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":1,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"A motorcycle rider and the partly obscured foreground figure are not counted as pedestrians.\"}",
+ "timestamp": "2026-11-14T00:59:07"
+}

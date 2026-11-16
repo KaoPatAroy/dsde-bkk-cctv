@@ -1,0 +1,20 @@
+{
+ "frame_id": "1028_20260826_185055",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two cars are clearly visible; distant headlight glare obscures other vehicles.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two cars are clearly visible; distant headlight glare obscures other vehicles.\"}",
+ "timestamp": "2026-11-13T23:42:43"
+}

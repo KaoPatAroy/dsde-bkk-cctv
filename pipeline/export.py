@@ -22,27 +22,30 @@ import cv2
 import numpy as np
 import polars as pl
 
-from pipeline import config
-from pipeline.frame_counts import COUNT_CONF
+from pipeline import atlas, config, detector, findings
+from pipeline.contract import CONTRACT_VERSION
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.2.0"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (
     "detector accuracy not yet validated against human labels (issue #6); "
     "motorcycle likely under-counted"
 )
+NOT_VALIDATED = ("Built on detector output that FAILED the human-label accuracy check (RQ1: it shows "
+                 "motorcycles as ~12% of visible vehicles where people counted ~32%); read as what the AI "
+                 "says, not as measured fact. ")
 ANALYSIS_NOTES = {
-    "street_types": "Exploratory groups on a continuum (silhouette ~0.3, k-means vs Ward agree poorly at k=3); "
-                    "shares are pooled over each type's cameras; types are hypotheses until labels validate "
-                    "the detector.",
-    "rain_effect": "Association in this week, not a causal effect of rain. CI = camera/gauge bootstrap and "
-                   "ignores date-level correlation (4 rain dates); also read the per-date range in "
+    "street_types": NOT_VALIDATED + "Exploratory groups on a continuum (silhouette ~0.3, k-means vs Ward "
+                    "agree poorly at k=3); shares are pooled over each type's cameras.",
+    "rain_effect": NOT_VALIDATED + "Association in this week, not a causal effect of rain; the effect is "
+                   "smaller than the detector's own motorcycle error. CI = camera/gauge bootstrap and ignores "
+                   "date-level correlation (4 rain dates); per-date range in "
                    "data/gold/analysis/rain_effect_detail.json (by_date).",
-    "survey_priority": "Suggested sites for manual counts (for verification). Weights are judgment; ties at 2 "
-                       "decimals share a rank. confidence = share of weight perturbations keeping the camera "
-                       "in the top 10 (>=0.8 high, >=0.5 medium), i.e. rank stability, not accuracy.",
+    "survey_priority": "Suggested sites for manual counts (for verification): AI counts cannot replace them "
+                       "(RQ1). Weights are judgment; ties at 2 decimals share a rank. confidence = share of "
+                       "weight perturbations keeping the camera in the top 10 (>=0.8 high, >=0.5 medium), "
+                       "i.e. rank stability, not accuracy.",
 }
 # A8 analysis outputs (gold/analysis parquet rows == contract JSON rows). Missing -> empty + pending.
 ANALYSIS_DIR = "analysis"
@@ -61,6 +64,10 @@ COLORS = {
 }
 THUMB_HOURS = (10, 14)  # representative frame: ok daytime frame near the camera's median load
 JPEG_QUALITY = 80
+# Hourly photo strip (contract 0.4.0): one usable frame per camera per hour on one day, AI boxes drawn.
+# 28 Aug 2026 (Fri): full coverage (no outage) and rain in some areas around midday.
+FRAMES_DATE = "2026-08-28"
+FRAMES_TARGET_MINUTE = 30  # pick the usable frame closest to HH:30
 
 
 def clean(v):
@@ -166,6 +173,53 @@ def model_eval_placeholder() -> dict:
     }
 
 
+def build_coverage_points(gold: Path | None = None) -> dict | None:
+    """Crash-record points + camera points for the coverage map layer (A14), or None if not computed."""
+    gold = gold or config.GOLD
+    rp, cp = gold / "camera_coverage_records.parquet", gold / "camera_coverage_cameras.parquet"
+    if not (rp.exists() and cp.exists()):
+        return None
+    return {"cover_m": 500,
+            "claim": "Counts of crash records near cameras; not exposure-adjusted, not a crash rate or risk.",
+            "records": pl.read_parquet(rp).to_dicts(), "cameras": pl.read_parquet(cp).to_dicts()}
+
+
+def evaluation_state(root: Path, eval_path: Path | None = None) -> dict:
+    """model_eval to export + provisional flag, from the evaluation and the active detector.
+
+    Pending (placeholder, provisional) unless gold/eval/model_eval.json exists and is not synthetic.
+    Evaluated: the real model_eval is exported and dropped from sections_pending; still provisional if
+    the active detector is not the evaluated winner, or motorcycle is not a valid class.
+    """
+    eval_path = eval_path or config.GOLD / "eval" / "model_eval.json"
+    sel = detector.current(root)
+    name = sel["detector"] if sel else detector.BASELINE
+    conf = float(sel["count_conf"]) if sel else detector.DEFAULT_COUNT_CONF
+    base = {"detector": {"name": name, "count_conf": conf,
+                         "source": sel["source"] if sel else "default"},
+            "count_conf_threshold": conf}
+    me = json.loads(eval_path.read_text(encoding="utf-8")) if eval_path.exists() else None
+    if not me or me.get("synthetic") or me.get("n_frames_labelled") is None:
+        return {**base, "model_eval": model_eval_placeholder(), "pending": True,
+                "provisional": True, "provisional_reason": PROVISIONAL_REASON}
+    valid = me.get("valid_classes") or []
+    if me.get("selected") is False:
+        reason = ("no detector meets the pre-registered accuracy rule on human-labelled frames: "
+                  "vehicle shares are detector output, not validated measurements (see "
+                  "docs/reports/A6_eval_detector.md; exploratory calibration in "
+                  "docs/reports/A6c_calibration_exploratory.md)")
+    elif me.get("config") != name or conf != me.get("conf_threshold"):
+        reason = (f"active detector {name} @ {conf} is not the evaluated winner "
+                  f"{me.get('config')} @ {me.get('conf_threshold')}: run "
+                  "`python -m pipeline.flows --cams all --skip-detect --detector auto`")
+    elif "motorcycle" not in valid:
+        reason = f"evaluated: {me.get('decision')}; motorcycle shares are not validated"
+    else:
+        reason = None
+    return {**base, "model_eval": me, "pending": False, "provisional": reason is not None,
+            "provisional_reason": reason}
+
+
 def analysis_sections() -> tuple[dict[str, list[dict]], list[str]]:
     out, pending = {}, []
     for name, fn in ANALYSIS_FILES.items():
@@ -199,10 +253,12 @@ def draw_boxes(img: np.ndarray, boxes: list[tuple[str, float, float, float, floa
     return out
 
 
-def make_thumbs(root: Path, out: Path, conf: float = COUNT_CONF) -> tuple[dict[str, str], list[str]]:
-    """Write thumbs; returns ({camera_id: relative path}, notes about skipped cameras)."""
+def make_thumbs(root: Path, out: Path, conf: float | None = None) -> tuple[dict[str, str], list[str]]:
+    """Write thumbs (boxes of the active detector); returns ({camera_id: path}, skip notes)."""
+    det_path, _, active_conf = detector.active_paths(root)
+    conf = active_conf if conf is None else conf
     counts = pl.read_parquet(root / "silver" / "frame_counts.parquet")
-    det = pl.read_parquet(root / "silver" / "detections.parquet")
+    det = pl.read_parquet(det_path)
     pick = pick_thumb_frames(counts)
     det = det.filter((pl.col("conf") >= conf) & pl.col("path").is_in(pick["path"].implode()))
     by_path = {k[0]: g for k, g in det.group_by("path")}
@@ -230,6 +286,60 @@ def make_thumbs(root: Path, out: Path, conf: float = COUNT_CONF) -> tuple[dict[s
     return done, notes
 
 
+def _boxes_by_path(det: pl.DataFrame, paths, conf: float) -> dict:
+    det = det.filter((pl.col("conf") >= conf) & pl.col("path").is_in(list(paths)))
+    return {k[0]: [(b["class_name"], b["conf"], b["x1"], b["y1"], b["x2"], b["y2"])
+                   for b in g.iter_rows(named=True) if b["class_name"] in COLORS]
+            for k, g in det.group_by("path")}
+
+
+def pick_hourly_frames(counts: pl.DataFrame, date: str = FRAMES_DATE,
+                       minute: int = FRAMES_TARGET_MINUTE) -> pl.DataFrame:
+    """One usable frame per camera and hour on ``date``: the one closest to HH:``minute``."""
+    c = counts.filter(pl.col("ts").dt.strftime("%Y-%m-%d") == date).with_columns(
+        pl.col("ts").dt.hour().alias("hour"),
+        ((pl.col("ts").dt.minute() * 60 + pl.col("ts").dt.second()) - minute * 60).abs().alias("dist"))
+    return (c.sort("camera_id", "hour", "dist", "ts")
+            .group_by("camera_id", "hour", maintain_order=True).first())
+
+
+def make_hourly_frames(root: Path, out: Path, cameras: list[str], conf: float | None = None,
+                       date: str = FRAMES_DATE) -> tuple[list[dict], list[str]]:
+    """frames/{camera_id}/{HH}.jpg for every camera x study hour on ``date`` (boxes of the active
+    detector) + index rows; an hour with no usable frame gets ``path = null`` (missing, never zero)."""
+    det_path, _, active_conf = detector.active_paths(root)
+    conf = active_conf if conf is None else conf
+    counts = pl.read_parquet(root / "silver" / "frame_counts.parquet")
+    pick = pick_hourly_frames(counts, date)
+    boxes = _boxes_by_path(pl.read_parquet(det_path), pick["path"].to_list(), conf)
+    by_key = {(r["camera_id"], r["hour"]): r for r in pick.iter_rows(named=True)}
+    fdir = out / "frames"
+    rows, notes = [], []
+    for cam in cameras:
+        for hour in range(config.HOUR_START, config.HOUR_END + 1):
+            r = by_key.get((cam, hour))
+            row = {"camera_id": cam, "date": date, "hour": hour, "path": None, "ts": None,
+                   "ai_vehicles": None, "ai_motorcycles": None}
+            if r is not None:
+                p = config.IMAGES_DIR / r["path"]
+                img = decode_bytes(p.read_bytes())[0] if p.exists() else None
+                if img is None:
+                    notes.append(f"frame skipped {cam} {hour:02d}h: unreadable")
+                else:
+                    bx = boxes.get(r["path"], [])
+                    ok, buf = cv2.imencode(".jpg", draw_boxes(img, bx),
+                                           [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
+                    if ok:
+                        rel = f"frames/{cam}/{hour:02d}.jpg"
+                        (fdir / cam).mkdir(parents=True, exist_ok=True)
+                        (out / rel).write_bytes(buf.tobytes())
+                        row.update(path=rel, ts=r["ts"].isoformat(timespec="seconds"),
+                                   ai_vehicles=sum(1 for b in bx if b[0] in VEHICLES),
+                                   ai_motorcycles=sum(1 for b in bx if b[0] == "motorcycle"))
+            rows.append(row)
+    return rows, notes
+
+
 README = """# Generated data
 
 These files are generated by `python -m pipeline.export` (data contract: `data/contract/schema.md`).
@@ -255,11 +365,16 @@ def main() -> None:
         thumbs, notes = existing, []
     else:
         thumbs, notes = make_thumbs(a.data_root, out)
+        frames, fnotes = make_hourly_frames(a.data_root, out, sorted(pl.read_csv(config.CAMERA_CSV, schema_overrides={"camera_id": pl.String})["camera_id"].to_list()))
+        notes += fnotes
+        write_json(out, "camera_frames.json", frames)
+        print(f"  frames: {sum(1 for f in frames if f['path'])}/{len(frames)} camera-hours on {FRAMES_DATE}")
     for n in notes:
         print(f"  {n}")
     if not a.no_thumbs:
         print(f"  thumbs: {len(thumbs)}/100 cameras")
     sections, pending = analysis_sections()
+    ev = evaluation_state(a.data_root)
     meta = {
         "contract_version": CONTRACT_VERSION,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -267,10 +382,11 @@ def main() -> None:
         "date_start": config.DATE_START,
         "date_end": config.DATE_END,
         "classes": CLASSES,
-        "provisional": True,
-        "provisional_reason": PROVISIONAL_REASON,
-        "count_conf_threshold": COUNT_CONF,
-        "sections_pending": pending + ["model_eval"],
+        "provisional": ev["provisional"],
+        "provisional_reason": ev["provisional_reason"],
+        "count_conf_threshold": ev["count_conf_threshold"],
+        "detector": ev["detector"],
+        "sections_pending": pending + (["model_eval"] if ev["pending"] else []),
         "analysis_notes": {k: v for k, v in ANALYSIS_NOTES.items() if k not in pending},
     }
     files = {
@@ -278,7 +394,11 @@ def main() -> None:
         "cameras.json": build_cameras(thumbs),
         "camera_hourly_mix.json": build_hourly(),
         "frame_quality.json": build_frame_quality(a.data_root),
-        "model_eval.json": model_eval_placeholder(),
+        "model_eval.json": ev["model_eval"],
+        "findings.json": findings.build(a.data_root),
+        **({"coverage_points.json": cp} if (cp := build_coverage_points()) else {}),
+        **({"atlas.json": atlas.build(config.GOLD)}
+           if all(p.exists() for p in atlas.required_inputs(config.GOLD)) else {}),
         **{f"{name}.json": rows for name, rows in sections.items()},
     }
     for name, obj in files.items():

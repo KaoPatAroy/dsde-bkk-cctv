@@ -66,3 +66,37 @@ def test_detect_frame_tiled_maps_tile_box_to_frame_coords():
 def test_merge_nms_empty():
     b, *_ = merge_nms(np.zeros((0, 4), np.float32), np.zeros(0), np.zeros(0))
     assert len(b) == 0
+
+
+def test_run_config_full_resumable_and_records_decode_failures(tmp_path, monkeypatch):
+    from datetime import datetime
+
+    import polars as pl
+
+    import pipeline.detect_candidates as dc
+
+    frames = pl.DataFrame({
+        "camera_id": ["1", "1", "2"],
+        "ts": [datetime(2026, 8, 25, 6, 0), datetime(2026, 8, 25, 6, 10), datetime(2026, 8, 25, 6, 0)],
+        "path": ["1/a.jpg", "1/bad.jpg", "2/c.jpg"],
+    })
+    monkeypatch.setattr(dc, "_read", lambda p: None if "bad" in p else np.zeros((288, 352, 3), np.uint8))
+    calls = []
+
+    def fake_predict(model, imgs):
+        calls.append(len(imgs))
+        return [(np.array([3.0]), np.array([0.9]), np.array([[10.0, 10.0, 50.0, 40.0]])) for _ in imgs]
+
+    s1 = dc.run_config_full("fake", "unused", False, frames, out_dir=tmp_path, model=object(),
+                            predict_fn=fake_predict)
+    dest = tmp_path / "fake"
+    det = pl.read_parquet(dest / "detections.parquet")
+    fr = pl.read_parquet(dest / "frames.parquet")
+    assert s1["frames"] == 3 and s1["decode_failed"] == 1 and det.height == 2
+    assert set(det["class_name"]) == {"motorcycle"} and set(det["model"]) == {"fake"}
+    assert fr.filter(pl.col("decode_failed"))["path"].to_list() == ["1/bad.jpg"]
+    n_calls = len(calls)
+    s2 = dc.run_config_full("fake", "unused", False, frames, out_dir=tmp_path, model=object(),
+                            predict_fn=fake_predict)
+    assert s2["chunks_skipped_resume"] == 1 and len(calls) == n_calls + 1  # only the warm-up
+    assert pl.read_parquet(dest / "detections.parquet").height == 2

@@ -1,12 +1,12 @@
 # Architecture: how the project fits together
 
-For the presentation team. Plain English. Numbers come from the reports in `docs/reports/` and `docs/findings/`. Provisional numbers are marked.
+For the presentation team. Plain English. Numbers come from the reports in `docs/reports/` and `docs/findings/`. Numbers built on the vehicle detector are marked **not validated** (it failed the human-label check, RQ1).
 
 Ready-made images (use these on slides): `docs/diagrams/architecture_full.png` and `docs/diagrams/architecture_simple.png`. Source text for both: `docs/diagrams/*.mmd`.
 
 ## 1. One-line idea
 
-We check which Bangkok CCTV frames a computer can trust, count the vehicles it can see in those frames, and explain the mix with road type, land use and rain. A dashboard shows the result.
+We check which Bangkok CCTV frames a computer can trust, let AI count the vehicles in them, and then test that AI against 100 frames counted by a person. It fails for motorcycles (12% vs 32% of visible vehicles), so the dashboard shows what is checked and what the AI only says (PROPOSAL A11).
 
 ## 2. Simple version (for the video intro)
 
@@ -14,10 +14,10 @@ We check which Bangkok CCTV frames a computer can trust, count the vehicles it c
 
 ```mermaid
 flowchart LR
-  A["1. Collect<br/>CCTV images +<br/>6 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use?"]
-  B --> C["3. Detect<br/>Count visible cars,<br/>motorcycles, buses, trucks"]
-  C --> D["4. Explain<br/>Street types, rain,<br/>road and land use"]
-  D --> E["5. Show<br/>Dashboard map,<br/>trust cards, insights"]
+  A["1. Collect<br/>CCTV images +<br/>7 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use? (96% usable)"]
+  B --> C["3. AI counts<br/>cars, motorcycles,<br/>buses, trucks"]
+  C --> D["4. Check AI<br/>vs 100 human-counted<br/>frames: AI fails for<br/>motorcycles (12% vs 32%)"]
+  D --> E["5. Show<br/>Dashboard: what is<br/>checked vs what the<br/>AI only says"]
 ```
 
 ## 3. Full version (for the architecture slide)
@@ -27,7 +27,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   IMG[("CCTV images<br/>61,319 snapshots<br/>100 cameras")]
-  WEB[("6 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list")]
+  WEB[("7 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list,<br/>district boundaries")]
 
   subgraph BRONZE["BRONZE - checked raw data"]
     INV["Inventory + 10-min slots<br/>(what exists, what is missing)"]
@@ -35,31 +35,34 @@ flowchart LR
   end
 
   subgraph SILVER["SILVER - cleaned tables"]
-    DET["Vehicle detections<br/>(YOLO, usable frames only)"]
+    DET["Detections, 6 detector<br/>configs on all usable frames"]
+    ACT["Active detector<br/>(clipped boxes +<br/>count threshold)"]
     SCR["Scraped tables<br/>(rain, roads, land use ...)"]
   end
 
   subgraph GOLD["GOLD - answers"]
-    MIX["Hourly vehicle mix<br/>per camera"]
+    MIX["Hourly vehicle mix<br/>per camera<br/>(detector output)"]
     CTX["Camera context<br/>(road, land use, rain)"]
-    ANA["Analysis RQ2-RQ5<br/>(types, rain, count-next list)"]
+    ANA["Analysis RQ2-RQ5<br/>(not validated: types,<br/>rain, count-next list)"]
+    EVAL["Detector verdict<br/>0 of 6 pass the rule<br/>+ exploratory calibration"]
   end
 
   CJ["Contract JSON<br/>(fixed file format)"]
-  DASH["React dashboard<br/>(map, trust, compare)"]
+  DASH["React dashboard<br/>(map, compare, trust,<br/>survey-next)"]
 
-  subgraph LAB["LABEL + CHECK LOOP"]
-    HUM["Human labels<br/>100 frames"]
-    AI["Codex AI labels<br/>600 frames"]
-    SEL["Pick detector +<br/>measure accuracy"]
+  subgraph LAB["LABEL + CHECK LOOP (rule fixed in advance)"]
+    HUM["Human labels<br/>100 frames, blind"]
+    AI["Codex AI labels<br/>600 frames<br/>(not accepted)"]
   end
 
   PF(["Prefect flow runs every step"])
+  CI(["GitHub Actions CI:<br/>tests, lint, contract,<br/>dashboard build"])
 
   IMG --> INV --> QG
   QG -->|usable frames| DET
+  DET --> ACT
   WEB --> SCR
-  DET --> MIX
+  ACT --> MIX
   SCR --> CTX
   MIX --> ANA
   CTX --> ANA
@@ -67,14 +70,16 @@ flowchart LR
   CTX --> CJ
   ANA --> CJ
   QG -->|trust scores| CJ
+  EVAL -->|verdict| CJ
   CJ --> DASH
   HUM -->|checks| AI
-  HUM --> SEL
-  AI --> SEL
-  SEL -.->|choose model, threshold| DET
+  HUM --> EVAL
+  DET --> EVAL
+  EVAL -.->|would pick model + threshold<br/>if one passed| ACT
   PF -.-> BRONZE
   PF -.-> SILVER
   PF -.-> GOLD
+  CI -.-> CJ
 ```
 
 ### Words you will hear
@@ -84,10 +89,13 @@ flowchart LR
 | Medallion (Bronze / Silver / Gold) | Three folders. Bronze = raw data, checked. Silver = cleaned. Gold = final tables ready to use. |
 | Quality gate | A set of rules that gives every frame a label: `ok`, `blank`, `frozen`, `corrupt`, `blur`, `dark`, `glare` or `missing`. Only `ok` frames go to the detector. |
 | Slot | One expected 10-minute photo of one camera. A slot with no file is `missing`. |
-| Detector (YOLO) | A pre-trained AI model that draws boxes around cars, motorcycles, buses, trucks and people. |
+| Detector (YOLO, RT-DETR) | A pre-trained AI model that draws boxes around cars, motorcycles, buses, trucks and people. We tried 6. |
+| Active detector | The one detector setting (model + confidence threshold) that counts, thumbnails and analysis read. Today the baseline yolo26m at 0.25, because no detector passed. |
+| Pre-registered rule | The pass rule written down before any label existed: share within 5 percentage points of the human share and count error at most 30% on daytime frames. |
 | Contract | A fixed list of JSON files and field names (`data/contract/schema.md`). The pipeline writes them. The dashboard reads them. Nothing else connects the two. |
 | Prefect | A tool that runs all steps in the right order, retries failed web downloads, and skips steps that are already done. |
-| Provisional | Computed, but not yet checked against human labels. Do not present as final. |
+| Not validated | Computed from the detector, which failed the human-label check. Present as "what the AI says", never as a measured fact. |
+| CI | Automatic checks GitHub runs on every pull request: tests, lint, data contract, dashboard build. |
 
 ## 4. Component table
 
@@ -99,21 +107,21 @@ DE = data engineering, Scraping = web data collection, DS = data science, BI = d
 | Quality gate (trust layer) | DE, Insights | `pipeline/quality.py`, `docs/findings/RQ0_trust_layer.md` | 95.85% of slots usable. Per camera 79.7% to 97.3%. 0 dark, 0 glare frames. Final (`docs/findings/RQ0_trust_layer.md`) |
 | Six scrapers | Scraping | `pipeline/sources/` (list and licence notes in `pipeline/sources/README.md`) | BMA rain: 129 gauges, 260,064 five-minute rows. OSM: 100 cameras. Land use: 100 cameras. MOT crashes: 4,752 in Bangkok. OTP 2022: 162 cameras, 15,774 hourly rows. BMA camera list: 238 rows (`docs/reports/A4_sources.md`) |
 | Join: camera context | DE, Scraping | `pipeline/enrich.py` -> `data/gold/camera_context.parquet`, `camera_hourly_rain.parquet` | 100 cameras x 40 columns. 11,200 camera-hours with rain. Median 848 m from camera to nearest rain gauge (`docs/reports/A4_sources.md`) |
-| Vehicle detection | DS | `pipeline/detect.py`, `pipeline/frame_counts.py` | YOLO26m at 640 px. 60,208 frames, 824,664 stored detections, 10.3 min on GPU. Accuracy NOT yet measured (`docs/reports/A6_detection_run.md`) |
-| Label and check loop | DS | `labeling/` (`README.md`, `ai_label.py`, `validate_ai.py`) | 600-frame eval set. 100 frames labelled by humans, all 600 by Codex AI. AI labels count only if they pass a rule set in advance. Results due about 20-21 Nov (`labeling/README.md`) |
-| Detector candidates | DS | `pipeline/detect_candidates.py`, `pipeline/finetune_visdrone.py` | 6 configs tried on 600 frames for motorcycle recall. Not scored yet (`docs/reports/A6b_moto_candidates.md`) |
-| Gold aggregation | DE | `pipeline/aggregate.py` -> `data/gold/camera_hourly_mix.parquet`, `camera_summary.parquet` | 11,200 camera-hour rows, 100 camera rows. Provisional (`docs/reports/A7_aggregate_export.md`) |
-| Analysis RQ2-RQ5 | DS, Insights | `analysis/` -> `data/gold/analysis/` | Provisional: 3 weak street types (silhouette about 0.3). Secondary roads have higher detected motorcycle share. Rain: about -2.2 pp, range -3.8 to -1.0 across 4 dates. Top 4 count-next sites stable (`docs/reports/A8_analysis_provisional.md`) |
+| Vehicle detection | DS | `pipeline/detect.py`, `pipeline/frame_counts.py` | YOLO26m at 640 px. 60,208 frames, 824,664 stored detections, 10.3 min on GPU (`docs/reports/A6_detection_run.md`). `pipeline/detector.py` picks the active detector (`--detector` in the flow) |
+| Label and check loop | DS | `labeling/` (`README.md`, `ai_label.py`, `validate_ai.py`) | 100 frames labelled blind by a person; all 600 by Codex AI. Codex NOT accepted (ICC 0.72-0.76, needed 0.9) (`labeling/eval_set/ai_validation.json`) |
+| Detector candidates | DS | `pipeline/detect_candidates.py`, `pipeline/finetune_visdrone.py` | 6 configs, each also run on all 60,208 frames. **0 of 6 pass the pre-registered rule.** Dashboard detector: motorcycles 11.7% vs 31.7% human (night 3.8% vs 32.2%). Exploratory calibration fixes the pooled share, not per-frame counts (`docs/findings/RQ1_detector_validity.md`, `docs/reports/A6c_calibration_exploratory.md`) |
+| Gold aggregation | DE | `pipeline/aggregate.py` -> `data/gold/camera_hourly_mix.parquet`, `camera_summary.parquet` | 11,200 camera-hour rows, 100 camera rows. Detector output, not validated (`docs/reports/A7_aggregate_export.md`) |
+| Analysis RQ2-RQ5 | DS, Insights | `analysis/` -> `data/gold/analysis/` | Not validated (detector output): 3 weak street types (silhouette about 0.3). Secondary roads have higher detected motorcycle share. Rain: about -2.2 pp, range -3.8 to -1.0 across 4 dates. Top 4 count-next sites stable (`docs/reports/A8_analysis_provisional.md`) |
 | Contract JSON export | DE, BI | `pipeline/export.py`, `pipeline/validate_contract.py`, `data/contract/schema.md` | 9.7 MB, 100 thumbnails, validator passes (`docs/reports/A7_aggregate_export.md`) |
-| Prefect flow | DE | `pipeline/flows.py`, `docs/PIPELINE.md` | Scrapers run in parallel with the image branch. Pilot cold run about 5 min. Rerun with nothing changed 28 s (`docs/PIPELINE.md`) |
+| Prefect flow | DE | `pipeline/flows.py`, `docs/PIPELINE.md` | Scrapers run in parallel with the image branch. Pilot cold run about 5 min. Rerun with nothing changed 28 s. CI (`.github/workflows/ci.yml`) checks every pull request (`docs/PIPELINE.md`) |
 | React dashboard | BI | `dashboard/` (owned by the dashboard teammate) | Live link from the dashboard teammate. Reads only the contract JSON |
-| Insights and handoff | Insights | `docs/findings/`, `docs/HANDOFF.md`, PROPOSAL A10 | RQ0 final. RQ1-RQ5 provisional until labels |
+| Insights and handoff | Insights | `docs/findings/`, `docs/HANDOFF.md`, PROPOSAL A10-A11 | RQ0 and RQ1 final (headline). RQ2-RQ4 detector output, not validated. RQ5 kept as the manual-count list |
 
 ## 5. How a frame travels (use for the demo narration)
 
 1. A camera photo arrives. We note the camera and time from the file name and the real file type (some `.jpg` files are really PNG).
 2. The quality gate asks: is it blank, frozen (identical to the last photo), corrupt, too blurry? If yes, the slot is marked and **not** sent on.
-3. A usable frame goes to the detector, which counts vehicles it can see.
+3. A usable frame goes to the detector, which counts vehicles it can see. (We checked this step against 100 human-counted frames: it finds about 1 in 4 of the motorcycles a person counts.)
 4. Counts become hourly shares per camera (for example motorcycle share among visible vehicles).
 5. Scraped tables add context: road type, land use, nearest rain gauge.
 6. Analysis looks for street types, rain differences and sites to count next.
@@ -125,4 +133,5 @@ A missing image is **not** zero traffic. It is missing.
 
 - Six scrapers fetched on 12 Nov 2026 (a snapshot, not the August 2026 state of OSM and land use).
 - Rain comes from the nearest gauge, median 848 m away (max 2.9 km). It is a proxy.
-- Detector accuracy is not measured yet. All detection-based numbers are provisional until about 20-21 Nov.
+- The detector failed the human-label check (0 of 6 detectors pass; motorcycles about a third of the human count). All detection-based numbers are detector output, not validated (`docs/findings/RQ1_detector_validity.md`).
+- The check uses 100 frames from one labeller; human-human agreement was not measured.

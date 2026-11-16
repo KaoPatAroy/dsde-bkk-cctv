@@ -4,7 +4,7 @@ This is the **only** interface between the pipeline (Person A) and the dashboard
 
 - Pipeline writes real files to `dashboard/public/data/` (step `pipeline.export`).
 - Until then, the dashboard uses mocks in `data/contract/mock/` (same names, same shape, fake numbers, real camera IDs and coordinates). Regenerate them with `python -m pipeline.make_mocks`.
-- Change this file only by PR. Both people review. Bump `CONTRACT_VERSION` in `pipeline/make_mocks.py` and `meta.json`.
+- Change this file only by PR. Both people review. Bump `CONTRACT_VERSION` in `pipeline/contract.py` (the one constant; `meta.json` and the mocks follow it) and add a changelog line below.
 
 All files are UTF-8 JSON. Times are Asia/Bangkok local time, ISO 8601 without offset (`2026-08-29T14:00:00`). Shares are fractions 0–1. Missing values are `null`, never `0`. A missing image is not zero traffic.
 
@@ -123,8 +123,67 @@ Other fields (`reference_source`, `ai_accepted_classes`, `decision_detail`, `sel
 | reasons | string[] | plain-language reasons |
 | confidence | string | `low` \| `medium` \| `high` |
 
+## `findings.json` (added in contract 0.3.0) — headline numbers for the Story page
+One object. Every section comes from an existing pipeline output; a section without data is `null` (or `[]`) and is listed in `pending`.
+```json
+{ "rq0": { "usable_pct": 95.9, "n_slots": 62813, "n_usable": 60208, "worst_camera": "150", "worst_usable_pct": 79.7 },
+  "rq1_by_band": [{ "band": "day", "n_frames": 55, "human_moto_share_pct": 32.0, "ai_moto_share_pct": 12.0,
+                    "human_moto_per_frame": 3.67, "ai_moto_per_frame": 1.02 }],
+  "rq1_verdict": { "detectors_tested": 6, "detectors_passing": 0, "decision": "no detector meets ...", "ai_labeller_accepted": false },
+  "fix_attempts": [{ "id": "calibration:yolo26m-640", "label": "yolo26m-640 + calibration (exploratory)", "exploratory": true,
+                     "moto_share_bias_pp": -1.2, "moto_mae_pct": 76.0, "passes_moto": false, "valid_classes": ["car"] }],
+  "camera_health": [{ "camera_id": "150", "score": 0.4, "reasons": ["..."] }],
+  "coverage": { "...": "camera coverage of crash-record locations (issue #51; shape documented when it lands)" },
+  "pending": ["camera_health", "coverage"] }
+```
+| field | type | note |
+|---|---|---|
+| rq0 | object \| null | trust layer (RQ0, final) |
+| rq1_by_band[] | | `band` = `day` \| `dusk` \| `night` \| `dawn` \| `all`; `n_cameras`, `human_ci95` / `ai_ci95` (% share) and `diff_ci95` (pp) = camera-level bootstrap 95% intervals [low, high] (added in 0.4.1, null if not computed); shares are % of visible vehicles (car+motorcycle+bus+truck); human = 100 blind human frames, AI = the dashboard detector |
+| rq1_verdict | object \| null | pre-registered verdict; `detectors_passing` counts detectors passing any class on TEST day frames |
+| fix_attempts[] | | EXPLORATORY fixes (not pre-registered); `moto_share_bias_pp` (pp) and `moto_mae_pct` (%) on TEST day frames, null = no data |
+| camera_health[] \| null | | per camera: `score` 0–1 (1 = healthy), `reasons` (plain text) |
+| coverage | object \| null | crash-record coverage by cameras (counts of records, never risk) |
+| where_ai_misses[] \| null | | A15 (exploratory, issue #64), day frames: `group_type` `road_class` \| `rain`, `group`, `n_cameras`, `ai_over_human_moto_count` + `ratio_ci95`, `diff_pp` + `diff_ci95` (pp). A lead, not a finding (added in 0.5.1) |
+| rain_usable \| null | | A15 R1: usable-photo share, rain minus dry hours, same camera and hour: `n_cameras`, `median_pp`, `mean_pp`, `mean_ci95` (association only; added in 0.5.1) |
+| pending | string[] | sections without data yet |
+
+## `camera_frames.json` + `frames/{camera_id}/{HH}.jpg` (added in contract 0.4.0) — hourly photo strip
+One row per camera × hour (06–21) on ONE day (`date`, currently 2026-08-28): the usable frame closest to HH:30,
+with the active detector's boxes drawn on it. Use it to step through a camera's day (e.g. day vs night) and to
+**see** what the AI detects. An hour without a usable frame has `path = null` (missing, never zero traffic).
+| field | type | note |
+|---|---|---|
+| camera_id | string | |
+| date / hour | string / int | `"2026-08-28"`, 6–21 |
+| path | string \| null | relative path, e.g. `frames/915/20.jpg` |
+| ts | string \| null | capture time of that frame (file-name time) |
+| ai_vehicles / ai_motorcycles | int \| null | boxes drawn (car+motorcycle+bus+truck / motorcycle) at the active count threshold — detector output, not validated |
+
+## `coverage_points.json` (added in contract 0.5.0) — crash-record coverage map layer
+One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one per MOT crash record 2025-26:
+`lat`, `lon`, `moto_involved` bool, `dist_m` = metres to the nearest camera, `covered_500` bool, `district`
+(OSM khet name or `"unassigned"`), `source_year` int) and `cameras[]` (`lat`, `lon`, `source` = `"study"` | `"registry"`;
+278 cameras = our 100 + BMA list, deduplicated within 10 m). Counts of records only: never call a place dangerous
+or rank risk. Absent file = coverage not computed.
+
+## `atlas.json` (added in contract 0.6.0) — Evidence-Gap Atlas work queues (A20, issue #75)
+One object: `contract_version`, `generated_at`, `status` (`"exploratory"`), `queues[]`, `caveats[]` (strings, show them).
+Each queue: `id` (`check_camera` \| `count_by_hand` \| `data_gap`), `title`, `user` (who the list is for), `summary` (plain text),
+`items[]`, and for `data_gap` `stats.outside_schedule_share` (`value`, `ci95`, `n_cameras`, `n_records`, `source`, `text`; A17; always present, with null numbers and text "Not available: A17 output missing." when the source file is absent).
+Each item: `kind` (`camera` \| `district`), `id` (camera id or district name), `name`, `lat`/`lon` (cameras; may be null),
+`reasons[]` (at least one; each `code`, `text` = plain language to show, `source` = report id e.g. `A3b`, `value` = number or string)
+and optionally `survey_rank` (int) + `survey_rank_label` (`"NOT_VALIDATED"`; context only, never a reason, queue 2 only).
+No composite score; items are sorted by the rules in `docs/reports/A11_evidence_gap_atlas.md`. Crash records are counts, never risk.
+Absent file = atlas not computed.
+
 ## `thumbs/{camera_id}.jpg`
 One representative frame per camera (later: with detection boxes drawn).
+
+## Changelog (recent)
+- 0.6.0: `atlas.json` added (A20).
+- 0.5.1: `findings.json` adds `where_ai_misses` and `rain_usable` (A15).
+- 0.5.0: `coverage_points.json` added.
 
 ## Wording rules for the UI
 - Say "share of **visible** vehicles", never "traffic volume" or "vehicles per hour".

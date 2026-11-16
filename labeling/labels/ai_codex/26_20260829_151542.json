@@ -1,0 +1,20 @@
+{
+ "frame_id": "26_20260829_151542",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 22,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Congested roadway with many clearly visible cars; distant indistinct shapes are excluded.",
+ "failed": false,
+ "raw_text": "{\"car\": 22, \"motorcycle\": 0, \"bus\": 0, \"truck\": 0, \"person\": 0, \"bicycle\": 0, \"unusable\": false, \"notes\": \"Congested roadway with many clearly visible cars; distant indistinct shapes are excluded.\"}",
+ "timestamp": "2026-11-14T00:43:17"
+}

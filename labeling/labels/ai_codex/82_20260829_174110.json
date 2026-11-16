@@ -1,0 +1,20 @@
+{
+ "frame_id": "82_20260829_174110",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 30,
+  "motorcycle": 0,
+  "bus": 2,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Heavy traffic is visible, with one pedestrian standing under an umbrella on the footpath.",
+ "failed": false,
+ "raw_text": "{\"car\":30,\"motorcycle\":0,\"bus\":2,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Heavy traffic is visible, with one pedestrian standing under an umbrella on the footpath.\"}",
+ "timestamp": "2026-11-14T01:12:37"
+}

@@ -25,14 +25,26 @@ docs/                proposal, research context
 ```
 Raw images (`cctv_images/`, 1.5 GB) are **not in git** — get them from the course Google Drive link and unzip into the repo root (or set `CCTV_IMAGES_DIR`).
 
-## Setup (pipeline)
+**Paths.** Committed outputs (`data/gold`, `data/contract`) always follow the repo of the code you run (override gold only with `CCTV_GOLD_DIR`). Inputs (`data/raw`, `bronze`, `silver`, `cctv_images/`) come from `CCTV_DATA_DIR` / `CCTV_IMAGES_DIR` if set; in a git worktree without them they are auto-read from the main checkout. See `pipeline/config.py`.
+
+## Setup and full run (pipeline)
+`uv` may not be on PATH after `pip install`; always call it as `python -m uv`.
 ```bash
 python -m pip install uv
-uv sync                      # installs deps incl. CUDA torch
-uv run python -m pipeline.make_mocks
+python -m uv sync                                                  # deps incl. CUDA torch (Windows/Linux)
+python -m uv run python -m pipeline.flows --cams pilot             # 10-camera smoke test (~5 min, isolated in data/pilot)
+python -m uv run python -m pipeline.flows --cams all               # everything: ingest -> quality -> detect (GPU) -> 7 scrapers -> gold -> analysis -> dashboard JSON
+python -m uv run python -m pipeline.flows --cams all --skip-detect # rerun without the GPU step (reuses silver detections)
+python -m uv run pytest -q && python -m uv run ruff check .        # checks (also run by CI on every PR)
 ```
+Inputs: `cctv_images/` (above) and `cctv_info.csv` (in the repo). Web data is scraped and cached on the first run.
+Optional extras: `python -m uv sync --group ocr` (camera clock check, `pipeline.camera_health`) and
+`--group openvocab` (A12 open-vocabulary detectors). Human labels are already committed (`labeling/labels/`).
+Details, caching and runtimes: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Setup (dashboard)
+
+Pages, what each shows and the build order: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).
 Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
 
 ## Web data sources

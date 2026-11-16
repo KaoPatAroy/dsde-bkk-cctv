@@ -1,8 +1,9 @@
 """Per-frame class counts from detections -> data/silver/frame_counts.parquet.
 
-One row per ok frame (frames with no detection get zeros). Counts use detections with
-conf >= ``COUNT_CONF`` (0.25 default; provisional until the threshold is tuned on labels, #5).
-Usage: python -m pipeline.frame_counts [--conf 0.25] [--det PATH] [--out PATH]
+One row per ok frame (frames with no detection get zeros). Detections and the count threshold come
+from the active detector (``pipeline.detector``: silver/active/, set by the label-based evaluation);
+without one, the baseline ``silver/detections.parquet`` at conf >= ``COUNT_CONF`` (0.25, provisional).
+Usage: python -m pipeline.frame_counts [--conf C] [--det PATH] [--out PATH]
 """
 
 from __future__ import annotations
@@ -52,12 +53,19 @@ def usable_frames(ok: pl.DataFrame, coverage: pl.DataFrame) -> pl.DataFrame:
     return ok.join(failed, on="path", how="anti")
 
 
-def run(conf: float = COUNT_CONF, det: Path | None = None, out: Path | None = None) -> None:
-    det = det or config.SILVER / "detections.parquet"
+def run(conf: float | None = None, det: Path | None = None, out: Path | None = None,
+        coverage: Path | None = None) -> None:
+    from pipeline.detector import active_paths
+
+    a_det, a_cov, a_conf = active_paths()
+    if det is None:
+        det, coverage = a_det, coverage or a_cov
+    coverage = coverage or frames_file(det)
+    conf = a_conf if conf is None else conf
     out = out or config.SILVER / "frame_counts.parquet"
     fq = pl.read_parquet(config.BRONZE / "frame_quality.parquet")
     ok = fq.filter(pl.col("status") == "ok").select("camera_id", "ts", "path")
-    frames = usable_frames(ok, pl.read_parquet(frames_file(det)))
+    frames = usable_frames(ok, pl.read_parquet(coverage))
     fc = count_frames(pl.read_parquet(det), frames, conf)
     fc.write_parquet(out)
     log.info("frame_counts: %d frames at conf>=%s (%d excluded)", fc.height, conf, ok.height - fc.height)
@@ -66,8 +74,8 @@ def run(conf: float = COUNT_CONF, det: Path | None = None, out: Path | None = No
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--conf", type=float, default=COUNT_CONF)
-    ap.add_argument("--det", type=Path, default=config.SILVER / "detections.parquet")
+    ap.add_argument("--conf", type=float, default=None, help="default: active detector's threshold")
+    ap.add_argument("--det", type=Path, default=None, help="default: active detector's detections")
     ap.add_argument("--out", type=Path, default=config.SILVER / "frame_counts.parquet")
     a = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")

@@ -1,0 +1,20 @@
+{
+ "frame_id": "228_20260831_131120",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 1,
+  "motorcycle": 3,
+  "bus": 0,
+  "truck": 0,
+  "person": 5,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Three pedestrians are beside the taxi, one is by the wall, and one is visible on the left sidewalk.",
+ "failed": false,
+ "raw_text": "{\"car\":1,\"motorcycle\":3,\"bus\":0,\"truck\":0,\"person\":5,\"bicycle\":0,\"unusable\":false,\"notes\":\"Three pedestrians are beside the taxi, one is by the wall, and one is visible on the left sidewalk.\"}",
+ "timestamp": "2026-11-14T00:36:04"
+}

@@ -1,0 +1,41 @@
+{
+ "frame_id": "196_20260830_073119",
+ "labeler": "kao",
+ "done": true,
+ "unusable": false,
+ "saved_at": "2026-11-16T12:21:51",
+ "counts": {
+  "car": 2,
+  "motorcycle": 1,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "boxes": [
+  {
+   "cls": "car",
+   "x": 162.5,
+   "y": 48.5,
+   "w": 13.5,
+   "h": 13.0
+  },
+  {
+   "cls": "car",
+   "x": 179.5,
+   "y": 20.0,
+   "w": 5.5,
+   "h": 13.0
+  },
+  {
+   "cls": "motorcycle",
+   "x": 192.5,
+   "y": 65.5,
+   "w": 13.0,
+   "h": 14.5
+  }
+ ],
+ "img_w": 352,
+ "img_h": 288,
+ "prefilled": false
+}

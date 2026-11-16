@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 
 import pandas as pd
 
@@ -16,8 +15,15 @@ from pipeline.sources import _http
 from pipeline.sources._geo import BBOX_BKK
 
 SOURCE = "mot_trams"
-PKG_URL = "https://datagov.mot.go.th/api/3/action/package_show"
-YEARS = (2025, 2026)
+# Direct CSV download links of the "roadaccident" dataset (robots.txt disallows /api/ on this host, so the
+# CKAN API is not called; links taken from the dataset page, checked 16 Nov 2026).
+DATASET_URL = "https://datagov.mot.go.th/dataset/roadaccident"
+_RES = "https://datagov.mot.go.th/dataset/7e077ffd-dc4f-4dc6-a71c-0813726f3c12/resource"
+RESOURCES = {
+    2025: f"{_RES}/e1db5e93-2b70-4ee4-b6d7-7ead76d14a09/download/accident2025.csv",
+    2026: f"{_RES}/4625b7aa-99a4-4dfb-9a0f-6402814d0f2c/download/accident2026.csv",
+}
+YEARS = tuple(RESOURCES)
 BBOX = BBOX_BKK
 
 COLS = {  # Thai header -> tidy name
@@ -96,17 +102,9 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--refresh", action="store_true")
     a = ap.parse_args(argv)
-    pkg = json.loads(
-        _http.fetch(SOURCE, PKG_URL, params={"id": "roadaccident"}, key="package_show", ext="json", refresh=a.refresh)
-    )["result"]
     frames = []
-    for res in pkg["resources"]:
-        if res["format"].upper() != "CSV":
-            continue
-        yr = next((y for y in YEARS if f"accident{y}" in res["url"]), None)
-        if yr is None:
-            continue
-        raw = _http.fetch(SOURCE, res["url"], key=f"accident{yr}", ext="csv", refresh=a.refresh, timeout=300)
+    for yr, url in RESOURCES.items():
+        raw = _http.fetch(SOURCE, url, key=f"accident{yr}", ext="csv", refresh=a.refresh, timeout=300)
         df = pd.read_csv(io.BytesIO(raw), encoding="utf-8-sig", low_memory=False)
         n_all = len(df)
         df = clean(df)

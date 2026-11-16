@@ -1,0 +1,20 @@
+{
+ "frame_id": "604_20260831_152059",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 8,
+  "motorcycle": 3,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "The frame is readable; three motorcycles and one clearly visible pedestrian are countable.",
+ "failed": false,
+ "raw_text": "{\"car\":8,\"motorcycle\":3,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"The frame is readable; three motorcycles and one clearly visible pedestrian are countable.\"}",
+ "timestamp": "2026-11-14T01:06:01"
+}

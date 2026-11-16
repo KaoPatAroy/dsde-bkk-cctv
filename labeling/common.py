@@ -28,7 +28,7 @@ def read_manifest(path: Path = MANIFEST) -> list[dict]:
     with open(path, newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
     for r in rows:
-        r["in_box_set"] = str(r["in_box_set"]).lower() in ("true", "1")
+        r["in_box_set_600plan"] = str(r["in_box_set_600plan"]).lower() in ("true", "1")
         r["labelers"] = [x for x in r["labelers"].split(";") if x]
     return rows
 

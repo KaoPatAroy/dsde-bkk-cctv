@@ -1,0 +1,20 @@
+{
+ "frame_id": "177_20260831_165621",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 7,
+  "motorcycle": 0,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "A small vehicle at the top edge is partly clipped but still identifiable.",
+ "failed": false,
+ "raw_text": "{\"car\":7,\"motorcycle\":0,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"A small vehicle at the top edge is partly clipped but still identifiable.\"}",
+ "timestamp": "2026-11-14T00:20:49"
+}

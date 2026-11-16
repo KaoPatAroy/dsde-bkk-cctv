@@ -38,7 +38,7 @@ Options: `--refresh-web` (ignore scraper cache), `--skip-detect`, `--no-analysis
 
 No Prefect server is required: Prefect starts an ephemeral local API. `CCTV_IMAGES_DIR` must point to the images.
 
-**Pilot mode** refuses `--refresh-web` (the pilot shares the full run's `raw/web` cache through the link; refresh with `--cams all`). It restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
+**Pilot mode** refuses `--refresh-web` (the pilot shares the full run's `raw/web` cache through the link; refresh with `--cams all`). It restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` and `CCTV_GOLD_DIR=data/pilot/gold` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
 
 ## Caching / skipping
 
@@ -84,3 +84,29 @@ Open http://127.0.0.1:4200/runs : the flow run shows the task graph (ingest, qua
 ## Detector scoring step (A6 part 2)
 
 Not part of `pipeline/flows.py`. It runs after the human/AI labels exist and before the final detect / full rerun: `python -m analysis.eval_detector` scores every `silver/eval_candidates/<config>` against the labels (pre-registered rule, issue #6), writes `data/gold/eval/model_eval_full.json`, `model_eval.json` (contract) and `docs/reports/A6_eval.md`, and names the winning config and its chosen confidence threshold. Dry run without labels: `python -m analysis.eval_detector --demo <scratch dir>` (SYNTHETIC output, never commit it).
+
+## Switching to the evaluated detector
+
+Counts, thumbnails and the analysis read the **active detector** in `data/silver/active/`: boxes clipped
+to the frame, plus `selection.json` with the detector name and count threshold. Before any choice it is
+the baseline `yolo26m-640` at conf 0.25, so all exports stay provisional.
+
+Once the human labels are in:
+
+```bash
+python -m analysis.eval_detector                                   # picks winner + threshold
+python -m pipeline.flows --cams all --skip-detect --detector auto  # switch, rerun downstream
+```
+
+- `--detector auto` reads `data/gold/eval/model_eval.json` and refuses synthetic results.
+- Later runs keep the active detector. `python -m pipeline.detector --show` prints which one is active.
+- A manual choice: `--detector rtdetr-l-640 --count-conf 0.3`.
+- Every non-baseline detector reads `data/silver/candidates_full/<config>/`. Build one with
+  `python -m pipeline.detect_candidates --config <config> --full` (resumable).
+
+The export drops `provisional` only when all three hold:
+- a real evaluation exists
+- the active detector and threshold equal the evaluated winner
+- motorcycle is a valid class
+
+Otherwise `meta.provisional_reason` says why. `meta.detector` always names the active detector.

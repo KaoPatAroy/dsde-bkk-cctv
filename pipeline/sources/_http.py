@@ -24,9 +24,11 @@ from pipeline import config
 
 USER_AGENT = "dsde-bkk-cctv student research (Chulalongkorn)"
 MIN_INTERVAL_S = 1.0
+# Hosts whose robots.txt asks for a longer delay (checked 16 Nov 2026).
+HOST_MIN_INTERVAL_S = {"datagov.mot.go.th": 10.0}
 RAW_WEB = config.DATA / "raw" / "web"
 SILVER = config.DATA / "silver"
-GOLD = config.DATA / "gold"
+GOLD = config.GOLD
 
 _session: requests.Session | None = None
 _host_locks: dict[str, threading.Lock] = {}
@@ -43,12 +45,13 @@ def session() -> requests.Session:
 
 
 def _throttle(url: str = "") -> None:
-    """Block until >= MIN_INTERVAL_S since the last request to the same host (thread-safe)."""
+    """Block until the host's minimum interval has passed since its last request (thread-safe)."""
     host = urlparse(url).netloc
     with _registry_lock:
         lock = _host_locks.setdefault(host, threading.Lock())
     with lock:
-        wait = MIN_INTERVAL_S - (time.monotonic() - _host_last.get(host, -1e9))
+        gap = HOST_MIN_INTERVAL_S.get(host, MIN_INTERVAL_S)
+        wait = gap - (time.monotonic() - _host_last.get(host, -1e9))
         if wait > 0:
             time.sleep(wait)
         _host_last[host] = time.monotonic()

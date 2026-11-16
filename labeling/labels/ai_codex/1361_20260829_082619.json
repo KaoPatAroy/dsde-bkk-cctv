@@ -1,0 +1,20 @@
+{
+ "frame_id": "1361_20260829_082619",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 8,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Parked motorcycles line the right curb; one pedestrian is partly visible at the lower left.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":8,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"Parked motorcycles line the right curb; one pedestrian is partly visible at the lower left.\"}",
+ "timestamp": "2026-11-14T00:07:32"
+}

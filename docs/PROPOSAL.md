@@ -4,6 +4,8 @@
 
 
 > **Topic status: CANDIDATE — NOT APPROVED.** Scope gets finalized only after team approval + 15 Nov pilot go/no-go.
+>
+> **Revised framing proposed 16 Nov 2026 after the human-label check: see A11** (still CANDIDATE until the team approves).
 
 ## A1. Working title
 **"Who Uses Bangkok's Streets? — Trust-Gated Vehicle Mix from CCTV"**
@@ -128,3 +130,27 @@ DE = inventory/repair/quality gate/joins/Prefect DAG. DS = detector eval, cluste
 | Statistical association of mix with road class / land use / rain hours within this week | Which sites most deserve manual counts | Whether interventions (bays, lanes, audits) would help |
 
 **Non-claims (repeat):** CCTV snapshots here do not measure traffic flow, speed, crash risk, or causal effects of rainfall.
+
+## A11. Revised framing after the human-label check (16 Nov 2026, CANDIDATE)
+
+**Why:** the pre-registered accuracy check (RQ1, `docs/findings/RQ1_detector_validity.md`) failed for
+every detector and every vehicle class. The current detector shows motorcycles as ~12% of visible vehicles
+where a careful human count says ~32%, and ~4% vs ~32% at night. An AI labeller (Codex) also failed its
+check. A8 planned for this case: "Layer 1 + RQ1 still ship; report honestly."
+
+**Revised working title:** *"Can Bangkok's free CCTV snapshots count who uses the streets? A trust and
+validation check."*
+
+| RQ | Role in the revised story | Status |
+|---|---|---|
+| RQ0 Trust | Headline 1: which frames a computer can use at all | FINAL |
+| RQ1 Detector validity | **Headline 2:** the tested off-the-shelf AI finds about 1 in 4 of the motorcycles a person counts (share 12% vs 32%, 100 frames); an AI labeller is not a substitute; a simple correction fixes the pooled share but not per-frame counts (exploratory) | FINAL (+ exploratory) |
+| RQ2-RQ4 Typology, context, rain | Illustration of what one would wrongly conclude by trusting the detector (e.g. the rain effect is smaller than the detector error) | Detector output, not validated |
+| RQ5 Count-next list | Where manual counts are needed first, since AI counts cannot replace them | Kept |
+
+**Unchanged:** the data engineering (ingest, repair, quality gate, Prefect flow, CI), the 7 scraped sources (district boundaries added 16 Nov),
+the dashboard (it now marks detector numbers "not validated") and every non-claim in A7.
+
+**Next step if more time or data:** confirm the exploratory correction on a fresh labelled set, with a pass
+rule written down before labelling.
+

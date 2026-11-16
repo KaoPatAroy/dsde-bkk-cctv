@@ -1,0 +1,1874 @@
+{
+ "status": "exploratory; plan fixed 2026-11-16 before running (issue #71)",
+ "method": "greedy IoU>=0.5 within class; camera-cluster bootstrap percentile 95% CI",
+ "detector": "yolo26m-640",
+ "conf": 0.25,
+ "n_boot": 4000,
+ "seed": 20261116,
+ "occlusion_iou": 0.1,
+ "caveat": "20 box frames, one labeller; descriptive, not a population estimate",
+ "data": {
+  "n_box_frames": 20,
+  "n_prefilled_frames": 0,
+  "n_human_boxes_by_class": {
+   "car": 129,
+   "motorcycle": 76,
+   "bus": 0,
+   "truck": 0,
+   "person": 3,
+   "bicycle": 1
+  },
+  "n_ai_boxes_in_frames": 156,
+  "count_ratio_these_frames": {
+   "ai_motorcycle_boxes": 12,
+   "human_motorcycle_boxes": 76,
+   "ratio": 0.158,
+   "note": "AI motorcycle boxes (conf >= 0.25) / human motorcycle boxes over these box frames; no location match needed, so it is >= the box-level found rate. The project headline count ratio uses all 100 labelled frames and is a different measure."
+  },
+  "n_motorcycle_boxes": 76,
+  "n_cameras": 16,
+  "size_tertile_area_px2": {
+   "small_max": 364.5,
+   "medium_max": 698.8
+  }
+ },
+ "results": {
+  "overall": {
+   "found": {
+    "n_boxes": 76,
+    "n_cameras": 16,
+    "n_hit": 6,
+    "rate_pct": 7.9,
+    "ci95": [
+     2.7,
+     17.7
+    ]
+   },
+   "found_as_other_class": {
+    "n_boxes": 76,
+    "n_cameras": 16,
+    "n_hit": 6,
+    "rate_pct": 7.9,
+    "ci95": [
+     1.4,
+     17.2
+    ]
+   },
+   "missed_entirely": {
+    "n_boxes": 76,
+    "n_cameras": 16,
+    "n_hit": 64,
+    "rate_pct": 84.2,
+    "ci95": [
+     69.0,
+     93.8
+    ]
+   }
+  },
+  "size": {
+   "small": {
+    "n_boxes": 26,
+    "n_cameras": 10,
+    "n_hit": 1,
+    "rate_pct": 3.8,
+    "ci95": [
+     0.0,
+     16.7
+    ],
+    "found_or_other_class": {
+     "n_boxes": 26,
+     "n_cameras": 10,
+     "n_hit": 4,
+     "rate_pct": 15.4,
+     "ci95": [
+      3.6,
+      35.7
+     ]
+    }
+   },
+   "medium": {
+    "n_boxes": 25,
+    "n_cameras": 7,
+    "n_hit": 2,
+    "rate_pct": 8.0,
+    "ci95": [
+     0.0,
+     33.3
+    ],
+    "found_or_other_class": {
+     "n_boxes": 25,
+     "n_cameras": 7,
+     "n_hit": 4,
+     "rate_pct": 16.0,
+     "ci95": [
+      4.3,
+      46.2
+     ]
+    }
+   },
+   "large": {
+    "n_boxes": 25,
+    "n_cameras": 9,
+    "n_hit": 3,
+    "rate_pct": 12.0,
+    "ci95": [
+     0.0,
+     22.7
+    ],
+    "found_or_other_class": {
+     "n_boxes": 25,
+     "n_cameras": 9,
+     "n_hit": 4,
+     "rate_pct": 16.0,
+     "ci95": [
+      3.3,
+      31.8
+     ]
+    }
+   }
+  },
+  "band": {
+   "day": {
+    "n_boxes": 33,
+    "n_cameras": 9,
+    "n_hit": 4,
+    "rate_pct": 12.1,
+    "ci95": [
+     3.6,
+     27.8
+    ],
+    "found_or_other_class": {
+     "n_boxes": 33,
+     "n_cameras": 9,
+     "n_hit": 6,
+     "rate_pct": 18.2,
+     "ci95": [
+      7.4,
+      40.0
+     ]
+    }
+   },
+   "dusk": {
+    "n_boxes": 17,
+    "n_cameras": 3,
+    "n_hit": 1,
+    "rate_pct": 5.9,
+    "ci95": [
+     0.0,
+     8.3
+    ],
+    "found_or_other_class": {
+     "n_boxes": 17,
+     "n_cameras": 3,
+     "n_hit": 5,
+     "rate_pct": 29.4,
+     "ci95": [
+      0.0,
+      33.3
+     ]
+    }
+   },
+   "night": {
+    "n_boxes": 24,
+    "n_cameras": 3,
+    "n_hit": 0,
+    "rate_pct": 0.0,
+    "ci95": [
+     0.0,
+     0.0
+    ],
+    "found_or_other_class": {
+     "n_boxes": 24,
+     "n_cameras": 3,
+     "n_hit": 0,
+     "rate_pct": 0.0,
+     "ci95": [
+      0.0,
+      0.0
+     ]
+    }
+   },
+   "dawn": {
+    "n_boxes": 2,
+    "n_cameras": 1,
+    "n_hit": 1,
+    "rate_pct": 50.0,
+    "ci95": [
+     null,
+     null
+    ],
+    "found_or_other_class": {
+     "n_boxes": 2,
+     "n_cameras": 1,
+     "n_hit": 1,
+     "rate_pct": 50.0,
+     "ci95": [
+      null,
+      null
+     ]
+    }
+   }
+  },
+  "position": {
+   "top": {
+    "n_boxes": 20,
+    "n_cameras": 10,
+    "n_hit": 1,
+    "rate_pct": 5.0,
+    "ci95": [
+     0.0,
+     20.0
+    ],
+    "found_or_other_class": {
+     "n_boxes": 20,
+     "n_cameras": 10,
+     "n_hit": 2,
+     "rate_pct": 10.0,
+     "ci95": [
+      0.0,
+      30.0
+     ]
+    }
+   },
+   "middle": {
+    "n_boxes": 29,
+    "n_cameras": 12,
+    "n_hit": 1,
+    "rate_pct": 3.4,
+    "ci95": [
+     0.0,
+     12.5
+    ],
+    "found_or_other_class": {
+     "n_boxes": 29,
+     "n_cameras": 12,
+     "n_hit": 4,
+     "rate_pct": 13.8,
+     "ci95": [
+      0.0,
+      34.6
+     ]
+    }
+   },
+   "bottom": {
+    "n_boxes": 27,
+    "n_cameras": 8,
+    "n_hit": 4,
+    "rate_pct": 14.8,
+    "ci95": [
+     4.4,
+     50.0
+    ],
+    "found_or_other_class": {
+     "n_boxes": 27,
+     "n_cameras": 8,
+     "n_hit": 6,
+     "rate_pct": 22.2,
+     "ci95": [
+      5.6,
+      54.5
+     ]
+    }
+   }
+  },
+  "occlusion": {
+   "not_occluded": {
+    "n_boxes": 72,
+    "n_cameras": 16,
+    "n_hit": 5,
+    "rate_pct": 6.9,
+    "ci95": [
+     2.0,
+     15.9
+    ],
+    "found_or_other_class": {
+     "n_boxes": 72,
+     "n_cameras": 16,
+     "n_hit": 11,
+     "rate_pct": 15.3,
+     "ci95": [
+      5.3,
+      29.8
+     ]
+    }
+   },
+   "occluded": {
+    "n_boxes": 4,
+    "n_cameras": 2,
+    "n_hit": 1,
+    "rate_pct": 25.0,
+    "ci95": [
+     0.0,
+     100.0
+    ],
+    "found_or_other_class": {
+     "n_boxes": 4,
+     "n_cameras": 2,
+     "n_hit": 1,
+     "rate_pct": 25.0,
+     "ci95": [
+      0.0,
+      100.0
+     ]
+    }
+   }
+  },
+  "misses": {
+   "share_found_as_other_class": {
+    "n_boxes": 70,
+    "n_cameras": 15,
+    "n_hit": 6,
+    "rate_pct": 8.6,
+    "ci95": [
+     1.4,
+     19.6
+    ]
+   },
+   "by_other_class": {
+    "car": 2,
+    "bus": 0,
+    "truck": 0,
+    "person": 4,
+    "bicycle": 0
+   }
+  }
+ },
+ "contact_sheet": {
+  "missed_shown": 12,
+  "found_shown": 6
+ },
+ "boxes": [
+  {
+   "frame_id": "1039_20260829_105508",
+   "camera_id": "1039",
+   "band": "day",
+   "box": [
+    54.5,
+    157.5,
+    76.0,
+    195.5
+   ],
+   "area": 817.0,
+   "height": 38.0,
+   "cx": 0.185,
+   "cy": 0.613,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1039_20260829_105508",
+   "camera_id": "1039",
+   "band": "day",
+   "box": [
+    225.5,
+    230.5,
+    254.5,
+    280.0
+   ],
+   "area": 1435.5,
+   "height": 49.5,
+   "cx": 0.682,
+   "cy": 0.886,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1039_20260829_105508",
+   "camera_id": "1039",
+   "band": "day",
+   "box": [
+    222.0,
+    112.0,
+    230.5,
+    133.5
+   ],
+   "area": 182.75,
+   "height": 21.5,
+   "cx": 0.643,
+   "cy": 0.426,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "car"
+   ]
+  },
+  {
+   "frame_id": "1039_20260829_105508",
+   "camera_id": "1039",
+   "band": "day",
+   "box": [
+    188.0,
+    118.0,
+    195.0,
+    140.5
+   ],
+   "area": 157.5,
+   "height": 22.5,
+   "cx": 0.544,
+   "cy": 0.449,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1039_20260829_105508",
+   "camera_id": "1039",
+   "band": "day",
+   "box": [
+    189.0,
+    100.5,
+    196.5,
+    114.5
+   ],
+   "area": 105.0,
+   "height": 14.0,
+   "cx": 0.548,
+   "cy": 0.373,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1060_20260831_111624",
+   "camera_id": "1060",
+   "band": "day",
+   "box": [
+    187.0,
+    171.0,
+    220.5,
+    224.5
+   ],
+   "area": 1792.25,
+   "height": 53.5,
+   "cx": 0.579,
+   "cy": 0.687,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "1060_20260831_111624",
+   "camera_id": "1060",
+   "band": "day",
+   "box": [
+    280.5,
+    152.5,
+    313.5,
+    205.0
+   ],
+   "area": 1732.5,
+   "height": 52.5,
+   "cx": 0.844,
+   "cy": 0.621,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1063_20260827_153513",
+   "camera_id": "1063",
+   "band": "day",
+   "box": [
+    118.0,
+    83.5,
+    125.0,
+    99.0
+   ],
+   "area": 108.5,
+   "height": 15.5,
+   "cx": 0.345,
+   "cy": 0.317,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1063_20260827_153513",
+   "camera_id": "1063",
+   "band": "day",
+   "box": [
+    105.5,
+    91.5,
+    113.0,
+    106.0
+   ],
+   "area": 108.75,
+   "height": 14.5,
+   "cx": 0.31,
+   "cy": 0.343,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "person"
+   ]
+  },
+  {
+   "frame_id": "1063_20260827_153513",
+   "camera_id": "1063",
+   "band": "day",
+   "box": [
+    66.5,
+    124.0,
+    80.5,
+    156.0
+   ],
+   "area": 448.0,
+   "height": 32.0,
+   "cx": 0.209,
+   "cy": 0.486,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    277.0,
+    121.5,
+    289.0,
+    156.0
+   ],
+   "area": 414.0,
+   "height": 34.5,
+   "cx": 0.804,
+   "cy": 0.482,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    294.5,
+    135.5,
+    306.0,
+    175.0
+   ],
+   "area": 454.25,
+   "height": 39.5,
+   "cx": 0.853,
+   "cy": 0.539,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    277.5,
+    163.0,
+    289.5,
+    205.5
+   ],
+   "area": 510.0,
+   "height": 42.5,
+   "cx": 0.805,
+   "cy": 0.64,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    299.5,
+    180.0,
+    312.5,
+    232.5
+   ],
+   "area": 682.5,
+   "height": 52.5,
+   "cx": 0.869,
+   "cy": 0.716,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    274.5,
+    200.5,
+    286.5,
+    233.0
+   ],
+   "area": 390.0,
+   "height": 32.5,
+   "cx": 0.797,
+   "cy": 0.753,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    292.5,
+    235.0,
+    308.5,
+    277.0
+   ],
+   "area": 672.0,
+   "height": 42.0,
+   "cx": 0.854,
+   "cy": 0.889,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    254.5,
+    255.0,
+    270.5,
+    288.0
+   ],
+   "area": 528.0,
+   "height": 33.0,
+   "cx": 0.746,
+   "cy": 0.943,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    234.0,
+    216.0,
+    251.0,
+    273.5
+   ],
+   "area": 977.5,
+   "height": 57.5,
+   "cx": 0.689,
+   "cy": 0.85,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    148.5,
+    206.5,
+    164.0,
+    257.5
+   ],
+   "area": 790.5,
+   "height": 51.0,
+   "cx": 0.444,
+   "cy": 0.806,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    129.0,
+    193.0,
+    144.0,
+    241.0
+   ],
+   "area": 720.0,
+   "height": 48.0,
+   "cx": 0.388,
+   "cy": 0.753,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    105.0,
+    219.0,
+    125.0,
+    278.0
+   ],
+   "area": 1180.0,
+   "height": 59.0,
+   "cx": 0.327,
+   "cy": 0.863,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    53.0,
+    173.5,
+    62.0,
+    213.0
+   ],
+   "area": 355.5,
+   "height": 39.5,
+   "cx": 0.163,
+   "cy": 0.671,
+   "size": "small",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    13.5,
+    195.0,
+    28.0,
+    243.5
+   ],
+   "area": 703.25,
+   "height": 48.5,
+   "cx": 0.059,
+   "cy": 0.761,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    67.5,
+    151.5,
+    79.5,
+    187.5
+   ],
+   "area": 432.0,
+   "height": 36.0,
+   "cx": 0.209,
+   "cy": 0.589,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    96.0,
+    121.5,
+    112.5,
+    149.5
+   ],
+   "area": 462.0,
+   "height": 28.0,
+   "cx": 0.296,
+   "cy": 0.47,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    118.0,
+    102.0,
+    129.5,
+    129.5
+   ],
+   "area": 316.25,
+   "height": 27.5,
+   "cx": 0.352,
+   "cy": 0.402,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    297.0,
+    87.5,
+    312.0,
+    119.5
+   ],
+   "area": 480.0,
+   "height": 32.0,
+   "cx": 0.865,
+   "cy": 0.359,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    292.5,
+    63.5,
+    303.0,
+    84.0
+   ],
+   "area": 215.25,
+   "height": 20.5,
+   "cx": 0.846,
+   "cy": 0.256,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    281.5,
+    50.5,
+    288.5,
+    73.5
+   ],
+   "area": 161.0,
+   "height": 23.0,
+   "cx": 0.81,
+   "cy": 0.215,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    274.0,
+    42.0,
+    281.0,
+    57.5
+   ],
+   "area": 108.5,
+   "height": 15.5,
+   "cx": 0.788,
+   "cy": 0.173,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    236.5,
+    47.5,
+    248.5,
+    70.5
+   ],
+   "area": 276.0,
+   "height": 23.0,
+   "cx": 0.689,
+   "cy": 0.205,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "112_20260828_201039",
+   "camera_id": "112",
+   "band": "night",
+   "box": [
+    165.0,
+    33.0,
+    178.0,
+    47.5
+   ],
+   "area": 188.5,
+   "height": 14.5,
+   "cx": 0.487,
+   "cy": 0.14,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    240.0,
+    212.5,
+    259.5,
+    255.5
+   ],
+   "area": 838.5,
+   "height": 43.0,
+   "cx": 0.71,
+   "cy": 0.812,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    234.5,
+    257.5,
+    251.0,
+    288.0
+   ],
+   "area": 503.25,
+   "height": 30.5,
+   "cx": 0.69,
+   "cy": 0.947,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    193.0,
+    233.5,
+    209.5,
+    282.0
+   ],
+   "area": 800.25,
+   "height": 48.5,
+   "cx": 0.572,
+   "cy": 0.895,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    209.0,
+    187.5,
+    225.0,
+    223.0
+   ],
+   "area": 568.0,
+   "height": 35.5,
+   "cx": 0.616,
+   "cy": 0.713,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "person"
+   ]
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    170.5,
+    171.5,
+    184.0,
+    194.5
+   ],
+   "area": 310.5,
+   "height": 23.0,
+   "cx": 0.504,
+   "cy": 0.635,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    165.5,
+    205.5,
+    183.0,
+    240.5
+   ],
+   "area": 612.5,
+   "height": 35.0,
+   "cx": 0.495,
+   "cy": 0.774,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    150.0,
+    244.5,
+    168.0,
+    287.0
+   ],
+   "area": 765.0,
+   "height": 42.5,
+   "cx": 0.452,
+   "cy": 0.923,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    114.5,
+    243.5,
+    142.5,
+    288.0
+   ],
+   "area": 1246.0,
+   "height": 44.5,
+   "cx": 0.365,
+   "cy": 0.923,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "person"
+   ]
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    44.5,
+    247.0,
+    66.0,
+    279.0
+   ],
+   "area": 688.0,
+   "height": 32.0,
+   "cx": 0.157,
+   "cy": 0.913,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    18.5,
+    226.0,
+    40.0,
+    258.5
+   ],
+   "area": 698.75,
+   "height": 32.5,
+   "cx": 0.083,
+   "cy": 0.841,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    30.5,
+    196.5,
+    47.5,
+    214.0
+   ],
+   "area": 297.5,
+   "height": 17.5,
+   "cx": 0.111,
+   "cy": 0.713,
+   "size": "small",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "1195_20260829_180541",
+   "camera_id": "1195",
+   "band": "dusk",
+   "box": [
+    202.5,
+    105.5,
+    216.0,
+    129.0
+   ],
+   "area": 317.25,
+   "height": 23.5,
+   "cx": 0.594,
+   "cy": 0.407,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "person"
+   ]
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    220.0,
+    151.0,
+    238.0,
+    239.5
+   ],
+   "area": 1593.0,
+   "height": 88.5,
+   "cx": 0.651,
+   "cy": 0.678,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    134.5,
+    130.0,
+    159.5,
+    172.0
+   ],
+   "area": 1050.0,
+   "height": 42.0,
+   "cx": 0.418,
+   "cy": 0.524,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    156.5,
+    94.5,
+    179.5,
+    129.5
+   ],
+   "area": 805.0,
+   "height": 35.0,
+   "cx": 0.477,
+   "cy": 0.389,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    190.5,
+    96.0,
+    208.5,
+    131.0
+   ],
+   "area": 630.0,
+   "height": 35.0,
+   "cx": 0.567,
+   "cy": 0.394,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    209.0,
+    48.0,
+    225.5,
+    89.5
+   ],
+   "area": 684.75,
+   "height": 41.5,
+   "cx": 0.617,
+   "cy": 0.239,
+   "size": "medium",
+   "pos": "top",
+   "occluded": true,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    208.5,
+    19.0,
+    233.5,
+    57.5
+   ],
+   "area": 962.5,
+   "height": 38.5,
+   "cx": 0.628,
+   "cy": 0.133,
+   "size": "large",
+   "pos": "top",
+   "occluded": true,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    139.0,
+    24.5,
+    155.0,
+    67.0
+   ],
+   "area": 680.0,
+   "height": 42.5,
+   "cx": 0.418,
+   "cy": 0.159,
+   "size": "medium",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    80.0,
+    15.0,
+    103.0,
+    58.5
+   ],
+   "area": 1000.5,
+   "height": 43.5,
+   "cx": 0.26,
+   "cy": 0.128,
+   "size": "large",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    72.0,
+    74.5,
+    93.5,
+    130.5
+   ],
+   "area": 1204.0,
+   "height": 56.0,
+   "cx": 0.235,
+   "cy": 0.356,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    59.0,
+    127.0,
+    85.0,
+    183.0
+   ],
+   "area": 1456.0,
+   "height": 56.0,
+   "cx": 0.205,
+   "cy": 0.538,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "123_20260827_092048",
+   "camera_id": "123",
+   "band": "day",
+   "box": [
+    21.0,
+    175.0,
+    57.0,
+    240.0
+   ],
+   "area": 2340.0,
+   "height": 65.0,
+   "cx": 0.111,
+   "cy": 0.72,
+   "size": "large",
+   "pos": "bottom",
+   "occluded": true,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "124_20260830_064049",
+   "camera_id": "124",
+   "band": "dawn",
+   "box": [
+    7.5,
+    97.0,
+    47.5,
+    136.5
+   ],
+   "area": 1580.0,
+   "height": 39.5,
+   "cx": 0.078,
+   "cy": 0.405,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "124_20260830_064049",
+   "camera_id": "124",
+   "band": "dawn",
+   "box": [
+    159.5,
+    69.5,
+    179.5,
+    87.0
+   ],
+   "area": 350.0,
+   "height": 17.5,
+   "cx": 0.482,
+   "cy": 0.272,
+   "size": "small",
+   "pos": "top",
+   "occluded": true,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "125_20260831_094548",
+   "camera_id": "125",
+   "band": "day",
+   "box": [
+    74.5,
+    0.0,
+    83.0,
+    16.0
+   ],
+   "area": 136.0,
+   "height": 16.0,
+   "cx": 0.224,
+   "cy": 0.028,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    162.5,
+    80.5,
+    174.5,
+    102.5
+   ],
+   "area": 264.0,
+   "height": 22.0,
+   "cx": 0.479,
+   "cy": 0.318,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    187.0,
+    81.0,
+    191.5,
+    94.5
+   ],
+   "area": 60.75,
+   "height": 13.5,
+   "cx": 0.538,
+   "cy": 0.305,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    194.0,
+    80.5,
+    201.0,
+    92.5
+   ],
+   "area": 84.0,
+   "height": 12.0,
+   "cx": 0.561,
+   "cy": 0.3,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    225.0,
+    104.5,
+    236.5,
+    127.0
+   ],
+   "area": 258.75,
+   "height": 22.5,
+   "cx": 0.656,
+   "cy": 0.402,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    233.5,
+    119.5,
+    245.5,
+    145.0
+   ],
+   "area": 306.0,
+   "height": 25.5,
+   "cx": 0.68,
+   "cy": 0.459,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "158_20260831_103604",
+   "camera_id": "158",
+   "band": "day",
+   "box": [
+    316.5,
+    261.0,
+    330.0,
+    288.0
+   ],
+   "area": 364.5,
+   "height": 27.0,
+   "cx": 0.918,
+   "cy": 0.953,
+   "size": "small",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "170_20260827_181112",
+   "camera_id": "170",
+   "band": "dusk",
+   "box": [
+    140.5,
+    81.0,
+    157.5,
+    103.0
+   ],
+   "area": 374.0,
+   "height": 22.0,
+   "cx": 0.423,
+   "cy": 0.319,
+   "size": "medium",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "other_class",
+   "as_other": [
+    "car"
+   ]
+  },
+  {
+   "frame_id": "170_20260827_181112",
+   "camera_id": "170",
+   "band": "dusk",
+   "box": [
+    129.5,
+    177.0,
+    143.0,
+    220.0
+   ],
+   "area": 580.5,
+   "height": 43.0,
+   "cx": 0.387,
+   "cy": 0.689,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "170_20260827_181112",
+   "camera_id": "170",
+   "band": "dusk",
+   "box": [
+    199.0,
+    134.0,
+    216.0,
+    162.5
+   ],
+   "area": 484.5,
+   "height": 28.5,
+   "cx": 0.589,
+   "cy": 0.515,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "170_20260827_181112",
+   "camera_id": "170",
+   "band": "dusk",
+   "box": [
+    185.5,
+    45.0,
+    192.0,
+    62.5
+   ],
+   "area": 113.75,
+   "height": 17.5,
+   "cx": 0.536,
+   "cy": 0.187,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "188_20260829_100106",
+   "camera_id": "188",
+   "band": "day",
+   "box": [
+    294.5,
+    80.5,
+    312.0,
+    119.5
+   ],
+   "area": 682.5,
+   "height": 39.0,
+   "cx": 0.862,
+   "cy": 0.347,
+   "size": "medium",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "188_20260829_100106",
+   "camera_id": "188",
+   "band": "day",
+   "box": [
+    249.5,
+    30.5,
+    266.5,
+    55.0
+   ],
+   "area": 416.5,
+   "height": 24.5,
+   "cx": 0.733,
+   "cy": 0.148,
+   "size": "medium",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "188_20260829_100106",
+   "camera_id": "188",
+   "band": "day",
+   "box": [
+    125.0,
+    159.0,
+    161.0,
+    218.0
+   ],
+   "area": 2124.0,
+   "height": 59.0,
+   "cx": 0.406,
+   "cy": 0.655,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "196_20260830_073119",
+   "camera_id": "196",
+   "band": "day",
+   "box": [
+    192.5,
+    65.5,
+    205.5,
+    80.0
+   ],
+   "area": 188.5,
+   "height": 14.5,
+   "cx": 0.565,
+   "cy": 0.253,
+   "size": "small",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "206_20260831_151105",
+   "camera_id": "206",
+   "band": "day",
+   "box": [
+    206.0,
+    245.5,
+    221.5,
+    285.5
+   ],
+   "area": 620.0,
+   "height": 40.0,
+   "cx": 0.607,
+   "cy": 0.922,
+   "size": "medium",
+   "pos": "bottom",
+   "occluded": false,
+   "outcome": "found",
+   "as_other": []
+  },
+  {
+   "frame_id": "301_20260827_170602",
+   "camera_id": "301",
+   "band": "dusk",
+   "box": [
+    262.0,
+    118.0,
+    269.5,
+    137.5
+   ],
+   "area": 146.25,
+   "height": 19.5,
+   "cx": 0.755,
+   "cy": 0.444,
+   "size": "small",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "370_20260827_191537",
+   "camera_id": "370",
+   "band": "night",
+   "box": [
+    203.0,
+    11.5,
+    235.0,
+    82.0
+   ],
+   "area": 2256.0,
+   "height": 70.5,
+   "cx": 0.622,
+   "cy": 0.162,
+   "size": "large",
+   "pos": "top",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  },
+  {
+   "frame_id": "569_20260827_205035",
+   "camera_id": "569",
+   "band": "night",
+   "box": [
+    63.5,
+    134.5,
+    89.5,
+    176.5
+   ],
+   "area": 1092.0,
+   "height": 42.0,
+   "cx": 0.217,
+   "cy": 0.54,
+   "size": "large",
+   "pos": "middle",
+   "occluded": false,
+   "outcome": "missed",
+   "as_other": []
+  }
+ ]
+}

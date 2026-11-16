@@ -1,0 +1,20 @@
+{
+ "frame_id": "219_20260831_130610",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 2,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Two box trucks are visible; the cropped road user at the bottom is not classifiable with confidence.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":0,\"bus\":0,\"truck\":2,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Two box trucks are visible; the cropped road user at the bottom is not classifiable with confidence.\"}",
+ "timestamp": "2026-11-14T00:33:20"
+}

@@ -1,0 +1,20 @@
+{
+ "frame_id": "179_20260830_143115",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 0,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "One pedestrian is visible; the car at the left edge is too cropped to count.",
+ "failed": false,
+ "raw_text": "{\"car\":0,\"motorcycle\":0,\"bus\":0,\"truck\":0,\"person\":1,\"bicycle\":0,\"unusable\":false,\"notes\":\"One pedestrian is visible; the car at the left edge is too cropped to count.\"}",
+ "timestamp": "2026-11-14T00:22:15"
+}

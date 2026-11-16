@@ -1,0 +1,20 @@
+{
+ "frame_id": "1078_20260826_172118",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 14,
+  "motorcycle": 1,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "unusable": false,
+ "notes": "Counted clearly shaped cars in the traffic queue and three nearby cars; the partly visible person at the bottom is under half visible.",
+ "failed": false,
+ "raw_text": "{\"car\":14,\"motorcycle\":1,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":0,\"unusable\":false,\"notes\":\"Counted clearly shaped cars in the traffic queue and three nearby cars; the partly visible person at the bottom is under half visible.\"}",
+ "timestamp": "2026-11-13T23:49:38"
+}

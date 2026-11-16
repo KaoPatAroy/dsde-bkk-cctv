@@ -1,0 +1,20 @@
+{
+ "frame_id": "215_20260825_150110",
+ "model": "gpt-6-luna",
+ "reasoning_effort": "high",
+ "cli_version": "codex-cli 0.164.0",
+ "prompt_version": "1.0",
+ "counts": {
+  "car": 2,
+  "motorcycle": 3,
+  "bus": 1,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 1
+ },
+ "unusable": false,
+ "notes": "Counted the pink car, black SUV, red bus, three motorcycles, and one bicycle; the partial vehicles at the lower edge are not clearly at least half visible.",
+ "failed": false,
+ "raw_text": "{\"car\":2,\"motorcycle\":3,\"bus\":1,\"truck\":0,\"person\":0,\"bicycle\":1,\"unusable\":false,\"notes\":\"Counted the pink car, black SUV, red bus, three motorcycles, and one bicycle; the partial vehicles at the lower edge are not clearly at least half visible.\"}",
+ "timestamp": "2026-11-14T00:31:49"
+}

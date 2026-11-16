@@ -157,8 +157,10 @@ def camera_box_area(data_root: Path, cams: list[str], conf: float) -> np.ndarray
     """Median vehicle box area (px^2, detections with conf >= ``conf`` in daytime frames) per camera:
     a proxy for how far/small the view is (small boxes -> motorcycles most likely missed).
     NaN for cameras without detections."""
+    from pipeline.detector import active_paths
+
     d = (
-        pl.scan_parquet(Path(data_root) / "silver" / "detections.parquet")
+        pl.scan_parquet(active_paths(Path(data_root))[0])
         .filter(pl.col("class_name").is_in(VEHICLES) & (pl.col("conf") >= conf)
                 & pl.col("ts").dt.hour().is_between(*DAY_HOURS))
         .select("camera_id", ((pl.col("x2") - pl.col("x1")) * (pl.col("y2") - pl.col("y1"))).alias("area"))

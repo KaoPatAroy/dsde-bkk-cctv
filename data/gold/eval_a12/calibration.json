@@ -1,0 +1,5304 @@
+{
+ "generated": "2026-11-16T14:25:03",
+ "exploratory": true,
+ "pre_registered": false,
+ "note": "Post-hoc calibration fitted on TUNE day frames, verdict on TEST day frames with the pre-registered rule. Does not change the pre-registered verdict.",
+ "n_reference_frames": 100,
+ "excluded": {
+  "human_incomplete": 0,
+  "human_unusable": 0,
+  "ai_missing": 0,
+  "ai_unusable": 0,
+  "ai_not_accepted": 500
+ },
+ "configs": {
+  "yolo26m-640": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.25,
+     0.1,
+     0.4,
+     0.1
+    ],
+    "scale": [
+     0.9683794466403162,
+     2.0,
+     1.0,
+     1.0
+    ],
+    "tune_objective": 123.89120959276649
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451614,
+      "mae": 1.64656381486676,
+      "mae_pct": 20.834072759538596,
+      "bias": -2.2920733411616134e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910113,
+      "share_bias_pp": 0.19277373870897918
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 2.129032258064516,
+      "mae_pct": 64.70588235294116,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258425,
+      "share_bias_pp": 0.0802568218298525
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.06451612903225806,
+      "mae_pct": 22.222222222222218,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": true,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 6.980401844532278,
+      "mae": 2.05566534914361,
+      "mae_pct": 28.85144349675242,
+      "bias": -0.144598155467721,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 62.620964763241496,
+      "share_bias_pp": 0.43914658142331575
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.9166666666666665,
+      "mae": 3.1666666666666665,
+      "mae_pct": 75.99999999999999,
+      "bias": -0.25,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 35.136293122553,
+      "share_bias_pp": -1.2273432410833678
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.25,
+      "mae": 0.16666666666666666,
+      "mae_pct": 99.99999999999999,
+      "bias": 0.08333333333333333,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 2.2427421142055106,
+      "share_bias_pp": 0.788196659660056
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 6.980401844532278,
+       "mae": 2.05566534914361,
+       "mae_pct": 28.85144349675242,
+       "bias": -0.144598155467721,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 62.620964763241496,
+       "share_bias_pp": 0.43914658142331575
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.9166666666666665,
+       "mae": 3.1666666666666665,
+       "mae_pct": 75.99999999999999,
+       "bias": -0.25,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 35.136293122553,
+       "share_bias_pp": -1.2273432410833678
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.25,
+       "mae": 0.16666666666666666,
+       "mae_pct": 99.99999999999999,
+       "bias": 0.08333333333333333,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 2.2427421142055106,
+       "share_bias_pp": 0.788196659660056
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 6.197628458498023,
+       "mae": 0.975889328063241,
+       "mae_pct": 15.490306794654618,
+       "bias": -0.1023715415019765,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 67.38289643317576,
+       "share_bias_pp": -3.4036204207568233
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 3.0,
+       "mae": 1.7,
+       "mae_pct": 68.0,
+       "bias": 0.5,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 32.61710356682424,
+       "share_bias_pp": 4.527215926374804
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.0,
+       "mae": 0.1,
+       "mae_pct": 100.0,
+       "bias": -0.1,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": -1.1235955056179776
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 3.389328063241107,
+       "mae": 2.6487154150197627,
+       "mae_pct": 51.68225200038561,
+       "bias": -1.7356719367588933,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 77.21746960828455,
+       "share_bias_pp": 6.527814435870752
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.0,
+       "mae": 1.125,
+       "mae_pct": 52.94117647058823,
+       "bias": -1.125,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 22.782530391715444,
+       "share_bias_pp": -6.527814435870763
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 6.003952569169961,
+       "mae": 1.292490118577075,
+       "mae_pct": 26.92687747035573,
+       "bias": 1.2039525691699602,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 42.87327123906294,
+       "share_bias_pp": -3.280574914783216
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 7.6,
+       "mae": 3.4,
+       "mae_pct": 62.96296296296296,
+       "bias": 2.2,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 54.270392322890196,
+       "share_bias_pp": 2.347315399813276
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.4,
+       "mae": 0.2,
+       "mae_pct": 100.0,
+       "bias": 0.2,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 2.8563364380468528,
+       "share_bias_pp": 0.9332595149699296
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": true,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": [
+    "car"
+   ]
+  },
+  "yolo26m-tile2x2": {
+   "status": "ok",
+   "fit": {
+    "variant": "plain",
+    "thresholds": [
+     0.1,
+     0.1,
+     0.55,
+     0.9
+    ],
+    "scale": [
+     0.7753164556962026,
+     1.7894736842105263,
+     1.0,
+     1.0
+    ],
+    "tune_objective": 140.44279684895525
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451613,
+      "mae": 1.7937933850551246,
+      "mae_pct": 22.69697752518729,
+      "bias": 2.2920733411616134e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 1.8811544991511036,
+      "mae_pct": 57.17234262125903,
+      "bias": 1.71905500587121e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258433,
+      "share_bias_pp": 0.0802568218298596
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.12903225806451613,
+      "mae_pct": 44.444444444444436,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 7.623945147679325,
+      "mae": 2.3507383966244726,
+      "mae_pct": 32.99281960174698,
+      "bias": 0.4989451476793249,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 65.61303254073863,
+      "share_bias_pp": 3.4312143589204496
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.5789473684210527,
+      "mae": 2.1052631578947367,
+      "mae_pct": 50.52631578947368,
+      "bias": -0.587719298245614,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 30.801059765924563,
+      "share_bias_pp": -5.562576597711804
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.375,
+      "mae": 0.2916666666666667,
+      "mae_pct": 175.00000000000003,
+      "bias": 0.20833333333333334,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 3.227316924003125,
+      "share_bias_pp": 1.7727714694576706
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.041666666666666664,
+      "mae": 0.041666666666666664,
+      "mae_pct": null,
+      "bias": 0.041666666666666664,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.35859076933368056,
+      "share_bias_pp": 0.35859076933368056
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 7.623945147679325,
+       "mae": 2.3507383966244726,
+       "mae_pct": 32.99281960174698,
+       "bias": 0.4989451476793249,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 65.61303254073863,
+       "share_bias_pp": 3.4312143589204496
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.5789473684210527,
+       "mae": 2.1052631578947367,
+       "mae_pct": 50.52631578947368,
+       "bias": -0.587719298245614,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 30.801059765924563,
+       "share_bias_pp": -5.562576597711804
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.375,
+       "mae": 0.2916666666666667,
+       "mae_pct": 175.00000000000003,
+       "bias": 0.20833333333333334,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 3.227316924003125,
+       "share_bias_pp": 1.7727714694576706
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.041666666666666664,
+       "mae": 0.041666666666666664,
+       "mae_pct": null,
+       "bias": 0.041666666666666664,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.35859076933368056,
+       "share_bias_pp": 0.35859076933368056
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 7.520569620253165,
+       "mae": 1.743987341772152,
+       "mae_pct": 27.68233875828813,
+       "bias": 1.2205696202531648,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 70.53173525860412,
+       "share_bias_pp": -0.2547815953284669
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 3.0421052631578944,
+       "mae": 1.2684210526315791,
+       "mae_pct": 50.736842105263165,
+       "bias": 0.5421052631578948,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 28.53041376972666,
+       "share_bias_pp": 0.4405261292772238
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.1,
+       "mae": 0.2,
+       "mae_pct": 200.0,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 0.9378509716692154,
+       "share_bias_pp": -0.18574453394876222
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 4.4580696202531644,
+       "mae": 1.543512658227848,
+       "mae_pct": 30.117320160543375,
+       "bias": -0.6669303797468352,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 86.91681346960978,
+       "share_bias_pp": 16.227158297195984
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 0.6710526315789473,
+       "mae": 1.651315789473684,
+       "mae_pct": 77.70897832817337,
+       "bias": -1.4539473684210527,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 13.083186530390241,
+       "share_bias_pp": -16.227158297195963
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 5.582278481012659,
+       "mae": 0.8721518987341772,
+       "mae_pct": 18.16983122362869,
+       "bias": 0.7822784810126583,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 40.28791506793988,
+       "share_bias_pp": -5.865931085906276
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 7.873684210526315,
+       "mae": 3.2736842105263158,
+       "mae_pct": 60.623781676413245,
+       "bias": 2.473684210526316,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 56.82524113127349,
+       "share_bias_pp": 4.902164208196574
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.4,
+       "mae": 0.2,
+       "mae_pct": 100.0,
+       "bias": 0.2,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 2.8868438007866217,
+       "share_bias_pp": 0.9637668777096986
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "yolo26x-640": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.2,
+     0.1,
+     0.25,
+     0.1
+    ],
+    "scale": [
+     0.8657243816254417,
+     1.6451612903225807,
+     0.9,
+     1.0
+    ],
+    "tune_objective": 119.1723305074908
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451612,
+      "mae": 1.5682206770773965,
+      "mae_pct": 19.84279224057114,
+      "bias": 4.870655849968428e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.290322580645161,
+      "mae": 1.4214360041623308,
+      "mae_pct": 43.20050600885515,
+      "bias": 2.2920733411616134e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258425,
+      "share_bias_pp": 0.0802568218298525
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.11612903225806452,
+      "mae_pct": 40.0,
+      "bias": 7.162729191130042e-18,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 8.007950530035336,
+      "mae": 2.205977620730271,
+      "mae_pct": 30.961089413758188,
+      "bias": 0.8829505300353363,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 65.75909144039005,
+      "share_bias_pp": 3.5772732585718714
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.9072580645161294,
+      "mae": 2.7083333333333335,
+      "mae_pct": 65.0,
+      "bias": -0.25940860215053735,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 32.08533062011608,
+      "share_bias_pp": -4.278305743520285
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.2625,
+      "mae": 0.12916666666666668,
+      "mae_pct": 77.50000000000001,
+      "bias": 0.09583333333333334,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 2.1555779394938672,
+      "share_bias_pp": 0.7010324849484126
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 8.007950530035336,
+       "mae": 2.205977620730271,
+       "mae_pct": 30.961089413758188,
+       "bias": 0.8829505300353363,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 65.75909144039005,
+       "share_bias_pp": 3.5772732585718714
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.9072580645161294,
+       "mae": 2.7083333333333335,
+       "mae_pct": 65.0,
+       "bias": -0.25940860215053735,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 32.08533062011608,
+       "share_bias_pp": -4.278305743520285
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.2625,
+       "mae": 0.12916666666666668,
+       "mae_pct": 77.50000000000001,
+       "bias": 0.09583333333333334,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 2.1555779394938672,
+       "share_bias_pp": 0.7010324849484126
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 6.060070671378091,
+       "mae": 1.26113074204947,
+       "mae_pct": 20.017948286499525,
+       "bias": -0.2399293286219078,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 65.33151087521121,
+       "share_bias_pp": -5.455005978721374
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 3.1258064516129034,
+       "mae": 1.496774193548387,
+       "mae_pct": 59.87096774193547,
+       "bias": 0.6258064516129034,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 33.69823047639715,
+       "share_bias_pp": 5.608342835947713
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.09,
+       "mae": 0.009999999999999998,
+       "mae_pct": 9.999999999999998,
+       "bias": -0.009999999999999998,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 0.9702586483916207,
+       "share_bias_pp": -0.15333685722635693
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": true,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 4.112190812720848,
+       "mae": 2.125,
+       "mae_pct": 41.46341463414634,
+       "bias": -1.012809187279152,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 79.99722818931467,
+       "share_bias_pp": 9.307573016900875
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.028225806451613,
+       "mae": 1.096774193548387,
+       "mae_pct": 51.61290322580645,
+       "bias": -1.096774193548387,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 20.00277181068533,
+       "share_bias_pp": -9.307573016900875
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 6.060070671378092,
+       "mae": 1.6360424028268554,
+       "mae_pct": 34.084216725559486,
+       "bias": 1.2600706713780923,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 41.37731472473598,
+       "share_bias_pp": -4.776531429110172
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 8.225806451612904,
+       "mae": 2.967741935483871,
+       "mae_pct": 54.958183990442045,
+       "bias": 2.8258064516129036,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 56.16465564018757,
+       "share_bias_pp": 4.241578717110649
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.36,
+       "mae": 0.2,
+       "mae_pct": 100.0,
+       "bias": 0.16,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 2.458029635076444,
+       "share_bias_pp": 0.534952711999521
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "rtdetr-l-640": {
+   "status": "ok",
+   "fit": {
+    "variant": "plain",
+    "thresholds": [
+     0.5,
+     0.3,
+     0.55,
+     0.9
+    ],
+    "scale": [
+     1.3535911602209945,
+     0.9357798165137615,
+     1.0,
+     1.0
+    ],
+    "tune_objective": 122.36979926620421
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451613,
+      "mae": 1.746212796292996,
+      "mae_pct": 22.094937422482808,
+      "bias": 5.730183352904034e-17,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 1.3063036401302164,
+      "mae_pct": 39.70138514121246,
+      "bias": 1.1460366705808067e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258422,
+      "share_bias_pp": 0.08025682182984895
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.12903225806451613,
+      "mae_pct": 44.444444444444436,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 8.51634438305709,
+      "mae": 2.619244935543278,
+      "mae_pct": 36.76133242867758,
+      "bias": 1.3913443830570902,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 65.99400851180827,
+      "share_bias_pp": 3.812190329990095
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 4.055045871559632,
+      "mae": 2.048929663608563,
+      "mae_pct": 49.174311926605505,
+      "bias": -0.11162079510703345,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 31.422957988391786,
+      "share_bias_pp": -4.94067837524458
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.20833333333333334,
+      "mae": 0.20833333333333334,
+      "mae_pct": 125.00000000000001,
+      "bias": 0.041666666666666664,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 1.6143959373749555,
+      "share_bias_pp": 0.15985048282950087
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.125,
+      "mae": 0.125,
+      "mae_pct": null,
+      "bias": 0.125,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.9686375624249732,
+      "share_bias_pp": 0.9686375624249732
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 8.51634438305709,
+       "mae": 2.619244935543278,
+       "mae_pct": 36.76133242867758,
+       "bias": 1.3913443830570902,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 65.99400851180827,
+       "share_bias_pp": 3.812190329990095
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 4.055045871559632,
+       "mae": 2.048929663608563,
+       "mae_pct": 49.174311926605505,
+       "bias": -0.11162079510703345,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 31.422957988391786,
+       "share_bias_pp": -4.94067837524458
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.20833333333333334,
+       "mae": 0.20833333333333334,
+       "mae_pct": 125.00000000000001,
+       "bias": 0.041666666666666664,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 1.6143959373749555,
+       "share_bias_pp": 0.15985048282950087
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.125,
+       "mae": 0.125,
+       "mae_pct": null,
+       "bias": 0.125,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.9686375624249732,
+       "share_bias_pp": 0.9686375624249732
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 7.038674033149173,
+       "mae": 1.9486187845303866,
+       "mae_pct": 30.930456897307725,
+       "bias": 0.7386740331491713,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 73.53628810829903,
+       "share_bias_pp": 2.7497712543664505
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 2.43302752293578,
+       "mae": 1.1844036697247706,
+       "mae_pct": 47.37614678899082,
+       "bias": -0.06697247706422002,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 25.418965569283216,
+       "share_bias_pp": -2.6709220711662205
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.1,
+       "mae": 0.0,
+       "mae_pct": 0.0,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 1.0447463224177491,
+       "share_bias_pp": -0.07884918320022849
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": true,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 5.245165745856354,
+       "mae": 1.5593922651933703,
+       "mae_pct": 30.427166150114537,
+       "bias": 0.12016574585635376,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 81.7654756907578,
+       "share_bias_pp": 11.075820518344003
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.1697247706422018,
+       "mae": 1.4231651376146788,
+       "mae_pct": 66.97247706422019,
+       "bias": -0.9552752293577981,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 18.234524309242204,
+       "share_bias_pp": -11.075820518344003
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 7.309392265193369,
+       "mae": 2.50939226519337,
+       "mae_pct": 52.27900552486188,
+       "bias": 2.50939226519337,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 51.3047568087571,
+       "share_bias_pp": 5.150910654910945
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 6.7376146788990825,
+       "mae": 2.574311926605504,
+       "mae_pct": 47.672443085287114,
+       "bias": 1.3376146788990826,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 47.29143956578786,
+       "share_bias_pp": -4.631637357289058
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.2,
+       "mae": 0.0,
+       "mae_pct": 0.0,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 1.403803625455032,
+       "share_bias_pp": -0.5192732976218912
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": true,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "rtdetr-x-640": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.45,
+     0.25,
+     0.5,
+     0.1
+    ],
+    "scale": [
+     0.2998776009791922,
+     0.7445255474452555,
+     1.125,
+     1.0
+    ],
+    "tune_objective": 106.94317695003136
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451614,
+      "mae": 1.971019070557113,
+      "mae_pct": 24.939424974396122,
+      "bias": 7.449238358775244e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910113,
+      "share_bias_pp": 0.19277373870897918
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 1.4363079821050153,
+      "mae_pct": 43.6524974953485,
+      "bias": -2.865091676452017e-17,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258425,
+      "share_bias_pp": 0.0802568218298525
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.06451612903225806,
+      "mae_pct": 22.222222222222218,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": true,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 7.109598123215015,
+      "mae": 1.8212974296205628,
+      "mae_pct": 25.562069187657023,
+      "bias": -0.015401876784985205,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 64.06020379225988,
+      "share_bias_pp": 1.878385610441704
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.6605839416058394,
+      "mae": 2.215936739659367,
+      "mae_pct": 53.18248175182481,
+      "bias": -0.5060827250608274,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 32.983264206205554,
+      "share_bias_pp": -3.3803721574308128
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.328125,
+      "mae": 0.24479166666666666,
+      "mae_pct": 146.875,
+      "bias": 0.16145833333333334,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 2.956532001534565,
+      "share_bias_pp": 1.5019865469891105
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 7.109598123215015,
+       "mae": 1.8212974296205628,
+       "mae_pct": 25.562069187657023,
+       "bias": -0.015401876784985205,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 64.06020379225988,
+       "share_bias_pp": 1.878385610441704
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.6605839416058394,
+       "mae": 2.215936739659367,
+       "mae_pct": 53.18248175182481,
+       "bias": -0.5060827250608274,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 32.983264206205554,
+       "share_bias_pp": -3.3803721574308128
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.328125,
+       "mae": 0.24479166666666666,
+       "mae_pct": 146.875,
+       "bias": 0.16145833333333334,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 2.956532001534565,
+       "share_bias_pp": 1.5019865469891105
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 5.517747858017136,
+       "mae": 1.1810281517747858,
+       "mae_pct": 18.746478599599776,
+       "bias": -0.7822521419828637,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 65.8050431725194,
+       "share_bias_pp": -4.981473681413178
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 2.754744525547445,
+       "mae": 1.3058394160583942,
+       "mae_pct": 52.23357664233576,
+       "bias": 0.2547445255474451,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 32.85327403453602,
+       "share_bias_pp": 4.763386394086584
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.1125,
+       "mae": 0.0125,
+       "mae_pct": 12.5,
+       "bias": 0.0125,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 1.341682792944585,
+       "share_bias_pp": 0.21808728732660732
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": true,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 4.7230722154222775,
+       "mae": 1.8756119951040393,
+       "mae_pct": 36.59730722154223,
+       "bias": -0.401927784577723,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 82.18619846929496,
+       "share_bias_pp": 11.496543296881171
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.0237226277372262,
+       "mae": 1.4735401459854014,
+       "mae_pct": 69.34306569343066,
+       "bias": -1.1012773722627738,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 17.813801530705046,
+       "share_bias_pp": -11.49654329688116
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 5.277845777233783,
+       "mae": 1.2401468788249694,
+       "mae_pct": 25.83639330885353,
+       "bias": 0.4778457772337827,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 44.31794062284651,
+       "share_bias_pp": -1.8359055309996464
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 5.956204379562044,
+       "mae": 2.591240875912409,
+       "mae_pct": 47.985942146526085,
+       "bias": 0.5562043795620436,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 50.01410105039462,
+       "share_bias_pp": -1.9089758726822978
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.675,
+       "mae": 0.475,
+       "mae_pct": 237.5,
+       "bias": 0.475,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 5.667958326758876,
+       "share_bias_pp": 3.744881403681952
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": true,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": [
+    "car"
+   ]
+  },
+  "yolo26m-visdrone-640": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.4,
+     0.1,
+     0.25,
+     0.1
+    ],
+    "scale": [
+     0.7538461538461538,
+     0.8793103448275862,
+     1.125,
+     1.0
+    ],
+    "tune_objective": 144.66641431964246
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451614,
+      "mae": 1.694292803970223,
+      "mae_pct": 21.437990580847718,
+      "bias": -1.1460366705808067e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 1.3303670745272524,
+      "mae_pct": 40.43272481406355,
+      "bias": -8.59527502935605e-17,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258433,
+      "share_bias_pp": 0.0802568218298596
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.1935483870967742,
+      "mae_pct": 66.66666666666666,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.528089887640449,
+      "share_bias_pp": 0.007081484279104711
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 7.192948717948717,
+      "mae": 2.117948717948718,
+      "mae_pct": 29.725596041385515,
+      "bias": 0.06794871794871764,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 61.62885832572621,
+      "share_bias_pp": -0.5529598560919666
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 4.1034482758620685,
+      "mae": 2.091954022988506,
+      "mae_pct": 50.20689655172414,
+      "bias": -0.06321839080459786,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 35.15815868518638,
+      "share_bias_pp": -1.2054776784499879
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.375,
+      "mae": 0.28125,
+      "mae_pct": 168.75,
+      "bias": 0.20833333333333334,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 3.2129829890874104,
+      "share_bias_pp": 1.7584375345419558
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 7.192948717948717,
+       "mae": 2.117948717948718,
+       "mae_pct": 29.725596041385515,
+       "bias": 0.06794871794871764,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 61.62885832572621,
+       "share_bias_pp": -0.5529598560919666
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 4.1034482758620685,
+       "mae": 2.091954022988506,
+       "mae_pct": 50.20689655172414,
+       "bias": -0.06321839080459786,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 35.15815868518638,
+       "share_bias_pp": -1.2054776784499879
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.375,
+       "mae": 0.28125,
+       "mae_pct": 168.75,
+       "bias": 0.20833333333333334,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 3.2129829890874104,
+       "share_bias_pp": 1.7584375345419558
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 6.558461538461539,
+       "mae": 1.28,
+       "mae_pct": 20.317460317460316,
+       "bias": 0.2584615384615384,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 75.22944991351416,
+       "share_bias_pp": 4.442933059581577
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 1.9344827586206896,
+       "mae": 1.0206896551724136,
+       "mae_pct": 40.82758620689655,
+       "bias": -0.5655172413793104,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 22.189666424780132,
+       "share_bias_pp": -5.900221215669305
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.225,
+       "mae": 0.125,
+       "mae_pct": 125.0,
+       "bias": 0.125,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 2.5808836617057107,
+       "share_bias_pp": 1.457288156087733
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 3.203846153846154,
+       "mae": 1.9865384615384614,
+       "mae_pct": 38.76172607879924,
+       "bias": -1.921153846153846,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 74.45637935551481,
+       "share_bias_pp": 3.7667241831010188
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.0991379310344827,
+       "mae": 1.6551724137931036,
+       "mae_pct": 77.89046653144018,
+       "bias": -1.0258620689655173,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 25.5436206444852,
+       "share_bias_pp": -3.766724183101008
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 4.8246153846153845,
+       "mae": 1.4092307692307693,
+       "mae_pct": 29.35897435897436,
+       "bias": 0.02461538461538453,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 41.74802406809577,
+       "share_bias_pp": -4.40582208575038
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 6.506896551724138,
+       "mae": 1.4172413793103444,
+       "mae_pct": 26.24521072796934,
+       "bias": 1.106896551724138,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 56.305021684468315,
+       "share_bias_pp": 4.381944761391395
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.225,
+       "mae": 0.025,
+       "mae_pct": 12.5,
+       "bias": 0.025,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 1.9469542474359076,
+       "share_bias_pp": 0.023877324358984486
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": true,
+      "bus": true,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": true,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": [
+    "car"
+   ]
+  },
+  "yolo26m-up2-1280": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.1,
+     0.1,
+     0.8,
+     0.1
+    ],
+    "scale": [
+     0.8112582781456954,
+     3.090909090909091,
+     1.0,
+     1.0
+    ],
+    "tune_objective": 248.91918865777072
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451613,
+      "mae": 2.774620807519761,
+      "mae_pct": 35.10744695229085,
+      "bias": 4.584146682323227e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 70.60518731988472,
+      "share_bias_pp": 1.9777363394925658
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 3.2140762463343107,
+      "mae_pct": 97.68270944741532,
+      "bias": -1.1460366705808067e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 29.394812680115283,
+      "share_bias_pp": 0.8233841086867102
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.0,
+      "mae": 0.2903225806451613,
+      "mae_pct": 100.0,
+      "bias": -0.2903225806451613,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -2.5210084033613445
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 6.861892935982341,
+      "mae": 2.465369757174393,
+      "mae_pct": 34.60168080244762,
+      "bias": -0.26310706401765976,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 71.72881542598593,
+      "share_bias_pp": 9.546997244167748
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 2.7045454545454546,
+      "mae": 3.848484848484848,
+      "mae_pct": 92.36363636363635,
+      "bias": -1.4621212121212122,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 28.27118457401408,
+      "share_bias_pp": -8.092451789622288
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.0,
+      "mae": 0.16666666666666666,
+      "mae_pct": 99.99999999999999,
+      "bias": -0.16666666666666666,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -1.4545454545454546
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 6.861892935982341,
+       "mae": 2.465369757174393,
+       "mae_pct": 34.60168080244762,
+       "bias": -0.26310706401765976,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 71.72881542598593,
+       "share_bias_pp": 9.546997244167748
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 2.7045454545454546,
+       "mae": 3.848484848484848,
+       "mae_pct": 92.36363636363635,
+       "bias": -1.4621212121212122,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 28.27118457401408,
+       "share_bias_pp": -8.092451789622288
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.0,
+       "mae": 0.16666666666666666,
+       "mae_pct": 99.99999999999999,
+       "bias": -0.16666666666666666,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": -1.4545454545454546
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 5.597682119205299,
+       "mae": 1.207615894039735,
+       "mae_pct": 19.16850625459897,
+       "bias": -0.7023178807947017,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 85.78882537749297,
+       "share_bias_pp": 15.002308523560387
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 0.9272727272727274,
+       "mae": 1.5727272727272728,
+       "mae_pct": 62.909090909090914,
+       "bias": -1.5727272727272728,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 14.211174622507023,
+       "share_bias_pp": -13.878713017942413
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.0,
+       "mae": 0.1,
+       "mae_pct": 100.0,
+       "bias": -0.1,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": -1.1235955056179776
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 3.2450331125827816,
+       "mae": 2.9693708609271523,
+       "mae_pct": 57.938943627846875,
+       "bias": -1.8799668874172184,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 89.36046752600821,
+       "share_bias_pp": 18.670812353594414
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 0.38636363636363635,
+       "mae": 1.7386363636363638,
+       "mae_pct": 81.81818181818183,
+       "bias": -1.7386363636363638,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 10.639532473991792,
+       "share_bias_pp": -18.670812353594414
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 4.380794701986755,
+       "mae": 1.0827814569536425,
+       "mae_pct": 22.55794701986755,
+       "bias": -0.41920529801324485,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 31.622245303271956,
+       "share_bias_pp": -14.531600850574197
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 9.272727272727272,
+       "mae": 5.290909090909091,
+       "mae_pct": 97.97979797979798,
+       "bias": 3.872727272727272,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 66.93407849391804,
+       "share_bias_pp": 15.011001570841117
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.2,
+       "mae": 0.4,
+       "mae_pct": 200.0,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 1.4436762028099972,
+       "share_bias_pp": -0.47940072026692593
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "yolo26x-up2-1280": {
+   "status": "ok",
+   "fit": {
+    "variant": "plain",
+    "thresholds": [
+     0.15,
+     0.1,
+     0.3,
+     0.85
+    ],
+    "scale": [
+     0.8166666666666667,
+     1.7894736842105263,
+     0.6923076923076923,
+     1.0
+    ],
+    "tune_objective": 194.4491948710179
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451612,
+      "mae": 1.6548387096774193,
+      "mae_pct": 20.93877551020408,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.290322580645162,
+      "mae": 2.0848896434634976,
+      "mae_pct": 63.36429308565531,
+      "bias": 1.1460366705808067e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258425,
+      "share_bias_pp": 0.0802568218298525
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.29032258064516125,
+      "mae": 0.2729528535980149,
+      "mae_pct": 94.01709401709401,
+      "bias": -1.4325458382260084e-17,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 8.166666666666666,
+      "mae": 2.318055555555555,
+      "mae_pct": 32.534113060428844,
+      "bias": 1.0416666666666663,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 72.12968205250453,
+      "share_bias_pp": 9.947863870686355
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 2.982456140350877,
+      "mae": 2.9473684210526314,
+      "mae_pct": 70.73684210526315,
+      "bias": -1.1842105263157892,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 26.34166691498556,
+      "share_bias_pp": -10.021969448650808
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.17307692307692304,
+      "mae": 0.28205128205128205,
+      "mae_pct": 169.23076923076923,
+      "bias": 0.006410256410256397,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 1.5286510325099085,
+      "share_bias_pp": 0.07410557796445394
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 8.166666666666666,
+       "mae": 2.318055555555555,
+       "mae_pct": 32.534113060428844,
+       "bias": 1.0416666666666663,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 72.12968205250453,
+       "share_bias_pp": 9.947863870686355
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 2.982456140350877,
+       "mae": 2.9473684210526314,
+       "mae_pct": 70.73684210526315,
+       "bias": -1.1842105263157892,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 26.34166691498556,
+       "share_bias_pp": -10.021969448650808
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.17307692307692304,
+       "mae": 0.28205128205128205,
+       "mae_pct": 169.23076923076923,
+       "bias": 0.006410256410256397,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 1.5286510325099085,
+       "share_bias_pp": 0.07410557796445394
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 7.35,
+       "mae": 1.7833333333333328,
+       "mae_pct": 28.3068783068783,
+       "bias": 1.0499999999999996,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 65.75930453681065,
+       "share_bias_pp": -5.027212317121936
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 3.7578947368421054,
+       "mae": 2.18421052631579,
+       "mae_pct": 87.36842105263159,
+       "bias": 1.2578947368421054,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 33.62129856017387,
+       "share_bias_pp": 5.531410919724433
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.06923076923076923,
+       "mae": 0.03076923076923077,
+       "mae_pct": 30.76923076923077,
+       "bias": -0.03076923076923077,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 0.6193969030154849,
+       "share_bias_pp": -0.5041986026024927
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 4.491666666666666,
+       "mae": 1.7416666666666671,
+       "mae_pct": 33.98373983739838,
+       "bias": -0.6333333333333337,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 95.25625523207144,
+       "share_bias_pp": 24.566600059657645
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 0.2236842105263158,
+       "mae": 1.901315789473684,
+       "mae_pct": 89.47368421052632,
+       "bias": -1.901315789473684,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 4.743744767928564,
+       "share_bias_pp": -24.56660005965764
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 4.736666666666666,
+       "mae": 1.0766666666666669,
+       "mae_pct": 22.43055555555556,
+       "bias": -0.06333333333333364,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 37.15378744494208,
+       "share_bias_pp": -9.00005870890407
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 7.873684210526315,
+       "mae": 3.2736842105263158,
+       "mae_pct": 60.623781676413245,
+       "bias": 2.473684210526316,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 61.76013854324236,
+       "share_bias_pp": 9.837061620165443
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.13846153846153847,
+       "mae": 0.06153846153846154,
+       "mae_pct": 30.76923076923077,
+       "bias": -0.06153846153846154,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 1.0860740118155539,
+       "share_bias_pp": -0.8370029112613693
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "yolo26m-sr4": {
+   "status": "ok",
+   "fit": {
+    "variant": "plain",
+    "thresholds": [
+     0.15,
+     0.1,
+     0.1,
+     0.9
+    ],
+    "scale": [
+     1.09375,
+     1.8888888888888888,
+     1.125,
+     1.0
+    ],
+    "tune_objective": 205.32059777315942
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451613,
+      "mae": 2.004032258064516,
+      "mae_pct": 25.357142857142854,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 2.46594982078853,
+      "mae_pct": 74.94553376906316,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258425,
+      "share_bias_pp": 0.0802568218298525
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.25806451612903225,
+      "mae_pct": 88.88888888888887,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 7.838541666666667,
+      "mae": 2.4036458333333335,
+      "mae_pct": 33.735380116959064,
+      "bias": 0.7135416666666666,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 70.65727699530517,
+      "share_bias_pp": 8.475458813486988
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 2.8333333333333335,
+      "mae": 3.314814814814815,
+      "mae_pct": 79.55555555555554,
+      "bias": -1.3333333333333333,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 25.539906103286384,
+      "share_bias_pp": -10.823730260349983
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.421875,
+      "mae": 0.4114583333333333,
+      "mae_pct": 246.87499999999997,
+      "bias": 0.2552083333333333,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 3.8028169014084505,
+      "share_bias_pp": 2.348271446862996
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 7.838541666666667,
+       "mae": 2.4036458333333335,
+       "mae_pct": 33.735380116959064,
+       "bias": 0.7135416666666666,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 70.65727699530517,
+       "share_bias_pp": 8.475458813486988
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 2.8333333333333335,
+       "mae": 3.314814814814815,
+       "mae_pct": 79.55555555555554,
+       "bias": -1.3333333333333333,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 25.539906103286384,
+       "share_bias_pp": -10.823730260349983
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.421875,
+       "mae": 0.4114583333333333,
+       "mae_pct": 246.87499999999997,
+       "bias": 0.2552083333333333,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 3.8028169014084505,
+       "share_bias_pp": 2.348271446862996
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 7.875,
+       "mae": 2.53125,
+       "mae_pct": 40.17857142857143,
+       "bias": 1.575,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 78.83759733036707,
+       "share_bias_pp": 8.051080476434493
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 1.8888888888888888,
+       "mae": 1.5222222222222221,
+       "mae_pct": 60.88888888888889,
+       "bias": -0.611111111111111,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 18.909899888765295,
+       "share_bias_pp": -9.179987751684141
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.225,
+       "mae": 0.125,
+       "mae_pct": 125.0,
+       "bias": 0.125,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 2.252502780867631,
+       "share_bias_pp": 1.1289072752496532
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 6.15234375,
+       "mae": 2.18359375,
+       "mae_pct": 42.60670731707317,
+       "bias": 1.02734375,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 86.69194544676166,
+       "share_bias_pp": 16.00229027434787
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 0.9444444444444444,
+       "mae": 1.1805555555555556,
+       "mae_pct": 55.55555555555556,
+       "bias": -1.1805555555555556,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 13.308054553238334,
+       "share_bias_pp": -16.00229027434787
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 5.25,
+       "mae": 2.4125,
+       "mae_pct": 50.26041666666667,
+       "bias": 0.45,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 37.47026169706583,
+       "share_bias_pp": -8.683584456780324
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 8.31111111111111,
+       "mae": 3.71111111111111,
+       "mae_pct": 68.72427983539092,
+       "bias": 2.9111111111111105,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 59.318001586042826,
+       "share_bias_pp": 7.394924662965906
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.45,
+       "mae": 0.25,
+       "mae_pct": 125.0,
+       "bias": 0.25,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 3.2117367168913566,
+       "share_bias_pp": 1.2886597938144335
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "yoloworld-l": {
+   "status": "ok",
+   "fit": {
+    "variant": "truck_as_car",
+    "thresholds": [
+     0.1,
+     0.1,
+     0.4,
+     0.1
+    ],
+    "scale": [
+     1.2311557788944723,
+     1.9245283018867925,
+     1.0,
+     1.0
+    ],
+    "tune_objective": 171.74962087466218
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451612,
+      "mae": 2.062570919111687,
+      "mae_pct": 26.097836119372367,
+      "bias": -6.589710855839639e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.2903225806451615,
+      "mae": 2.068167985392575,
+      "mae_pct": 62.85608583055865,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258436,
+      "share_bias_pp": 0.08025682182986316
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.1935483870967742,
+      "mae_pct": 66.66666666666666,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.52808988764045,
+      "share_bias_pp": 0.007081484279105599
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 7.694723618090452,
+      "mae": 2.619137353433836,
+      "mae_pct": 36.75982250433454,
+      "bias": 0.5697236180904516,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 66.32713349299746,
+      "share_bias_pp": 4.1453153111792815
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.44811320754717,
+      "mae": 2.8050314465408808,
+      "mae_pct": 67.32075471698114,
+      "bias": -0.718553459119497,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 29.722115616766583,
+      "share_bias_pp": -6.641520746869784
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.4583333333333333,
+      "mae": 0.2916666666666667,
+      "mae_pct": 175.00000000000003,
+      "bias": 0.2916666666666667,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 3.9507508902359585,
+      "share_bias_pp": 2.496205435690504
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": false,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 7.694723618090452,
+       "mae": 2.619137353433836,
+       "mae_pct": 36.75982250433454,
+       "bias": 0.5697236180904516,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 66.32713349299746,
+       "share_bias_pp": 4.1453153111792815
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.44811320754717,
+       "mae": 2.8050314465408808,
+       "mae_pct": 67.32075471698114,
+       "bias": -0.718553459119497,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 29.722115616766583,
+       "share_bias_pp": -6.641520746869784
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.4583333333333333,
+       "mae": 0.2916666666666667,
+       "mae_pct": 175.00000000000003,
+       "bias": 0.2916666666666667,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 3.9507508902359585,
+       "share_bias_pp": 2.496205435690504
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 5.663316582914573,
+       "mae": 1.9462311557788943,
+       "mae_pct": 30.89255802823642,
+       "bias": -0.6366834170854277,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 66.17836060342842,
+       "share_bias_pp": -4.608156250504166
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 2.6943396226415097,
+       "mae": 1.3150943396226418,
+       "mae_pct": 52.603773584905674,
+       "bias": 0.19433962264150945,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 31.4845508854656,
+       "share_bias_pp": 3.394663245016165
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.2,
+       "mae": 0.1,
+       "mae_pct": 100.0,
+       "bias": 0.1,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 2.33708851110599,
+       "share_bias_pp": 1.2134930054880124
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 5.0785175879396975,
+       "mae": 2.086683417085427,
+       "mae_pct": 40.71577399191077,
+       "bias": -0.046482412060302014,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 87.55739182139726,
+       "share_bias_pp": 16.867736648983467
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 0.7216981132075472,
+       "mae": 1.4033018867924527,
+       "mae_pct": 66.0377358490566,
+       "bias": -1.4033018867924527,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 12.442608178602738,
+       "share_bias_pp": -16.867736648983467
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 4.924623115577889,
+       "mae": 1.1999999999999997,
+       "mae_pct": 24.999999999999996,
+       "bias": 0.12462311557788901,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 44.373137592607776,
+       "share_bias_pp": -1.7807085612383773
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 5.7735849056603765,
+       "mae": 3.354716981132076,
+       "mae_pct": 62.12438853948289,
+       "bias": 0.3735849056603772,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 52.02267694578857,
+       "share_bias_pp": 0.09960002271164825
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.4,
+       "mae": 0.2,
+       "mae_pct": 100.0,
+       "bias": 0.2,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 3.604185461603653,
+       "share_bias_pp": 1.6811085385267297
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": false,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": []
+  },
+  "owlv2-base": {
+   "status": "ok",
+   "fit": {
+    "variant": "plain",
+    "thresholds": [
+     0.3,
+     0.2,
+     0.55,
+     0.65
+    ],
+    "scale": [
+     0.8305084745762712,
+     0.7391304347826086,
+     1.125,
+     1.0
+    ],
+    "tune_objective": 138.28809190255606
+   },
+   "n_tune_day": 31,
+   "n_test_day": 24,
+   "tune_day": {
+    "n_frames": 31,
+    "classes": {
+     "car": {
+      "n": 31,
+      "mean_human": 7.903225806451613,
+      "mean_yolo": 7.903225806451613,
+      "mae": 1.8119190814652817,
+      "mae_pct": 22.926323071601523,
+      "bias": 2.2920733411616134e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 68.62745098039215,
+      "share_yolo_pct": 68.82022471910112,
+      "share_bias_pp": 0.19277373870896497
+     },
+     "motorcycle": {
+      "n": 31,
+      "mean_human": 3.2903225806451615,
+      "mean_yolo": 3.290322580645162,
+      "mae": 1.0715287517531558,
+      "mae_pct": 32.566069906223355,
+      "bias": -2.0055641735164118e-16,
+      "n_share_frames": 31,
+      "share_human_pct": 28.571428571428573,
+      "share_yolo_pct": 28.651685393258433,
+      "share_bias_pp": 0.0802568218298596
+     },
+     "bus": {
+      "n": 31,
+      "mean_human": 0.2903225806451613,
+      "mean_yolo": 0.2903225806451613,
+      "mae": 0.1935483870967742,
+      "mae_pct": 66.66666666666666,
+      "bias": 0.0,
+      "n_share_frames": 31,
+      "share_human_pct": 2.5210084033613445,
+      "share_yolo_pct": 2.5280898876404496,
+      "share_bias_pp": 0.007081484279105155
+     },
+     "truck": {
+      "n": 31,
+      "mean_human": 0.03225806451612903,
+      "mean_yolo": 0.0,
+      "mae": 0.03225806451612903,
+      "mae_pct": 100.0,
+      "bias": -0.03225806451612903,
+      "n_share_frames": 31,
+      "share_human_pct": 0.2801120448179272,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": -0.2801120448179272
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_day": {
+    "n_frames": 24,
+    "classes": {
+     "car": {
+      "n": 24,
+      "mean_human": 7.125,
+      "mean_yolo": 6.747881355932203,
+      "mae": 1.5112994350282485,
+      "mae_pct": 21.211220140747347,
+      "bias": -0.3771186440677965,
+      "n_share_frames": 24,
+      "share_human_pct": 62.18181818181818,
+      "share_yolo_pct": 61.41562791796019,
+      "share_bias_pp": -0.7661902638579932
+     },
+     "motorcycle": {
+      "n": 24,
+      "mean_human": 4.166666666666667,
+      "mean_yolo": 3.911231884057971,
+      "mae": 1.4945652173913047,
+      "mae_pct": 35.86956521739131,
+      "bias": -0.25543478260869584,
+      "n_share_frames": 24,
+      "share_human_pct": 36.36363636363637,
+      "share_yolo_pct": 35.59795281240273,
+      "share_bias_pp": -0.7656835512336357
+     },
+     "bus": {
+      "n": 24,
+      "mean_human": 0.16666666666666666,
+      "mean_yolo": 0.328125,
+      "mae": 0.16145833333333334,
+      "mae_pct": 96.87500000000001,
+      "bias": 0.16145833333333334,
+      "n_share_frames": 24,
+      "share_human_pct": 1.4545454545454546,
+      "share_yolo_pct": 2.9864192696370746,
+      "share_bias_pp": 1.53187381509162
+     },
+     "truck": {
+      "n": 24,
+      "mean_human": 0.0,
+      "mean_yolo": 0.0,
+      "mae": 0.0,
+      "mae_pct": null,
+      "bias": 0.0,
+      "n_share_frames": 24,
+      "share_human_pct": 0.0,
+      "share_yolo_pct": 0.0,
+      "share_bias_pp": 0.0
+     },
+     "person": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     },
+     "bicycle": {
+      "n": 0,
+      "mean_human": null,
+      "mean_yolo": null,
+      "mae": null,
+      "mae_pct": null,
+      "bias": null
+     }
+    },
+    "pass": {
+     "car": true,
+     "motorcycle": false,
+     "bus": false,
+     "truck": false
+    }
+   },
+   "test_by_lighting": {
+    "day": {
+     "n_frames": 24,
+     "classes": {
+      "car": {
+       "n": 24,
+       "mean_human": 7.125,
+       "mean_yolo": 6.747881355932203,
+       "mae": 1.5112994350282485,
+       "mae_pct": 21.211220140747347,
+       "bias": -0.3771186440677965,
+       "n_share_frames": 24,
+       "share_human_pct": 62.18181818181818,
+       "share_yolo_pct": 61.41562791796019,
+       "share_bias_pp": -0.7661902638579932
+      },
+      "motorcycle": {
+       "n": 24,
+       "mean_human": 4.166666666666667,
+       "mean_yolo": 3.911231884057971,
+       "mae": 1.4945652173913047,
+       "mae_pct": 35.86956521739131,
+       "bias": -0.25543478260869584,
+       "n_share_frames": 24,
+       "share_human_pct": 36.36363636363637,
+       "share_yolo_pct": 35.59795281240273,
+       "share_bias_pp": -0.7656835512336357
+      },
+      "bus": {
+       "n": 24,
+       "mean_human": 0.16666666666666666,
+       "mean_yolo": 0.328125,
+       "mae": 0.16145833333333334,
+       "mae_pct": 96.87500000000001,
+       "bias": 0.16145833333333334,
+       "n_share_frames": 24,
+       "share_human_pct": 1.4545454545454546,
+       "share_yolo_pct": 2.9864192696370746,
+       "share_bias_pp": 1.53187381509162
+      },
+      "truck": {
+       "n": 24,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 24,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dusk": {
+     "n_frames": 10,
+     "classes": {
+      "car": {
+       "n": 10,
+       "mean_human": 6.3,
+       "mean_yolo": 6.644067796610169,
+       "mae": 1.116949152542373,
+       "mae_pct": 17.729351627656712,
+       "bias": 0.3440677966101696,
+       "n_share_frames": 10,
+       "share_human_pct": 70.78651685393258,
+       "share_yolo_pct": 68.92775334016928,
+       "share_bias_pp": -1.8587635137633072
+      },
+      "motorcycle": {
+       "n": 10,
+       "mean_human": 2.5,
+       "mean_yolo": 2.882608695652174,
+       "mae": 0.6434782608695652,
+       "mae_pct": 25.739130434782606,
+       "bias": 0.3826086956521738,
+       "n_share_frames": 10,
+       "share_human_pct": 28.089887640449437,
+       "share_yolo_pct": 29.905134509842526,
+       "share_bias_pp": 1.8152468693930892
+      },
+      "bus": {
+       "n": 10,
+       "mean_human": 0.1,
+       "mean_yolo": 0.1125,
+       "mae": 0.0125,
+       "mae_pct": 12.5,
+       "bias": 0.0125,
+       "n_share_frames": 10,
+       "share_human_pct": 1.1235955056179776,
+       "share_yolo_pct": 1.167112149988198,
+       "share_bias_pp": 0.0435166443702204
+      },
+      "truck": {
+       "n": 10,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 10,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": true,
+      "motorcycle": true,
+      "bus": true,
+      "truck": false
+     }
+    },
+    "night": {
+     "n_frames": 8,
+     "classes": {
+      "car": {
+       "n": 8,
+       "mean_human": 5.125,
+       "mean_yolo": 5.086864406779661,
+       "mae": 2.0211864406779663,
+       "mae_pct": 39.437784208350564,
+       "bias": -0.03813559322033899,
+       "n_share_frames": 8,
+       "share_human_pct": 70.6896551724138,
+       "share_yolo_pct": 80.28276256848723,
+       "share_bias_pp": 9.593107396073435
+      },
+      "motorcycle": {
+       "n": 8,
+       "mean_human": 2.125,
+       "mean_yolo": 1.108695652173913,
+       "mae": 1.016304347826087,
+       "mae_pct": 47.826086956521735,
+       "bias": -1.016304347826087,
+       "n_share_frames": 8,
+       "share_human_pct": 29.310344827586206,
+       "share_yolo_pct": 17.49784202731312,
+       "share_bias_pp": -11.812502800273087
+      },
+      "bus": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.140625,
+       "mae": 0.140625,
+       "mae_pct": null,
+       "bias": 0.140625,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 2.219395404199642,
+       "share_bias_pp": 2.219395404199642
+      },
+      "truck": {
+       "n": 8,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 8,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    },
+    "dawn": {
+     "n_frames": 5,
+     "classes": {
+      "car": {
+       "n": 5,
+       "mean_human": 4.8,
+       "mean_yolo": 5.979661016949153,
+       "mae": 1.9864406779661017,
+       "mae_pct": 41.38418079096045,
+       "bias": 1.179661016949153,
+       "n_share_frames": 5,
+       "share_human_pct": 46.15384615384615,
+       "share_yolo_pct": 44.210887633929666,
+       "share_bias_pp": -1.9429585199164876
+      },
+      "motorcycle": {
+       "n": 5,
+       "mean_human": 5.4,
+       "mean_yolo": 7.095652173913043,
+       "mae": 2.4086956521739125,
+       "mae_pct": 44.60547504025764,
+       "bias": 1.6956521739130426,
+       "n_share_frames": 5,
+       "share_human_pct": 51.92307692307692,
+       "share_yolo_pct": 52.46201750586389,
+       "share_bias_pp": 0.5389405827869709
+      },
+      "bus": {
+       "n": 5,
+       "mean_human": 0.2,
+       "mean_yolo": 0.45,
+       "mae": 0.25,
+       "mae_pct": 125.0,
+       "bias": 0.25,
+       "n_share_frames": 5,
+       "share_human_pct": 1.9230769230769231,
+       "share_yolo_pct": 3.3270948602064414,
+       "share_bias_pp": 1.4040179371295183
+      },
+      "truck": {
+       "n": 5,
+       "mean_human": 0.0,
+       "mean_yolo": 0.0,
+       "mae": 0.0,
+       "mae_pct": null,
+       "bias": 0.0,
+       "n_share_frames": 5,
+       "share_human_pct": 0.0,
+       "share_yolo_pct": 0.0,
+       "share_bias_pp": 0.0
+      },
+      "person": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      },
+      "bicycle": {
+       "n": 0,
+       "mean_human": null,
+       "mean_yolo": null,
+       "mae": null,
+       "mae_pct": null,
+       "bias": null
+      }
+     },
+     "pass": {
+      "car": false,
+      "motorcycle": false,
+      "bus": false,
+      "truck": false
+     }
+    }
+   },
+   "test_day_pass": {
+    "car": true,
+    "motorcycle": false,
+    "bus": false,
+    "truck": false
+   },
+   "valid_classes_test_day": [
+    "car"
+   ]
+  }
+ }
+}

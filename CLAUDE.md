@@ -6,7 +6,9 @@ DSDE 2110403 final project: trust-gated vehicle mix from 61,319 Bangkok CCTV sna
 - Install: `python -m uv sync` (uv installed via pip; `uv` may not be on PATH → use `python -m uv`).
 - Run module: `python -m uv run python -m pipeline.<module>`
 - Mocks: `python -m pipeline.make_mocks` (stdlib only).
-- Tests: `python -m uv run pytest`; lint: `python -m uv run ruff check .`
+- Tests: `python -m uv run pytest`; lint: `python -m uv run ruff check .`; claim wording: `python scripts/check_claims.py`
+- Reviewing a diff: apply `CODING_STANDARDS.md`. Delegated worker in a worktree: read `docs/agents/WORKER.md`.
+- UI checks: `.claude/launch.json` has `dashboard` and the labeling app (the labeling app autosaves real labels).
 
 ## Layout and ownership
 - `pipeline/` (Person A): ingest → quality → detect → enrich → aggregate → export; `pipeline/sources/` = scrapers; `pipeline/flows.py` = Prefect flow. Paths in `pipeline/config.py`.

@@ -3,6 +3,8 @@
     python -m pipeline.flows --cams pilot        # 10 pilot cameras, isolated data/pilot/ layers
     python -m pipeline.flows --cams all          # everything (long: GPU detection of ~60k frames)
     python -m pipeline.flows --cams all --skip-detect   # reuse silver/detections.parquet
+    python -m pipeline.flows --cams all --skip-detect --detector auto   # switch to the evaluated
+        # winner + threshold (gold/eval/model_eval.json); later runs keep the active detector
 
 Runs locally with an ephemeral Prefect API (no server needed). See docs/PIPELINE.md.
 
@@ -35,7 +37,8 @@ from pipeline import config
 CPU_WORKERS = 4  # process-pool size for ingest/quality (machine budget)
 SCRAPER_RETRIES = 2
 SCRAPER_RETRY_DELAYS = [10, 60]  # seconds, backoff per retry
-SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic"]
+SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic",
+            "bma_districts"]
 SCRAPER_OUTPUTS = {
     "bma_cctv_registry": ["bma_cctv_registry.parquet"],
     "bma_rain": ["bma_rain_stations.parquet", "bma_rain_5min.parquet", "bma_rain_hourly.parquet"],
@@ -43,6 +46,7 @@ SCRAPER_OUTPUTS = {
     "ldd_landuse": ["ldd_landuse.parquet"],
     "mot_trams": ["mot_trams.parquet"],
     "otp_traffic": ["otp_traffic.parquet", "otp_traffic_cameras.parquet"],
+    "bma_districts": ["bma_districts.parquet"],
 }
 
 
@@ -213,16 +217,47 @@ def detect_task(cams: str, skip_detect: bool = False, force: bool = False) -> di
     )
 
 
+@task(name="active_detector")
+def active_detector_task(detector: str | None = None, count_conf: float | None = None,
+                         force: bool = False) -> dict:
+    """Materialise silver/active/ (clipped boxes + threshold) for the chosen detector.
+
+    ``detector=None`` keeps the active one (baseline if none yet); ``"auto"`` = evaluated winner."""
+    from pipeline import detector as D
+
+    cur = D.current()
+    if detector is None:
+        sel = (D.Selection(cur["detector"], float(cur["count_conf"]), cur["source"],
+                           cur.get("evaluated", False), cur.get("eval_selected"),
+                           tuple(cur.get("valid_classes") or ()))
+               if cur else D.resolve(D.BASELINE))
+    else:
+        sel = D.resolve(detector, count_conf)
+    get_run_logger().info("active detector: %s @ conf %s (%s)", sel.detector, sel.count_conf,
+                          sel.source)
+    det_p, fr_p = D.source_paths(sel.detector)
+    inputs = [det_p, fr_p, *([config.GOLD / "eval" / "model_eval.json"] if detector == "auto" else [])]
+    a = D.active_dir()
+    outs = [a / "detections.parquet", a / "frames.parquet", a / "selection.json"]
+    params = {"detector": sel.detector, "count_conf": sel.count_conf, "source": sel.source}
+    res = _cached("active_detector", lambda: D.activate(sel), inputs, outs, params, force,
+                  ("pipeline.detector", "pipeline.boxes"))
+    return {**res, "detector": sel.detector, "count_conf": sel.count_conf}
+
+
 @task(name="frame_counts")
 def frame_counts_task(cams: str, force: bool = False) -> dict:
-    """Per-frame class counts at the count confidence -> silver/frame_counts."""
+    """Per-frame class counts at the active detector's threshold -> silver/frame_counts."""
+    from pipeline import detector as D
     from pipeline import frame_counts
 
-    inputs = [config.SILVER / "detections.parquet", config.BRONZE / "frame_quality.parquet"]
+    a = D.active_dir()
+    inputs = [a / "detections.parquet", a / "frames.parquet", a / "selection.json",
+              config.BRONZE / "frame_quality.parquet"]
     outs = [config.SILVER / "frame_counts.parquet"]
     return _cached(
         "frame_counts", frame_counts.run, inputs, outs, _cam_param(cams), force,
-        ("pipeline.frame_counts", "pipeline.detect"),
+        ("pipeline.frame_counts", "pipeline.detect", "pipeline.detector"),
     )
 
 
@@ -298,6 +333,14 @@ def analysis_task() -> dict:
         analysis_run.main,
         ["--data-root", str(config.DATA), "--out", str(out), "--no-figures"],
     )
+    # A14 camera coverage of crash-record locations (gold/camera_coverage*); figure kept out of docs/
+    need = [config.SILVER / "mot_trams.parquet", config.SILVER / "bma_cctv_registry.parquet"]
+    if all(p.exists() for p in need):
+        from analysis import coverage
+        _call_main(coverage.main, ["--data-root", str(config.DATA), "--out", str(config.GOLD),
+                                   "--fig", str(config.DATA / "export" / "coverage_map.png")])
+    else:
+        log.info("coverage: scraped inputs missing -> skipped")
     sec = round(time.time() - t0, 1)
     log.info("analysis: done in %.1f s", sec)
     return {"step": "analysis", "status": "ran", "seconds": sec}
@@ -313,6 +356,8 @@ def export_task(
     inputs = [
         *sorted(config.GOLD.rglob("*.parquet")),  # incl. gold/analysis/*.parquet
         *sorted((config.GOLD / "analysis").glob("*.json")),
+        *sorted((config.GOLD / "eval").glob("model_eval.json")),
+        config.SILVER / "active" / "selection.json",
         config.SILVER / "frame_counts.parquet",
         config.BRONZE / "frame_quality.parquet",
     ]
@@ -321,7 +366,8 @@ def export_task(
     argv = ["--data-root", str(config.DATA), "--out", str(out)] + ([] if thumbs else ["--no-thumbs"])
     res = _cached(
         "export", lambda: _call_main(export.main, argv), inputs, outs,
-        {"out": str(out), "thumbs": thumbs}, force, ("pipeline.export", "pipeline.frame_counts"),
+        {"out": str(out), "thumbs": thumbs}, force,
+        ("pipeline.export", "pipeline.frame_counts", "pipeline.detector"),
     )
     return res
 
@@ -346,8 +392,9 @@ def validate_task(out_dir: str, strict: bool = True, export_result: dict | None 
 # flow
 # ---------------------------------------------------------------------------------------------
 def _is_isolated() -> bool:
-    """True when CCTV_DATA_DIR points away from the default data/ layers."""
-    return config.DATA.resolve() != (config.ROOT / "data").resolve()
+    """True when the input layers and gold both point away from the defaults (pilot run)."""
+    return (config.DATA.resolve() != config.DEFAULT_DATA.resolve()
+            and config.GOLD.resolve() != (config.ROOT / "data" / "gold").resolve())
 
 
 @flow(name="bkk-cctv-pipeline", log_prints=True)
@@ -360,6 +407,8 @@ def bkk_cctv_pipeline(
     thumbs: bool = True,
     export_dir: str | None = None,
     allow_pilot_in_place: bool = False,
+    detector: str | None = None,
+    count_conf: float | None = None,
 ) -> dict:
     """raw -> gold -> JSON. Returns {step: result} with status/seconds per step."""
     _cameras(cams)  # validate early
@@ -367,7 +416,7 @@ def bkk_cctv_pipeline(
         raise RuntimeError(
             "cams='pilot' would overwrite the full bronze/silver/gold layers. Use "
             "`python -m pipeline.flows --cams pilot` (isolates into data/pilot via "
-            "CCTV_DATA_DIR) or pass allow_pilot_in_place=True."
+            "CCTV_DATA_DIR + CCTV_GOLD_DIR) or pass allow_pilot_in_place=True."
         )
     pilot = cams == "pilot"
     if pilot and refresh_web:
@@ -390,6 +439,7 @@ def bkk_cctv_pipeline(
     results["ingest"] = ingest_task(cams, force)
     results["quality"] = quality_task(cams, force)
     results["detect"] = detect_task(cams, skip_detect, force)
+    results["active_detector"] = active_detector_task(detector, count_conf, force)
     results["frame_counts"] = frame_counts_task(cams, force)
 
     scraped = [f.result() for f in scrape_futs]
@@ -444,6 +494,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--no-thumbs", action="store_true")
     ap.add_argument("--force", action="store_true", help="ignore step caches")
     ap.add_argument("--export-dir", default=None)
+    ap.add_argument("--detector", default=None,
+                    help="'auto' (evaluated winner), 'yolo26m-640' (baseline) or a candidates_full "
+                         "config; default: keep the active detector")
+    ap.add_argument("--count-conf", type=float, default=None,
+                    help="count threshold for a manual --detector (not with auto)")
     a = ap.parse_args(argv)
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
@@ -456,6 +511,8 @@ def main(argv: list[str] | None = None) -> int:
         thumbs=not a.no_thumbs,
         export_dir=a.export_dir,
         allow_pilot_in_place=_is_isolated(),
+        detector=a.detector,
+        count_conf=a.count_conf,
     )
     print("\nstep timings (s):")
     for k, v in res.items():
@@ -472,8 +529,9 @@ if __name__ == "__main__":
     # Pilot runs write to data/pilot so the full layers are never overwritten. This must happen
     # before the layers are used (config.DATA is read at import, so re-exec with the env set).
     if "pilot" in sys.argv and "CCTV_DATA_DIR" not in os.environ:
-        base = Path(__file__).resolve().parents[1] / "data"
+        base = config.DEFAULT_DATA  # worktree: main's data; the pilot layers live under it
         prepare_pilot_dir(base, base / "pilot")
         os.environ["CCTV_DATA_DIR"] = str(base / "pilot")
+        os.environ["CCTV_GOLD_DIR"] = str(base / "pilot" / "gold")
         sys.exit(subprocess.call([sys.executable, "-m", "pipeline.flows", *sys.argv[1:]]))
     sys.exit(main())

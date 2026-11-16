@@ -65,6 +65,29 @@ BY_LIGHT = {
     "lighting": "s", "class": "s", "precision": "n?", "recall": "n?", "f1": "n?",
     "count_mae_pct": "n?", "share_bias_pp": "n?",
 }
+FINDINGS = {"rq0": "dict?", "rq1_by_band": "list", "rq1_verdict": "dict?", "fix_attempts": "list",
+            "camera_health": "list?", "coverage": "dict?", "where_ai_misses": "list?",
+            "rain_usable": "dict?", "pending": "[s]"}
+MISS = {"group_type": "s", "group": "s", "n_cameras": "i", "ai_over_human_moto_count": "n?",
+        "ratio_ci95": "list?", "diff_pp": "n?", "diff_ci95": "list?"}
+RQ0 = {"usable_pct": "n", "n_slots": "i", "n_usable": "i", "worst_camera": "s", "worst_usable_pct": "n"}
+RQ1_BAND = {"band": "s", "n_frames": "i", "n_cameras": "i?", "human_ci95": "list?", "ai_ci95": "list?",
+            "diff_ci95": "list?", "human_moto_share_pct": "n", "ai_moto_share_pct": "n",
+            "human_moto_per_frame": "n", "ai_moto_per_frame": "n"}
+RQ1_VERDICT = {"detectors_tested": "i", "detectors_passing": "i", "decision": "s",
+               "ai_labeller_accepted": "b"}
+FIX = {"id": "s", "label": "s", "exploratory": "b", "moto_share_bias_pp": "n?", "moto_mae_pct": "n?",
+       "passes_moto": "b", "valid_classes": "[s]"}
+HEALTH = {"camera_id": "s", "score": "n", "reasons": "[s]"}
+COV_REC = {"lat": "n", "lon": "n", "moto_involved": "b", "dist_m": "n", "covered_500": "b",
+           "district": "s", "source_year": "i"}
+COV_CAM = {"lat": "n", "lon": "n", "source": "s"}
+ATLAS = {"contract_version": "s", "generated_at": "s", "status": "s", "queues": "list", "caveats": "[s]"}
+ATLAS_QUEUE = {"id": "s", "title": "s", "user": "s", "summary": "s", "items": "list"}
+ATLAS_ITEM = {"kind": "s", "id": "s", "reasons": "list"}
+ATLAS_REASON = {"code": "s", "text": "s", "source": "s", "value": "any"}
+FRAMES = {"camera_id": "s", "date": "s", "hour": "i", "path": "s?", "ts": "s?", "ai_vehicles": "i?",
+          "ai_motorcycles": "i?"}
 STREET = {
     "street_type": "s", "n_cameras": "i", "description": "s",
     **{f"share_{c}": "n" for c in CLASSES[:4]},
@@ -85,6 +108,8 @@ def _is(v, code: str) -> bool:
         if v is None:
             return True
         code = code[:-1]
+    if code == "any":
+        return True
     if code == "s":
         return isinstance(v, str)
     if code == "b":
@@ -95,6 +120,8 @@ def _is(v, code: str) -> bool:
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     if code == "[s]":
         return isinstance(v, list) and all(isinstance(x, str) for x in v)
+    if code == "list?":
+        return v is None or isinstance(v, list)
     if code == "list":
         return isinstance(v, list)
     if code == "dict":
@@ -291,6 +318,81 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: score outside 0-1")
 
         check_rows(sp, SURVEY, "survey_priority.json", errs, s_extra)
+    if (d / "coverage_points.json").exists():  # added in contract 0.5.0
+        cv = load("coverage_points.json")
+        check_obj(cv, {"cover_m": "n", "claim": "s", "records": "list", "cameras": "list"},
+                  "coverage_points.json", errs)
+        if isinstance(cv, dict):
+            def cov_extra(r, where, e):
+                cm = cv.get("cover_m", 500)  # dist_m is rounded to whole metres: allow 1 m slack
+                if isinstance(r.get("dist_m"), (int, float)) and isinstance(r.get("covered_500"), bool) and (
+                        (r["covered_500"] and r["dist_m"] > cm + 1)
+                        or (not r["covered_500"] and r["dist_m"] < cm - 1)):
+                    e.append(f"{where}: covered_500 disagrees with dist_m")
+
+            check_rows(cv.get("records") or [], COV_REC, "coverage_points.records", errs, cov_extra)
+            check_rows(cv.get("cameras") or [], COV_CAM, "coverage_points.cameras", errs,
+                       lambda r, w, e: r.get("source") in ("study", "registry")
+                       or e.append(f"{w}: bad source {r.get('source')!r}"))
+    if (d / "atlas.json").exists():  # added in contract 0.6.0
+        at = load("atlas.json")
+        check_obj(at, ATLAS, "atlas.json", errs)
+        if isinstance(at, dict):
+            if at.get("status") != "exploratory":
+                errs.append("atlas.json: status must be 'exploratory'")
+            for qi, q in enumerate(at.get("queues") or []):
+                w = f"atlas.queues[{qi}]"
+                check_obj(q, ATLAS_QUEUE, w, errs, extra_ok=True)  # optional: stats
+                if isinstance(q, dict) and q.get("stats") is not None:
+                    check_obj(q["stats"], {"outside_schedule_share": "dict"}, f"{w}.stats", errs, extra_ok=True)
+                    o = q["stats"].get("outside_schedule_share") if isinstance(q["stats"], dict) else None
+                    if isinstance(o, dict):
+                        check_obj(o, {"value": "n?", "ci95": "list?", "n_cameras": "i?", "n_records": "i?",
+                                      "source": "s", "text": "s"}, f"{w}.stats.outside_schedule_share", errs)
+                for ii, it in enumerate(q.get("items") or [] if isinstance(q, dict) else []):
+                    wi = f"{w}.items[{ii}]"
+                    check_obj(it, ATLAS_ITEM, wi, errs, extra_ok=True)
+                    if not isinstance(it, dict):
+                        continue
+                    if it.get("kind") not in ("camera", "district"):
+                        errs.append(f"{wi}: bad kind {it.get('kind')!r}")
+                    if it.get("reasons") == []:
+                        errs.append(f"{wi}: no reasons")
+                    for ri, r in enumerate(it.get("reasons") or []):
+                        check_obj(r, ATLAS_REASON, f"{wi}.reasons[{ri}]", errs)
+                    sr = it.get("survey_rank")
+                    if sr is not None and (not isinstance(sr, int) or isinstance(sr, bool)
+                                           or it.get("survey_rank_label") != "NOT_VALIDATED"):
+                        errs.append(f"{wi}: survey_rank must be int with survey_rank_label NOT_VALIDATED")
+    if (d / "camera_frames.json").exists():  # added in contract 0.4.0
+        cf = load("camera_frames.json")
+
+        def f_extra(r, where, e):
+            if r.get("path") and not (d / r["path"]).exists():
+                e.append(f"{where}: image {r['path']} missing")
+            if r.get("path") is None and any(r.get(k) is not None for k in ("ts", "ai_vehicles")):
+                e.append(f"{where}: no image but ts/counts set")
+            if isinstance(r.get("hour"), int) and not config.HOUR_START <= r["hour"] <= config.HOUR_END:
+                e.append(f"{where}: hour outside study window")
+
+        check_rows(cf, FRAMES, "camera_frames.json", errs, f_extra)
+    if (d / "findings.json").exists():  # added in contract 0.3.0
+        fi = load("findings.json")
+        check_obj(fi, FINDINGS, "findings.json", errs)
+        if isinstance(fi, dict):
+            if isinstance(fi.get("rq0"), dict):
+                check_obj(fi["rq0"], RQ0, "findings.rq0", errs)
+            if isinstance(fi.get("rq1_verdict"), dict):
+                check_obj(fi["rq1_verdict"], RQ1_VERDICT, "findings.rq1_verdict", errs)
+            check_rows(fi.get("rq1_by_band") or [], RQ1_BAND, "findings.rq1_by_band", errs)
+            check_rows(fi.get("fix_attempts") or [], FIX, "findings.fix_attempts", errs)
+            if isinstance(fi.get("where_ai_misses"), list):
+                check_rows(fi["where_ai_misses"], MISS, "findings.where_ai_misses", errs)
+            if isinstance(fi.get("camera_health"), list):
+                check_rows(fi["camera_health"], HEALTH, "findings.camera_health", errs)
+            for k in ("rq0", "rq1_verdict", "camera_health", "coverage", "where_ai_misses", "rain_usable"):
+                if fi.get(k) is None and k not in (fi.get("pending") or []):
+                    errs.append(f"findings.json: '{k}' is null but not listed in pending")
     return errs
 
 

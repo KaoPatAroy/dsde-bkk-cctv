@@ -17,8 +17,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
+from pipeline.contract import CONTRACT_VERSION
 
-CONTRACT_VERSION = "0.2.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -235,6 +235,31 @@ def main() -> None:
              "confidence": ["low", "medium", "high"][i % 3]}
         for i, c in enumerate(ranked)
     ]
+    findings = {
+        "rq0": {"usable_pct": 90.0, "n_slots": 1000, "n_usable": 900, "worst_camera": cameras[0]["camera_id"],
+                "worst_usable_pct": 50.0},
+        "rq1_by_band": [
+            {"band": b, "n_frames": n, "n_cameras": n, "human_ci95": [h - 5, h + 5],
+             "ai_ci95": [a - 4, a + 4], "diff_ci95": [a - h - 6, a - h + 6],
+             "human_moto_share_pct": h, "ai_moto_share_pct": a,
+             "human_moto_per_frame": round(h / 10, 2), "ai_moto_per_frame": round(a / 10, 2)}
+            for b, n, h, a in [("day", 10, 30.0, 15.0), ("dusk", 5, 25.0, 10.0), ("night", 5, 30.0, 5.0),
+                               ("dawn", 5, 35.0, 20.0), ("all", 25, 30.0, 12.0)]],
+        "rq1_verdict": {"detectors_tested": 2, "detectors_passing": 0,
+                        "decision": "MOCK: no detector meets the rule", "ai_labeller_accepted": False},
+        "fix_attempts": [{"id": "calibration:mock", "label": "MOCK detector + calibration (exploratory)",
+                          "exploratory": True, "moto_share_bias_pp": -2.0, "moto_mae_pct": 60.0,
+                          "passes_moto": False, "valid_classes": ["car"]}],
+        "camera_health": [{"camera_id": c["camera_id"], "score": round(1 - i * 0.1, 2),
+                           "reasons": [f"MOCK: reason {i + 1}"]} for i, c in enumerate(cameras[:5])],
+        "coverage": {"note": "MOCK: coverage summary (shape documented when issue #51 lands)"},
+        "where_ai_misses": [
+            {"group_type": "road_class", "group": g, "n_cameras": 20, "ai_over_human_moto_count": r,
+             "ratio_ci95": [max(0, r - 0.1), r + 0.1], "diff_pp": d, "diff_ci95": [d - 5, d + 5]}
+            for g, r, d in [("primary", 0.2, -20.0), ("secondary", 0.4, -12.0)]],
+        "rain_usable": {"n_cameras": 90, "median_pp": 0.0, "mean_pp": 0.5, "mean_ci95": [-0.5, 1.5]},
+        "pending": [],
+    }
     meta = {
         "contract_version": CONTRACT_VERSION,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -253,6 +278,54 @@ def main() -> None:
     _write("street_types.json", street_types)
     _write("rain_effect.json", rain_effect)
     _write("survey_priority.json", survey)
+    _write("findings.json", findings)
+    # MOCK hourly strip: first 5 cameras, the camera's thumbnail reused for every hour; 21h missing.
+    frames = [
+        {"camera_id": c["camera_id"], "date": "2026-08-28", "hour": h,
+         "path": None if (h == 21 or not c["thumb"]) else c["thumb"],
+         "ts": None if (h == 21 or not c["thumb"]) else f"2026-08-28T{h:02d}:30:00",
+         "ai_vehicles": None if (h == 21 or not c["thumb"]) else 10 - h % 5,
+         "ai_motorcycles": None if (h == 21 or not c["thumb"]) else h % 3}
+        for c in cameras[:5] for h in range(6, 22)
+    ]
+    _write("camera_frames.json", frames)
+    # MOCK coverage layer: a few points around the first cameras
+    cov_recs = [{"lat": round(c["lat"] + 0.004 * (i % 3 - 1), 5), "lon": round(c["lon"] + 0.004, 5),
+                 "moto_involved": i % 2 == 0, "dist_m": 300.0 + 200 * (i % 3), "covered_500": 300 + 200 * (i % 3) <= 500,
+                 "district": "MOCK district", "source_year": 2025} for i, c in enumerate(cameras[:12])]
+    _write("coverage_points.json", {"cover_m": 500, "claim": "MOCK: counts of records, not risk.",
+                                    "records": cov_recs,
+                                    "cameras": [{"lat": c["lat"], "lon": c["lon"], "source": "study"}
+                                                for c in cameras[:12]]})
+    # MOCK atlas (contract 0.6.0): obviously fake values on real camera ids
+    def _mr(code, v):
+        return {"code": code, "text": f"MOCK: {code} reason", "source": "MOCK", "value": v}
+
+    atlas = {
+        "contract_version": CONTRACT_VERSION, "generated_at": meta["generated_at"], "status": "exploratory",
+        "queues": [
+            {"id": "check_camera", "title": "Check this camera", "user": "MOCK camera operations",
+             "summary": "MOCK: 2 cameras to check.",
+             "items": [{"kind": "camera", "id": c["camera_id"], "name": c["name_en"], "lat": c["lat"],
+                        "lon": c["lon"], "reasons": [_mr("frozen", 99.0), _mr("clock_setting", 999.0)][: 2 - i]}
+                       for i, c in enumerate(cameras[:2])]},
+            {"id": "count_by_hand", "title": "Count here by hand", "user": "MOCK planners",
+             "summary": "MOCK: 2 cameras.",
+             "items": [{"kind": "camera", "id": c["camera_id"], "name": c["name_en"], "lat": c["lat"],
+                        "lon": c["lon"], "reasons": [_mr("usable_share", 0.99), _mr("primary_road", "primary")],
+                        **({"survey_rank": 1, "survey_rank_label": "NOT_VALIDATED"} if i == 0 else {})}
+                       for i, c in enumerate(cameras[2:4])]},
+            {"id": "data_gap", "title": "Data gap / field audit", "user": "MOCK researchers",
+             "summary": "MOCK: 1 district.",
+             "stats": {"outside_schedule_share": {"value": 0.5, "ci95": [0.4, 0.6], "n_cameras": 9,
+                                                  "n_records": 99, "source": "MOCK",
+                                                  "text": "MOCK: 50% outside schedule."}},
+             "items": [{"kind": "district", "id": "MOCK district", "name": "MOCK district",
+                        "reasons": [_mr("uncovered_records", 99), _mr("district_total_records", 199)]}]},
+        ],
+        "caveats": ["MOCK: exploratory; fake numbers."],
+    }
+    _write("atlas.json", atlas)
     print(f"  thumbs: {sum(1 for c in cameras if c['thumb'])}/{len(cameras)} cameras")
 
 

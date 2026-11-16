@@ -19,6 +19,12 @@
    "bicycle": 1
   },
   "n_ai_boxes_in_frames": 156,
+  "count_ratio_these_frames": {
+   "ai_motorcycle_boxes": 12,
+   "human_motorcycle_boxes": 76,
+   "ratio": 0.158,
+   "note": "AI motorcycle boxes (conf >= 0.25) / human motorcycle boxes over these box frames; no location match needed, so it is >= the box-level found rate. The project headline count ratio uses all 100 labelled frames and is a different measure."
+  },
   "n_motorcycle_boxes": 76,
   "n_cameras": 16,
   "size_tertile_area_px2": {

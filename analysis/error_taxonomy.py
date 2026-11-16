@@ -290,6 +290,14 @@ def main(argv: list[str] | None = None) -> int:
             "n_human_boxes_by_class": {c: sum(1 for f in frames for b in f["human"] if b[0] == c)
                                        for c in CLASSES},
             "n_ai_boxes_in_frames": sum(len(f["ai"]) for f in frames),
+            "count_ratio_these_frames": {
+                "ai_motorcycle_boxes": sum(1 for f in frames for a in f["ai"] if a[0] == "motorcycle"),
+                "human_motorcycle_boxes": len(rows),
+                "ratio": round(sum(1 for f in frames for a in f["ai"] if a[0] == "motorcycle")
+                               / len(rows), 3) if rows else None,
+                "note": ("AI motorcycle boxes (conf >= 0.25) / human motorcycle boxes over these box frames; "
+                         "no location match needed, so it is >= the box-level found rate. The project "
+                         "headline count ratio uses all 100 labelled frames and is a different measure.")},
             "n_motorcycle_boxes": len(rows), "n_cameras": len({r["camera_id"] for r in rows}),
             "size_tertile_area_px2": {"small_max": round(q1, 1), "medium_max": round(q2, 1)}}
     out = a.out_root

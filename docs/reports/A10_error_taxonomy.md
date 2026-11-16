@@ -14,7 +14,7 @@ Plan: GitHub issue #71, written and fixed on 16 Nov 2026 **before** running. Not
 
 ## Results
 
-Overall, **6 of 76 human motorcycle boxes (7.9%, CI 2.7 to 17.7, 16 cameras) are found as motorcycles**. Another 6 (7.9%) are matched only by an AI box of another class (4 person, 2 car), and 64 (84.2%, CI 69.0 to 93.8) get no matching AI box at all. Among the 70 misses, 8.6% (6 boxes, CI 1.4 to 19.6, 15 cameras) were found as another class. The AI drew only 13 motorcycle boxes in these frames; 6 of them matched a human box.
+Overall, **6 of 76 human motorcycle boxes (7.9%, CI 2.7 to 17.7, 16 cameras) are found as motorcycles**. Another 6 (7.9%) are matched only by an AI box of another class (4 person, 2 car), and 64 (84.2%, CI 69.0 to 93.8) get no matching AI box at all. Among the 70 misses, 8.6% (6 boxes, CI 1.4 to 19.6, 15 cameras) were found as another class. The AI drew only 12 motorcycle boxes in these frames; 6 of them matched a human box.
 
 Found rate (as motorcycle) by group. "Any class" counts a box as found if it matches an AI box of any class.
 
@@ -38,6 +38,8 @@ Group sizes overlap within each grouping but each grouping partitions all 76 box
 ## Plain reading
 
 - The AI finds very few of these motorcycles at the box level (about 1 in 13) and almost none of the misses are "right object, wrong label" (about 1 in 12 misses). The dominant failure is that there is no detection at all.
+
+**Why this is not "1 in 4".** The project headline says the AI finds about 1 in 4 motorcycles by count (AI count / human count over all 100 labelled frames, CI 18 to 34%). That is a different measure from the 1-in-13 box-level rate here. (1) Box level needs an AI motorcycle box overlapping a human box at IoU 0.5 or more, and covers only these 20 box frames: 6 of 76 matched (7.9%). On the same frames the plain count ratio is 12 AI motorcycle boxes / 76 human = 15.8% (`count_ratio_these_frames` in the JSON). (2) The headline count ratio compares totals over 100 frames and does not require the AI box to be on the human's motorcycle, so it is always at least the box-level rate. Neither replaces the other; the headline stays "about 1 in 4 by count".
 - Found rate rises a little with box size (4% small, 8% medium, 12% large), but the intervals overlap heavily and even large boxes are mostly missed. We see no clear size effect.
 - Night is the one group at zero (0 of 24), and day is highest of the three large groups (12%); but night is 3 cameras and 22 of its 24 boxes are one camera (112), a crowded scene with 22 human motorcycle boxes in one frame. Light and scene are tangled, so we cannot separate them with these data. Dusk has the most "found as another class" cases (4 of 17).
 - Bottom-third boxes are found more often (15%) than top or middle (3 to 5%), consistent with nearer, bigger objects, but again the intervals overlap. Occlusion: only 4 boxes are flagged occluded, so there is nothing to say (CI 0 to 100); the proxy likely under-counts because the labeller boxed visible riders.

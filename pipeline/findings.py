@@ -68,13 +68,15 @@ def rq1_verdict(gold: Path) -> dict | None:
 
 
 def fix_attempts(gold: Path) -> list[dict]:
-    out = []
+    out, seen = [], set()
     for path, kind in ((Path(gold) / "eval" / "calibration.json", "calibration"),
                        (Path(gold) / "eval_a12" / "calibration.json", "upscale_or_open_vocab")):
         cal = _json(path)
         for name, r in ((cal or {}).get("configs") or {}).items():
-            if r.get("status") != "ok":
+            # A12 re-scores the original configs for comparison; list each config once
+            if r.get("status") != "ok" or name in seen:
                 continue
+            seen.add(name)
             m = r["test_day"]["classes"]["motorcycle"]
             out.append({"id": f"{kind}:{name}", "label": f"{name} + calibration (exploratory)",
                         "exploratory": True, "moto_share_bias_pp": m.get("share_bias_pp"),

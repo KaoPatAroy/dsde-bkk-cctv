@@ -38,7 +38,7 @@ Options: `--refresh-web` (ignore scraper cache), `--skip-detect`, `--no-analysis
 
 No Prefect server is required: Prefect starts an ephemeral local API. `CCTV_IMAGES_DIR` must point to the images.
 
-**Pilot mode** refuses `--refresh-web` (the pilot shares the full run's `raw/web` cache through the link; refresh with `--cams all`). It restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
+**Pilot mode** refuses `--refresh-web` (the pilot shares the full run's `raw/web` cache through the link; refresh with `--cams all`). It restricts ingest, quality, detect, frame_counts and aggregate to `config.PILOT_CAMERAS` (the cameras not listed are never read). So the 100-camera layers are not overwritten, the CLI sets `CCTV_DATA_DIR=data/pilot` and `CCTV_GOLD_DIR=data/pilot/gold` (a junction/symlink to the scraper cache and models of `data/` is created) and exports to `data/pilot/export/` instead of `dashboard/public/data`. `validate_contract` runs but is non-fatal in pilot mode, because the contract expects 100 cameras.
 
 ## Caching / skipping
 

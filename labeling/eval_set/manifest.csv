@@ -1,4 +1,4 @@
-frame_id,camera_id,ts,path,stratum,in_box_set,labelers
+frame_id,camera_id,ts,path,stratum,in_box_set_600plan,labelers
 1028_20260825_125558,1028,2026-08-25 12:55:58,1028/1028_แยกสะพานแดง_แยกสะพานแดง_20260825_125558.jpg,day,false,boomudm
 1028_20260825_135559,1028,2026-08-25 13:55:59,1028/1028_แยกสะพานแดง_แยกสะพานแดง_20260825_135559.jpg,day,false,boomudm
 1028_20260826_185055,1028,2026-08-26 18:50:55,1028/1028_แยกสะพานแดง_แยกสะพานแดง_20260826_185055.jpg,dusk,false,boomudm

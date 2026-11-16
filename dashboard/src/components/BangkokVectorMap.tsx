@@ -9,6 +9,7 @@ import {
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { FeatureCollection, Point } from 'geojson'
+import type { CoveragePoints } from '../hooks/useCoveragePoints'
 import { bkkVisionStyle } from '../map/bkkVisionStyle'
 import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, type Camera, type StreetTypeDefinition } from '../types'
 
@@ -23,6 +24,7 @@ interface BangkokVectorMapProps {
   colorMode: CameraColorMode
   showRain: boolean
   showAccidents: boolean
+  coveragePoints?: CoveragePoints | null
   streetTypes: StreetTypeDefinition[]
   selectedCameraId: string | null
   onSelectCamera: (camera: Camera) => void
@@ -70,18 +72,31 @@ function toRainGeoJson(cameras: Camera[]): FeatureCollection<Point, { intensity:
   }
 }
 
-function toAccidentGeoJson(cameras: Camera[]): FeatureCollection<Point, { crashes: number }> {
+function toCoverageRecordGeoJson(coverage: CoveragePoints | null | undefined): FeatureCollection<Point, { covered500: boolean; district: string; distanceMeters: number; motorcycleInvolved: boolean; sourceYear: number }> {
   return {
     type: 'FeatureCollection',
-    features: cameras
-      .filter((camera) => camera.crashes500m != null && camera.crashes500m > 0)
-      .map((camera) => ({
+    features: (coverage?.records ?? []).map((record) => ({
         type: 'Feature',
-        geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
+        geometry: { type: 'Point', coordinates: [record.longitude, record.latitude] },
         properties: {
-          crashes: camera.crashes500m ?? 0,
+          covered500: record.covered500,
+          district: record.district,
+          distanceMeters: record.distanceMeters,
+          motorcycleInvolved: record.motorcycleInvolved,
+          sourceYear: record.sourceYear,
         },
       })),
+  }
+}
+
+function toCoverageCameraGeoJson(coverage: CoveragePoints | null | undefined): FeatureCollection<Point, { source: string }> {
+  return {
+    type: 'FeatureCollection',
+    features: (coverage?.cameras ?? []).map((camera) => ({
+      type: 'Feature',
+      geometry: { type: 'Point', coordinates: [camera.longitude, camera.latitude] },
+      properties: { source: camera.source },
+    })),
   }
 }
 
@@ -184,7 +199,7 @@ function createClusterCameraIcon() {
   return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false, focusRequest = 0 }: BangkokVectorMapProps) {
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, coveragePoints = null, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false, focusRequest = 0 }: BangkokVectorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const camerasRef = useRef(cameras)
@@ -193,11 +208,13 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   const colorModeRef = useRef(colorMode)
   const showRainRef = useRef(showRain)
   const showAccidentsRef = useRef(showAccidents)
+  const coveragePointsRef = useRef(coveragePoints)
   const streetTypesRef = useRef(streetTypes)
   const selectedCameraIdRef = useRef(selectedCameraId)
   const cameraGeoJson = useMemo(() => toCameraGeoJson(cameras), [cameras])
   const rainGeoJson = useMemo(() => toRainGeoJson(cameras), [cameras])
-  const accidentGeoJson = useMemo(() => toAccidentGeoJson(cameras), [cameras])
+  const accidentGeoJson = useMemo(() => toCoverageRecordGeoJson(coveragePoints), [coveragePoints])
+  const coverageCameraGeoJson = useMemo(() => toCoverageCameraGeoJson(coveragePoints), [coveragePoints])
 
   camerasRef.current = cameras
   onSelectRef.current = onSelectCamera
@@ -205,6 +222,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   colorModeRef.current = colorMode
   showRainRef.current = showRain
   showAccidentsRef.current = showAccidents
+  coveragePointsRef.current = coveragePoints
   streetTypesRef.current = streetTypes
   selectedCameraIdRef.current = selectedCameraId
 
@@ -294,16 +312,16 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         },
       })
 
-      map.addSource('accidents', { type: 'geojson', data: toAccidentGeoJson(camerasRef.current) })
+      map.addSource('accidents', { type: 'geojson', data: toCoverageRecordGeoJson(coveragePointsRef.current) })
       map.addLayer({
         id: 'accidents-glow',
         type: 'circle',
         source: 'accidents',
         layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
         paint: {
-          'circle-color': '#aebbb7',
-          'circle-radius': 12,
-          'circle-opacity': 0.16,
+          'circle-color': ['case', ['get', 'covered500'], '#8bd936', '#e1a94b'],
+          'circle-radius': 8,
+          'circle-opacity': 0.13,
           'circle-blur': 0.45,
         },
       })
@@ -313,11 +331,30 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         source: 'accidents',
         layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
         paint: {
-          'circle-color': '#aebbb7',
-          'circle-radius': 6,
-          'circle-stroke-color': '#edf3f0',
-          'circle-stroke-width': 1.25,
+          'circle-color': ['case', ['get', 'covered500'], '#8bd936', '#e1a94b'],
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2.3, 14, 4.2],
+          'circle-opacity': 0.74,
+          'circle-stroke-color': '#172326',
+          'circle-stroke-width': .7,
         },
+      })
+
+      map.addSource('coverage-cameras', { type: 'geojson', data: toCoverageCameraGeoJson(coveragePointsRef.current) })
+      map.addLayer({
+        id: 'coverage-registry-cameras',
+        type: 'circle',
+        source: 'coverage-cameras',
+        filter: ['==', ['get', 'source'], 'registry'],
+        layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
+        paint: { 'circle-color': '#55bce6', 'circle-radius': 3.6, 'circle-opacity': .86, 'circle-stroke-color': '#d7f2fb', 'circle-stroke-width': 1 },
+      })
+      map.addLayer({
+        id: 'coverage-study-cameras',
+        type: 'circle',
+        source: 'coverage-cameras',
+        filter: ['==', ['get', 'source'], 'study'],
+        layout: { visibility: showAccidentsRef.current ? 'visible' : 'none' },
+        paint: { 'circle-color': '#172326', 'circle-radius': 4.5, 'circle-stroke-color': '#b7f37c', 'circle-stroke-width': 2 },
       })
 
       map.addLayer({
@@ -477,6 +514,25 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
       setInteractionCursor('')
       hoverPopup.remove()
     })
+    map.on('mouseenter', 'accidents-layer', (event) => {
+      setInteractionCursor('pointer')
+      const feature = event.features?.[0]
+      const coordinates = feature?.geometry.type === 'Point' ? feature.geometry.coordinates : null
+      if (!feature || !coordinates) return
+      const content = document.createElement('div')
+      const title = document.createElement('strong')
+      const district = document.createElement('span')
+      const metrics = document.createElement('small')
+      title.textContent = feature.properties.covered500 ? 'Camera within 500 m' : 'No camera within 500 m'
+      district.textContent = `${feature.properties.district || 'District unavailable'} · ${feature.properties.sourceYear}`
+      metrics.textContent = `Nearest camera ${Number(feature.properties.distanceMeters).toFixed(0)} m · ${feature.properties.motorcycleInvolved ? 'Motorcycle involved' : 'No motorcycle field flag'}`
+      content.append(title, district, metrics)
+      hoverPopup.setLngLat([coordinates[0], coordinates[1]]).setDOMContent(content).addTo(map)
+    })
+    map.on('mouseleave', 'accidents-layer', () => {
+      setInteractionCursor('')
+      hoverPopup.remove()
+    })
 
     return () => {
       map.remove()
@@ -490,10 +546,12 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
     const cameraSource = map.getSource('cameras') as GeoJSONSource | undefined
     const rainSource = map.getSource('rain-cells') as GeoJSONSource | undefined
     const accidentSource = map.getSource('accidents') as GeoJSONSource | undefined
+    const coverageCameraSource = map.getSource('coverage-cameras') as GeoJSONSource | undefined
     cameraSource?.setData(cameraGeoJson)
     rainSource?.setData(rainGeoJson)
     accidentSource?.setData(accidentGeoJson)
-  }, [cameraGeoJson, rainGeoJson, accidentGeoJson])
+    coverageCameraSource?.setData(coverageCameraGeoJson)
+  }, [cameraGeoJson, rainGeoJson, accidentGeoJson, coverageCameraGeoJson])
 
   useEffect(() => {
     const map = mapRef.current
@@ -556,6 +614,8 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
     const visibility = showAccidents ? 'visible' : 'none'
     if (map.getLayer('accidents-glow')) map.setLayoutProperty('accidents-glow', 'visibility', visibility)
     if (map.getLayer('accidents-layer')) map.setLayoutProperty('accidents-layer', 'visibility', visibility)
+    if (map.getLayer('coverage-registry-cameras')) map.setLayoutProperty('coverage-registry-cameras', 'visibility', visibility)
+    if (map.getLayer('coverage-study-cameras')) map.setLayoutProperty('coverage-study-cameras', 'visibility', visibility)
   }, [showAccidents])
 
   return (

@@ -5,7 +5,9 @@ import { AppShell } from '../components/AppShell'
 import { BangkokVectorMap, type BangkokMapMode, type CameraColorMode } from '../components/BangkokVectorMap'
 import { DetectorValidityBanner } from '../components/DetectorValidityBanner'
 import { useCameras } from '../hooks/useCameras'
+import { useCoveragePoints } from '../hooks/useCoveragePoints'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
+import { useFindings } from '../hooks/useFindings'
 import {
   AI_READY_HIGH_THRESHOLD,
   AI_READY_REVIEW_THRESHOLD,
@@ -39,6 +41,8 @@ function displayStreetType(value: string | null, definitions: StreetTypeDefiniti
 
 export function MapOverviewPage() {
   const { cameras, meta, streetTypes, loading, error } = useCameras()
+  const { coverage, loading: coverageLoading } = useCoveragePoints()
+  const { findings } = useFindings()
   const { selected: detectorSelected } = useDetectorValidation()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -72,7 +76,10 @@ export function MapOverviewPage() {
   }, [cameras, query, status])
 
   const rainCameraCount = filteredCameras.filter((camera) => (camera.rainyHours ?? 0) > 0).length
-  const accidentCameraCount = filteredCameras.filter((camera) => (camera.crashes500m ?? 0) > 0).length
+  const coveredRecordCount = coverage?.records.filter((record) => record.covered500).length ?? 0
+  const coverageCameraCount = coverage?.cameras.length ?? 0
+  const studyCoverageCameraCount = coverage?.cameras.filter((camera) => camera.source === 'study').length ?? 0
+  const studyOnlyShare = findings?.coverage?.studyOnly500?.share ?? null
   const detectorInvalid = detectorSelected === false
   const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
   const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
@@ -130,6 +137,7 @@ export function MapOverviewPage() {
             colorMode={colorMode}
             showRain={showRain}
             showAccidents={showAccidents}
+            coveragePoints={coverage}
             streetTypes={streetTypes}
             selectedCameraId={selectedCamera?.cameraId ?? null}
             onSelectCamera={setSelectedCamera}
@@ -139,16 +147,15 @@ export function MapOverviewPage() {
         <div className="map-signature"><strong>BKK VISION GRID</strong><span>Historical week · {cameras.length || 0} camera locations</span></div>
         <div className="map-overlay-controls" aria-label="Context layers">
           <button type="button" className={showRain ? 'active rain' : ''} aria-pressed={showRain} onClick={() => setShowRain((value) => !value)} title={meta ? `Rainy hours during ${meta.dateStart} – ${meta.dateEnd}` : 'Rain summary unavailable'}><CloudRain size={15} /><span>Rainy hours</span><small>{rainCameraCount}</small></button>
-          <button type="button" className={showAccidents ? 'active accidents' : ''} aria-pressed={showAccidents} onClick={() => setShowAccidents((value) => !value)}><CircleDot size={15} /><span>Crash records</span><small>{accidentCameraCount}</small></button>
+          <button type="button" className={showAccidents ? 'active accidents' : ''} aria-pressed={showAccidents} disabled={coverageLoading || !coverage} onClick={() => setShowAccidents((value) => !value)}><CircleDot size={15} /><span>Crash records</span><small>{coverage?.records.length.toLocaleString() ?? '—'}</small></button>
         </div>
         {showRain && rainCameraCount === 0 && <div className="map-layer-empty"><CloudRain size={18} /><strong>No rainy hours</strong><span>No hourly rows are marked as rain for the current cameras in this data week.</span></div>}
-        {showAccidents && accidentCameraCount === 0 && <div className="map-layer-empty neutral"><CircleDot size={18} /><strong>No nearby records</strong><span>No historical MOT crash records fall within 500 m of the current cameras.</span></div>}
         {showRain && rainCameraCount > 0 && <div className="map-layer-caption">Rainy hourly observations during the displayed data week.</div>}
-        {showAccidents && accidentCameraCount > 0 && <div className="map-layer-caption neutral">Historical crash records within 500 m (MOT 2025–26), not a risk measure.</div>}
-        <div className="map-legend">
+        {showAccidents && coverage && <div className="crash-coverage-map-caption"><strong>Crash-record coverage</strong><span>{(coveredRecordCount / Math.max(1, coverage.records.length) * 100).toFixed(1)}% of {coverage.records.length.toLocaleString()} records within 500 m of {coverageCameraCount} cameras (our {studyCoverageCameraCount} + BMA list); our {studyCoverageCameraCount} alone: {studyOnlyShare == null ? 'not available' : `${(studyOnlyShare * 100).toFixed(1)}%`}.</span><small>{coverage.claim}</small><div><b><i className="covered"></i>Camera within 500 m</b><b><i className="uncovered"></i>No camera within 500 m</b><b><i className="study"></i>Study camera</b><b><i className="registry"></i>BMA camera list</b></div></div>}
+        {!showAccidents && <div className="map-legend">
           <strong>{legend.label}</strong>
           <div>{legend.items.map((item) => <span key={item.label} title={'description' in item && typeof item.description === 'string' ? item.description : undefined}><i className="legend-dot" style={{ background: item.color }}></i>{item.label}</span>)}</div>
-        </div>
+        </div>}
 
         {selectedCamera && (
           <aside className="camera-card" aria-label={`Camera ${selectedCamera.cameraId}`}>

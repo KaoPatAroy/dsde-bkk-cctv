@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle, ArrowRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, FlaskConical, Info, MapPinned, Search, ShieldCheck, Wrench, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { CameraHealthTimeline } from '../components/CameraHealthTimeline'
 import { useCameras } from '../hooks/useCameras'
 import { useFindings } from '../hooks/useFindings'
 import { type FrameQualityStatus, useTrustData } from '../hooks/useTrustData'
@@ -246,6 +247,12 @@ export function TrustPage() {
             {visibleCameras.length ? <nav className="coverage-pagination" aria-label="Coverage table pages"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleCameras.length)} of {visibleCameras.length} cameras</span><div><button type="button" disabled={currentPage === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft size={15} /> Previous</button><strong>{currentPage} / {pageCount}</strong><button type="button" disabled={currentPage === pageCount} onClick={() => setPage((current) => Math.min(pageCount, current + 1))}>Next <ChevronRight size={15} /></button></div></nav> : <div className="trust-results-empty"><Search size={20} /><strong>No cameras match these filters</strong><span>Clear the search or choose another readiness group.</span></div>}
 
           </section>
+
+          {findings?.cameraHealth.length ? <section className="health-timeline-panel goodvision-widget">
+            <header className="widget-chrome"><div><Wrench size={18} /><strong>Camera health timeline</strong></div><span>{quality.length.toLocaleString()} QUALITY SLOTS</span></header>
+            <div className="trust-finding-heading"><div><span>25–31 AUG · 06:00–21:00</span><h2>Weekly camera status</h2></div><b>{cameras.length} cameras</b></div>
+            <CameraHealthTimeline quality={quality} health={findings.cameraHealth} cameras={cameras} />
+          </section> : null}
 
           {(findings?.cameraHealth.length || crashCoverage) && <section className="trust-findings-grid">
             {findings?.cameraHealth.length ? <section className="camera-health-panel goodvision-widget">

@@ -434,6 +434,7 @@ a { color: inherit; text-decoration: none; }
   backdrop-filter: blur(8px);
 }
 .map-overlay-controls button:hover { color: white; background: #465155; }
+.map-overlay-controls button:disabled { cursor: not-allowed; opacity: .45; }
 .map-overlay-controls button.active.rain { color: #ecfbff; background: linear-gradient(135deg, rgba(0,112,196,.96), rgba(74,62,188,.96)); border-color: #59dcff; box-shadow: 0 0 0 2px rgba(45,202,255,.14), 0 6px 18px rgba(0,86,220,.25); }
 .map-overlay-controls button.active.accidents { color: #f0f5f2; background: rgba(72,84,88,.96); border-color: #aebbb7; }
 .map-overlay-controls small { padding: 2px 5px; color: #879390; background: rgba(18,27,29,.5); border-radius: 3px; font-size: 10px; letter-spacing: 0; }
@@ -462,6 +463,17 @@ a { color: inherit; text-decoration: none; }
 
 .map-layer-caption { position: absolute; z-index: 820; right: 12px; bottom: 42px; max-width: 360px; padding: 8px 10px; color: #c5eaff; background: rgba(30,47,54,.9); border: 1px solid #4e7683; border-radius: 4px; font-size: 11px; line-height: 1.45; backdrop-filter: blur(8px); }
 .map-layer-caption.neutral { color: #d5ddda; background: rgba(45,54,57,.92); border-color: #697679; }
+.crash-coverage-map-caption { position: absolute; z-index: 820; right: 12px; bottom: 42px; width: min(560px, calc(100% - 88px)); display: grid; gap: 5px; padding: 11px 13px; color: #d9e2df; background: rgba(39,49,53,.95); border: 1px solid #687579; border-left: 3px solid #8bd936; border-radius: 4px; box-shadow: 0 8px 22px rgba(0,0,0,.24); backdrop-filter: blur(9px); }
+.crash-coverage-map-caption > strong { color: #f1f5f3; font-size: 13px; }
+.crash-coverage-map-caption > span { font-size: 11px; line-height: 1.45; }
+.crash-coverage-map-caption > small { color: #9faca8; font-size: 9px; line-height: 1.4; }
+.crash-coverage-map-caption > div { display: flex; flex-wrap: wrap; gap: 7px 14px; padding-top: 5px; border-top: 1px solid #536064; }
+.crash-coverage-map-caption b { display: inline-flex; align-items: center; gap: 5px; color: #c5cfcb; font-size: 9px; font-weight: 600; }
+.crash-coverage-map-caption i { width: 8px; height: 8px; display: inline-block; border-radius: 50%; }
+.crash-coverage-map-caption i.covered { background: #8bd936; }
+.crash-coverage-map-caption i.uncovered { background: #e1a94b; }
+.crash-coverage-map-caption i.study { background: #172326; border: 2px solid #b7f37c; }
+.crash-coverage-map-caption i.registry { background: #55bce6; border: 1px solid #d7f2fb; }
 
 .map-signature {
   position: absolute;
@@ -986,6 +998,7 @@ a { color: inherit; text-decoration: none; }
   .camera-card { top: auto; right: 8px; bottom: 88px; width: calc(100% - 16px); }
   .map-legend { left: 54px; bottom: 22px; }
   .map-layer-caption { right: 8px; bottom: 66px; max-width: calc(100% - 16px); }
+  .crash-coverage-map-caption { right: 8px; bottom: 66px; width: calc(100% - 16px); }
   .camera-workspace-header { flex-basis: 62px; grid-template-columns: minmax(0, 1fr) auto; padding-inline: 9px; }
   .camera-breadcrumb { display: none; }
   .camera-workspace-title { margin-top: 0; }
@@ -1843,6 +1856,26 @@ a { color: inherit; text-decoration: none; }
 .crash-coverage-kpis span { color: #a9b5b1; font-size: 10px; line-height: 1.4; }
 .crash-coverage-summary > p { margin: 0; padding: 15px 17px; color: #c3ccc8; font-size: 11px; line-height: 1.55; }
 .crash-coverage-summary > aside { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 14px; padding: 11px 12px; color: #a8cddd; background: rgba(85,188,230,.06); border: 1px solid rgba(85,188,230,.24); font-size: 10px; line-height: 1.5; }
+
+.health-timeline-panel { margin-bottom: 16px; overflow: hidden; }
+.health-timeline-shell { background: #242e32; }
+.health-timeline-legend { min-height: 46px; display: flex; align-items: center; gap: 16px; padding: 8px 16px; color: #b7c2be; background: #2d383c; border-bottom: 1px solid #465359; font-size: 11px; }
+.health-timeline-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.health-timeline-legend i { width: 10px; height: 10px; display: block; border-radius: 2px; }
+.health-timeline-legend i.ok { background: #6fbd32; }
+.health-timeline-legend i.frozen { background: #55b7cb; }
+.health-timeline-legend i.missing { background: #707d81; }
+.health-timeline-legend i.blank { background: #3d4d52; border: 1px solid #657378; }
+.health-timeline-legend i.other { background: #d15f62; }
+.health-timeline-legend b { margin-left: auto; color: #8f9d99; font-weight: 550; }
+.health-timeline-scroll { position: relative; max-height: 520px; overflow: auto; scrollbar-width: thin; scrollbar-color: #66757a #263034; }
+.health-timeline-scroll canvas { display: block; cursor: crosshair; }
+.health-timeline-tooltip { position: absolute; z-index: 4; width: 220px; display: grid; gap: 3px; padding: 9px 10px; color: #dfe7e4; background: rgba(35,44,48,.97); border: 1px solid #667378; border-radius: 4px; box-shadow: 0 8px 22px rgba(0,0,0,.35); pointer-events: none; }
+.health-timeline-tooltip strong { color: var(--lime-bright); font-size: 12px; }
+.health-timeline-tooltip span { overflow: hidden; color: #aebbb7; font-size: 10px; white-space: nowrap; text-overflow: ellipsis; }
+.health-timeline-tooltip b { color: #edf2ef; font-size: 11px; font-weight: 600; }
+.health-timeline-tooltip em { display: flex; align-items: center; gap: 6px; color: #c7d0cd; font-size: 10px; font-style: normal; }
+.health-timeline-tooltip em i { width: 8px; height: 8px; display: block; border-radius: 2px; }
 .crash-coverage-summary > aside svg { flex: 0 0 auto; margin-top: 1px; color: #55bce6; }
 
 @media (max-width: 1100px) {

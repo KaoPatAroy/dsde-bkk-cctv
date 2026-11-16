@@ -75,6 +75,8 @@ RQ1_VERDICT = {"detectors_tested": "i", "detectors_passing": "i", "decision": "s
 FIX = {"id": "s", "label": "s", "exploratory": "b", "moto_share_bias_pp": "n?", "moto_mae_pct": "n?",
        "passes_moto": "b", "valid_classes": "[s]"}
 HEALTH = {"camera_id": "s", "score": "n", "reasons": "[s]"}
+FRAMES = {"camera_id": "s", "date": "s", "hour": "i", "path": "s?", "ts": "s?", "ai_vehicles": "i?",
+          "ai_motorcycles": "i?"}
 STREET = {
     "street_type": "s", "n_cameras": "i", "description": "s",
     **{f"share_{c}": "n" for c in CLASSES[:4]},
@@ -301,6 +303,18 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: score outside 0-1")
 
         check_rows(sp, SURVEY, "survey_priority.json", errs, s_extra)
+    if (d / "camera_frames.json").exists():  # added in contract 0.4.0
+        cf = load("camera_frames.json")
+
+        def f_extra(r, where, e):
+            if r.get("path") and not (d / r["path"]).exists():
+                e.append(f"{where}: image {r['path']} missing")
+            if r.get("path") is None and any(r.get(k) is not None for k in ("ts", "ai_vehicles")):
+                e.append(f"{where}: no image but ts/counts set")
+            if isinstance(r.get("hour"), int) and not config.HOUR_START <= r["hour"] <= config.HOUR_END:
+                e.append(f"{where}: hour outside study window")
+
+        check_rows(cf, FRAMES, "camera_frames.json", errs, f_extra)
     if (d / "findings.json").exists():  # added in contract 0.3.0
         fi = load("findings.json")
         check_obj(fi, FINDINGS, "findings.json", errs)

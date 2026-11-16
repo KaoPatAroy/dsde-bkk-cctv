@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.3.0"
+CONTRACT_VERSION = "0.4.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -272,6 +272,16 @@ def main() -> None:
     _write("rain_effect.json", rain_effect)
     _write("survey_priority.json", survey)
     _write("findings.json", findings)
+    # MOCK hourly strip: first 5 cameras, the camera's thumbnail reused for every hour; 21h missing.
+    frames = [
+        {"camera_id": c["camera_id"], "date": "2026-08-28", "hour": h,
+         "path": None if (h == 21 or not c["thumb"]) else c["thumb"],
+         "ts": None if (h == 21 or not c["thumb"]) else f"2026-08-28T{h:02d}:30:00",
+         "ai_vehicles": None if (h == 21 or not c["thumb"]) else 10 - h % 5,
+         "ai_motorcycles": None if (h == 21 or not c["thumb"]) else h % 3}
+        for c in cameras[:5] for h in range(6, 22)
+    ]
+    _write("camera_frames.json", frames)
     print(f"  thumbs: {sum(1 for c in cameras if c['thumb'])}/{len(cameras)} cameras")
 
 

@@ -158,6 +158,13 @@ with the active detector's boxes drawn on it. Use it to step through a camera's 
 | ts | string \| null | capture time of that frame (file-name time) |
 | ai_vehicles / ai_motorcycles | int \| null | boxes drawn (car+motorcycle+bus+truck / motorcycle) at the active count threshold — detector output, not validated |
 
+## `coverage_points.json` (added in contract 0.5.0) — crash-record coverage map layer
+One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one per MOT crash record 2025-26:
+`lat`, `lon`, `moto_involved` bool, `dist_m` = metres to the nearest camera, `covered_500` bool, `district`
+(OSM khet name or `"unassigned"`), `source_year` int) and `cameras[]` (`lat`, `lon`, `source` = `"study"` | `"registry"`;
+278 cameras = our 100 + BMA list, deduplicated within 10 m). Counts of records only: never call a place dangerous
+or rank risk. Absent file = coverage not computed.
+
 ## `thumbs/{camera_id}.jpg`
 One representative frame per camera (later: with detection boxes drawn).
 

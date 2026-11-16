@@ -76,6 +76,9 @@ RQ1_VERDICT = {"detectors_tested": "i", "detectors_passing": "i", "decision": "s
 FIX = {"id": "s", "label": "s", "exploratory": "b", "moto_share_bias_pp": "n?", "moto_mae_pct": "n?",
        "passes_moto": "b", "valid_classes": "[s]"}
 HEALTH = {"camera_id": "s", "score": "n", "reasons": "[s]"}
+COV_REC = {"lat": "n", "lon": "n", "moto_involved": "b", "dist_m": "n", "covered_500": "b",
+           "district": "s", "source_year": "i"}
+COV_CAM = {"lat": "n", "lon": "n", "source": "s"}
 FRAMES = {"camera_id": "s", "date": "s", "hour": "i", "path": "s?", "ts": "s?", "ai_vehicles": "i?",
           "ai_motorcycles": "i?"}
 STREET = {
@@ -304,6 +307,22 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: score outside 0-1")
 
         check_rows(sp, SURVEY, "survey_priority.json", errs, s_extra)
+    if (d / "coverage_points.json").exists():  # added in contract 0.5.0
+        cv = load("coverage_points.json")
+        check_obj(cv, {"cover_m": "n", "claim": "s", "records": "list", "cameras": "list"},
+                  "coverage_points.json", errs)
+        if isinstance(cv, dict):
+            def cov_extra(r, where, e):
+                cm = cv.get("cover_m", 500)  # dist_m is rounded to whole metres: allow 1 m slack
+                if isinstance(r.get("dist_m"), (int, float)) and isinstance(r.get("covered_500"), bool) and (
+                        (r["covered_500"] and r["dist_m"] > cm + 1)
+                        or (not r["covered_500"] and r["dist_m"] < cm - 1)):
+                    e.append(f"{where}: covered_500 disagrees with dist_m")
+
+            check_rows(cv.get("records") or [], COV_REC, "coverage_points.records", errs, cov_extra)
+            check_rows(cv.get("cameras") or [], COV_CAM, "coverage_points.cameras", errs,
+                       lambda r, w, e: r.get("source") in ("study", "registry")
+                       or e.append(f"{w}: bad source {r.get('source')!r}"))
     if (d / "camera_frames.json").exists():  # added in contract 0.4.0
         cf = load("camera_frames.json")
 

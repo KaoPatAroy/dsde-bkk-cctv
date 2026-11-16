@@ -5,6 +5,7 @@ blind-label only 100 of them to measure the AI labeler. Rules and how-to for hum
 
 * **AI labeler** (`ai_label.py`, OpenAI Codex CLI; prompt in `ai_prompt.md`, versioned): counts all 600 frames.
   Inputs are the full frame and four overlapping tiles, upscaled x3. Results are cached in `labels/ai_codex/`.
+* **Real box set:** `eval_set/assignments_hybrid.csv` (`in_box_set`, 20 frames). The `in_box_set_600plan` column of `manifest.csv` is the original 600-frame plan, kept for reference only.
 * **Human 100** (`hybrid.py` -> `eval_set/assignments_hybrid.csv`): 40 Kao-only + 40 Boomudm-only + 20 shared;
   active plan `kao_solo`: Kao labels all 100 (~35 min), Boomudm only the 20 shared (optional, ~7 min). Stratified over day / night / dusk / dawn / rain_prov and spread over cameras;
   20 of the 100 are blind box frames (8 / 8 / 4), the rest count-only. Frames come from the existing manifest.

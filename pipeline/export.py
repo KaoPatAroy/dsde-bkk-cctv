@@ -23,9 +23,9 @@ import numpy as np
 import polars as pl
 
 from pipeline import atlas, config, detector, findings
+from pipeline.contract import CONTRACT_VERSION
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.6.0"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (

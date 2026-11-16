@@ -103,7 +103,7 @@ def _manifest(fids):
     out = []
     for i, f in enumerate(fids):
         out.append({"frame_id": f, "camera_id": str(100 + i), "ts": "2026-08-25 12:00:00",
-                    "stratum": "day", "in_box_set": False, "labelers": []})
+                    "stratum": "day", "in_box_set_600plan": False, "labelers": []})
     return out
 
 

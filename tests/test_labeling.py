@@ -63,9 +63,9 @@ def test_manifest_deterministic_and_stratified():
 
 def test_manifest_box_overlap_assignment():
     m = build_manifest(synthetic_fq(), **SMALL)
-    assert int(m["in_box_set"].sum()) == 20
+    assert int(m["in_box_set_600plan"].sum()) == 20
     both = m.filter(pl.col("labelers").str.contains(";"))
-    assert both.height == 20 and int(both["in_box_set"].sum()) == 6
+    assert both.height == 20 and int(both["in_box_set_600plan"].sum()) == 6
     solo = m.filter(~pl.col("labelers").str.contains(";"))
     assert solo["labelers"].value_counts()["count"].to_list() == [50, 50]
     assert set(solo["labelers"]) == {"kao", "boomudm"}

@@ -27,6 +27,7 @@ from pathlib import Path
 import polars as pl
 
 from pipeline import config
+from pipeline.contract import CONTRACT_VERSION
 
 FROZEN_MIN_HOURS = 1.0
 CLOCK_OFFSET_MIN_S = 120.0
@@ -224,9 +225,8 @@ def build(gold: Path | None = None, generated_at: str | None = None) -> dict:
     gold = gold or config.GOLD
     health = pl.read_parquet(gold / "camera_health.parquet")
     info = _cam_info(health)
-    from pipeline import export  # avoid import cycle: export imports atlas
     return _clean({
-        "contract_version": export.CONTRACT_VERSION,
+        "contract_version": CONTRACT_VERSION,
         "generated_at": generated_at or datetime.now().isoformat(timespec="seconds"),
         "status": "exploratory",
         "queues": [queue_check_camera(gold, info), queue_count_by_hand(gold, info), queue_data_gap(gold)],

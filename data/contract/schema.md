@@ -4,7 +4,7 @@ This is the **only** interface between the pipeline (Person A) and the dashboard
 
 - Pipeline writes real files to `dashboard/public/data/` (step `pipeline.export`).
 - Until then, the dashboard uses mocks in `data/contract/mock/` (same names, same shape, fake numbers, real camera IDs and coordinates). Regenerate them with `python -m pipeline.make_mocks`.
-- Change this file only by PR. Both people review. Bump `CONTRACT_VERSION` in `pipeline/make_mocks.py` and `meta.json`.
+- Change this file only by PR. Both people review. Bump `CONTRACT_VERSION` in `pipeline/contract.py` (the one constant; `meta.json` and the mocks follow it) and add a changelog line below.
 
 All files are UTF-8 JSON. Times are Asia/Bangkok local time, ISO 8601 without offset (`2026-08-29T14:00:00`). Shares are fractions 0–1. Missing values are `null`, never `0`. A missing image is not zero traffic.
 

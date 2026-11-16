@@ -295,6 +295,9 @@ def serve(labeler: str, port: int = 8077, open_browser: bool = True, manifest_pa
 
         assignments = read_assignments(assignments_path or ASSIGNMENTS)
         manifest = hybrid_manifest(manifest, assignments)
+    else:  # full 600-frame plan: box frames are the original plan's flag
+        for r in manifest:
+            r["in_box_set"] = r["in_box_set_600plan"]
     names = sorted({x for r in manifest for x in r["labelers"]})
     if not valid_name(labeler) or labeler not in names:
         raise SystemExit(f"unknown labeler '{labeler}'. Use one of: {', '.join(names)}")

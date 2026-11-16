@@ -25,6 +25,8 @@ docs/                proposal, research context
 ```
 Raw images (`cctv_images/`, 1.5 GB) are **not in git** — get them from the course Google Drive link and unzip into the repo root (or set `CCTV_IMAGES_DIR`).
 
+**Paths.** Committed outputs (`data/gold`, `data/contract`) always follow the repo of the code you run (override gold only with `CCTV_GOLD_DIR`). Inputs (`data/raw`, `bronze`, `silver`, `cctv_images/`) come from `CCTV_DATA_DIR` / `CCTV_IMAGES_DIR` if set; in a git worktree without them they are auto-read from the main checkout. See `pipeline/config.py`.
+
 ## Setup and full run (pipeline)
 `uv` may not be on PATH after `pip install`; always call it as `python -m uv`.
 ```bash

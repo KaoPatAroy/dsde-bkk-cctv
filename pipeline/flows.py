@@ -37,7 +37,8 @@ from pipeline import config
 CPU_WORKERS = 4  # process-pool size for ingest/quality (machine budget)
 SCRAPER_RETRIES = 2
 SCRAPER_RETRY_DELAYS = [10, 60]  # seconds, backoff per retry
-SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic"]
+SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic",
+            "bma_districts"]
 SCRAPER_OUTPUTS = {
     "bma_cctv_registry": ["bma_cctv_registry.parquet"],
     "bma_rain": ["bma_rain_stations.parquet", "bma_rain_5min.parquet", "bma_rain_hourly.parquet"],
@@ -45,6 +46,7 @@ SCRAPER_OUTPUTS = {
     "ldd_landuse": ["ldd_landuse.parquet"],
     "mot_trams": ["mot_trams.parquet"],
     "otp_traffic": ["otp_traffic.parquet", "otp_traffic_cameras.parquet"],
+    "bma_districts": ["bma_districts.parquet"],
 }
 
 
@@ -331,6 +333,14 @@ def analysis_task() -> dict:
         analysis_run.main,
         ["--data-root", str(config.DATA), "--out", str(out), "--no-figures"],
     )
+    # A14 camera coverage of crash-record locations (gold/camera_coverage*); figure kept out of docs/
+    need = [config.SILVER / "mot_trams.parquet", config.SILVER / "bma_cctv_registry.parquet"]
+    if all(p.exists() for p in need):
+        from analysis import coverage
+        _call_main(coverage.main, ["--data-root", str(config.DATA), "--out", str(config.GOLD),
+                                   "--fig", str(config.DATA / "export" / "coverage_map.png")])
+    else:
+        log.info("coverage: scraped inputs missing -> skipped")
     sec = round(time.time() - t0, 1)
     log.info("analysis: done in %.1f s", sec)
     return {"step": "analysis", "status": "ran", "seconds": sec}

@@ -115,6 +115,17 @@ def _slots() -> pl.DataFrame:
     return q.select("camera_id", "ts", "path", "hour", "date")
 
 
+def camera_row(nm: list[dict]) -> dict:
+    """Per-camera aggregate: median of each metric over the camera's night frames, then the score
+    from those medians. No night frames -> all None (reported as missing, never as zero)."""
+    row: dict = {"n_night_frames": len(nm)}
+    for k in ("mean_lum", "contrast", "glare", "black"):
+        row[k] = float(np.median([m[k] for m in nm])) if nm else None
+    row["night_visibility_score"] = (
+        visibility_score(row["contrast"], row["black"], row["glare"]) if nm else None)
+    return row
+
+
 def score_cameras(max_cams: int | None = None) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Returns (per-camera table, per-night-frame table)."""
     ok = _slots()
@@ -144,11 +155,7 @@ def score_cameras(max_cams: int | None = None) -> tuple[pl.DataFrame, pl.DataFra
             dm = frame_metrics(med)
             dref = {"day_n_frames": len(stack), "day_mean_lum": dm["mean_lum"],
                     "day_contrast": dm["contrast"]}
-        row = {"camera_id": cam, "n_night_frames": len(nm), **dref}
-        for k in ("mean_lum", "contrast", "glare", "black"):
-            row[k] = float(np.median([m[k] for m in nm])) if nm else None
-        row["night_visibility_score"] = (
-            visibility_score(row["contrast"], row["black"], row["glare"]) if nm else None)
+        row = {"camera_id": cam, **camera_row(nm), **dref}
         cam_rows.append(row)
         print(f"{cam}: night n={len(nm)} score={row['night_visibility_score']}", file=sys.stderr)
     schema = {"camera_id": pl.String, "n_night_frames": pl.Int64, "day_n_frames": pl.Int64,

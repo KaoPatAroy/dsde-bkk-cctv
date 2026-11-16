@@ -84,6 +84,9 @@ def merge_events(bins: pl.DataFrame, fq: pl.DataFrame, thr: float) -> list[dict]
                 "end": (g[-1] + step).isoformat(sep=" "),
                 "n_bins": len(g),
                 "n_cameras_affected": sub["camera_id"].n_unique(),
+                "camera_ids": sorted(sub["camera_id"].unique().to_list(), key=lambda c: (len(c), c)),
+                "n_cameras_expected_in_event_bins": {
+                    "min": int(sb["n_expected"].min()), "max": int(sb["n_expected"].max())},
                 "n_lost_slots": sub.height,
                 "peak_share_lost": float(sb["share_lost"].max()),
                 "mean_share_lost": float(sb["share_lost"].mean()),

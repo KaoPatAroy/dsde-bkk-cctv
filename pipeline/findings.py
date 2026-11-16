@@ -105,11 +105,31 @@ def camera_health(gold: Path) -> list[dict] | None:
     return rows
 
 
+def context_validity(gold: Path) -> tuple[list[dict] | None, dict | None]:
+    """A15 (issue #64, exploratory): where the AI misses most (road class / rain, day frames) and rain vs usable."""
+    cv = _json(Path(gold) / "analysis" / "context_validity.json")
+    if not cv:
+        return None, None
+    r2 = cv.get("R2_ai_moto_miss_by_rain_and_road") or {}
+    rows = []
+    for gtype, key in (("road_class", "road_class_day"), ("rain", "rain_vs_dry_day")):
+        for g, r in (r2.get(key) or {}).items():
+            rows.append({"group_type": gtype, "group": g, "n_cameras": r["n_cameras"],
+                         "ai_over_human_moto_count": r["ai_over_human_moto_count"],
+                         "ratio_ci95": r["ratio_ci95"], "diff_pp": r["diff_pp"], "diff_ci95": r["diff_ci95"]})
+    m = (cv.get("R1_usable_photos_in_rain") or {}).get("main") or {}
+    ok = (m.get("metrics") or {}).get("ok") or {}
+    rain = ({"n_cameras": m.get("n_cameras_eligible"), "median_pp": ok.get("median_pp"),
+             "mean_pp": ok.get("mean_pp"), "mean_ci95": ok.get("mean_ci95")} if ok else None)
+    return rows or None, rain
+
+
 def build(root: Path | None = None, gold: Path | None = None) -> dict:
     root = Path(root) if root is not None else config.DATA
     gold = Path(gold) if gold is not None else config.GOLD
     res = {"rq0": rq0(root), "rq1_by_band": rq1_by_band(gold), "rq1_verdict": rq1_verdict(gold),
            "fix_attempts": fix_attempts(gold), "camera_health": camera_health(gold),
            "coverage": _json(gold / "camera_coverage_summary.json")}
+    res["where_ai_misses"], res["rain_usable"] = context_validity(gold)
     res["pending"] = [k for k, v in res.items() if v is None or v == []]
     return res

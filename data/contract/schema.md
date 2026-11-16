@@ -144,6 +144,8 @@ One object. Every section comes from an existing pipeline output; a section with
 | fix_attempts[] | | EXPLORATORY fixes (not pre-registered); `moto_share_bias_pp` (pp) and `moto_mae_pct` (%) on TEST day frames, null = no data |
 | camera_health[] \| null | | per camera: `score` 0–1 (1 = healthy), `reasons` (plain text) |
 | coverage | object \| null | crash-record coverage by cameras (counts of records, never risk) |
+| where_ai_misses[] \| null | | A15 (exploratory, issue #64), day frames: `group_type` `road_class` \| `rain`, `group`, `n_cameras`, `ai_over_human_moto_count` + `ratio_ci95`, `diff_pp` + `diff_ci95` (pp). A lead, not a finding (added in 0.5.1) |
+| rain_usable \| null | | A15 R1: usable-photo share, rain minus dry hours, same camera and hour: `n_cameras`, `median_pp`, `mean_pp`, `mean_ci95` (association only; added in 0.5.1) |
 | pending | string[] | sections without data yet |
 
 ## `camera_frames.json` + `frames/{camera_id}/{HH}.jpg` (added in contract 0.4.0) — hourly photo strip

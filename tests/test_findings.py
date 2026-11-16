@@ -14,7 +14,7 @@ def test_empty_sources_are_pending_not_invented(tmp_path, monkeypatch):
     assert f["rq0"] is None and f["rq1_verdict"] is None and f["camera_health"] is None
     assert f["coverage"] is None and f["fix_attempts"] == [] and f["rq1_by_band"] == []
     assert set(f["pending"]) == {"rq0", "rq1_by_band", "rq1_verdict", "fix_attempts", "camera_health",
-                                 "coverage"}
+                                 "coverage", "where_ai_misses", "rain_usable"}
 
 
 def test_rq0_and_health_and_fix_attempts_from_files(tmp_path, monkeypatch):
@@ -44,8 +44,8 @@ def test_validator_checks_findings_when_present(tmp_path):
 
     _write_set(tmp_path)
     good = {"rq0": None, "rq1_by_band": [], "rq1_verdict": None, "fix_attempts": [],
-            "camera_health": None, "coverage": None,
-            "pending": ["rq0", "rq1_verdict", "camera_health", "coverage"]}
+            "camera_health": None, "coverage": None, "where_ai_misses": None, "rain_usable": None,
+            "pending": ["rq0", "rq1_verdict", "camera_health", "coverage", "where_ai_misses", "rain_usable"]}
     (tmp_path / "findings.json").write_text(json.dumps(good))
     assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
     bad = {**good, "pending": [], "rq1_by_band": [{"band": "day"}]}

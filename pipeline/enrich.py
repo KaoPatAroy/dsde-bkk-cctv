@@ -18,7 +18,7 @@ from pipeline import config
 from pipeline.sources._geo import to_metric as _to_m
 
 SILVER = config.DATA / "silver"
-GOLD = config.DATA / "gold"
+GOLD = config.GOLD
 CRASH_R = 500
 OTP_MATCH_M = 150
 RAIN_THRESHOLD_MM = 0.5

@@ -17,8 +17,8 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
+from pipeline.contract import CONTRACT_VERSION
 
-CONTRACT_VERSION = "0.6.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))

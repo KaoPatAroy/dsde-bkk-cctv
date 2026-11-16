@@ -178,7 +178,7 @@ def build_manifest(
     rows = [{
         "frame_id": r["frame_id"], "camera_id": r["camera_id"],
         "ts": f"{r['ts']:%Y-%m-%d %H:%M:%S}", "path": r["path"], "stratum": r["stratum"],
-        "in_box_set": r["frame_id"] in box_ids,
+        "in_box_set_600plan": r["frame_id"] in box_ids,
         "labelers": both if r["frame_id"] in ov_ids else who[r["frame_id"]],
     } for r in picked]
     return pl.DataFrame(rows)
@@ -187,13 +187,13 @@ def build_manifest(
 def summarize(m: pl.DataFrame) -> str:
     lines = [f"frames: {m.height}, cameras: {m['camera_id'].n_unique()}",
              f"min frames/camera: {m.group_by('camera_id').len()['len'].min()}",
-             f"box set: {int(m['in_box_set'].sum())}"]
+             f"box set: {int(m['in_box_set_600plan'].sum())}"]
     lines.append(str(m.group_by("stratum").agg(
-        pl.len().alias("n"), pl.col("in_box_set").sum().alias("box"),
+        pl.len().alias("n"), pl.col("in_box_set_600plan").sum().alias("box"),
         pl.col("labelers").str.contains(";").sum().alias("overlap")).sort("stratum")))
     for name in LABELER_NAMES:
         mine = m.filter(pl.col("labelers").str.split(";").list.contains(name))
-        lines.append(f"{name}: {mine.height} frames, {int(mine['in_box_set'].sum())} box frames")
+        lines.append(f"{name}: {mine.height} frames, {int(mine['in_box_set_600plan'].sum())} box frames")
     return "\n".join(lines)
 
 

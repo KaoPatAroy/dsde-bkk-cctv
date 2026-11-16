@@ -7,6 +7,7 @@ import polars as pl
 import pytest
 
 from pipeline import atlas
+from pipeline.contract import CONTRACT_VERSION
 from pipeline.validate_contract import validate_dir
 
 
@@ -150,7 +151,7 @@ def test_no_nan_and_valid_contract(tmp_path):
 
 
 def test_validator_rejects_bad_atlas(tmp_path):
-    bad = {"contract_version": "0.6.0", "generated_at": "x", "status": "exploratory", "caveats": [],
+    bad = {"contract_version": CONTRACT_VERSION, "generated_at": "x", "status": "exploratory", "caveats": [],
            "queues": [{"id": "q", "title": "t", "user": "u", "summary": "s", "items": [
                {"kind": "camera", "id": "1", "reasons": []},
                {"kind": "camera", "id": "2", "survey_rank": 3,

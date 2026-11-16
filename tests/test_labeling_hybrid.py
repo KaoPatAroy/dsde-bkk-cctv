@@ -24,7 +24,7 @@ def synthetic_manifest(n_cams: int = 30) -> list[dict]:
     for i in range(n_cams * 10):
         s = STRATA[i % 5]
         rows.append({"frame_id": f"{i % n_cams:03d}_{i:06d}", "camera_id": f"{i % n_cams:03d}",
-                     "stratum": s, "ts": "2026-08-25 12:00:00", "path": f"x/{i}.jpg", "in_box_set": False,
+                     "stratum": s, "ts": "2026-08-25 12:00:00", "path": f"x/{i}.jpg", "in_box_set_600plan": False,
                      "labelers": ["kao", "boomudm"] if i % 3 == 0 else ["kao" if i % 2 else "boomudm"]})
     return rows
 
@@ -375,3 +375,14 @@ def test_kao_solo_plan_moves_only_single_frames(plan):
     assert hybrid.apply_plan(rows, "split") == rows
     with pytest.raises(ValueError):
         hybrid.apply_plan(rows, "nope")
+
+
+def test_real_box_frames_flagged_in_hybrid_assignments():
+    """The real human box set lives in assignments_hybrid.csv (manifest.csv's flag is the old 600-plan)."""
+    from labeling.common import LABELS_DIR
+
+    flagged = {r["frame_id"] for r in hybrid.read_assignments() if r["in_box_set"]}
+    boxed = {p.stem for p in (LABELS_DIR / "kao").glob("*.json")
+             if json.loads(p.read_text(encoding="utf-8")).get("boxes")}
+    assert boxed, "expected Kao's box frames in labeling/labels/kao/"
+    assert boxed <= flagged

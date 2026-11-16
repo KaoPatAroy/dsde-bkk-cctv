@@ -392,8 +392,9 @@ def validate_task(out_dir: str, strict: bool = True, export_result: dict | None 
 # flow
 # ---------------------------------------------------------------------------------------------
 def _is_isolated() -> bool:
-    """True when CCTV_DATA_DIR points away from the default data/ layers."""
-    return config.DATA.resolve() != (config.ROOT / "data").resolve()
+    """True when the input layers and gold both point away from the defaults (pilot run)."""
+    return (config.DATA.resolve() != config.DEFAULT_DATA.resolve()
+            and config.GOLD.resolve() != (config.ROOT / "data" / "gold").resolve())
 
 
 @flow(name="bkk-cctv-pipeline", log_prints=True)
@@ -415,7 +416,7 @@ def bkk_cctv_pipeline(
         raise RuntimeError(
             "cams='pilot' would overwrite the full bronze/silver/gold layers. Use "
             "`python -m pipeline.flows --cams pilot` (isolates into data/pilot via "
-            "CCTV_DATA_DIR) or pass allow_pilot_in_place=True."
+            "CCTV_DATA_DIR + CCTV_GOLD_DIR) or pass allow_pilot_in_place=True."
         )
     pilot = cams == "pilot"
     if pilot and refresh_web:
@@ -528,8 +529,9 @@ if __name__ == "__main__":
     # Pilot runs write to data/pilot so the full layers are never overwritten. This must happen
     # before the layers are used (config.DATA is read at import, so re-exec with the env set).
     if "pilot" in sys.argv and "CCTV_DATA_DIR" not in os.environ:
-        base = Path(__file__).resolve().parents[1] / "data"
+        base = config.DEFAULT_DATA  # worktree: main's data; the pilot layers live under it
         prepare_pilot_dir(base, base / "pilot")
         os.environ["CCTV_DATA_DIR"] = str(base / "pilot")
+        os.environ["CCTV_GOLD_DIR"] = str(base / "pilot" / "gold")
         sys.exit(subprocess.call([sys.executable, "-m", "pipeline.flows", *sys.argv[1:]]))
     sys.exit(main())

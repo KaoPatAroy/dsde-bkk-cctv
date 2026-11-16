@@ -28,7 +28,7 @@ MIN_INTERVAL_S = 1.0
 HOST_MIN_INTERVAL_S = {"datagov.mot.go.th": 10.0}
 RAW_WEB = config.DATA / "raw" / "web"
 SILVER = config.DATA / "silver"
-GOLD = config.DATA / "gold"
+GOLD = config.GOLD
 
 _session: requests.Session | None = None
 _host_locks: dict[str, threading.Lock] = {}

@@ -36,6 +36,8 @@ jobs:
               - 'analysis/**'
               - 'labeling/**'
               - 'tests/**'
+              - 'scripts/**'
+              - 'docs/**'
               - 'data/contract/**'
               - 'dashboard/public/data/**'
               - 'pyproject.toml'
@@ -62,6 +64,8 @@ jobs:
         run: uv run ruff check .
       - name: Tests
         run: uv run pytest -q
+      - name: Claim wording (CLAUDE.md "Claims")
+        run: uv run python scripts/check_claims.py
       - name: Contract (mocks + committed dashboard data)
         run: uv run python -m pipeline.validate_contract data/contract/mock dashboard/public/data
 

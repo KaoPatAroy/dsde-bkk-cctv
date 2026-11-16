@@ -55,7 +55,8 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
  │   control : class · hour range · all / weekday / weekend
  │   hover   : exact share + n cameras in that cell · click day → 3.2
  ├ Chart 3.2  Group A vs B donuts                            ← cameras.json + camera_hourly_mix.json
- │   group by: road class (default A = primary 50 · B = secondary 37) · land use · street type
+ │   group by: road class (default A = primary 50 · B = secondary 37) · street type
+│             (no land-use grouping: 83% commercial, other groups 1–11 cameras — remove the button [#67])
  │   donut   : share car / motorcycle / bus / truck · centre = n cameras
  │   row     : "B minus A" in pp per class
  │   note    : grey out groups < 9 cameras; street type is built from the AI mix (circular)

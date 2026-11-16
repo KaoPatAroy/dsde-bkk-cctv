@@ -32,6 +32,7 @@ from pipeline import config
 N_BOOT, SEED = 4000, 20261116
 NEAR_M = 500
 IN_FIRST, IN_LAST = 6, 20  # inside the snapshot schedule: 06:00-20:59
+SLOT_HOUR_EXTRA = 21  # frame_quality has some 21:xx slots, outside the planned schedule
 
 
 def boot_ratio(num: np.ndarray, den: np.ndarray, rng: np.random.Generator,
@@ -70,6 +71,7 @@ def assign_records(rec: pd.DataFrame, study: pd.DataFrame) -> pd.DataFrame:
     rec = rec[rec.ts.notna()].copy()
     rec["hour"] = rec.ts.dt.hour.astype(int)
     rec["inside"] = rec.hour.between(IN_FIRST, IN_LAST)
+    rec["noslot"] = ~rec.inside & (rec.hour != SLOT_HOUR_EXTRA)  # 22:00-05:59, no slots at all
     rec["moto"] = rec.moto_involved.astype(bool)
     return rec.reset_index(drop=True)
 
@@ -80,7 +82,10 @@ def per_camera(rec: pd.DataFrame, usable: pd.DataFrame) -> pd.DataFrame:
     ins = rec[rec.inside].copy()
     ins["u"] = [u.get((c, h), np.nan) for c, h in zip(ins.camera_id, ins.hour)]
     cam = rec.groupby("camera_id").agg(n=("inside", "size"), n_in=("inside", "sum"),
-                                       n_moto=("moto", "sum")).reset_index()
+                                       n_moto=("moto", "sum"),
+                                       n_noslot=("noslot", "sum")).reset_index()
+    cam["n_moto_noslot"] = cam.camera_id.map(
+        rec[rec.moto].groupby("camera_id").noslot.sum()).fillna(0)
     cam["n_moto_in"] = cam.camera_id.map(rec[rec.moto].groupby("camera_id").inside.sum()).fillna(0)
     cam["n_out"] = cam.n - cam.n_in
     cam["share_inside"] = cam.n_in / cam.n
@@ -96,19 +101,30 @@ def hour_profiles(rec: pd.DataFrame, usable: pd.DataFrame, cams: list[str]) -> d
     n_all = rec.groupby("hour").size().reindex(allh, fill_value=0)
     n_moto = rec[rec.moto].groupby("hour").size().reindex(allh, fill_value=0)
     u = usable[usable.camera_id.isin(cams)].groupby("hour").usable_share.mean().reindex(allh)
+    u100 = usable.groupby("hour").usable_share.mean().reindex(allh)
     return {"hour": allh.tolist(), "records_all": n_all.tolist(), "records_moto": n_moto.tolist(),
-            "usable_share_mean_over_cameras": [C.r(x) for x in u.values]}
+            "usable_share_mean_over_cameras": [C.r(x) for x in u.values],
+            "usable_share_profile_label": f"mean over the {len(cams)} cameras with nearby records "
+                                          "(not all 100 cameras)",
+            "n_cameras_in_usable_share_profile": len(cams),
+            "usable_share_mean_all_100_cameras": [C.r(x) for x in u100.values],
+            "n_cameras_in_all_cameras_profile": int(usable.camera_id.nunique())}
 
 
-def outside_block(cam: pd.DataFrame, moto: bool, rng) -> dict:
+def outside_block(cam: pd.DataFrame, moto: bool, rng, strict: bool = False) -> dict:
+    """Share of records outside the planned 06:00-20:59 schedule; strict=True counts only records
+    at 22:00-05:59 (hours with no frame_quality slots at all)."""
     n = cam.n_moto if moto else cam.n
     n_in = cam.n_moto_in if moto else cam.n_in
     sub = n > 0
+    out = (n - n_in).values.astype(float)[sub.values]
+    if strict:
+        out = (cam.n_moto_noslot if moto else cam.n_noslot)[sub].values.astype(float)
     n, n_in = n[sub].values.astype(float), n_in[sub].values.astype(float)
-    out = n - n_in
     res = boot_ratio(out, n, rng)
     per_cam = out / n if len(n) else np.array([])
-    res.update({"n_records": int(n.sum()), "n_outside": int(out.sum()),
+    res.update({"n_records": int(n.sum()),
+                "n_no_slot_hours" if strict else "n_outside": int(out.sum()),
                 "n_inside": int(n_in.sum()),
                 "camera_mean_outside_share": C.r(per_cam.mean()) if len(per_cam) else None,
                 "camera_median_outside_share": C.r(np.median(per_cam)) if len(per_cam) else None})
@@ -147,10 +163,15 @@ def run(data_root: Path, cameras_csv: Path) -> dict:
         "frame_quality_slot_hours": [int(h) for h in slot_hours],
         "n_slots_hour_21": n_21,
         "note_21h": "21:xx slots exist in frame_quality but records at 21:00-21:59 are counted as "
-                    "outside the schedule, per the fixed plan.",
+                    "outside the planned 06:00-20:59 schedule, per the fixed plan; "
+                    "no_slot_hours_share is the strict 22:00-05:59 figure.",
         "outside_schedule_share": {
             "all": outside_block(cam, False, rng),
             "moto": outside_block(cam, True, rng)},
+        "no_slot_hours_share": {
+            "definition": "records at 22:00-05:59, hours with no frame_quality slots at all",
+            "all": outside_block(cam, False, rng, strict=True),
+            "moto": outside_block(cam, True, rng, strict=True)},
         "usable_share_in_record_hours": {
             "pooled_record_weighted": pooled_u,
             "camera_median": C.r(ins.usable_in_record_hours.median()) if len(ins) else None,
@@ -187,14 +208,16 @@ def make_figure(summary: dict, path: Path) -> None:
     ax.axvspan(IN_LAST + 0.5, 23.5, color="#999", alpha=0.18)
     a2 = ax.twinx()
     u = np.array([np.nan if x is None else x for x in p["usable_share_mean_over_cameras"]], float)
-    a2.plot(h, u, color="#222", marker="o", ms=3, label="Camera usable share (25-31 Aug 2026)")
+    a2.plot(h, u, color="#222", marker="o", ms=3,
+            label=f"Usable share, {p['n_cameras_in_usable_share_profile']} cameras with nearby "
+                  "records (25-31 Aug 2026)")
     a2.set_ylim(0, 1.05)
-    a2.set_ylabel("Mean usable share of snapshot slots")
+    a2.set_ylabel("Mean usable share of snapshot slots\n(cameras with nearby records only)")
     ho, hm = ax.get_legend_handles_labels()
     h2, l2 = a2.get_legend_handles_labels()
     ax.legend(ho + h2, hm + l2, loc="upper left", fontsize=8, framealpha=0.95)
     o = summary["outside_schedule_share"]["all"]
-    ax.set_title(f"Crash-record hours vs camera snapshot hours (grey = outside schedule; "
+    ax.set_title(f"Crash-record hours vs camera snapshot hours (grey = outside planned schedule; "
                  f"{100 * o['value']:.0f}% of {o['n_records']} records)", fontsize=10)
     fig.text(0.99, 0.005, "Records 2025-26 (MOT TRAMS) vs one August-2026 camera week; counts, not risk",
              ha="right", va="bottom", fontsize=7, color="#666")
@@ -218,6 +241,7 @@ def main() -> None:
     s = res["summary"]
     print({k: s[k] for k in ("n_records", "n_records_moto", "n_cameras", "n_cameras_with_moto")})
     print("outside", s["outside_schedule_share"])
+    print("no-slot hours", s["no_slot_hours_share"])
     print("usable", s["usable_share_in_record_hours"])
     print("hours", s["hour_profile"])
 

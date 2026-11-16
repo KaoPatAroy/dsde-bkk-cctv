@@ -17,7 +17,7 @@ Which cameras pass the quality gate at night but show little of the road?
 
   (RMS contrast of the road region, scaled down by the share crushed to black or blown out). Higher = more of the road visible in the snapshot.
 - **Validation:** 20-frame contact sheet (10 highest and 10 lowest camera scores, each camera shown by its night frame whose own score is closest to the camera median, shuffled with a fixed seed, labelled with a letter only, key in a separate file). Spearman between camera score and eye rank.
-- **Night motorcycle ratio:** Spearman at camera level between the score and the night motorcycle measure, for cameras with a human-labelled night frame (hour >= 19; Kao's labels + yolo26m-640 at conf 0.25, as in `analysis/rq1_figure.py`). Primary measure = AI/human motorcycle count ratio (pooled over the camera's labelled night frames; undefined if the human count is 0). Secondary: human motorcycle share, AI motorcycle share. Permutation p-value (10,000, fixed seed).
+- **Night motorcycle ratio:** Spearman at camera level between the score and the night motorcycle measure, for cameras with a human-labelled night frame (hour >= 19; Kao's labels + yolo26m-640 at conf 0.25, as in `analysis/rq1_figure.py`). **Caveat: the yolo26m-640 motorcycle counts failed the pre-registered accuracy rule (RQ1) and are not validated; the AI/human ratio and AI share below are exploratory.** Primary measure = AI/human motorcycle count ratio (pooled over the camera's labelled night frames; undefined if the human count is 0). Secondary: human motorcycle share, AI motorcycle share. Permutation p-value (10,000, fixed seed).
 
 ## Results
 
@@ -46,6 +46,8 @@ Next ten: 595, 88, 1361, 1408, 36, 1589, 412, 529, 170, 913. Highest: 1078 (0.24
 **Eye rank by AI reviewer (Claude), not a human**, ranked blind to the key from `night_visibility_sheet.png` (1 = most road visible); ranks in `docs/findings/night_visibility_eye_rank.json`. **Spearman(score, eye) = 0.45, permutation p = 0.050, n = 20.** That is a moderate agreement, not a strong one. The largest disagreements: cam 1078 (highest score, ranked 18th by eye: a hazy, dim frame whose contrast comes from bright light sources), cam 939 (highest-score group; large black share), cam 124 and 332 and 542 (low score but a clearly readable road in the sheet). The score separates the two groups only weakly because contrast also rises with bright signs and headlights, which are not road. The sheet is left in the repo for a human re-check; the AI rank should be replaced by a human rank before this validation is quoted as agreement with human judgement.
 
 ### Association with the night motorcycle ratio (exploratory)
+The AI motorcycle counts (yolo26m-640) failed the pre-registered accuracy rule (RQ1) and are not validated, so the AI-based measures below are exploratory only.
+
 20 cameras have a human-labelled night frame (one frame each, so a camera's value rests on a single frame). Of these, the measure is defined for n cameras as below.
 
 | measure | n cameras | Spearman rho | permutation p |
@@ -54,7 +56,7 @@ Next ten: 595, 88, 1361, 1408, 36, 1589, 412, 529, 170, 913. Highest: 1078 (0.24
 | human motorcycle share | 17 | -0.04 | 0.89 |
 | AI motorcycle share | 14 | 0.33 | 0.26 |
 
-n is small and each camera has a single labelled night frame, so these are **too small to conclude anything**; the intervals are wide and none is distinguishable from zero. They are reported as a null, not dropped. No claim that low road visibility lowers or raises the detector's motorcycle ratio.
+n is small and each camera has a single labelled night frame, so these are **too small to conclude anything**; no confidence intervals are computed (only the permutation p), and none of the correlations is distinguishable from zero. They are reported as a null, not dropped. No claim that low road visibility lowers or raises the detector's motorcycle ratio.
 
 ## Limits
 - Fixed box, not the real road: sky, buildings, signs and shop lights inside the box count towards contrast; roads that sit off-centre or high in the frame are missed. The polygon step was not done.

@@ -49,3 +49,14 @@ def test_adjacent_bins_merge():
     )
     ev = ft.merge_events(ft.bin_table(fq), fq, 0.20)
     assert len(ev) == 1 and ev[0]["n_bins"] >= 2
+
+
+def test_events_list_camera_ids_and_expected_range():
+    fq = make()
+    bins = ft.bin_table(fq)
+    ev = ft.merge_events(bins, fq, 0.20)[0]
+    assert ev["camera_ids"] == ["c0", "c1", "c2"]
+    assert ev["n_cameras_expected_in_event_bins"] == {"min": 10, "max": 10}
+    res = ft.run(fq)
+    assert res["thresholds"]["10"]["events"][1]["camera_ids"] == ["c0"]
+    json.dumps(res, allow_nan=False)

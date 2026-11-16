@@ -29,7 +29,7 @@
   21
  ],
  "n_slots_hour_21": 354,
- "note_21h": "21:xx slots exist in frame_quality but records at 21:00-21:59 are counted as outside the schedule, per the fixed plan.",
+ "note_21h": "21:xx slots exist in frame_quality but records at 21:00-21:59 are counted as outside the planned 06:00-20:59 schedule, per the fixed plan; no_slot_hours_share is the strict 22:00-05:59 figure.",
  "outside_schedule_share": {
   "all": {
    "n_cameras": 23,
@@ -56,6 +56,35 @@
    "n_inside": 120,
    "camera_mean_outside_share": 0.18,
    "camera_median_outside_share": 0.162
+  }
+ },
+ "no_slot_hours_share": {
+  "definition": "records at 22:00-05:59, hours with no frame_quality slots at all",
+  "all": {
+   "n_cameras": 23,
+   "value": 0.185,
+   "ci95": [
+    0.153,
+    0.285
+   ],
+   "n_records": 372,
+   "n_no_slot_hours": 69,
+   "n_inside": 287,
+   "camera_mean_outside_share": 0.263,
+   "camera_median_outside_share": 0.156
+  },
+  "moto": {
+   "n_cameras": 6,
+   "value": 0.153,
+   "ci95": [
+    0.119,
+    0.17
+   ],
+   "n_records": 150,
+   "n_no_slot_hours": 23,
+   "n_inside": 120,
+   "camera_mean_outside_share": 0.078,
+   "camera_median_outside_share": 0.069
   }
  },
  "usable_share_in_record_hours": {
@@ -178,7 +207,36 @@
    0.967,
    null,
    null
-  ]
+  ],
+  "usable_share_profile_label": "mean over the 23 cameras with nearby records (not all 100 cameras)",
+  "n_cameras_in_usable_share_profile": 23,
+  "usable_share_mean_all_100_cameras": [
+   null,
+   null,
+   null,
+   null,
+   null,
+   null,
+   0.871,
+   0.767,
+   0.851,
+   0.993,
+   0.991,
+   0.988,
+   0.989,
+   0.982,
+   0.99,
+   0.99,
+   0.993,
+   0.99,
+   0.991,
+   0.992,
+   0.99,
+   0.992,
+   null,
+   null
+  ],
+  "n_cameras_in_all_cameras_profile": 100
  },
  "wording": "Hour is local Asia/Bangkok time of the record (2025-26); camera usable share is from 25-31 Aug 2026 (status ok over all expected slots, missing counts as not usable). Association only."
 }

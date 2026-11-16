@@ -5,7 +5,7 @@ results. Every result is reported, including the ones that are awkward. Associat
 unit; a missing or blank picture is not zero traffic; nothing here is flow, speed or risk.
 
 Question: how much of the photo loss comes from network-wide events, and how much from individual cameras?
-Use: an ops triage rule, i.e. call the network team or send a technician.
+Use: an ops triage rule, i.e. call the network team or check individual cameras (causes are not observed).
 
 Code `pipeline/failure_triage.py`, output `data/gold/failure_triage.json`, figure
 `docs/findings/figures/failure_triage.png`, test `tests/test_failure_triage.py`.
@@ -36,7 +36,7 @@ lost per bin is 1 %, 90th percentile 2 %, maximum 100 %.
 
 20 % and 30 % give identical results: no bin has a lost share between 20 % and 30 %. The loss share per bin is
 either a few percent or far above 30 %, so the event definition is not sensitive in that range. At 10 % two more
-small events appear (25 Aug 07:10 with only 10 cameras expected, 13 % lost; 28 Aug 13:10-13:40, 12 cameras,
+small events appear (25 Aug 07:10 with 76 cameras expected, 10 of them lost = 13.2 %; 28 Aug 13:10-13:40, 12 cameras,
 all `frozen`). These are not network events by any reasonable reading, so 10 % is too low to separate network
 from camera problems.
 
@@ -51,8 +51,8 @@ from camera problems.
 | blur | 0 | 2 | 2 |
 | **Total** | **1,947** | **658** | **2,605** |
 
-Missing and blank are almost entirely shared (97 % and 89 %). Frozen, corrupt and blur are camera problems
-(frozen: 97 % specific). The 10 % and 30 % tables are in the JSON.
+Missing and blank are almost entirely shared (97 % and 89 %). Frozen, corrupt and blur are camera-specific under
+this timing rule; the cause is unknown (frozen: 97 % specific). The 10 % and 30 % tables are in the JSON.
 
 ### Network events at 20 % (Asia/Bangkok local time)
 
@@ -105,11 +105,11 @@ clock offset) have status `ok` and are not part of either count here.
 
 ## Ops triage rule (use)
 
-1. At a 10-min bin, compute the share of cameras whose photo is missing, blank, corrupt or frozen.
+1. At a 10-min bin, compute the share of cameras whose status is not `ok` (missing, blank, frozen, corrupt, blur).
 2. At least 20 % lost: treat as a **network or source event**. Call the network team, do not dispatch
    technicians. Check again after one or two bins; most spikes here last one bin, the 27 Aug outage 3 hours.
-3. Below 20 %: **camera-specific**. Rank cameras by their own lost slots and dispatch a technician for
-   cameras that keep failing (here: 150, 938, 939, 206, 395 first, then 500).
+3. Below 20 %: **camera-specific**. Rank cameras by their own lost slots and consider a technician check for
+   cameras that keep failing (cause unknown: the data only show that the loss is camera-specific in timing) (here: 150, 938, 939, 206, 395 first, then 500).
 4. Do not set the threshold at 10 %: it adds events driven by a handful of cameras (12 `frozen` cameras at
    once is more likely a shared feed issue or a coincidence, we cannot tell from this data).
 
@@ -122,5 +122,6 @@ the share unstable.
 - One week, 100 cameras, 6 network events; the 27 Aug outage dominates the shared count.
 - Which cameras are "expected" per bin comes from the slot inventory; the 20 %/30 % result does not depend on
   the exact threshold, but the 10 % result depends on bins with few cameras.
+- Each event in the JSON lists the affected `camera_ids` (and the range of cameras expected in its bins).
 - Causes (network, server, camera hardware, power) are not observed. Shared vs specific is only a statement
   about timing.

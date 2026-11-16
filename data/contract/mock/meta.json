@@ -1,1 +1,1 @@
-{"contract_version":"0.3.0","generated_at":"2026-11-16T13:29:14","is_mock":true,"date_start":"2026-08-25","date_end":"2026-08-31","classes":["car","motorcycle","bus","truck","person"]}
+{"contract_version":"0.4.0","generated_at":"2026-11-16T15:33:23","is_mock":true,"date_start":"2026-08-25","date_end":"2026-08-31","classes":["car","motorcycle","bus","truck","person"]}

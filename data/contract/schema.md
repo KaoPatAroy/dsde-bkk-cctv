@@ -146,6 +146,18 @@ One object. Every section comes from an existing pipeline output; a section with
 | coverage | object \| null | crash-record coverage by cameras (counts of records, never risk) |
 | pending | string[] | sections without data yet |
 
+## `camera_frames.json` + `frames/{camera_id}/{HH}.jpg` (added in contract 0.4.0) — hourly photo strip
+One row per camera × hour (06–21) on ONE day (`date`, currently 2026-08-28): the usable frame closest to HH:30,
+with the active detector's boxes drawn on it. Use it to step through a camera's day (e.g. day vs night) and to
+**see** what the AI detects. An hour without a usable frame has `path = null` (missing, never zero traffic).
+| field | type | note |
+|---|---|---|
+| camera_id | string | |
+| date / hour | string / int | `"2026-08-28"`, 6–21 |
+| path | string \| null | relative path, e.g. `frames/915/20.jpg` |
+| ts | string \| null | capture time of that frame (file-name time) |
+| ai_vehicles / ai_motorcycles | int \| null | boxes drawn (car+motorcycle+bus+truck / motorcycle) at the active count threshold — detector output, not validated |
+
 ## `thumbs/{camera_id}.jpg`
 One representative frame per camera (later: with detection boxes drawn).
 

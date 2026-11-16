@@ -14,7 +14,7 @@ We check which Bangkok CCTV frames a computer can trust, let AI count the vehicl
 
 ```mermaid
 flowchart LR
-  A["1. Collect<br/>CCTV images +<br/>6 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use? (96% usable)"]
+  A["1. Collect<br/>CCTV images +<br/>7 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use? (96% usable)"]
   B --> C["3. AI counts<br/>cars, motorcycles,<br/>buses, trucks"]
   C --> D["4. Check AI<br/>vs 100 human-counted<br/>frames: AI fails for<br/>motorcycles (12% vs 32%)"]
   D --> E["5. Show<br/>Dashboard: what is<br/>checked vs what the<br/>AI only says"]
@@ -27,7 +27,7 @@ flowchart LR
 ```mermaid
 flowchart LR
   IMG[("CCTV images<br/>61,319 snapshots<br/>100 cameras")]
-  WEB[("6 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list")]
+  WEB[("7 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list,<br/>district boundaries")]
 
   subgraph BRONZE["BRONZE - checked raw data"]
     INV["Inventory + 10-min slots<br/>(what exists, what is missing)"]

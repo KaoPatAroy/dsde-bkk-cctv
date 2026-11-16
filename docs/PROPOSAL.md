@@ -148,7 +148,7 @@ validation check."*
 | RQ2-RQ4 Typology, context, rain | Illustration of what one would wrongly conclude by trusting the detector (e.g. the rain effect is smaller than the detector error) | Detector output, not validated |
 | RQ5 Count-next list | Where manual counts are needed first, since AI counts cannot replace them | Kept |
 
-**Unchanged:** the data engineering (ingest, repair, quality gate, Prefect flow, CI), the 6 scraped sources,
+**Unchanged:** the data engineering (ingest, repair, quality gate, Prefect flow, CI), the 7 scraped sources (district boundaries added 16 Nov),
 the dashboard (it now marks detector numbers "not validated") and every non-claim in A7.
 
 **Next step if more time or data:** confirm the exploratory correction on a fresh labelled set, with a pass

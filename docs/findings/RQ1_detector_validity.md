@@ -79,6 +79,21 @@ class, and one scale factor per class. It is then checked on 24 unseen TEST dayt
 So a correction could make **pooled** shares usable, but with 24 test frames this is a lead to test on
 new labels, not a validated measurement. The pre-registered verdict stands.
 
+## Result 5 (EXPLORATORY): upscaling and newer detectors do not fix it
+
+Plan and pass rule were written in issue #49 *before* running (`docs/reports/A6d_resolution_and_open_vocab.md`).
+Five more setups were tested the same way: Lanczos ×2 upscaling with yolo26m and yolo26x at 1280 px, learned 4×
+super-resolution (Real-ESRGAN) with yolo26m, and two open-vocabulary detectors (YOLO-World, OWLv2).
+
+- **No setup passes for motorcycles**, uncalibrated or calibrated.
+- Upscaling gave **no improvement** (calibrated motorcycle share −8 to −11 pp vs −1 to −6 pp at normal size).
+- OWLv2 came closest after calibration (share −0.8 pp, but count error 36% vs the 30% limit); car passes for it.
+- Caveats: some uncalibrated rows are uninformative because the fixed threshold grid does not suit these models'
+  score ranges, and the calibrated motorcycle threshold sits at the 0.10 floor for most setups.
+
+So the problem is not only low resolution: the tested detectors miss or mis-count Bangkok motorcycles in these
+snapshots either way.
+
 ## What this means
 
 1. **Public 352×288 CCTV snapshots plus off-the-shelf detectors undercount motorcycles by about two thirds**,

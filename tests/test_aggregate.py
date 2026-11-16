@@ -134,7 +134,7 @@ def _hourly_rows(n_cams=100):
 
 def _write_set(d, cams=None, hourly=None, fq=None, meta_over=None, model_eval=None):
     cams = cams if cams is not None else [_cam(str(i)) for i in range(100)]
-    meta = dict(contract_version="0.2.0", generated_at="x", is_mock=False, date_start="2026-08-25",
+    meta = dict(contract_version="0.3.0", generated_at="x", is_mock=False, date_start="2026-08-25",
                 date_end="2026-08-31", classes=["car", "motorcycle", "bus", "truck", "person"],
                 provisional=True, provisional_reason="test")
     meta.update(meta_over or {})

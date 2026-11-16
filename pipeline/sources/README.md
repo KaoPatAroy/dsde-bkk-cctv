@@ -1,12 +1,25 @@
 # Scrapers (`pipeline/sources/`)
 
 All modules: shared `_http.py` (one `requests.Session`, User-Agent `dsde-bkk-cctv student research (Chulalongkorn)`,
-<= 1 request/second **per process** (not enforced across processes: run one fetching process per host), retries with exponential backoff). Every raw response is cached in
+<= 1 request/second per host **per process** (10 s for hosts that ask for it; not enforced across processes: run one fetching process per host), retries with exponential backoff). Every raw response is cached in
 `data/raw/web/<source>/` (gitignored) with a `*.meta.json` sidecar (URL, method, status, `fetched_at`, bytes);
 re-runs read the cache unless `--refresh`. Tidy outputs go to `data/silver/<source>.parquet` (gitignored).
 Run any module with `python -m uv run python -m pipeline.sources.<module>`; the join is
 `python -m pipeline.enrich` (writes the committed `data/gold/camera_context.parquet` and
 `camera_hourly_rain.parquet`). Numbers per source are in `docs/reports/A4_sources.md`.
+
+## Compliance check (robots.txt, 16 Nov 2026)
+
+| Host | robots.txt | What we request | Delay used |
+|---|---|---|---|
+| `data.go.th` (BMA camera list, OTP 2022) | `Allow: /` for all agents | CKAN `package_show` + file downloads | 1 s |
+| `datagov.mot.go.th` (MOT crash records) | `Disallow: /api/`, `Crawl-Delay: 10` | **direct CSV downloads only** under `/dataset/.../download/` (allowed); the CKAN API is **not** called | **10 s** (`HOST_MIN_INTERVAL_S`) |
+| `weather.bangkok.go.th` (BMA rain) | none (404) | rain-history form and station pages | 1 s |
+| `mapportal.ldd.go.th` (LDD land use) | none (404) | ArcGIS REST queries | 1 s |
+| `overpass-api.de` (OSM roads, district boundaries) | not served; follows the Overpass usage policy (few, cached queries) | 2 cached queries | 1 s |
+
+Each request sends a generic User-Agent, every raw response is cached so re-runs make no requests, and the
+source URL is cited in each module and in `docs/DATA_SOURCES.md`. Data are public, non-personal open data.
 
 All sources were fetched on **2026-11-12** (Asia/Bangkok). Licence notes are what the portals state; none of the
 data contains personal information.

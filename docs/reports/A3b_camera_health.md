@@ -172,8 +172,9 @@ Offsets (overlay minus file time): 31 cameras within 10 s, 5 with |offset| 10 s 
 139, 230, 136, 137, 169, 228), which suggests a shared clock source about 5.5 minutes ahead; 135 (+297 s) and
 556 (+280 s) are near it. 118 is 8 minutes behind. 30 cameras show no overlay, 11 show an overlay OCR could
 not read (206, 224, 1039, 1071, 141, 186, 211, 212, 215, 219, 250), and 3 (158, 233, 569) were read
-inconsistently. Nothing here says whether the overlay clock or the file-name clock is right; the file-name
-clock is the downloader's and is what the rest of this project uses.
+inconsistently. The project takes the file-name time as the reference time (it is what the rest of the project
+uses), so a difference is read as the camera's clock setting; these cameras are candidates for an operator to
+check.
 
 ## 6. Limits and doubts
 

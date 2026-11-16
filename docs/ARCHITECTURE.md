@@ -121,7 +121,7 @@ DE = data engineering, Scraping = web data collection, DS = data science, BI = d
 
 1. A camera photo arrives. We note the camera and time from the file name and the real file type (some `.jpg` files are really PNG).
 2. The quality gate asks: is it blank, frozen (identical to the last photo), corrupt, too blurry? If yes, the slot is marked and **not** sent on.
-3. A usable frame goes to the detector, which counts vehicles it can see. (We checked this step against 100 human-counted frames: it misses about two thirds of motorcycles.)
+3. A usable frame goes to the detector, which counts vehicles it can see. (We checked this step against 100 human-counted frames: it finds about 1 in 4 of the motorcycles a person counts.)
 4. Counts become hourly shares per camera (for example motorcycle share among visible vehicles).
 5. Scraped tables add context: road type, land use, nearest rain gauge.
 6. Analysis looks for street types, rain differences and sites to count next.

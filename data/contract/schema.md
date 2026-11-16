@@ -139,7 +139,7 @@ One object. Every section comes from an existing pipeline output; a section with
 | field | type | note |
 |---|---|---|
 | rq0 | object \| null | trust layer (RQ0, final) |
-| rq1_by_band[] | | `band` = `day` \| `dusk` \| `night` \| `dawn` \| `all`; shares are % of visible vehicles (car+motorcycle+bus+truck); human = 100 blind human frames, AI = the dashboard detector |
+| rq1_by_band[] | | `band` = `day` \| `dusk` \| `night` \| `dawn` \| `all`; `n_cameras`, `human_ci95` / `ai_ci95` (% share) and `diff_ci95` (pp) = camera-level bootstrap 95% intervals [low, high] (added in 0.4.1, null if not computed); shares are % of visible vehicles (car+motorcycle+bus+truck); human = 100 blind human frames, AI = the dashboard detector |
 | rq1_verdict | object \| null | pre-registered verdict; `detectors_passing` counts detectors passing any class on TEST day frames |
 | fix_attempts[] | | EXPLORATORY fixes (not pre-registered); `moto_share_bias_pp` (pp) and `moto_mae_pct` (%) on TEST day frames, null = no data |
 | camera_health[] \| null | | per camera: `score` 0–1 (1 = healthy), `reasons` (plain text) |

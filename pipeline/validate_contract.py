@@ -68,7 +68,8 @@ BY_LIGHT = {
 FINDINGS = {"rq0": "dict?", "rq1_by_band": "list", "rq1_verdict": "dict?", "fix_attempts": "list",
             "camera_health": "list?", "coverage": "dict?", "pending": "[s]"}
 RQ0 = {"usable_pct": "n", "n_slots": "i", "n_usable": "i", "worst_camera": "s", "worst_usable_pct": "n"}
-RQ1_BAND = {"band": "s", "n_frames": "i", "human_moto_share_pct": "n", "ai_moto_share_pct": "n",
+RQ1_BAND = {"band": "s", "n_frames": "i", "n_cameras": "i?", "human_ci95": "list?", "ai_ci95": "list?",
+            "diff_ci95": "list?", "human_moto_share_pct": "n", "ai_moto_share_pct": "n",
             "human_moto_per_frame": "n", "ai_moto_per_frame": "n"}
 RQ1_VERDICT = {"detectors_tested": "i", "detectors_passing": "i", "decision": "s",
                "ai_labeller_accepted": "b"}

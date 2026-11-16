@@ -80,10 +80,9 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
  │   rows = 11 setups (calibration, upscale ×2/×4, YOLO-World, OWLv2 …)
  │   cols = motorcycle share bias (pp) · count error (%) · passes ✓/✗ · tag "exploratory"
  │   option: dot plot x = share bias, y = count error, pass box drawn (±5 pp, ≤30%)
- └ Chart 4.5  Where the AI misses most (lead)                ← data/gold/analysis/context_validity.json
+ └ Chart 4.5  Where the AI misses most (lead)                ← findings.json where_ai_misses (0.5.1)
      bars: AI/human motorcycle ratio, primary vs secondary roads + CI
      caption: "lead, ~25 cameras each; road type goes with view distance & traffic"
-     (needs this file in the contract first — ask Person A)
 
 ══════════════════════════════════════════════════════════════════════════════════════════════
 5. TRUST  (route "/trust")                                     [built + #67 timeline]

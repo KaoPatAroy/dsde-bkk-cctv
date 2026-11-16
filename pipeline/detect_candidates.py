@@ -166,18 +166,22 @@ def detect_frame_tiled(model, img: np.ndarray, predict_fn=_predict):
     return cls, conf, boxes
 
 
-def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame) -> dict:
-    from ultralytics import RTDETR, YOLO
+def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame,
+               model=None, predict_fn=_predict, imgsz: int = IMGSZ) -> dict:
+    """Run one config on ``frames`` -> eval_candidates/<name>.parquet.
 
-    wpath = Path(weights) if Path(weights).suffix == ".pt" else MODEL_DIR / f"{weights}.pt"
-    model = (RTDETR if "rtdetr" in wpath.name else YOLO)(str(wpath))
+    ``model``/``predict_fn`` let another backend (pipeline.detect_resolution) reuse this loop; a
+    ``predict_fn(model, imgs)`` returns one (cls, conf, xyxy) per image in ORIGINAL frame pixels.
+    """
+    if model is None:
+        model = _load(weights)
     rows_all = frames.rows()
     pool = ThreadPoolExecutor(READ_WORKERS)
     out_rows: list[dict] = []
     failed: list[str] = []
     t_infer = 0.0
     # warm-up so CUDA init / cudnn autotune is not billed to the first batch
-    _predict(model, [np.zeros((*WARMUP_HW, 3), dtype=np.uint8)])
+    predict_fn(model, [np.zeros((*WARMUP_HW, 3), dtype=np.uint8)])
     t_start = time.time()
     for bi in range(0, len(rows_all), BATCH):
         batch = rows_all[bi:bi + BATCH]
@@ -186,13 +190,13 @@ def run_config(name: str, weights: str, tile: bool, frames: pl.DataFrame) -> dic
         failed += [m[2] for m, im in zip(batch, imgs, strict=True) if im is None]
         t0 = time.time()
         if tile:
-            outs = [detect_frame_tiled(model, im) for _, im in valid]
+            outs = [detect_frame_tiled(model, im, predict_fn) for _, im in valid]
         else:
-            outs = _predict(model, [im for _, im in valid])
+            outs = predict_fn(model, [im for _, im in valid])
         t_infer += time.time() - t0
         for (m, _), (c, p, b) in zip(valid, outs, strict=True):
             meta = {"camera_id": m[0], "ts": m[1], "path": m[2]}
-            out_rows += boxes_to_rows(meta, c, p, b, name, IMGSZ)
+            out_rows += boxes_to_rows(meta, c, p, b, name, imgsz)
     pool.shutdown()
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     det = pl.DataFrame(out_rows, schema=SCHEMA).sort("camera_id", "ts", "conf")

@@ -8,6 +8,8 @@ are close or look alike), figures `docs/findings/figures/camera_health_*.png`, v
 `docs/reports/data/A3b_view_shift_sensitivity.csv`. Code: `pipeline/camera_health.py`; tests in
 `tests/test_camera_health.py`.
 
+Related: lost photos split into network-wide events vs single-camera failures (A19) are in [A3d](A3d_failure_triage.md).
+
 How to run (OCR needs the optional dependency group; without it use `--skip-ocr`):
 
 ```

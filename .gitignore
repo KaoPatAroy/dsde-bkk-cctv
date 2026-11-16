@@ -26,7 +26,8 @@ dashboard/dist/
 .vercel/
 
 # --- local tooling / secrets ---
-.claude/
+**/.claude/*
+!/.claude/launch.json
 .env
 .env.*
 !.env.example

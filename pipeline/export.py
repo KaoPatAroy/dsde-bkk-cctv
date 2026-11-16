@@ -22,10 +22,10 @@ import cv2
 import numpy as np
 import polars as pl
 
-from pipeline import config, detector
+from pipeline import config, detector, findings
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.2.0"  # same as pipeline.make_mocks
+CONTRACT_VERSION = "0.3.0"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (
@@ -322,6 +322,7 @@ def main() -> None:
         "camera_hourly_mix.json": build_hourly(),
         "frame_quality.json": build_frame_quality(a.data_root),
         "model_eval.json": ev["model_eval"],
+        "findings.json": findings.build(a.data_root),
         **{f"{name}.json": rows for name, rows in sections.items()},
     }
     for name, obj in files.items():

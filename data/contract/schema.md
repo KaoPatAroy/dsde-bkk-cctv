@@ -123,6 +123,29 @@ Other fields (`reference_source`, `ai_accepted_classes`, `decision_detail`, `sel
 | reasons | string[] | plain-language reasons |
 | confidence | string | `low` \| `medium` \| `high` |
 
+## `findings.json` (added in contract 0.3.0) — headline numbers for the Story page
+One object. Every section comes from an existing pipeline output; a section without data is `null` (or `[]`) and is listed in `pending`.
+```json
+{ "rq0": { "usable_pct": 95.9, "n_slots": 62813, "n_usable": 60208, "worst_camera": "150", "worst_usable_pct": 79.7 },
+  "rq1_by_band": [{ "band": "day", "n_frames": 55, "human_moto_share_pct": 32.0, "ai_moto_share_pct": 12.0,
+                    "human_moto_per_frame": 3.67, "ai_moto_per_frame": 1.02 }],
+  "rq1_verdict": { "detectors_tested": 6, "detectors_passing": 0, "decision": "no detector meets ...", "ai_labeller_accepted": false },
+  "fix_attempts": [{ "id": "calibration:yolo26m-640", "label": "yolo26m-640 + calibration (exploratory)", "exploratory": true,
+                     "moto_share_bias_pp": -1.2, "moto_mae_pct": 76.0, "passes_moto": false, "valid_classes": ["car"] }],
+  "camera_health": [{ "camera_id": "150", "score": 0.4, "reasons": ["..."] }],
+  "coverage": { "...": "camera coverage of crash-record locations (issue #51; shape documented when it lands)" },
+  "pending": ["camera_health", "coverage"] }
+```
+| field | type | note |
+|---|---|---|
+| rq0 | object \| null | trust layer (RQ0, final) |
+| rq1_by_band[] | | `band` = `day` \| `dusk` \| `night` \| `dawn` \| `all`; shares are % of visible vehicles (car+motorcycle+bus+truck); human = 100 blind human frames, AI = the dashboard detector |
+| rq1_verdict | object \| null | pre-registered verdict; `detectors_passing` counts detectors passing any class on TEST day frames |
+| fix_attempts[] | | EXPLORATORY fixes (not pre-registered); `moto_share_bias_pp` (pp) and `moto_mae_pct` (%) on TEST day frames, null = no data |
+| camera_health[] \| null | | per camera: `score` 0–1 (1 = healthy), `reasons` (plain text) |
+| coverage | object \| null | crash-record coverage by cameras (counts of records, never risk) |
+| pending | string[] | sections without data yet |
+
 ## `thumbs/{camera_id}.jpg`
 One representative frame per camera (later: with detection boxes drawn).
 

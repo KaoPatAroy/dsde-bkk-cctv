@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.2.0"
+CONTRACT_VERSION = "0.3.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -235,6 +235,24 @@ def main() -> None:
              "confidence": ["low", "medium", "high"][i % 3]}
         for i, c in enumerate(ranked)
     ]
+    findings = {
+        "rq0": {"usable_pct": 90.0, "n_slots": 1000, "n_usable": 900, "worst_camera": cameras[0]["camera_id"],
+                "worst_usable_pct": 50.0},
+        "rq1_by_band": [
+            {"band": b, "n_frames": n, "human_moto_share_pct": h, "ai_moto_share_pct": a,
+             "human_moto_per_frame": round(h / 10, 2), "ai_moto_per_frame": round(a / 10, 2)}
+            for b, n, h, a in [("day", 10, 30.0, 15.0), ("dusk", 5, 25.0, 10.0), ("night", 5, 30.0, 5.0),
+                               ("dawn", 5, 35.0, 20.0), ("all", 25, 30.0, 12.0)]],
+        "rq1_verdict": {"detectors_tested": 2, "detectors_passing": 0,
+                        "decision": "MOCK: no detector meets the rule", "ai_labeller_accepted": False},
+        "fix_attempts": [{"id": "calibration:mock", "label": "MOCK detector + calibration (exploratory)",
+                          "exploratory": True, "moto_share_bias_pp": -2.0, "moto_mae_pct": 60.0,
+                          "passes_moto": False, "valid_classes": ["car"]}],
+        "camera_health": [{"camera_id": c["camera_id"], "score": round(1 - i * 0.1, 2),
+                           "reasons": [f"MOCK: reason {i + 1}"]} for i, c in enumerate(cameras[:5])],
+        "coverage": {"note": "MOCK: coverage summary (shape documented when issue #51 lands)"},
+        "pending": [],
+    }
     meta = {
         "contract_version": CONTRACT_VERSION,
         "generated_at": datetime.now().isoformat(timespec="seconds"),
@@ -253,6 +271,7 @@ def main() -> None:
     _write("street_types.json", street_types)
     _write("rain_effect.json", rain_effect)
     _write("survey_priority.json", survey)
+    _write("findings.json", findings)
     print(f"  thumbs: {sum(1 for c in cameras if c['thumb'])}/{len(cameras)} cameras")
 
 

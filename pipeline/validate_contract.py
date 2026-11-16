@@ -65,6 +65,16 @@ BY_LIGHT = {
     "lighting": "s", "class": "s", "precision": "n?", "recall": "n?", "f1": "n?",
     "count_mae_pct": "n?", "share_bias_pp": "n?",
 }
+FINDINGS = {"rq0": "dict?", "rq1_by_band": "list", "rq1_verdict": "dict?", "fix_attempts": "list",
+            "camera_health": "list?", "coverage": "dict?", "pending": "[s]"}
+RQ0 = {"usable_pct": "n", "n_slots": "i", "n_usable": "i", "worst_camera": "s", "worst_usable_pct": "n"}
+RQ1_BAND = {"band": "s", "n_frames": "i", "human_moto_share_pct": "n", "ai_moto_share_pct": "n",
+            "human_moto_per_frame": "n", "ai_moto_per_frame": "n"}
+RQ1_VERDICT = {"detectors_tested": "i", "detectors_passing": "i", "decision": "s",
+               "ai_labeller_accepted": "b"}
+FIX = {"id": "s", "label": "s", "exploratory": "b", "moto_share_bias_pp": "n?", "moto_mae_pct": "n?",
+       "passes_moto": "b", "valid_classes": "[s]"}
+HEALTH = {"camera_id": "s", "score": "n", "reasons": "[s]"}
 STREET = {
     "street_type": "s", "n_cameras": "i", "description": "s",
     **{f"share_{c}": "n" for c in CLASSES[:4]},
@@ -291,6 +301,21 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: score outside 0-1")
 
         check_rows(sp, SURVEY, "survey_priority.json", errs, s_extra)
+    if (d / "findings.json").exists():  # added in contract 0.3.0
+        fi = load("findings.json")
+        check_obj(fi, FINDINGS, "findings.json", errs)
+        if isinstance(fi, dict):
+            if isinstance(fi.get("rq0"), dict):
+                check_obj(fi["rq0"], RQ0, "findings.rq0", errs)
+            if isinstance(fi.get("rq1_verdict"), dict):
+                check_obj(fi["rq1_verdict"], RQ1_VERDICT, "findings.rq1_verdict", errs)
+            check_rows(fi.get("rq1_by_band") or [], RQ1_BAND, "findings.rq1_by_band", errs)
+            check_rows(fi.get("fix_attempts") or [], FIX, "findings.fix_attempts", errs)
+            if isinstance(fi.get("camera_health"), list):
+                check_rows(fi["camera_health"], HEALTH, "findings.camera_health", errs)
+            for k in ("rq0", "rq1_verdict", "camera_health", "coverage"):
+                if fi.get(k) is None and k not in (fi.get("pending") or []):
+                    errs.append(f"findings.json: '{k}' is null but not listed in pending")
     return errs
 
 

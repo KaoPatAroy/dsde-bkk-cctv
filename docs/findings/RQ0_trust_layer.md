@@ -19,6 +19,11 @@
 - **No camera was detected turning or moving, and no two cameras show the same view** (118/120 and 603/604 look
   at the same junction from different angles). The move check only catches large moves.
 
+**Rain and usable photos (A15, exploratory, plan fixed in issue #64):** within the same camera and hour of day,
+the usable share in rain hours vs dry hours differs by a median of 0.0 pp (mean +0.4 pp, 95% CI −0.4 to +1.3;
+97 cameras). No clear link between rain and unusable photos (association only; nearest gauge ~850 m away).
+Report: `docs/reports/A9_context_validity.md`.
+
 ## Headline
 
 - **95.9% of expected 10-minute slots are usable** (60,208 of 62,813).

@@ -23,6 +23,8 @@ DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
 ├── 1. MAP (camera overview)                            [built — add banner #46]
 │      show : 100 cameras on Bangkok map, colour = usable %, layers rain / crash records
 │      insight: where the cameras are + which ones are healthy
+│      add  : crash-record coverage layer (coverage_points.json): covered vs not within 500 m,
+│             cameras as points, caption "counts of records, not risk"           [#67]
 │      ⚠ vehicle numbers in popups = AI output
 │
 ├── 2. CAMERA DETAIL                                    [built — hour slider #61]
@@ -41,7 +43,8 @@ DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
 ├── 4. TRUST                                            [built — shows verdict; add camera health]
 │      show : 100 cameras × 7 days usable-% heatmap · model evaluation verdict table
 │      insight: "which camera-days are usable" + "0 of 6 detectors pass"
-│      add  : camera-health "fix first" list (findings.camera_health: score 0–1 + reasons)
+│      add  : camera health timeline (one strip per camera, 10-min slots, coloured by status,
+│             from frame_quality.json) + "fix first" list (findings.camera_health)   [#67]
 │             + crash-record coverage figure (findings.coverage: 26% within 500 m of 278 cameras;
 │             our 100 alone 7.8%; counts of records, not risk)
 │
@@ -63,7 +66,7 @@ WEAK      3 Compare donuts / street types / rain   ← AI output: show only with
 1. **#52 Validation page** (data only; the story itself lives in the slides).
 2. **#46 "Detector output — not validated" banners** on Map, Compare and Survey (when `model_eval.selected === false`).
 3. **#61 Camera detail hour slider** with a day/night toggle.
-4. **Trust page:** camera-health "fix first" list + coverage.
+4. **#67:** camera health timeline (Trust) + crash-record coverage layer (Map).
 5. Deploy (#17): decided later.
 
 ## Wording rules (CLAUDE.md)

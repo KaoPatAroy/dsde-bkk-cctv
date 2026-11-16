@@ -7,6 +7,7 @@
  "count_conf": 0.25,
  "R1_usable_photos_in_rain": {
   "definition": "per camera: mean over hours-of-day of (share in rain hours - share in dry hours), weighted by rain slots; cameras with >=3 rain and >=3 dry camera-hours",
+  "gauge_dist_median_m": 847.5,
   "n_slots": 62813,
   "n_slots_without_rain_row": 0,
   "n_rain_slots": 6500,
@@ -304,6 +305,8 @@
   }
  },
  "R3_ai_moto_miss_by_view_distance": {
+  "n_labelled_cameras": 98,
+  "n_labelled_cameras_with_box_area": 98,
   "view_proxy": "median daytime vehicle box area per camera (px^2, active detector, conf 0.25); small = far view",
   "all_labelled_frames": {
    "tertiles": {
@@ -394,6 +397,11 @@
    },
    "spearman_area_vs_ai_over_human_ratio": {
     "n_cameras": 79,
+    "n_cameras_with_box_area": 98,
+    "n_dropped_zero_human_moto": 19,
+    "n_boot_draws_used": 4000,
+    "n_boot_draws_skipped_degenerate": 0,
+    "deviation_note": "plan did not say how to handle cameras with 0 human motorcycles (ratio undefined): they are dropped; bootstrap draws with no variation in x or y are skipped",
     "spearman_rho": 0.17,
     "ci95": [
      -0.05,
@@ -490,6 +498,11 @@
    },
    "spearman_area_vs_ai_over_human_ratio": {
     "n_cameras": 49,
+    "n_cameras_with_box_area": 55,
+    "n_dropped_zero_human_moto": 6,
+    "n_boot_draws_used": 4000,
+    "n_boot_draws_skipped_degenerate": 0,
+    "deviation_note": "plan did not say how to handle cameras with 0 human motorcycles (ratio undefined): they are dropped; bootstrap draws with no variation in x or y are skipped",
     "spearman_rho": 0.19,
     "ci95": [
      -0.11,

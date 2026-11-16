@@ -1,7 +1,7 @@
 """A15 / issue #64: re-use rain and road type for the reality check (exploratory, plan fixed in advance).
 
 R1  Do rain hours coincide with fewer usable photos?  (frame_quality x camera_hourly_rain, no AI)
-R2  Is the AI's motorcycle miss worse in rain, or on some road types?  (100 human frames vs yolo26m-640)
+R2  Is the AI's motorcycle miss worse in rain, or on some road types?  (daytime subset of the 100 human frames, 55, vs yolo26m-640)
 R3  Do far views (small vehicle boxes) make the AI miss more motorcycles?
 
 Association only, camera = unit of analysis (camera-cluster bootstrap), missing image != zero traffic.
@@ -82,7 +82,9 @@ def r1_slots(data_root: Path) -> tuple[pl.DataFrame, dict]:
     rain = (C.read_gold(data_root, "camera_hourly_rain")
             .select("camera_id", pl.col("date").str.to_date().alias("date"), "hour", "is_rain"))
     s = q.with_columns(pl.col("hour").cast(pl.Int64)).join(rain, on=["camera_id", "date", "hour"], how="left")
-    info = {"n_slots": q.height, "n_slots_without_rain_row": int(s["is_rain"].null_count()),
+    gd = C.read_gold(data_root, "camera_hourly_rain").group_by("camera_id").agg(pl.col("gauge_dist_m").first())
+    info = {"gauge_dist_median_m": round(float(gd["gauge_dist_m"].median()), 1),
+            "n_slots": q.height, "n_slots_without_rain_row": int(s["is_rain"].null_count()),
             "n_rain_slots": int(s["is_rain"].fill_null(False).sum())}
     return s.filter(pl.col("is_rain").is_not_null()), info
 
@@ -155,6 +157,7 @@ def camera_ratio_spearman(rows: list[dict], area: dict[str, float], n_boot: int 
     M = VEHICLES.index("motorcycle")
     cams = sorted({r["camera_id"] for r in rows})
     xs, ys = [], []
+    cams_area = [c for c in cams if np.isfinite(area.get(c, np.nan))]
     for c in cams:
         h = sum(r["H"][M] for r in rows if r["camera_id"] == c)
         y = sum(r["Y"][M] for r in rows if r["camera_id"] == c)
@@ -165,18 +168,29 @@ def camera_ratio_spearman(rows: list[dict], area: dict[str, float], n_boot: int 
     if len(x) < 4:
         return {"n_cameras": len(x)}
     rho = float(spearmanr(x, y).statistic)
+    if not np.isfinite(rho):  # constant x or y
+        return {"n_cameras": len(x), "spearman_rho": None, "ci95": [None, None]}
     rng = np.random.default_rng(seed)
     b = []
     for _ in range(n_boot):
         i = rng.integers(0, len(x), len(x))
         if len(set(x[i])) > 1 and len(set(y[i])) > 1:
             b.append(float(spearmanr(x[i], y[i]).statistic))
-    return {"n_cameras": len(x), "spearman_rho": round(rho, 2),
-            "ci95": [round(float(np.percentile(b, 2.5)), 2), round(float(np.percentile(b, 97.5)), 2)]}
+    return {"n_cameras": len(x), "n_cameras_with_box_area": len(cams_area),
+            "n_dropped_zero_human_moto": len(cams_area) - len(x),
+            "n_boot_draws_used": len(b), "n_boot_draws_skipped_degenerate": n_boot - len(b),
+            "deviation_note": "plan did not say how to handle cameras with 0 human motorcycles (ratio undefined): "
+                              "they are dropped; bootstrap draws with no variation in x or y are skipped",
+            "spearman_rho": round(rho, 2),
+            "ci95": ([round(float(np.percentile(b, 2.5)), 2), round(float(np.percentile(b, 97.5)), 2)]
+                     if b else [None, None])}
 
 
 def run_r3(rows: list[dict], area: dict[str, float], n_boot: int = N_BOOT, seed: int = SEED) -> dict:
-    out = {"view_proxy": "median daytime vehicle box area per camera (px^2, active detector, conf "
+    out = {"n_labelled_cameras": len({r["camera_id"] for r in rows}),
+           "n_labelled_cameras_with_box_area":
+               len({r["camera_id"] for r in rows if np.isfinite(area.get(r["camera_id"], np.nan))}),
+           "view_proxy": "median daytime vehicle box area per camera (px^2, active detector, conf "
                          f"{CONF}); small = far view"}
     for name, sel in [("all_labelled_frames", rows), ("sensitivity_day_frames_only", [r for r in rows if r["band"] == "day"])]:
         sel = [r for r in sel if np.isfinite(area.get(r["camera_id"], np.nan))]

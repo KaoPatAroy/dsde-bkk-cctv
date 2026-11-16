@@ -99,6 +99,7 @@ def bootstrap(rows: list[dict], n_boot: int = N_BOOT, seed: int = SEED) -> list[
         out.append({"band": band, **g})
     return out
 
+
 def table() -> list[dict]:
     man = {r["frame_id"]: r for r in read_manifest()}
     labs = {}

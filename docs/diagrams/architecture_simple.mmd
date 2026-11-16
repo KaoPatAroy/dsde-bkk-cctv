@@ -1,5 +1,5 @@
 flowchart LR
-  A["1. Collect<br/>CCTV images +<br/>6 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use?"]
-  B --> C["3. Detect<br/>Count visible cars,<br/>motorcycles, buses, trucks"]
-  C --> D["4. Explain<br/>Street types, rain,<br/>road and land use"]
-  D --> E["5. Show<br/>Dashboard map,<br/>trust cards, insights"]
+  A["1. Collect<br/>CCTV images +<br/>6 web sources"] --> B["2. Trust check<br/>Which frames can<br/>AI use? (96% usable)"]
+  B --> C["3. AI counts<br/>cars, motorcycles,<br/>buses, trucks"]
+  C --> D["4. Check AI<br/>vs 100 human-counted<br/>frames: AI fails for<br/>motorcycles (12% vs 32%)"]
+  D --> E["5. Show<br/>Dashboard: what is<br/>checked vs what the<br/>AI only says"]

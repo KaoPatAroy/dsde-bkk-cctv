@@ -1,0 +1,501 @@
+{
+ "plan": "issue #64 (A15), plan fixed 2026-11-16 before running",
+ "claim": "association only; exploratory; no significance claims; overlapping CIs = no clear difference",
+ "seed": 20261116,
+ "n_boot": 4000,
+ "detector": "yolo26m-640",
+ "count_conf": 0.25,
+ "R1_usable_photos_in_rain": {
+  "definition": "per camera: mean over hours-of-day of (share in rain hours - share in dry hours), weighted by rain slots; cameras with >=3 rain and >=3 dry camera-hours",
+  "n_slots": 62813,
+  "n_slots_without_rain_row": 0,
+  "n_rain_slots": 6500,
+  "main": {
+   "n_cameras_eligible": 97,
+   "metrics": {
+    "ok": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.38,
+     "mean_ci95": [
+      -0.39,
+      1.28
+     ],
+     "share_cameras_negative_pct": 8.2
+    },
+    "missing": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": -0.01,
+     "mean_ci95": [
+      -0.1,
+      0.08
+     ],
+     "share_cameras_negative_pct": 7.2
+    },
+    "frozen": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": -0.42,
+     "mean_ci95": [
+      -1.27,
+      0.31
+     ],
+     "share_cameras_negative_pct": 13.4
+    },
+    "blank": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.0,
+     "mean_ci95": [
+      0.0,
+      0.0
+     ],
+     "share_cameras_negative_pct": 0.0
+    },
+    "blur": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": -0.01,
+     "mean_ci95": [
+      -0.02,
+      0.0
+     ],
+     "share_cameras_negative_pct": 1.0
+    },
+    "corrupt": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.05,
+     "mean_ci95": [
+      -0.03,
+      0.19
+     ],
+     "share_cameras_negative_pct": 2.1
+    }
+   }
+  },
+  "sensitivity_excl_27aug_06_08h": {
+   "n_cameras_eligible": 97,
+   "metrics": {
+    "ok": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.31,
+     "mean_ci95": [
+      -0.45,
+      1.2
+     ],
+     "share_cameras_negative_pct": 8.2
+    },
+    "missing": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.06,
+     "mean_ci95": [
+      0.01,
+      0.13
+     ],
+     "share_cameras_negative_pct": 2.1
+    },
+    "frozen": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": -0.42,
+     "mean_ci95": [
+      -1.28,
+      0.3
+     ],
+     "share_cameras_negative_pct": 13.4
+    },
+    "blank": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.0,
+     "mean_ci95": [
+      0.0,
+      0.0
+     ],
+     "share_cameras_negative_pct": 0.0
+    },
+    "blur": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": -0.01,
+     "mean_ci95": [
+      -0.02,
+      0.0
+     ],
+     "share_cameras_negative_pct": 1.0
+    },
+    "corrupt": {
+     "n_cameras": 97,
+     "median_pp": 0.0,
+     "median_ci95": [
+      0.0,
+      0.0
+     ],
+     "mean_pp": 0.05,
+     "mean_ci95": [
+      -0.03,
+      0.19
+     ],
+     "share_cameras_negative_pct": 2.1
+    }
+   }
+  }
+ },
+ "R2_ai_moto_miss_by_rain_and_road": {
+  "n_day_frames": 55,
+  "n_day_frames_without_rain_row": 0,
+  "rain_vs_dry_day": {
+   "dry": {
+    "n_frames": 50,
+    "n_cameras": 50,
+    "human_moto_share_pct": 32.4,
+    "human_ci95": [
+     26.67,
+     38.21
+    ],
+    "ai_moto_share_pct": 12.7,
+    "ai_ci95": [
+     8.16,
+     17.88
+    ],
+    "diff_pp": -19.7,
+    "diff_ci95": [
+     -25.03,
+     -14.74
+    ],
+    "ai_over_human_moto_count": 0.3,
+    "ratio_ci95": [
+     0.19,
+     0.41
+    ]
+   },
+   "rain": {
+    "n_frames": 5,
+    "n_cameras": 5,
+    "human_moto_share_pct": 27.9,
+    "human_ci95": [
+     14.29,
+     33.33
+    ],
+    "ai_moto_share_pct": 3.2,
+    "ai_ci95": [
+     0.0,
+     12.0
+    ],
+    "diff_pp": -24.6,
+    "diff_ci95": [
+     -31.52,
+     -9.77
+    ],
+    "ai_over_human_moto_count": 0.06,
+    "ratio_ci95": [
+     0.0,
+     0.4
+    ]
+   }
+  },
+  "road_class_day": {
+   "primary": {
+    "n_frames": 25,
+    "n_cameras": 25,
+    "human_moto_share_pct": 32.2,
+    "human_ci95": [
+     25.38,
+     38.57
+    ],
+    "ai_moto_share_pct": 6.2,
+    "ai_ci95": [
+     2.45,
+     10.55
+    ],
+    "diff_pp": -26.0,
+    "diff_ci95": [
+     -31.27,
+     -20.41
+    ],
+    "ai_over_human_moto_count": 0.13,
+    "ratio_ci95": [
+     0.05,
+     0.21
+    ]
+   },
+   "secondary": {
+    "n_frames": 22,
+    "n_cameras": 22,
+    "human_moto_share_pct": 30.8,
+    "human_ci95": [
+     22.65,
+     39.83
+    ],
+    "ai_moto_share_pct": 15.9,
+    "ai_ci95": [
+     8.38,
+     24.6
+    ],
+    "diff_pp": -14.9,
+    "diff_ci95": [
+     -21.75,
+     -9.23
+    ],
+    "ai_over_human_moto_count": 0.42,
+    "ratio_ci95": [
+     0.24,
+     0.6
+    ]
+   }
+  },
+  "road_class_other_n_only": {
+   "tertiary": {
+    "n_frames": 6,
+    "n_cameras": 6
+   },
+   "trunk": {
+    "n_frames": 2,
+    "n_cameras": 2
+   }
+  }
+ },
+ "R3_ai_moto_miss_by_view_distance": {
+  "view_proxy": "median daytime vehicle box area per camera (px^2, active detector, conf 0.25); small = far view",
+  "all_labelled_frames": {
+   "tertiles": {
+    "small": {
+     "n_frames": 34,
+     "n_cameras": 33,
+     "human_moto_share_pct": 23.9,
+     "human_ci95": [
+      17.78,
+      30.05
+     ],
+     "ai_moto_share_pct": 8.9,
+     "ai_ci95": [
+      3.39,
+      14.96
+     ],
+     "diff_pp": -15.0,
+     "diff_ci95": [
+      -19.75,
+      -10.09
+     ],
+     "ai_over_human_moto_count": 0.24,
+     "ratio_ci95": [
+      0.1,
+      0.39
+     ],
+     "box_area_px2_range": [
+      139,
+      394
+     ]
+    },
+    "mid": {
+     "n_frames": 33,
+     "n_cameras": 33,
+     "human_moto_share_pct": 36.9,
+     "human_ci95": [
+      29.13,
+      45.16
+     ],
+     "ai_moto_share_pct": 10.7,
+     "ai_ci95": [
+      6.05,
+      15.68
+     ],
+     "diff_pp": -26.2,
+     "diff_ci95": [
+      -33.49,
+      -18.69
+     ],
+     "ai_over_human_moto_count": 0.22,
+     "ratio_ci95": [
+      0.12,
+      0.33
+     ],
+     "box_area_px2_range": [
+      410,
+      761
+     ]
+    },
+    "large": {
+     "n_frames": 33,
+     "n_cameras": 32,
+     "human_moto_share_pct": 34.5,
+     "human_ci95": [
+      26.07,
+      42.23
+     ],
+     "ai_moto_share_pct": 15.2,
+     "ai_ci95": [
+      8.64,
+      22.6
+     ],
+     "diff_pp": -19.4,
+     "diff_ci95": [
+      -26.55,
+      -12.18
+     ],
+     "ai_over_human_moto_count": 0.3,
+     "ratio_ci95": [
+      0.15,
+      0.48
+     ],
+     "box_area_px2_range": [
+      781,
+      4876
+     ]
+    }
+   },
+   "spearman_area_vs_ai_over_human_ratio": {
+    "n_cameras": 79,
+    "spearman_rho": 0.17,
+    "ci95": [
+     -0.05,
+     0.39
+    ]
+   }
+  },
+  "sensitivity_day_frames_only": {
+   "tertiles": {
+    "small": {
+     "n_frames": 19,
+     "n_cameras": 19,
+     "human_moto_share_pct": 25.9,
+     "human_ci95": [
+      17.7,
+      33.67
+     ],
+     "ai_moto_share_pct": 7.4,
+     "ai_ci95": [
+      1.77,
+      14.29
+     ],
+     "diff_pp": -18.5,
+     "diff_ci95": [
+      -23.67,
+      -12.72
+     ],
+     "ai_over_human_moto_count": 0.2,
+     "ratio_ci95": [
+      0.06,
+      0.35
+     ],
+     "box_area_px2_range": [
+      161,
+      394
+     ]
+    },
+    "mid": {
+     "n_frames": 18,
+     "n_cameras": 18,
+     "human_moto_share_pct": 40.4,
+     "human_ci95": [
+      32.56,
+      48.42
+     ],
+     "ai_moto_share_pct": 12.3,
+     "ai_ci95": [
+      5.62,
+      19.67
+     ],
+     "diff_pp": -28.1,
+     "diff_ci95": [
+      -38.3,
+      -18.29
+     ],
+     "ai_over_human_moto_count": 0.23,
+     "ratio_ci95": [
+      0.1,
+      0.41
+     ],
+     "box_area_px2_range": [
+      394,
+      781
+     ]
+    },
+    "large": {
+     "n_frames": 18,
+     "n_cameras": 18,
+     "human_moto_share_pct": 30.4,
+     "human_ci95": [
+      20.38,
+      40.77
+     ],
+     "ai_moto_share_pct": 15.8,
+     "ai_ci95": [
+      7.41,
+      25.27
+     ],
+     "diff_pp": -14.6,
+     "diff_ci95": [
+      -21.94,
+      -7.78
+     ],
+     "ai_over_human_moto_count": 0.39,
+     "ratio_ci95": [
+      0.2,
+      0.6
+     ],
+     "box_area_px2_range": [
+      789,
+      4876
+     ]
+    }
+   },
+   "spearman_area_vs_ai_over_human_ratio": {
+    "n_cameras": 49,
+    "spearman_rho": 0.19,
+    "ci95": [
+     -0.11,
+     0.46
+    ]
+   }
+  }
+ }
+}

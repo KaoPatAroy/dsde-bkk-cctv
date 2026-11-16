@@ -54,38 +54,50 @@ def frame_rows() -> list[dict]:
             for f in sorted(labs)]
 
 
-def bootstrap(rows: list[dict], n_boot: int = N_BOOT, seed: int = SEED) -> list[dict]:
-    """Camera-cluster bootstrap per band: motorcycle share (human, AI), their difference (pp) and the
-    AI/human motorcycle count ratio, with 95% percentile intervals."""
+def group_boot(sel: list[dict], rng: np.random.Generator, n_boot: int = N_BOOT) -> dict:
+    """Camera-cluster bootstrap for one group of frame rows: motorcycle share (human, AI), their
+    difference (pp) and the AI/human motorcycle count ratio, with 95% percentile intervals."""
     M = VEHICLES.index("motorcycle")
+    cams = sorted({r["camera_id"] for r in sel})
+    if not cams:
+        return {"n_frames": 0, "n_cameras": 0}
+    H = np.array([sum((r["H"] for r in sel if r["camera_id"] == c), np.zeros(4)) for c in cams])
+    Y = np.array([sum((r["Y"] for r in sel if r["camera_id"] == c), np.zeros(4)) for c in cams])
+
+    def stats(h, y):
+        hs = 100 * h[M] / h.sum() if h.sum() else np.nan
+        ys = 100 * y[M] / y.sum() if y.sum() else np.nan
+        return hs, ys, ys - hs, (y[M] / h[M] if h[M] else np.nan)
+
+    point = stats(H.sum(0), Y.sum(0))
+    boots = np.array([stats(H[i].sum(0), Y[i].sum(0))
+                      for i in (rng.integers(0, len(cams), len(cams)) for _ in range(n_boot))])
+
+    def ci(j, b=boots):
+        col = b[:, j][~np.isnan(b[:, j])]
+        if not len(col):
+            return [None, None]
+        return [round(float(np.percentile(col, 2.5)), 2), round(float(np.percentile(col, 97.5)), 2)]
+
+    def rd(x, nd):
+        return None if np.isnan(x) else round(float(x), nd)
+
+    return {"n_frames": len(sel), "n_cameras": len(cams),
+            "human_moto_share_pct": rd(point[0], 1), "human_ci95": ci(0),
+            "ai_moto_share_pct": rd(point[1], 1), "ai_ci95": ci(1),
+            "diff_pp": rd(point[2], 1), "diff_ci95": ci(2),
+            "ai_over_human_moto_count": rd(point[3], 2), "ratio_ci95": ci(3)}
+
+
+def bootstrap(rows: list[dict], n_boot: int = N_BOOT, seed: int = SEED) -> list[dict]:
+    """Camera-cluster bootstrap per band (see group_boot)."""
     rng = np.random.default_rng(seed)
     out = []
     for band in [*BANDS, "all"]:
         sel = [r for r in rows if band == "all" or r["band"] == band]
-        cams = sorted({r["camera_id"] for r in sel})
-        H = np.array([sum((r["H"] for r in sel if r["camera_id"] == c), np.zeros(4)) for c in cams])
-        Y = np.array([sum((r["Y"] for r in sel if r["camera_id"] == c), np.zeros(4)) for c in cams])
-
-        def stats(h, y):
-            hs = 100 * h[M] / h.sum() if h.sum() else np.nan
-            ys = 100 * y[M] / y.sum() if y.sum() else np.nan
-            return hs, ys, ys - hs, (y[M] / h[M] if h[M] else np.nan)
-
-        point = stats(H.sum(0), Y.sum(0))
-        boots = np.array([stats(H[i].sum(0), Y[i].sum(0))
-                          for i in (rng.integers(0, len(cams), len(cams)) for _ in range(n_boot))])
-
-        def ci(j, b=boots):
-            col = b[:, j][~np.isnan(b[:, j])]
-            return [round(float(np.percentile(col, 2.5)), 2), round(float(np.percentile(col, 97.5)), 2)]
-
-        out.append({"band": band, "n_frames": len(sel), "n_cameras": len(cams),
-                    "human_moto_share_pct": round(float(point[0]), 1), "human_ci95": ci(0),
-                    "ai_moto_share_pct": round(float(point[1]), 1), "ai_ci95": ci(1),
-                    "diff_pp": round(float(point[2]), 1), "diff_ci95": ci(2),
-                    "ai_over_human_moto_count": round(float(point[3]), 2), "ratio_ci95": ci(3)})
+        g = group_boot(sel, rng, n_boot)
+        out.append({"band": band, **g})
     return out
-
 
 def table() -> list[dict]:
     man = {r["frame_id"]: r for r in read_manifest()}

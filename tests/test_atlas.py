@@ -163,3 +163,37 @@ def test_validator_rejects_bad_atlas(tmp_path):
 @pytest.mark.parametrize("v", [float("inf"), float("nan")])
 def test_clean(v):
     assert atlas._clean({"a": [v]}) == {"a": [None]}
+
+
+def test_missing_coverage_time_gives_explicit_nulls(tmp_path):
+    g = _gold(tmp_path, _health([{"camera_id": "1"}]), [0.5], cov_time=False)
+    q = _q(atlas.build(g), "data_gap")
+    o = q["stats"]["outside_schedule_share"]
+    assert o["value"] is None and o["ci95"] is None and o["n_cameras"] is None and o["n_records"] is None
+    assert o["text"] == "Not available: A17 output missing."
+    (g / "analysis" / "coverage_time.json").write_text(json.dumps({"outside_schedule_share": {}}))
+    assert _q(atlas.build(g), "data_gap")["stats"]["outside_schedule_share"]["value"] is None
+    out = tmp_path / "out"
+    out.mkdir()
+    (out / "atlas.json").write_text(json.dumps(atlas.build(g)))
+    assert [e for e in validate_dir(out, expect_mock=False) if "atlas" in e] == []
+
+
+def test_stats_text_says_planned_schedule(tmp_path):
+    g = _gold(tmp_path, _health([{"camera_id": "1"}]), [0.5])
+    t = _q(atlas.build(g), "data_gap")["stats"]["outside_schedule_share"]["text"]
+    assert t == ("22.8% of crash records near study cameras (CI 17.9%-36.0%, 23 cameras) fall outside "
+                 "the planned 06:00-20:59 snapshot schedule.")
+
+
+def test_night_reason_without_summary_has_no_hardcoded_rho(tmp_path):
+    g = _gold(tmp_path, _health([{"camera_id": "1"}]), [0.5])
+    (g / "night_visibility_summary.json").unlink()
+    r = next(r for i in _q(atlas.build(g), "check_camera")["items"] for r in i["reasons"]
+             if r["code"] == "night_visibility")
+    assert "validation value unavailable" in r["text"] and "0.45" not in r["text"]
+    assert "weak validation" in r["text"]
+    g2 = _gold(tmp_path / "b", _health([{"camera_id": "1"}]), [0.5])
+    r2 = next(r for i in _q(atlas.build(g2), "check_camera")["items"] for r in i["reasons"]
+              if r["code"] == "night_visibility")
+    assert "Spearman 0.45" in r2["text"]

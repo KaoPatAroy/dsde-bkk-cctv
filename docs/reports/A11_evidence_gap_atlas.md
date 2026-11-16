@@ -20,7 +20,7 @@ Crash records are counts, never risk.
 
 - Queue 1: 35 cameras
 - Queue 2: 20 cameras (76 qualified before the cap)
-- Queue 3: 10 districts; 22.8% of crash records near study cameras (CI 17.9%-36.0%, 23 cameras) fall outside the 06:00-20:59 snapshot schedule.
+- Queue 3: 10 districts; 22.8% of crash records near study cameras (CI 17.9%-36.0%, 23 cameras) fall outside the planned 06:00-20:59 snapshot schedule.
 
 ## Queue 1 items
 

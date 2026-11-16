@@ -170,7 +170,7 @@ or rank risk. Absent file = coverage not computed.
 ## `atlas.json` (added in contract 0.6.0) — Evidence-Gap Atlas work queues (A20, issue #75)
 One object: `contract_version`, `generated_at`, `status` (`"exploratory"`), `queues[]`, `caveats[]` (strings, show them).
 Each queue: `id` (`check_camera` \| `count_by_hand` \| `data_gap`), `title`, `user` (who the list is for), `summary` (plain text),
-`items[]`, and for `data_gap` an optional `stats.outside_schedule_share` (`value`, `ci95`, `n_cameras`, `n_records`, `source`, `text`; A17).
+`items[]`, and for `data_gap` `stats.outside_schedule_share` (`value`, `ci95`, `n_cameras`, `n_records`, `source`, `text`; A17; always present, with null numbers and text "Not available: A17 output missing." when the source file is absent).
 Each item: `kind` (`camera` \| `district`), `id` (camera id or district name), `name`, `lat`/`lon` (cameras; may be null),
 `reasons[]` (at least one; each `code`, `text` = plain language to show, `source` = report id e.g. `A3b`, `value` = number or string)
 and optionally `survey_rank` (int) + `survey_rank_label` (`"NOT_VALIDATED"`; context only, never a reason, queue 2 only).

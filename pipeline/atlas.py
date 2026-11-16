@@ -99,7 +99,8 @@ def queue_check_camera(gold: Path, info: dict[str, dict]) -> dict:
     rho = None
     if nsum_p.exists():
         rho = ((json.loads(nsum_p.read_text(encoding="utf-8")).get("eye_agreement") or {}).get("rho"))
-    rho_txt = f"{rho:.2f}" if isinstance(rho, (int, float)) else "0.45"
+    val_txt = (f"eye-rank Spearman {rho:.2f}, AI reviewer" if isinstance(rho, (int, float))
+               else "validation value unavailable")
 
     reasons: dict[str, list[dict]] = {}
 
@@ -126,7 +127,7 @@ def queue_check_camera(gold: Path, info: dict[str, dict]) -> dict:
             "night_visibility",
             f"Night road visibility is among the {NIGHT_LOWEST_N} lowest of {scored.height} cameras "
             f"(score {r['night_visibility_score']:.3f}); screening score, weak validation "
-            f"(eye-rank Spearman {rho_txt}, AI reviewer).",
+            f"({val_txt}).",
             "A3c", round(r["night_visibility_score"], 4)))
 
     t = triage["thresholds"][TRIAGE_THRESHOLD]
@@ -198,7 +199,9 @@ def queue_data_gap(gold: Path) -> dict:
                     "from any of the 278 cameras; a count of records, not a risk.", "A4b", r["n"]),
             _reason("district_total_records", f"{r['total']} crash records in total in this district.",
                     "A4b", r["total"])]})
-    stats = None
+    stats = {"outside_schedule_share": {
+        "value": None, "ci95": None, "n_cameras": None, "n_records": None, "source": "A4c",
+        "text": "Not available: A17 output missing."}}
     p = gold / "analysis" / "coverage_time.json"
     if p.exists():
         o = (json.loads(p.read_text(encoding="utf-8")).get("outside_schedule_share") or {}).get("all")
@@ -207,17 +210,13 @@ def queue_data_gap(gold: Path) -> dict:
                 "value": o["value"], "ci95": o["ci95"], "n_cameras": o["n_cameras"],
                 "n_records": o["n_records"], "source": "A4c",
                 "text": f"{o['value']:.1%} of crash records near study cameras (CI {o['ci95'][0]:.1%}-"
-                        f"{o['ci95'][1]:.1%}, {o['n_cameras']} cameras) fall outside the 06:00-20:59 "
-                        "snapshot schedule."}}
+                        f"{o['ci95'][1]:.1%}, {o['n_cameras']} cameras) fall outside the planned "
+                        "06:00-20:59 snapshot schedule."}}
     summary = (f"{len(items)} districts with the most crash records more than {COVER_M} m from any camera "
                "(record counts only).")
-    if stats:
-        summary += " " + stats["outside_schedule_share"]["text"]
-    q = {"id": "data_gap", "title": "Data gap / field audit", "user": "road-safety NGOs, researchers",
-         "summary": summary, "items": items}
-    if stats:
-        q["stats"] = stats
-    return q
+    summary += " " + stats["outside_schedule_share"]["text"]
+    return {"id": "data_gap", "title": "Data gap / field audit", "user": "road-safety NGOs, researchers",
+            "summary": summary, "items": items, "stats": stats}
 
 
 def build(gold: Path | None = None, generated_at: str | None = None) -> dict:

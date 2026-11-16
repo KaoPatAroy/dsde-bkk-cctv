@@ -120,6 +120,8 @@ def _is(v, code: str) -> bool:
         return isinstance(v, (int, float)) and not isinstance(v, bool)
     if code == "[s]":
         return isinstance(v, list) and all(isinstance(x, str) for x in v)
+    if code == "list?":
+        return v is None or isinstance(v, list)
     if code == "list":
         return isinstance(v, list)
     if code == "dict":
@@ -341,6 +343,12 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
             for qi, q in enumerate(at.get("queues") or []):
                 w = f"atlas.queues[{qi}]"
                 check_obj(q, ATLAS_QUEUE, w, errs, extra_ok=True)  # optional: stats
+                if isinstance(q, dict) and q.get("stats") is not None:
+                    check_obj(q["stats"], {"outside_schedule_share": "dict"}, f"{w}.stats", errs, extra_ok=True)
+                    o = q["stats"].get("outside_schedule_share") if isinstance(q["stats"], dict) else None
+                    if isinstance(o, dict):
+                        check_obj(o, {"value": "n?", "ci95": "list?", "n_cameras": "i?", "n_records": "i?",
+                                      "source": "s", "text": "s"}, f"{w}.stats.outside_schedule_share", errs)
                 for ii, it in enumerate(q.get("items") or [] if isinstance(q, dict) else []):
                     wi = f"{w}.items[{ii}]"
                     check_obj(it, ATLAS_ITEM, wi, errs, extra_ok=True)

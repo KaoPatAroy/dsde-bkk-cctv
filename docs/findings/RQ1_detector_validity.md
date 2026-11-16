@@ -6,13 +6,15 @@
 
 **Short answer: not well enough to trust, especially for motorcycles.** No detector passed the accuracy
 rule we fixed *before* any label existed. The detector behind the current dashboard shows motorcycles as
-**12% of visible vehicles, while people counted 32%** on the same frames. At night it sees about **1 in 20**
-motorcycles.
+**12% of visible vehicles, while people counted 32%** on the same 100 frames (gap −20 pp, 95% CI −24 to
+−16). By count it finds about **1 in 4** of the motorcycles people counted (25%, CI 18–34%), and at night about
+**1 in 20** (5%, CI 0–12%). These are pilot numbers for this detector, these cameras and this week.
 
 ![RQ1 figure](figures/rq1_moto_gap.png)
 
 *Motorcycle share of visible vehicles on the 100 human-labelled frames: human count vs the detector the
-dashboard uses (yolo26m, conf 0.25). Rebuild: `python -m analysis.rq1_figure`.*
+dashboard uses (yolo26m, conf 0.25). Rebuild: `python -m analysis.rq1_figure` (also writes the bootstrap
+intervals to `data/gold/eval/rq1_bootstrap.json`).*
 
 ## How we checked (set up before any label existed)
 
@@ -55,6 +57,22 @@ same frames:
 | Dawn | 10 | 3.60 / 1.70 | 40.9% / 21.8% |
 | **All** | **100** | **3.34 / 0.84** | **31.7% / 11.7%** |
 
+**Uncertainty (camera-level bootstrap, 4,000 resamples of cameras, 95% percentile intervals):**
+
+| Time of day | Cameras | Human share | AI share | Gap (AI − human) | AI finds this share of the motorcycles people counted |
+|---|---|---|---|---|---|
+| Day | 55 | 32.0% (26.9–37.3) | 12.0% (7.7–16.9) | −19.9 pp (−25.0 to −15.2) | 28% (18–39%) |
+| Dusk | 15 | 24.1% (10.7–35.3) | 8.2% (1.4–15.8) | −15.9 pp (−24.9 to −5.3) | 25% (8–50%) |
+| Night | 20 | 32.2% (22.0–41.4) | 3.8% (0.0–8.1) | −28.4 pp (−38.0 to −18.6) | 5% (0–12%) |
+| Dawn | 10 | 40.9% (19.6–60.8) | 21.8% (12.3–30.6) | −19.1 pp (−32.6 to −4.0) | 47% (29–89%) |
+| **All** | **98** | **31.7% (27.3–36.3)** | **11.7% (8.3–15.3)** | **−20.1 pp (−24.2 to −16.1)** | **25% (18–34%)** |
+
+The gap excludes zero in every time band. Cameras, not frames, are resampled, so the intervals reflect
+camera-to-camera variation (most cameras contribute one labelled frame).
+
+The pickup = car rule does **not** affect the motorcycle share: counting the detector's "trucks" as cars moves
+vehicles between car and truck but leaves the vehicle total, and so the motorcycle share, unchanged.
+
 Cars are closer: 6.96 vs 5.29 per frame. The detector also reports "trucks" (10% of its vehicles)
 where people recorded almost none (2 trucks in 100 frames). Most of these are pickups, which our rules
 count as cars, so part of the car/truck gap is a definition difference, not only a detection error.
@@ -96,9 +114,9 @@ snapshots either way.
 
 ## What this means
 
-1. **Public 352×288 CCTV snapshots plus off-the-shelf detectors undercount motorcycles by about two thirds**,
-   and night is far worse. Any planning based on such counts would badly understate how many riders use
-   Bangkok's streets.
+1. **On these 100 frames, the tested off-the-shelf detector finds about 1 in 4 of the motorcycles a person
+   counts** (share 12% vs 32%), and night is far worse (about 1 in 20). Counts from this setup would understate
+   motorcycles at these cameras; how far this holds for other cameras, seasons or detectors is not tested.
 2. The vehicle-mix results built on the detector (street types, rain effect, RQ2 to RQ4) are **detector
    output, not validated measurements**. For example, the within-camera rain effect (−2.2 pp) is much
    smaller than the detector's own motorcycle error (about −20 pp), so it cannot be read as a real change.

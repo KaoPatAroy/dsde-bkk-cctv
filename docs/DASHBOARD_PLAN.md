@@ -1,8 +1,9 @@
 # Dashboard plan: pages, what each shows, the insight it carries
 
 For the dashboard owner (Boomudm) and the presentation team. The project story is the **reality check**
-(PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The dashboard should tell
-that story first (Story page), then let people explore. All data comes from `dashboard/public/data/*.json`
+(PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The **story is told in the
+slides**; the dashboard shows **real data only**. It reflects the new topic by putting the validation data
+(AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`
 (contract: `data/contract/schema.md`, currently 0.4.0).
 
 ## Page map
@@ -10,23 +11,14 @@ that story first (Story page), then let people explore. All data comes from `das
 ```
 DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
 │
-├── 0. STORY page  ★ NEW, default route                [#52]  data: findings.json (all sections ready)
-│   ├── 0.1 The temptation
-│   │      show : 100 cameras · 61,319 photos · 1 week · 3 sample photos (good / frozen / blank)
-│   │      insight: "Bangkok has free street-camera photos — can AI count traffic from them?"
-│   ├── 0.2 Can a computer use the photo?            (RQ0)          findings.rq0
-│   │      show : big number 96% usable + worst camera 80%
-│   │      insight: "Online ≠ usable: some cameras freeze or send blank images"
-│   ├── 0.3 Can the AI count?  ★ HEADLINE            (RQ1)          findings.rq1_by_band
-│   │      show : bars human vs AI motorcycle share by time of day
-│   │             day 32 vs 12 · dusk 24 vs 8 · night 32 vs 4 · dawn 41 vs 22
-│   │      insight: "AI misses ~2 of 3 motorcycles; at night ~19 of 20"
-│   ├── 0.4 Can we fix it?                           (A12 + calibration)  findings.fix_attempts
-│   │      show : upscaling / newer AI / correction → none passes motorcycles
-│   │      insight: "Not just low resolution — these AIs can't count Bangkok motorcycles"
-│   └── 0.5 What it IS good for                      (A13 + A14 + survey)  findings.camera_health, coverage
-│          show : 5 cameras to fix first · 20 camera clocks off · 26% crash records near a camera
-│          insight: "Use free cameras for camera health and for planning counts, not for counting"
+├── 0. VALIDATION page  ★ NEW (real data, no narration)   [#52]  data: findings.json
+│   ├── AI vs human, motorcycle share by time of day   findings.rq1_by_band (+ 95% CIs: human_ci95 / ai_ci95 / diff_ci95)
+│   │      show : grouped bars day/dusk/night/dawn/all with error bars, n frames per band
+│   │      reads: "AI 12% vs human 32% (100 frames); finds ~1 in 4 motorcycles; night ~1 in 20"
+│   ├── Detector verdict table                          findings.rq1_verdict + model_eval.json
+│   │      show : 6 detectors tested, 0 pass; per-class usable / not usable
+│   └── Fix attempts table                              findings.fix_attempts
+│          show : calibration / upscaling / newer AI → motorcycle share bias + count error, pass or not
 │
 ├── 1. MAP (camera overview)                            [built — add banner #46]
 │      show : 100 cameras on Bangkok map, colour = usable %, layers rain / crash records
@@ -49,7 +41,9 @@ DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
 ├── 4. TRUST                                            [built — shows verdict; add camera health]
 │      show : 100 cameras × 7 days usable-% heatmap · model evaluation verdict table
 │      insight: "which camera-days are usable" + "0 of 6 detectors pass"
-│      next : camera-health "fix first" list (findings.camera_health: score 0–1 + reasons)
+│      add  : camera-health "fix first" list (findings.camera_health: score 0–1 + reasons)
+│             + crash-record coverage figure (findings.coverage: 26% within 500 m of 278 cameras;
+│             our 100 alone 7.8%; counts of records, not risk)
 │
 └── 5. SURVEY NEXT                                      [built]
        show : ranked sites for manual counts · map highlight · CSV download · limitations panel
@@ -59,17 +53,17 @@ DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
 ## Insight strength (for the demo)
 
 ```
-STRONG  ★ 0.3 AI vs human (RQ1)   ★ 0.2 usable photos (RQ0)   ★ 0.5 cameras to fix first (A13)
-MEDIUM    0.4 can't fix it (A12)    5 survey list               A14 coverage
+STRONG  ★ 0 Validation: AI vs human   ★ 4 Trust: usable photos + cameras to fix first
+MEDIUM    0 fix attempts table         5 survey list              4 coverage
 WEAK      3 Compare donuts / street types / rain   ← AI output: show only with the "not validated" label
 ```
 
 ## Build order (production first; hosting later)
 
-1. **#52 Story page**: makes the dashboard match the topic.
+1. **#52 Validation page** (data only; the story itself lives in the slides).
 2. **#46 "Detector output — not validated" banners** on Map, Compare and Survey (when `model_eval.selected === false`).
 3. **#61 Camera detail hour slider** with a day/night toggle.
-4. **Trust page:** camera-health "fix first" list.
+4. **Trust page:** camera-health "fix first" list + coverage.
 5. Deploy (#17): decided later.
 
 ## Wording rules (CLAUDE.md)

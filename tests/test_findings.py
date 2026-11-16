@@ -8,7 +8,7 @@ from pipeline import findings, validate_contract
 
 
 def test_empty_sources_are_pending_not_invented(tmp_path, monkeypatch):
-    monkeypatch.setattr(findings, "rq1_by_band", list)
+    monkeypatch.setattr(findings, "rq1_by_band", lambda gold=None: [])
     monkeypatch.setattr(findings, "EVAL_DIR", tmp_path / "eval_set")
     f = findings.build(tmp_path / "data", tmp_path / "gold")
     assert f["rq0"] is None and f["rq1_verdict"] is None and f["camera_health"] is None
@@ -18,7 +18,7 @@ def test_empty_sources_are_pending_not_invented(tmp_path, monkeypatch):
 
 
 def test_rq0_and_health_and_fix_attempts_from_files(tmp_path, monkeypatch):
-    monkeypatch.setattr(findings, "rq1_by_band", list)
+    monkeypatch.setattr(findings, "rq1_by_band", lambda gold=None: [])
     root, gold = tmp_path / "data", tmp_path / "gold"
     (root / "bronze").mkdir(parents=True)
     pl.DataFrame({"camera_id": ["1", "1", "2", "2"], "status": ["ok", "frozen", "ok", "ok"]}).write_parquet(

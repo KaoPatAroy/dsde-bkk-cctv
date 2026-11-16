@@ -41,13 +41,19 @@ def rq0(root: Path) -> dict | None:
             "worst_camera": str(worst["camera_id"]), "worst_usable_pct": round(100 * worst["ok"], 1)}
 
 
-def rq1_by_band() -> list[dict]:
+def rq1_by_band(gold: Path | None = None) -> list[dict]:
     try:
         from analysis import rq1_figure
         rows = rq1_figure.table()
     except (FileNotFoundError, ImportError, ValueError, ZeroDivisionError):
         return []
+    boot = _json(Path(gold or config.GOLD) / "eval" / "rq1_bootstrap.json") or {}
+    ci = {b["band"]: b for b in boot.get("bands", [])}
     return [{"band": r["band"], "n_frames": r["n_frames"],
+             "n_cameras": ci.get(r["band"], {}).get("n_cameras"),
+             "human_ci95": ci.get(r["band"], {}).get("human_ci95"),
+             "ai_ci95": ci.get(r["band"], {}).get("ai_ci95"),
+             "diff_ci95": ci.get(r["band"], {}).get("diff_ci95"),
              "human_moto_share_pct": round(r["human_moto_share_pct"], 1),
              "ai_moto_share_pct": round(r["detector_moto_share_pct"], 1),
              "human_moto_per_frame": round(r["human_moto_per_frame"], 2),
@@ -102,7 +108,7 @@ def camera_health(gold: Path) -> list[dict] | None:
 def build(root: Path | None = None, gold: Path | None = None) -> dict:
     root = Path(root) if root is not None else config.DATA
     gold = Path(gold) if gold is not None else config.GOLD
-    res = {"rq0": rq0(root), "rq1_by_band": rq1_by_band(), "rq1_verdict": rq1_verdict(gold),
+    res = {"rq0": rq0(root), "rq1_by_band": rq1_by_band(gold), "rq1_verdict": rq1_verdict(gold),
            "fix_attempts": fix_attempts(gold), "camera_health": camera_health(gold),
            "coverage": _json(gold / "camera_coverage_summary.json")}
     res["pending"] = [k for k, v in res.items() if v is None or v == []]

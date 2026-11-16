@@ -144,7 +144,7 @@ validation check."*
 | RQ | Role in the revised story | Status |
 |---|---|---|
 | RQ0 Trust | Headline 1: which frames a computer can use at all | FINAL |
-| RQ1 Detector validity | **Headline 2:** off-the-shelf AI undercounts motorcycles by about two thirds; an AI labeller is not a substitute; a simple correction fixes the pooled share but not per-frame counts (exploratory) | FINAL (+ exploratory) |
+| RQ1 Detector validity | **Headline 2:** the tested off-the-shelf AI finds about 1 in 4 of the motorcycles a person counts (share 12% vs 32%, 100 frames); an AI labeller is not a substitute; a simple correction fixes the pooled share but not per-frame counts (exploratory) | FINAL (+ exploratory) |
 | RQ2-RQ4 Typology, context, rain | Illustration of what one would wrongly conclude by trusting the detector (e.g. the rain effect is smaller than the detector error) | Detector output, not validated |
 | RQ5 Count-next list | Where manual counts are needed first, since AI counts cannot replace them | Kept |
 

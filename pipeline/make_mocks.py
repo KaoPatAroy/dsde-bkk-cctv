@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.4.0"
+CONTRACT_VERSION = "0.4.1"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -239,7 +239,9 @@ def main() -> None:
         "rq0": {"usable_pct": 90.0, "n_slots": 1000, "n_usable": 900, "worst_camera": cameras[0]["camera_id"],
                 "worst_usable_pct": 50.0},
         "rq1_by_band": [
-            {"band": b, "n_frames": n, "human_moto_share_pct": h, "ai_moto_share_pct": a,
+            {"band": b, "n_frames": n, "n_cameras": n, "human_ci95": [h - 5, h + 5],
+             "ai_ci95": [a - 4, a + 4], "diff_ci95": [a - h - 6, a - h + 6],
+             "human_moto_share_pct": h, "ai_moto_share_pct": a,
              "human_moto_per_frame": round(h / 10, 2), "ai_moto_per_frame": round(a / 10, 2)}
             for b, n, h, a in [("day", 10, 30.0, 15.0), ("dusk", 5, 25.0, 10.0), ("night", 5, 30.0, 5.0),
                                ("dawn", 5, 35.0, 20.0), ("all", 25, 30.0, 12.0)]],

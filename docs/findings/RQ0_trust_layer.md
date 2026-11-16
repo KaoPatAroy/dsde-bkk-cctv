@@ -14,8 +14,8 @@
 
 - **Fix first: 5 cameras froze for long stretches** and hold 88% of all frozen photos: 150 and 206 (longest about
   14 h of observed daytime), 395 (8 h), 938 and 939 (7 h).
-- **Camera clocks:** of 56 cameras whose printed time could be read, 20 are more than 2 minutes off; 10 run about
-  5½ minutes fast and 2 are a full hour off (likely a wrong time zone). The file-name time is most likely when the downloader saved the photo (not documented by the data provider; evidence: a fixed 10-minute schedule at the same second, timed names even on blank placeholders, web-server HTML inside the files), so the printed time is the only camera capture time we have.
+- **Camera clock settings:** of 56 cameras whose printed time could be read, 20 show a time more than 2 minutes away from the file-name time; 10 run about
+  5½ minutes fast and 2 are a full hour off (likely a wrong time zone). We take the time in the file name as the reference time; a different time printed on the photo means the camera's own clock setting is wrong.
 - **No camera was detected turning or moving, and no two cameras show the same view** (118/120 and 603/604 look
   at the same junction from different angles). The move check only catches large moves.
 

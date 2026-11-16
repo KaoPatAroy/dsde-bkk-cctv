@@ -1,6 +1,6 @@
 # Dashboard plan: pages, what each shows, the insight it carries
 
-For the dashboard owner (Boomudm) and the presentation team. The project story is the **reality check**
+For the dashboard owners (Boomudm and Ponsesuto) and the presentation team. The project story is the **reality check**
 (PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The **story is told in the
 slides**; the dashboard shows **real data only**. It reflects the new topic by putting the validation data
 (AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`

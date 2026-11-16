@@ -68,6 +68,15 @@ def _cam_key(cid: str):
     return (0, int(cid)) if str(cid).isdigit() else (1, str(cid))
 
 
+def _fmt_offset(sec: float) -> str:
+    """Offset in minutes with one decimal; hours + whole minutes from 60 min."""
+    m = round(sec / 60, 1)
+    if m < 60:
+        return f"{m:.1f} min"
+    h, rest = divmod(round(sec / 60), 60)
+    return f"{h} h {rest} min"
+
+
 def _reason(code: str, text: str, source: str, value) -> dict:
     return {"code": code, "text": text, "source": source, "value": value}
 
@@ -107,7 +116,7 @@ def queue_check_camera(gold: Path, info: dict[str, dict]) -> dict:
         off = _num(r["clock_offset_s"])
         if r["clock_status"] == "ok" and off is not None and abs(off) > CLOCK_OFFSET_MIN_S:
             add(cid, _reason("clock_setting", f"The printed time differs from the file-name time by "
-                             f"{round(abs(off) / 60)} min; the camera clock setting may be wrong.",
+                             f"{_fmt_offset(abs(off))}; the camera clock setting may be wrong.",
                              "A3b", round(off, 1)))
 
     scored = night.filter(pl.col("night_visibility_score").is_not_null()).sort(
@@ -158,7 +167,7 @@ def queue_count_by_hand(gold: Path, info: dict[str, dict]) -> dict:
                       "so a hand count can be compared with the snapshots.", "RQ0", round(r["ai_ready_pct"], 4))]
         d = _num(r["otp_dist_m"])
         rs.append(_reason("no_otp_sensor", "No OTP 2022 traffic sensor within 150 m"
-                          + (f" (nearest {d:.0f} m)." if d is not None else "."), "A4b", d))
+                          + (f" (nearest {d:.0f} m)." if d is not None else "."), "A4", d))
         if r["road_class"] in PRIMARY_CLASSES:
             rs.append(_reason("primary_road", f"On a {r['road_class']} road, where the AI found only "
                               "12 of 95 hand-counted motorcycles (exploratory lead).", "A9", r["road_class"]))

@@ -71,6 +71,11 @@ def test_queue1_threshold_edges(tmp_path):
     assert "night_visibility" in _codes(q)["7"] and "night_visibility" not in _codes(q).get("1", [])
     assert sum("night_visibility" in c for c in _codes(q).values()) == 10
     txt = next(r["text"] for i in q["items"] if i["id"] == "3" for r in i["reasons"] if r["code"] == "clock_setting")
+    assert "120.5 s" not in txt and "2.0 min" in txt and "file-name time" in txt
+    assert atlas._fmt_offset(328.5) == "5.5 min" and atlas._fmt_offset(3900) == "1 h 5 min"
+    srcs = {r["source"] for i in _q(atlas.build(g), "count_by_hand")["items"] for r in i["reasons"]
+            if r["code"] == "no_otp_sensor"}
+    assert srcs <= {"A4"}
     assert "file-name time" in txt and "clock setting may be wrong" in txt
 
 

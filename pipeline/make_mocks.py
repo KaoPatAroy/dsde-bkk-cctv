@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.5.1"
+CONTRACT_VERSION = "0.6.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -297,6 +297,35 @@ def main() -> None:
                                     "records": cov_recs,
                                     "cameras": [{"lat": c["lat"], "lon": c["lon"], "source": "study"}
                                                 for c in cameras[:12]]})
+    # MOCK atlas (contract 0.6.0): obviously fake values on real camera ids
+    def _mr(code, v):
+        return {"code": code, "text": f"MOCK: {code} reason", "source": "MOCK", "value": v}
+
+    atlas = {
+        "contract_version": CONTRACT_VERSION, "generated_at": meta["generated_at"], "status": "exploratory",
+        "queues": [
+            {"id": "check_camera", "title": "Check this camera", "user": "MOCK camera operations",
+             "summary": "MOCK: 2 cameras to check.",
+             "items": [{"kind": "camera", "id": c["camera_id"], "name": c["name_en"], "lat": c["lat"],
+                        "lon": c["lon"], "reasons": [_mr("frozen", 99.0), _mr("clock_setting", 999.0)][: 2 - i]}
+                       for i, c in enumerate(cameras[:2])]},
+            {"id": "count_by_hand", "title": "Count here by hand", "user": "MOCK planners",
+             "summary": "MOCK: 2 cameras.",
+             "items": [{"kind": "camera", "id": c["camera_id"], "name": c["name_en"], "lat": c["lat"],
+                        "lon": c["lon"], "reasons": [_mr("usable_share", 0.99), _mr("primary_road", "primary")],
+                        **({"survey_rank": 1, "survey_rank_label": "NOT_VALIDATED"} if i == 0 else {})}
+                       for i, c in enumerate(cameras[2:4])]},
+            {"id": "data_gap", "title": "Data gap / field audit", "user": "MOCK researchers",
+             "summary": "MOCK: 1 district.",
+             "stats": {"outside_schedule_share": {"value": 0.5, "ci95": [0.4, 0.6], "n_cameras": 9,
+                                                  "n_records": 99, "source": "MOCK",
+                                                  "text": "MOCK: 50% outside schedule."}},
+             "items": [{"kind": "district", "id": "MOCK district", "name": "MOCK district",
+                        "reasons": [_mr("uncovered_records", 99), _mr("district_total_records", 199)]}]},
+        ],
+        "caveats": ["MOCK: exploratory; fake numbers."],
+    }
+    _write("atlas.json", atlas)
     print(f"  thumbs: {sum(1 for c in cameras if c['thumb'])}/{len(cameras)} cameras")
 
 

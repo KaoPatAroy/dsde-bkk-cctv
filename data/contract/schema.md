@@ -167,8 +167,23 @@ One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one 
 278 cameras = our 100 + BMA list, deduplicated within 10 m). Counts of records only: never call a place dangerous
 or rank risk. Absent file = coverage not computed.
 
+## `atlas.json` (added in contract 0.6.0) — Evidence-Gap Atlas work queues (A20, issue #75)
+One object: `contract_version`, `generated_at`, `status` (`"exploratory"`), `queues[]`, `caveats[]` (strings, show them).
+Each queue: `id` (`check_camera` \| `count_by_hand` \| `data_gap`), `title`, `user` (who the list is for), `summary` (plain text),
+`items[]`, and for `data_gap` an optional `stats.outside_schedule_share` (`value`, `ci95`, `n_cameras`, `n_records`, `source`, `text`; A17).
+Each item: `kind` (`camera` \| `district`), `id` (camera id or district name), `name`, `lat`/`lon` (cameras; may be null),
+`reasons[]` (at least one; each `code`, `text` = plain language to show, `source` = report id e.g. `A3b`, `value` = number or string)
+and optionally `survey_rank` (int) + `survey_rank_label` (`"NOT_VALIDATED"`; context only, never a reason, queue 2 only).
+No composite score; items are sorted by the rules in `docs/reports/A11_evidence_gap_atlas.md`. Crash records are counts, never risk.
+Absent file = atlas not computed.
+
 ## `thumbs/{camera_id}.jpg`
 One representative frame per camera (later: with detection boxes drawn).
+
+## Changelog (recent)
+- 0.6.0: `atlas.json` added (A20).
+- 0.5.1: `findings.json` adds `where_ai_misses` and `rain_usable` (A15).
+- 0.5.0: `coverage_points.json` added.
 
 ## Wording rules for the UI
 - Say "share of **visible** vehicles", never "traffic volume" or "vehicles per hour".

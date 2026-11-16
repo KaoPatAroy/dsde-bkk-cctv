@@ -82,6 +82,10 @@ HEALTH = {"camera_id": "s", "score": "n", "reasons": "[s]"}
 COV_REC = {"lat": "n", "lon": "n", "moto_involved": "b", "dist_m": "n", "covered_500": "b",
            "district": "s", "source_year": "i"}
 COV_CAM = {"lat": "n", "lon": "n", "source": "s"}
+ATLAS = {"contract_version": "s", "generated_at": "s", "status": "s", "queues": "list", "caveats": "[s]"}
+ATLAS_QUEUE = {"id": "s", "title": "s", "user": "s", "summary": "s", "items": "list"}
+ATLAS_ITEM = {"kind": "s", "id": "s", "reasons": "list"}
+ATLAS_REASON = {"code": "s", "text": "s", "source": "s", "value": "any"}
 FRAMES = {"camera_id": "s", "date": "s", "hour": "i", "path": "s?", "ts": "s?", "ai_vehicles": "i?",
           "ai_motorcycles": "i?"}
 STREET = {
@@ -104,6 +108,8 @@ def _is(v, code: str) -> bool:
         if v is None:
             return True
         code = code[:-1]
+    if code == "any":
+        return True
     if code == "s":
         return isinstance(v, str)
     if code == "b":
@@ -326,6 +332,30 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
             check_rows(cv.get("cameras") or [], COV_CAM, "coverage_points.cameras", errs,
                        lambda r, w, e: r.get("source") in ("study", "registry")
                        or e.append(f"{w}: bad source {r.get('source')!r}"))
+    if (d / "atlas.json").exists():  # added in contract 0.6.0
+        at = load("atlas.json")
+        check_obj(at, ATLAS, "atlas.json", errs)
+        if isinstance(at, dict):
+            if at.get("status") != "exploratory":
+                errs.append("atlas.json: status must be 'exploratory'")
+            for qi, q in enumerate(at.get("queues") or []):
+                w = f"atlas.queues[{qi}]"
+                check_obj(q, ATLAS_QUEUE, w, errs, extra_ok=True)  # optional: stats
+                for ii, it in enumerate(q.get("items") or [] if isinstance(q, dict) else []):
+                    wi = f"{w}.items[{ii}]"
+                    check_obj(it, ATLAS_ITEM, wi, errs, extra_ok=True)
+                    if not isinstance(it, dict):
+                        continue
+                    if it.get("kind") not in ("camera", "district"):
+                        errs.append(f"{wi}: bad kind {it.get('kind')!r}")
+                    if it.get("reasons") == []:
+                        errs.append(f"{wi}: no reasons")
+                    for ri, r in enumerate(it.get("reasons") or []):
+                        check_obj(r, ATLAS_REASON, f"{wi}.reasons[{ri}]", errs)
+                    sr = it.get("survey_rank")
+                    if sr is not None and (not isinstance(sr, int) or isinstance(sr, bool)
+                                           or it.get("survey_rank_label") != "NOT_VALIDATED"):
+                        errs.append(f"{wi}: survey_rank must be int with survey_rank_label NOT_VALIDATED")
     if (d / "camera_frames.json").exists():  # added in contract 0.4.0
         cf = load("camera_frames.json")
 

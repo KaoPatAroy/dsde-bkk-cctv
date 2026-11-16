@@ -66,7 +66,10 @@ BY_LIGHT = {
     "count_mae_pct": "n?", "share_bias_pp": "n?",
 }
 FINDINGS = {"rq0": "dict?", "rq1_by_band": "list", "rq1_verdict": "dict?", "fix_attempts": "list",
-            "camera_health": "list?", "coverage": "dict?", "pending": "[s]"}
+            "camera_health": "list?", "coverage": "dict?", "where_ai_misses": "list?",
+            "rain_usable": "dict?", "pending": "[s]"}
+MISS = {"group_type": "s", "group": "s", "n_cameras": "i", "ai_over_human_moto_count": "n?",
+        "ratio_ci95": "list?", "diff_pp": "n?", "diff_ci95": "list?"}
 RQ0 = {"usable_pct": "n", "n_slots": "i", "n_usable": "i", "worst_camera": "s", "worst_usable_pct": "n"}
 RQ1_BAND = {"band": "s", "n_frames": "i", "n_cameras": "i?", "human_ci95": "list?", "ai_ci95": "list?",
             "diff_ci95": "list?", "human_moto_share_pct": "n", "ai_moto_share_pct": "n",
@@ -345,9 +348,11 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 check_obj(fi["rq1_verdict"], RQ1_VERDICT, "findings.rq1_verdict", errs)
             check_rows(fi.get("rq1_by_band") or [], RQ1_BAND, "findings.rq1_by_band", errs)
             check_rows(fi.get("fix_attempts") or [], FIX, "findings.fix_attempts", errs)
+            if isinstance(fi.get("where_ai_misses"), list):
+                check_rows(fi["where_ai_misses"], MISS, "findings.where_ai_misses", errs)
             if isinstance(fi.get("camera_health"), list):
                 check_rows(fi["camera_health"], HEALTH, "findings.camera_health", errs)
-            for k in ("rq0", "rq1_verdict", "camera_health", "coverage"):
+            for k in ("rq0", "rq1_verdict", "camera_health", "coverage", "where_ai_misses", "rain_usable"):
                 if fi.get(k) is None and k not in (fi.get("pending") or []):
                     errs.append(f"findings.json: '{k}' is null but not listed in pending")
     return errs

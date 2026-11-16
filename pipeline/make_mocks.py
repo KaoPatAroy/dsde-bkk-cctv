@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.5.0"
+CONTRACT_VERSION = "0.5.1"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -253,6 +253,11 @@ def main() -> None:
         "camera_health": [{"camera_id": c["camera_id"], "score": round(1 - i * 0.1, 2),
                            "reasons": [f"MOCK: reason {i + 1}"]} for i, c in enumerate(cameras[:5])],
         "coverage": {"note": "MOCK: coverage summary (shape documented when issue #51 lands)"},
+        "where_ai_misses": [
+            {"group_type": "road_class", "group": g, "n_cameras": 20, "ai_over_human_moto_count": r,
+             "ratio_ci95": [max(0, r - 0.1), r + 0.1], "diff_pp": d, "diff_ci95": [d - 5, d + 5]}
+            for g, r, d in [("primary", 0.2, -20.0), ("secondary", 0.4, -12.0)]],
+        "rain_usable": {"n_cameras": 90, "median_pp": 0.0, "mean_pp": 0.5, "mean_ci95": [-0.5, 1.5]},
         "pending": [],
     }
     meta = {

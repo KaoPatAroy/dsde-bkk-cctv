@@ -25,7 +25,7 @@ import polars as pl
 from pipeline import config, detector, findings
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.5.0"  # same as pipeline.make_mocks
+CONTRACT_VERSION = "0.5.1"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (

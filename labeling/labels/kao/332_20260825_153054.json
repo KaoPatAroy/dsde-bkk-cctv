@@ -1,0 +1,17 @@
+{
+ "frame_id": "332_20260825_153054",
+ "labeler": "kao",
+ "done": true,
+ "unusable": false,
+ "saved_at": "2026-11-16T12:25:36",
+ "counts": {
+  "car": 8,
+  "motorcycle": 4,
+  "bus": 0,
+  "truck": 0,
+  "person": 0,
+  "bicycle": 0
+ },
+ "boxes": null,
+ "prefilled": false
+}

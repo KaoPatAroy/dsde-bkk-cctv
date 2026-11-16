@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, BarChart3, CalendarDays, Clock3, CloudRain, Info, RotateCcw } from 'lucide-react'
+import { ArrowLeft, BarChart3, CalendarDays, ChevronDown, CloudRain, Info, RotateCcw } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
+import { DetectorValidityBanner } from '../components/DetectorValidityBanner'
 import { useCameras } from '../hooks/useCameras'
 import { type CompareHourlyRow, useCompareData } from '../hooks/useCompareData'
+import { useDetectorValidation } from '../hooks/useDetectorValidation'
 import type { Camera as CameraRecord } from '../types'
 
 type GroupDimension = 'roadClass' | 'landUse' | 'streetType'
@@ -39,9 +41,46 @@ interface DailyRainfall {
 
 const hours = Array.from({ length: 16 }, (_, index) => index + 6)
 const groupLabels: Record<GroupDimension, string> = {
-  roadClass: 'Road class',
+  roadClass: 'Road type',
   landUse: 'Land use',
-  streetType: 'Exploratory street type',
+  streetType: 'Observed street pattern',
+}
+
+const roadClassLabels: Record<string, string> = {
+  primary: 'Major roads (Primary)',
+  secondary: 'Secondary roads',
+  tertiary: 'Tertiary roads',
+  trunk: 'Trunk roads',
+  unclassified: 'Unclassified roads',
+  'No data': 'No road type data',
+}
+
+const roadClassDescriptions: Record<string, string> = {
+  primary: 'Major arterial roads',
+  secondary: 'District connector roads',
+  tertiary: 'Local connector roads',
+  trunk: 'High-capacity through roads',
+  unclassified: 'Road type not classified by OSM',
+  'No data': 'No mapped road type',
+}
+
+const streetTypeLabels: Record<string, string> = {
+  'bus corridor': 'Bus corridor',
+  'motorcycle-heavy': 'Motorcycle-heavy',
+  'truck/van-heavy': 'Truck / van-heavy',
+  'No data': 'No observed pattern',
+}
+
+function groupDisplayName(dimension: GroupDimension, key: string) {
+  if (dimension === 'roadClass') return roadClassLabels[key] ?? key
+  if (dimension === 'streetType') return streetTypeLabels[key] ?? key
+  return key === 'No data' ? 'No land-use data' : key
+}
+
+function groupDescription(dimension: GroupDimension, key: string, streetTypeDescriptions: Map<string, string>) {
+  if (dimension === 'roadClass') return roadClassDescriptions[key] ?? 'Mapped OpenStreetMap road type'
+  if (dimension === 'streetType') return streetTypeDescriptions.get(key) ?? 'Observed visible-vehicle pattern'
+  return key === 'No data' ? 'No mapped land-use category' : `Cameras in ${key.toLocaleLowerCase()} areas`
 }
 
 function isWeekend(date: string) {
@@ -243,6 +282,93 @@ const vehicleClassLabels: Record<VehicleClassKey, string> = {
   truck: 'Trucks / vans',
 }
 
+interface ComparisonGroupSelectProps {
+  label: string
+  value: string
+  groups: GroupMix[]
+  dimension: GroupDimension
+  streetTypeDescriptions: Map<string, string>
+  onChange: (value: string) => void
+}
+
+function ComparisonGroupSelect({ label, value, groups, dimension, streetTypeDescriptions, onChange }: ComparisonGroupSelectProps) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const selectedGroup = groups.find((group) => group.key === value) ?? groups[0]
+  const selectedName = selectedGroup ? groupDisplayName(dimension, selectedGroup.key) : 'No group selected'
+
+  useEffect(() => {
+    if (!open) return
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  return <div className="comparison-selector-field" ref={rootRef}>
+    <span>{label}</span>
+    <div className={`group-select${open ? ' open' : ''}`}>
+      <button type="button" className="group-select-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <strong>{selectedName}</strong><ChevronDown size={18} />
+      </button>
+      {open && <div className="group-select-menu" role="listbox" aria-label={`${label} camera group`}>
+        {groups.map((group) => <button type="button" role="option" aria-selected={group.key === selectedGroup?.key} className={group.key === selectedGroup?.key ? 'selected' : ''} key={group.key} onClick={() => { onChange(group.key); setOpen(false) }}>
+          <span>{groupDisplayName(dimension, group.key)}</span><small>{group.cameraCount} cameras</small>
+        </button>)}
+      </div>}
+    </div>
+    <small className="group-select-description">{selectedGroup ? `${selectedGroup.cameraCount} cameras · ${groupDescription(dimension, selectedGroup.key, streetTypeDescriptions)}` : 'No cameras in this group'}</small>
+  </div>
+}
+
+interface ComparisonTimeSelectProps {
+  label: string
+  value: number
+  onChange: (value: number) => void
+}
+
+function ComparisonTimeSelect({ label, value, onChange }: ComparisonTimeSelectProps) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const formattedValue = `${String(value).padStart(2, '0')}:00`
+
+  useEffect(() => {
+    if (!open) return
+    const closeOnOutsideClick = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false)
+    }
+    document.addEventListener('mousedown', closeOnOutsideClick)
+    document.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('mousedown', closeOnOutsideClick)
+      document.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [open])
+
+  return <div className="compare-select compare-select-time" ref={rootRef}>
+    <span>{label}</span>
+    <div className={`group-select time-select${open ? ' open' : ''}`}>
+      <button type="button" className="group-select-trigger" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        <strong>{formattedValue}</strong><ChevronDown size={15} />
+      </button>
+      {open && <div className="group-select-menu time-select-menu" role="listbox" aria-label={`${label} hour`}>
+        {hours.map((hour) => <button type="button" role="option" aria-selected={hour === value} className={hour === value ? 'selected' : ''} key={hour} onClick={() => { onChange(hour); setOpen(false) }}>{String(hour).padStart(2, '0')}:00</button>)}
+      </div>}
+    </div>
+  </div>
+}
+
 function TrendSparkline({ values, vehicleClass }: { values: number[]; vehicleClass: VehicleClassKey }) {
   if (!values.length) return <div className="trend-empty">No observations</div>
   const minimum = Math.min(...values)
@@ -293,6 +419,7 @@ function scopeLabel(scope: string) {
 
 export function ComparePage() {
   const { cameras, meta, streetTypes, loading: camerasLoading, error: camerasError } = useCameras({ withRain: false })
+  const { selected: detectorSelected } = useDetectorValidation()
   const { hourly, rainEffects, loading: compareLoading, error: compareError } = useCompareData()
   const [dimension, setDimension] = useState<GroupDimension>('roadClass')
   const [startHour, setStartHour] = useState(6)
@@ -323,10 +450,19 @@ export function ComparePage() {
   const usableHourlyRows = groups.reduce((sum, group) => sum + group.usableHourlyRows, 0)
   const loading = camerasLoading || compareLoading
   const error = camerasError ?? compareError
-  const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const detectorInvalid = detectorSelected === false
+  const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
   const streetTypeDescriptions = new Map(streetTypes.map((streetType) => [streetType.streetType, streetType.description]))
   const groupA = groups.find((group) => group.key === groupAKey) ?? groups[0]
   const groupB = groups.find((group) => group.key === groupBKey) ?? groups[1] ?? groups[0]
+  const groupAName = groupA ? groupDisplayName(dimension, groupA.key) : ''
+  const groupBName = groupB ? groupDisplayName(dimension, groupB.key) : ''
+  const groupBasis = dimension === 'roadClass'
+    ? 'Groups use each camera’s mapped road type.'
+    : dimension === 'landUse'
+      ? 'Groups use the mapped land use around each camera.'
+      : 'Groups use the observed visible-vehicle pattern for each camera.'
 
   useEffect(() => {
     if (!groups.length) {
@@ -358,26 +494,22 @@ export function ComparePage() {
       <section className="compare-page">
         <header className="compare-header">
           <div>
-            <div className="project-title-row"><h1>{overviewSection === 'vehicle' ? 'Weekly visible vehicle mix' : 'Rainfall & rain association'}</h1>{meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`}>{dataBadge}</span>}</div>
+            <div className="project-title-row"><h1>{overviewSection === 'vehicle' ? 'Weekly visible vehicle mix' : 'Rainfall & rain association'}</h1>{meta && <span className={`data-badge ${dataBadgeClass}`}>{dataBadge}</span>}</div>
             <p>{overviewSection === 'vehicle' ? 'Select a day to open its camera-group comparison below the weekly overview.' : 'Review observed rainfall and its association with visible motorcycle share.'}</p>
           </div>
           <div className="compare-period"><CalendarDays size={15} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
         </header>
+
+        <DetectorValidityBanner visible={detectorInvalid} />
 
         <section className="compare-filters" aria-label="Comparison filters">
           <div className="overview-view-switch" aria-label="Overview section">
             <button type="button" className={overviewSection === 'vehicle' ? 'active' : ''} onClick={() => setOverviewSection('vehicle')}>Vehicle mix</button>
             <button type="button" className={overviewSection === 'rain' ? 'active rain-active' : ''} onClick={() => { setOverviewSection('rain'); setSelectedDate(null) }}><CloudRain size={15} /> Rainfall</button>
           </div>
-          {overviewSection === 'vehicle' ? <div className="compare-filter-group overview-class-filter">
-            <span>Colour by visible share</span>
-            <div className="segmented-control">
-              {(Object.keys(vehicleClassLabels) as VehicleClassKey[]).map((value) => <button type="button" key={value} className={overviewClass === value ? 'active' : ''} onClick={() => setOverviewClass(value)}>{vehicleClassLabels[value]}</button>)}
-            </div>
-          </div> : null}
-          <label className="compare-select"><Clock3 size={14} /><span>From</span><select value={startHour} onChange={(event) => { const value = Number(event.target.value); setStartHour(value); if (value > endHour) setEndHour(value) }}>{hours.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}:00</option>)}</select></label>
-          <label className="compare-select compare-select-to"><span>To</span><select value={endHour} onChange={(event) => { const value = Number(event.target.value); setEndHour(value); if (value < startHour) setStartHour(value) }}>{hours.map((hour) => <option key={hour} value={hour}>{String(hour).padStart(2, '0')}:00</option>)}</select></label>
-          <div className="compare-filter-group day-filter">
+          <ComparisonTimeSelect label="From" value={startHour} onChange={(value) => { setStartHour(value); if (value > endHour) setEndHour(value) }} />
+          <ComparisonTimeSelect label="To" value={endHour} onChange={(value) => { setEndHour(value); if (value < startHour) setStartHour(value) }} />
+          <div className={`compare-filter-group day-filter${overviewSection === 'rain' ? ' rain-day-filter' : ''}`}>
             <span>Days</span>
             <div className="segmented-control">{(['all', 'weekday', 'weekend'] as DayFilter[]).map((value) => <button type="button" key={value} className={dayFilter === value ? 'active' : ''} onClick={() => { setDayFilter(value); setSelectedDate(null) }}>{value === 'all' ? 'All' : value === 'weekday' ? 'Weekdays' : 'Weekend'}</button>)}</div>
           </div>
@@ -390,7 +522,7 @@ export function ComparePage() {
               <header className="widget-chrome"><div><BarChart3 size={18} /><strong>Dashboard</strong></div><span>VEHICLE MIX</span></header>
               <div className="daily-detail-controls">
                 <div className="compare-filter-group dimension-filter">
-                  <span>Group by</span>
+                  <span>Compare cameras by</span>
                   <div className="segmented-control">
                     {(Object.keys(groupLabels) as GroupDimension[]).map((value) => <button type="button" key={value} className={dimension === value ? 'active' : ''} onClick={() => setDimension(value)}>{groupLabels[value]}</button>)}
                   </div>
@@ -398,36 +530,34 @@ export function ComparePage() {
                 <button type="button" className="daily-back-button" onClick={() => setSelectedDate(null)}><ArrowLeft size={16} /> Hide detail</button>
               </div>
               <div className="widget-context-heading">
-                <div><span>{groupLabels[dimension].toLocaleUpperCase()} · VISIBLE VEHICLE MIX</span><h2>Compare two camera groups</h2><p>{dateLabel(selectedDate)} · {String(startHour).padStart(2, '0')}:00 to {String(endHour).padStart(2, '0')}:00 · {contributingCameras} cameras · {usableHourlyRows.toLocaleString()} usable camera-hours</p></div>
+                <div><span>{groupLabels[dimension].toLocaleUpperCase()} · VISIBLE VEHICLE MIX</span><h2>Compare two camera groups</h2><p>{dateLabel(selectedDate)} · {String(startHour).padStart(2, '0')}:00 to {String(endHour).padStart(2, '0')}:00 · {contributingCameras} cameras · {usableHourlyRows.toLocaleString()} usable camera-hours</p><small className="group-basis-note">{groupBasis}</small></div>
                 <Info size={18} />
               </div>
 
               {groups.length && groupA && groupB ? <>
                 <div className="comparison-selectors">
-                  <label><span>COMPARE A</span><select value={groupA.key} onChange={(event) => { const next = event.target.value; if (next === groupB.key) setGroupBKey(groupA.key); setGroupAKey(next) }}>{groups.map((group) => <option key={group.key} value={group.key}>{group.key}</option>)}</select></label>
+                  <ComparisonGroupSelect label="GROUP A" value={groupA.key} groups={groups} dimension={dimension} streetTypeDescriptions={streetTypeDescriptions} onChange={(next) => { if (next === groupB.key) setGroupBKey(groupA.key); setGroupAKey(next) }} />
                   <span className="selector-vs">VS</span>
-                  <label><span>COMPARE B</span><select value={groupB.key} onChange={(event) => { const next = event.target.value; if (next === groupA.key) setGroupAKey(groupB.key); setGroupBKey(next) }}>{groups.map((group) => <option key={group.key} value={group.key}>{group.key}</option>)}</select></label>
+                  <ComparisonGroupSelect label="GROUP B" value={groupB.key} groups={groups} dimension={dimension} streetTypeDescriptions={streetTypeDescriptions} onChange={(next) => { if (next === groupA.key) setGroupAKey(groupB.key); setGroupBKey(next) }} />
                 </div>
 
                 <div className="goodvision-comparison-board">
                   <article className="comparison-donut-side side-a">
-                    <header><span>A</span><div><strong title={dimension === 'streetType' ? streetTypeDescriptions.get(groupA.key) ?? groupA.key : groupA.key}>{groupA.key}</strong><small>{groupA.usableHourlyRows.toLocaleString()} usable camera-hours</small></div></header>
+                    <header><div><strong title={groupDescription(dimension, groupA.key, streetTypeDescriptions)}>{groupAName}</strong><small>{groupA.cameraCount} cameras · {groupA.usableHourlyRows.toLocaleString()} usable camera-hours</small></div></header>
                     <VehicleMixDonut group={groupA} />
                   </article>
                   <div className="comparison-divider"><span>VS</span></div>
                   <article className="comparison-donut-side side-b">
-                    <header><span>B</span><div><strong title={dimension === 'streetType' ? streetTypeDescriptions.get(groupB.key) ?? groupB.key : groupB.key}>{groupB.key}</strong><small>{groupB.usableHourlyRows.toLocaleString()} usable camera-hours</small></div></header>
+                    <header><div><strong title={groupDescription(dimension, groupB.key, streetTypeDescriptions)}>{groupBName}</strong><small>{groupB.cameraCount} cameras · {groupB.usableHourlyRows.toLocaleString()} usable camera-hours</small></div></header>
                     <VehicleMixDonut group={groupB} />
                   </article>
                 </div>
 
                 <div className="mix-difference-panel">
-                  <header><div><span>CLASS DIFFERENCE</span><strong>B minus A · percentage points</strong></div><small>Positive means the share is higher in {groupB.key}</small></header>
+                  <header><div><span>CLASS DIFFERENCE</span><strong>{groupBName} − {groupAName} · percentage points</strong></div><small>Positive means the share is higher in {groupBName}</small></header>
                   <div>{mixClasses.map((item) => { const difference = (item.value(groupB) - item.value(groupA)) * 100; return <div className="difference-cell" key={item.key}><span><i className={`mix-${item.key}`}></i>{item.label}</span><strong className={difference > 0 ? 'positive' : difference < 0 ? 'negative' : ''}>{difference > 0 ? '+' : ''}{difference.toFixed(1)} pp</strong></div> })}</div>
                 </div>
               </> : <div className="compare-empty"><Info size={20} /><strong>No usable observations</strong><span>Try a wider hour range or a different day selection.</span></div>}
-
-              <footer className="method-note"><Info size={14} /><p>Per-camera shares are frame-weighted before the equal-camera group mean. Hourly rows with no usable frames or missing class means are excluded; missing observations are not treated as zero. One week; 2 weekend days (29–30 Aug); descriptive, not tested.</p></footer>
             </section>}
 
             {overviewSection === 'vehicle' && <section className="weekly-overview-panel goodvision-widget">
@@ -435,6 +565,13 @@ export function ComparePage() {
               <div className="widget-context-heading weekly-context-heading">
                 <div><span>VISIBLE VEHICLE MIX · ONE DATA WEEK</span><h2>Recorded across the week</h2><p>Each square shows the camera-weighted share of visible {vehicleClassLabels[overviewClass].toLocaleLowerCase()} for one hour. Select a day to inspect its camera groups.</p></div>
                 <Info size={18} />
+              </div>
+
+              <div className="compare-filter-group overview-class-filter weekly-class-filter">
+                <span>Colour by visible share</span>
+                <div className="segmented-control">
+                  {(Object.keys(vehicleClassLabels) as VehicleClassKey[]).map((value) => <button type="button" key={value} className={overviewClass === value ? 'active' : ''} onClick={() => setOverviewClass(value)}>{vehicleClassLabels[value]}</button>)}
+                </div>
               </div>
 
               <div className="weekly-overview-board">
@@ -464,15 +601,13 @@ export function ComparePage() {
                   {(Object.keys(vehicleClassLabels) as VehicleClassKey[]).map((vehicleClass) => {
                     const values = visibleDates.map((date) => dailyShares.get(date)?.[vehicleClass]).filter((value): value is number => value != null)
                     const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null
-                    return <button type="button" className={overviewClass === vehicleClass ? 'active' : ''} key={vehicleClass} onClick={() => setOverviewClass(vehicleClass)}>
+                    return <article key={vehicleClass}>
                       <header><strong>{vehicleClassLabels[vehicleClass]}</strong><span>{average == null ? '—' : percent(average)} weekly mean</span></header>
                       <TrendSparkline values={values} vehicleClass={vehicleClass} />
-                    </button>
+                    </article>
                   })}
                 </aside>
               </div>
-
-              <footer className="method-note"><Info size={14} /><p>Colour intensity is scaled within the selected class and visible week; hover a square for its exact share and contributing camera count. Per-camera shares are frame-weighted before the equal-camera mean. Missing observations are not treated as zero.</p></footer>
             </section>}
 
             {overviewSection === 'rain' && <section className="rainfall-overview-panel goodvision-widget">
@@ -493,13 +628,11 @@ export function ComparePage() {
                   </article>
                 })}
               </div> : <div className="compare-empty"><CloudRain size={20} /><strong>No rainfall observations</strong><span>No hourly gauge values are available for the selected range.</span></div>}
-              <footer className="rainfall-method-note"><Info size={14} /><p>For each hour, readings are deduplicated by nearest gauge, averaged across represented gauges, then summed across the selected hours. This is not a citywide rainfall estimate.</p></footer>
             </section>}
 
             {overviewSection === 'rain' && <aside className="rain-comparison-panel">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Rain comparison</strong></div><span>RAIN VS DRY</span></header>
               <div className="widget-context-heading rain-comparison-context"><div><span>WEATHER ASSOCIATION · ONE DATA WEEK</span><h2>Visible motorcycle share</h2><p>Dry and rainy observations share a 0–{Math.ceil(rainShareMaximum * 100)}% data-derived scale.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
-              <div className="rain-scope-note">Precomputed full-week analysis from <code>rain_effect.json</code>. The hour/day filters do not change this panel.</div>
               {rainEffects.length ? <div className="rain-effect-list">
                 <div className="rain-effect-table-header" aria-hidden="true"><span>Camera group</span><span>Visible motorcycle share</span><span>Rain − dry</span></div>
                 {rainEffects.map((row) => (
@@ -513,7 +646,6 @@ export function ComparePage() {
                   </article>
                 ))}
               </div> : <div className="compare-empty compact"><CloudRain size={20} /><strong>Rain analysis pending</strong><span>No rows are available in <code>rain_effect.json</code>.</span></div>}
-              <footer className="rain-caveat"><Info size={14} /><p>{meta?.analysisNotes.rainEffect ?? 'Association in this week, not a causal effect of rain. Detector results remain provisional.'}</p></footer>
             </aside>}
           </div>
         )}

@@ -5,6 +5,7 @@ import { MapOverviewPage } from './pages/MapOverviewPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { SurveyPage } from './pages/SurveyPage'
 import { TrustPage } from './pages/TrustPage'
+import { ValidationPage } from './pages/ValidationPage'
 
 export default function App() {
   return (
@@ -13,6 +14,7 @@ export default function App() {
         <Route path="/" element={<MapOverviewPage />} />
         <Route path="/camera/:cameraId" element={<CameraRoutePage />} />
         <Route path="/compare" element={<ComparePage />} />
+        <Route path="/validation" element={<ValidationPage />} />
         <Route path="/trust" element={<TrustPage />} />
         <Route path="/survey" element={<SurveyPage />} />
         <Route path="/data-sources" element={<PlaceholderPage title="Data sources" />} />

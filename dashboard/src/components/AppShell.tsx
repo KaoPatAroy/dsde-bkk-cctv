@@ -10,6 +10,7 @@ import {
   Search,
   ShieldCheck,
   ClipboardCheck,
+  BadgeCheck,
   SlidersHorizontal,
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
@@ -27,6 +28,7 @@ const navigation = [
     items: [
       { label: 'Camera map', icon: Map, to: '/' },
       { label: 'Compare', icon: LayoutDashboard, to: '/compare' },
+      { label: 'Validation', icon: BadgeCheck, to: '/validation' },
       { label: 'Trust', icon: ShieldCheck, to: '/trust' },
       { label: 'Survey next', icon: ClipboardCheck, to: '/survey' },
     ],

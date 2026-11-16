@@ -27,6 +27,7 @@ interface BangkokVectorMapProps {
   selectedCameraId: string | null
   onSelectCamera: (camera: Camera) => void
   focusOnSelection?: boolean
+  focusRequest?: number
 }
 
 type CameraProperties = {
@@ -183,7 +184,7 @@ function createClusterCameraIcon() {
   return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false }: BangkokVectorMapProps) {
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false, focusRequest = 0 }: BangkokVectorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const camerasRef = useRef(cameras)
@@ -350,7 +351,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         filter: ['has', 'point_count'],
         paint: {
           'circle-color': '#172326',
-          'circle-radius': 9,
+          'circle-radius': 10,
           'circle-stroke-color': '#d9ffb0',
           'circle-stroke-width': 1.5,
           'circle-translate': [15, 15],
@@ -366,7 +367,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         layout: {
           'text-field': ['get', 'point_count_abbreviated'],
           'text-font': ['noto_sans_regular'],
-          'text-size': 9,
+          'text-size': 11,
           'text-allow-overlap': true,
         },
         paint: {
@@ -411,7 +412,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
         layout: {
           'text-field': ['concat', 'CAM-', ['get', 'cameraId']],
           'text-font': ['noto_sans_regular'],
-          'text-size': 10,
+          'text-size': 12,
           'text-offset': [0, 1.4],
           'text-anchor': 'top',
           'text-allow-overlap': false,
@@ -503,11 +504,27 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !map.isStyleLoaded()) return
-    if (!focusOnSelection || !selectedCameraId) return
+    if (!map || !focusOnSelection || !selectedCameraId) return
     const selectedCamera = camerasRef.current.find((camera) => camera.cameraId === selectedCameraId)
-    if (selectedCamera) map.easeTo({ center: [selectedCamera.longitude, selectedCamera.latitude], zoom: Math.max(map.getZoom(), 13.4), duration: 650 })
-  }, [focusOnSelection, selectedCameraId])
+    if (!selectedCamera) return
+
+    const focusCamera = () => map.easeTo({
+      center: [selectedCamera.longitude, selectedCamera.latitude],
+      zoom: Math.max(map.getZoom(), 15),
+      duration: 750,
+      essential: true,
+    })
+
+    if (map.isStyleLoaded()) {
+      focusCamera()
+      return
+    }
+
+    map.once('load', focusCamera)
+    return () => {
+      map.off('load', focusCamera)
+    }
+  }, [focusOnSelection, focusRequest, selectedCameraId])
 
   useEffect(() => {
     const map = mapRef.current

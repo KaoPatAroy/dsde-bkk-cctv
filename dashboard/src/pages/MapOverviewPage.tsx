@@ -3,7 +3,9 @@ import { Camera, ChevronDown, CircleDot, CloudRain, Filter, Search, X } from 'lu
 import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BangkokVectorMap, type BangkokMapMode, type CameraColorMode } from '../components/BangkokVectorMap'
+import { DetectorValidityBanner } from '../components/DetectorValidityBanner'
 import { useCameras } from '../hooks/useCameras'
+import { useDetectorValidation } from '../hooks/useDetectorValidation'
 import {
   AI_READY_HIGH_THRESHOLD,
   AI_READY_REVIEW_THRESHOLD,
@@ -37,6 +39,7 @@ function displayStreetType(value: string | null, definitions: StreetTypeDefiniti
 
 export function MapOverviewPage() {
   const { cameras, meta, streetTypes, loading, error } = useCameras()
+  const { selected: detectorSelected } = useDetectorValidation()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'all' | 'active' | 'review'>('all')
@@ -70,17 +73,21 @@ export function MapOverviewPage() {
 
   const rainCameraCount = filteredCameras.filter((camera) => (camera.rainyHours ?? 0) > 0).length
   const accidentCameraCount = filteredCameras.filter((camera) => (camera.crashes500m ?? 0) > 0).length
-  const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const detectorInvalid = detectorSelected === false
+  const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
 
   return (
     <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd}>
       <section className="project-header">
         <div>
-          <div className="project-title-row"><h1>Bangkok CCTV Vehicle Mix</h1>{meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`} title={meta.provisionalReason ?? undefined}>{dataBadge}</span>}</div>
-          <p><span>Cameras: <b>{cameras.length || '—'}</b></span>{meta && <span>Historical data week: {meta.dateStart} – {meta.dateEnd}</span>}{meta?.provisional && <span className="provisional-note">Detector not validated · motorcycles may be under-counted</span>}</p>
+          <div className="project-title-row"><h1>Bangkok CCTV Vehicle Mix</h1>{meta && <span className={`data-badge ${dataBadgeClass}`} title={meta.provisionalReason ?? undefined}>{dataBadge}</span>}</div>
+          <p><span>Cameras: <b>{cameras.length || '—'}</b></span>{meta && <span>Historical data week: {meta.dateStart} – {meta.dateEnd}</span>}{meta?.provisional && !detectorInvalid && <span className="provisional-note">Detector not validated · motorcycles may be under-counted</span>}</p>
         </div>
         <div className="primary-action" aria-label={`${cameras.length || 100} cameras`}><Camera size={17} /> {cameras.length || 100} cameras</div>
       </section>
+
+      <DetectorValidityBanner visible={detectorInvalid} />
 
       <section className="filter-bar" aria-label="Camera filters">
         <label className="select-control">

@@ -4,14 +4,35 @@ For the dashboard owner (Boomudm) and the presentation team. The project story i
 (PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The **story is told in the
 slides**; the dashboard shows **real data only**. It reflects the new topic by putting the validation data
 (AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`
-(contract: `data/contract/schema.md`, currently 0.4.0).
+(contract: `data/contract/schema.md`, currently 0.6.0).
 
 ## Page map with chart details
 
 ```
-NAV:  Map │ Camera │ Compare │ Validation ★ │ Trust │ Survey next
+NAV:  Atlas ★ │ Map │ Camera │ Compare │ Validation ★ │ Trust │ Survey next
 GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
                      + banner on AI-derived views: "Detector output — not validated (see Validation)"  [#46]
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+0. EVIDENCE-GAP ATLAS  (route "/atlas")  ★ NEW — the action page              [#82]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ Data: atlas.json (contract 0.6.0) — 3 queues, each item = camera or district + its own reasons
+       (code · plain-language text · source report · value). NO composite score: show reasons as chips.
+ ┌ Tabs 0.1  three queues, one per user
+ │   "Check this camera"  (BMA camera operations)  35 cameras
+ │       chips: frozen · clock setting · low night road visibility (screening) · camera-specific loss
+ │   "Count here by hand" (OTP / traffic planners) 20 cameras
+ │       chips: usable share · no OTP 2022 sensor within 150 m · primary road (AI weakest)
+ │       survey_rank shown small and grey with "NOT_VALIDATED" when present
+ │   "Data gap / field audit" (road-safety NGOs)    10 districts
+ │       chips: crash records > 500 m from any of 278 cameras / district total
+ │       summary line (queue stats): "22.8% of crash records near study cameras fall outside the planned
+ │       06:00–20:59 snapshot schedule (CI 17.9–36.0%, 23 cameras)"
+ ├ Map 0.2  items of the active tab: camera dots (lat/lon) · districts highlighted via the
+ │          coverage layer's district field; click → Camera page
+ ├ List 0.3 rows sorted as in the file (most reasons first); each chip's tooltip = reason text + source id
+ └ Panel 0.4 caveats[] from atlas.json, always visible
+     ("exploratory · AI counts not validated, no item depends on them · counts, not risk")
 
 ══════════════════════════════════════════════════════════════════════════════════════════════
 1. MAP  (route "/")                                                         [built + #67 layer]
@@ -114,7 +135,8 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
 ## Insight strength (for the demo)
 
 ```
-★★ 4.1 AI vs human bars      ★ 2.1 hourly photos day/night     ★ 5.2 health timeline
+★★ 4.1 AI vs human bars      ★★ 0.x Atlas action queues       ★ 2.1 hourly photos day/night
+★  5.2 health timeline
 ★  1.3 coverage layer          4.4 fix attempts                  5.3 fix-first list
 ·  3.x Compare (AI output — shown only with the banner)
 ```
@@ -125,7 +147,8 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
 2. **#46 "Detector output — not validated" banners** on Map, Compare and Survey (when `model_eval.selected === false`).
 3. **#61 Camera detail hour slider** with a day/night toggle.
 4. **#67:** camera health timeline (Trust) + crash-record coverage layer (Map).
-5. Deploy (#17): decided later.
+5. **#82 Atlas page** (atlas.json, contract 0.6.0): three action queues with reason chips.
+6. Deploy (#17): decided later.
 
 ## Wording rules (CLAUDE.md)
 

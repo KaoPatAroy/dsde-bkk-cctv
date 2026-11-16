@@ -31,6 +31,7 @@ dependencies = [
     "statsmodels>=0.14",
     "scipy>=1.14",
     "matplotlib>=3.9",
+    "rapidocr-onnxruntime>=1.4.4",
 ]
 
 [dependency-groups]

@@ -31,11 +31,11 @@ dependencies = [
     "statsmodels>=0.14",
     "scipy>=1.14",
     "matplotlib>=3.9",
-    "rapidocr-onnxruntime>=1.4.4",
 ]
 
 [dependency-groups]
 dev = ["ruff>=0.7", "pytest>=8.3", "jupyterlab>=4.2"]
+ocr = ["rapidocr-onnxruntime>=1.4.4"]  # camera-clock OCR: python -m uv sync --group ocr
 openvocab = [
     "clip",
     "spandrel>=0.4.2",

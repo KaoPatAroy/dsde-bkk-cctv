@@ -62,20 +62,28 @@ def main() -> None:
     z = np.load(a.cache / "reference_views.npz")
     cams = sorted(z.files)
     cams = [cams[i] for i in rng.choice(len(cams), min(a.cameras, len(cams)), replace=False)]
-    res: dict[str, list[float]] = {"unmodified": []}
-    res.update({k: [] for k in PERTURBATIONS})
+    names = ["unmodified", *PERTURBATIONS]
+    res: dict[str, dict[str, list[float]]] = {k: {} for k in names}  # change -> camera -> scores
     for c in cams:
         ref_map = ch.edge_map(z[c])
+        for k in names:
+            res[k][c] = []
         g = sc.filter(pl.col("camera_id") == c)
         for i in rng.choice(g.height, min(a.per_camera, g.height), replace=False):
             img, *_ = decode_bytes((config.IMAGES_DIR / g["path"][int(i)]).read_bytes())
             gray = ch.to_signature_gray(img)
-            res["unmodified"].append(ch.block_similarity(ref_map, ch.edge_map(gray)))
+            res["unmodified"][c].append(ch.block_similarity(ref_map, ch.edge_map(gray)))
             for name, (kind, amt) in PERTURBATIONS.items():
-                res[name].append(ch.block_similarity(ref_map, ch.edge_map(warp(gray, kind, amt))))
-    rows = [{"change": k, "n_frames": len(v), "median_similarity": float(np.median(v)),
-             "share_below_threshold": float(np.mean(np.array(v) < ch.SHIFT_NCC))}
-            for k, v in res.items()]
+                res[name][c].append(ch.block_similarity(ref_map, ch.edge_map(warp(gray, kind, amt))))
+    rows = []
+    for k, per_cam in res.items():
+        shares = np.array([np.mean(np.array(v) < ch.SHIFT_NCC) for v in per_cam.values()])
+        rows.append({"change": k, "n_cameras": len(shares),
+                     "median_similarity": float(np.median([x for v in per_cam.values() for x in v])),
+                     "share_below_median_cam": float(np.median(shares)),
+                     "share_below_min_cam": float(shares.min()),
+                     "share_below_max_cam": float(shares.max()),
+                     "share_below_mean_cam": float(shares.mean())})
     out = pl.DataFrame(rows)
     out.write_csv(a.out)
     print(out)

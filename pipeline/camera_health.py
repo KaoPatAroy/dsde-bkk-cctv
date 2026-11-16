@@ -15,12 +15,15 @@ Stages are cached so the (slow) OCR and the (medium) frame pass run once:
     python -m pipeline.camera_health --data-root <data> --out data/gold/camera_health.parquet
 
 Reads bronze (inventory, frame_quality) from ``--data-root``; never writes next to the images.
+OCR needs the optional dependency group: ``python -m uv sync --group ocr`` (use ``--skip-ocr``
+without it). ``--reuse-cache`` is refused (cache rebuilt) if the stored parameters differ.
 Imports of OCR libraries are lazy so CI can import this module without the OCR models.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import math
 import re
 import sys
@@ -51,6 +54,7 @@ BLOCK_MIN_STD = 0.35  # skip reference blocks flatter than this x the whole-map 
 BLOCK_QUANTILE = 0.7  # score = this quantile of the block correlations
 SHIFT_NCC = 0.5  # frame similarity to the reference below this = "looks different"
 SHIFT_MIN_RUN = 12  # ... for this many consecutive daytime frames (~2 h) = a view-shift event
+SHIFT_MAX_GAP_S = 1800  # frames in one run may not be further apart than this (no spanning gaps)
 NET_BIN = "30m"  # frames are also compared with what the whole network did in the same bin
 NET_OK = 0.88  # bins where the network-median similarity is below this are weather/light dips
 BAD_STATUS = {"missing", "blank", "corrupt", "frozen"}
@@ -61,14 +65,17 @@ LOOK_NCC = 0.5  # as are pairs with at least this reference-view correlation
 CLOCK_FLAG_S = 120  # |offset| above this is reported as a clock problem
 CLOCK_MIN_SAMPLES = 3
 CLOCK_MAX_MAD_S = 30  # samples that disagree more than this -> OCR not trusted
-CLOCK_YEAR_MIN_VOTES = 3  # a year is reported only if this many samples agree
 CLOCK_STRIP = 0.25  # fraction of image height OCR'd (bottom, fallback top)
 OCR_PER_DAY = 2
 OCR_HOURS = (10, 15)
 OCR_GIVE_UP_AFTER = 6  # samples without any readable time -> "no overlay"
 EXPECTED_YEAR = 2026
+YEAR_OCR_TOLERANCE = 5  # years within this of 2026 are treated as OCR digit confusion
+SLOT_MINUTES = config.SLOT_MINUTES
 
-_TIME_RE = re.compile(r"(\d{2})\s?[:;.]\s?(\d{2})\s?[:;.]\s?(\d{2})")
+# Only ":" (or the OCR look-alike ";") separates a time. "." is NOT accepted: dates such as
+# "10.08.26" must not be read as 10:08:26. A match must not run into a further digit.
+_TIME_RE = re.compile(r"(\d{2})\s?[:;]\s?(\d{2})\s?[:;]\s?(\d{2})(?!\d)")
 _YEAR_RE = re.compile(r"(?<!\d)(19\d\d|20\d\d)(?!\d)")
 
 
@@ -155,30 +162,40 @@ def find_runs(flags: list[bool] | np.ndarray, min_len: int) -> list[tuple[int, i
 
 
 def shift_events(
-    ts: list[datetime], ncc: list[float], thr: float = SHIFT_NCC, min_run: int = SHIFT_MIN_RUN
+    ts: list[datetime], ncc: list[float], thr: float = SHIFT_NCC, min_run: int = SHIFT_MIN_RUN,
+    max_gap_s: float = SHIFT_MAX_GAP_S,
 ) -> list[dict]:
-    """View-shift events from a time-ordered series of reference similarities."""
-    events = []
-    for s, e in find_runs([v < thr for v in ncc], min_run):
-        events.append(
-            {
-                "start": ts[s],
-                "end": ts[e],
-                "n_frames": e - s + 1,
-                "i0": s,
-                "i1": e,
-                "median_ncc": float(np.median(ncc[s : e + 1])),
-                "persists": e == len(ncc) - 1,
-            }
-        )
-    return events
+    """View-shift events from a time-ordered series of reference similarities.
+
+    A run is consecutive low frames whose neighbours are at most ``max_gap_s`` apart, so it
+    cannot bridge dropped bins, outages, nights or days.
+    """
+    n = len(ncc)
+    runs, start = [], None
+    for i in range(n):
+        if ncc[i] < thr:
+            if start is None:
+                start = i
+            elif (ts[i] - ts[i - 1]).total_seconds() > max_gap_s:
+                runs.append((start, i - 1))
+                start = i
+        elif start is not None:
+            runs.append((start, i - 1))
+            start = None
+    if start is not None:
+        runs.append((start, n - 1))
+    return [
+        {"start": ts[s], "end": ts[e], "n_frames": e - s + 1, "i0": s, "i1": e,
+         "median_ncc": float(np.median(ncc[s : e + 1])), "persists": e == n - 1}
+        for s, e in runs if e - s + 1 >= min_run
+    ]
 
 
 def add_network_baseline(scores: pl.DataFrame) -> pl.DataFrame:
     """Add ``net`` = median similarity of ALL cameras in the same 30-min bin.
 
-    Rain and dusk lower the similarity of many cameras at once; a turned camera is a
-    one-camera event. Frames in bins with ``net`` < NET_OK are not used for shift events.
+    Low similarity coincides with rainy / dusk hours on many cameras at once (cause not
+    tested); a turned camera would be a one-camera event. Frames in bins with ``net`` < NET_OK are not used for shift events.
     """
     s = scores.with_columns(pl.col("ts").dt.truncate(NET_BIN).alias("bin"))
     net = s.group_by("bin").agg(pl.col("ncc").median().alias("net"), pl.len().alias("n_cams"))
@@ -290,18 +307,19 @@ def run_frames(fq: pl.DataFrame, root: Path, workers: int) -> tuple[pl.DataFrame
 def frozen_stats(status: list[str], ts: list[datetime]) -> dict:
     """Longest run of consecutive ``frozen`` slots and total frozen count for one camera.
 
-    A run of N frozen slots means N+1 identical frames; ``longest_frozen_hours`` is the time from
-    the last good frame to the last frozen one.
+    ``longest_frozen_hours`` is OBSERVED time = slots x 10 min (a run of N frozen slots means
+    N+1 identical frames). ``longest_frozen_wall_hours`` is first-to-last timestamp and can be
+    longer because nothing is captured between 21 h and 06 h.
     """
-    longest, best_hours = 0, 0.0
+    longest, wall = 0, 0.0
     for s, e in find_runs([x == "frozen" for x in status], 1):
         n = e - s + 1
-        t0 = ts[s - 1] if s > 0 else ts[s]
-        hours = (ts[e] - t0).total_seconds() / 3600
         if n > longest:
-            longest, best_hours = n, hours
+            t0 = ts[s - 1] if s > 0 else ts[s]
+            longest, wall = n, (ts[e] - t0).total_seconds() / 3600
     return {"n_frozen": sum(x == "frozen" for x in status), "longest_frozen_frames": longest,
-            "longest_frozen_hours": round(best_hours, 2)}
+            "longest_frozen_hours": round(longest * SLOT_MINUTES / 60, 2),
+            "longest_frozen_wall_hours": round(wall, 2)}
 
 
 # --------------------------------------------------------------------------------------------
@@ -353,11 +371,6 @@ def candidate_pairs(
     return pairs
 
 
-def duplicate_pairs(refs: dict[str, np.ndarray], coords: dict | None = None, **kw) -> list[dict]:
-    """Camera pairs whose reference views are the same picture."""
-    return [p for p in candidate_pairs(refs, coords, **kw) if p["is_duplicate"]]
-
-
 # --------------------------------------------------------------------------------------------
 # 4. camera clock (OCR)
 # --------------------------------------------------------------------------------------------
@@ -387,7 +400,8 @@ def clock_summary(samples: list[dict], n_text: int = 0) -> dict:
     unreadable (text seen but < 3 readable times) |
     inconsistent (readable but the samples disagree by > CLOCK_MAX_MAD_S, so no offset is given).
     """
-    empty = {"clock_offset_s": None, "clock_mad_s": None, "clock_year": None}
+    empty = {"clock_offset_s": None, "clock_mad_s": None, "clock_year": None,
+             "clock_year_obs": None}
     if len(samples) < CLOCK_MIN_SAMPLES:
         status = "unreadable" if (samples or n_text >= 2) else "no_overlay"
         return {"clock_status": status, "clock_n": len(samples), **empty}
@@ -398,21 +412,27 @@ def clock_summary(samples: list[dict], n_text: int = 0) -> dict:
         return {"clock_status": "inconsistent", "clock_n": len(samples), **empty,
                 "clock_mad_s": mad}
     years = [s["year"] for s in samples if s["year"]]
-    year = max(set(years), key=years.count) if years else None
-    if year is not None and years.count(year) < CLOCK_YEAR_MIN_VOTES:
-        year = None
+    obs = max(set(years), key=years.count) if years else None
+    # scored only if most readable samples agree (a 3-vote reading out of 13 is just noise)
+    # ... and only if far from 2026: the small font makes OCR read 2026 as 2023 or 2028 (cam 395)
+    far = obs is not None and abs(obs - EXPECTED_YEAR) > YEAR_OCR_TOLERANCE
+    year = obs if far and years.count(obs) > len(samples) / 2 else None
     return {"clock_status": "ok", "clock_offset_s": med, "clock_mad_s": mad,
-            "clock_n": len(samples), "clock_year": year}
+            "clock_n": len(samples), "clock_year": year, "clock_year_obs": obs}
 
 
 def summarize_clock_log(log: pl.DataFrame, cameras: list[str]) -> pl.DataFrame:
-    """Rebuild the per-camera clock table from the OCR sample log (no re-OCR needed)."""
+    """Per-camera clock table from the OCR sample log. Re-parses the stored text, so a parser
+    change needs no new OCR run."""
     rows = []
     for cam in cameras:
-        g = log.filter((pl.col("camera_id") == cam) & pl.col("offset_s").is_not_null())
-        samples = [{"offset_s": r["offset_s"], "year": r["year"]} for r in g.to_dicts()]
-        texts = log.filter(pl.col("camera_id") == cam)["text"].to_list()
-        n_text = sum(sum(ch.isalnum() for ch in (t or "")) >= 8 for t in texts)
+        samples, n_text = [], 0
+        for r in log.filter(pl.col("camera_id") == cam).to_dicts():
+            text = r["text"] or ""
+            n_text += sum(c.isalnum() for c in text) >= 8
+            sod, year = parse_overlay(text.split(" | "))
+            if sod is not None:
+                samples.append({"offset_s": clock_offset_s(sod, r["ts"]), "year": year})
         rows.append({"camera_id": cam, **clock_summary(samples, n_text)})
     return pl.DataFrame(rows)
 
@@ -461,7 +481,10 @@ def _ocr_task(args: tuple) -> tuple[list[dict], list[dict]]:
     for k, (rel, t) in enumerate(items):
         if k >= OCR_GIVE_UP_AFTER and not samples:
             break
-        img, *_ = decode_bytes((Path(root) / rel).read_bytes())
+        try:
+            img, *_ = decode_bytes((Path(root) / rel).read_bytes())
+        except OSError:
+            continue  # one unreadable file must not kill the pass
         if img is None:
             continue
         texts = _read_strip(ocr, img, top=top_mode, enhance=enhance)
@@ -502,12 +525,12 @@ def run_clock(
 # --------------------------------------------------------------------------------------------
 # score + assembly
 # --------------------------------------------------------------------------------------------
-# Score = 100 minus penalties, floored at 0. Each penalty has a reason string.
+# Score = 100 minus penalties, floored at 0; EVERY penalty adds one reason string.
 #   view shift        persists to end of week -30 | any event but not persisting -15
-#                     (+ up to -10 more if > 20 % of daytime frames are shifted)
-#   frozen            -min(25, 250 x frozen_share)  and -10 if longest streak >= 6 slots (1 h)
+#                     (+10 more if > 20 % of daytime frames are shifted)
+#   frozen            -min(25, 250 x share of slots frozen)  (one term; long runs are in the text)
 #   duplicate view    -10 (the pair is reported for both cameras)
-#   clock             |offset| > 120 s -10 | clock year != 2026 -15
+#   clock             |offset| > 120 s -10 | clock year != 2026 (majority of samples) -15
 #   unusable          -min(20, 40 x share of slots missing/blank/corrupt)
 def health_score(r: dict) -> tuple[int, list[str]]:
     score, why = 100.0, []
@@ -522,14 +545,9 @@ def health_score(r: dict) -> tuple[int, list[str]]:
             score -= 10
             why.append(f"{r['shift_frac']:.0%} of daytime frames differ from the reference view")
     if r["frozen_share"] > 0:
-        pen = min(25.0, 250 * r["frozen_share"])
-        score -= pen
-        if pen >= 2:
-            why.append(f"frozen {r['frozen_share']:.1%} of slots")
-    if r["longest_frozen_frames"] >= 6:
-        score -= 10
-        why.append(f"longest frozen run {r['longest_frozen_frames']} slots "
-                   f"({r['longest_frozen_hours']:.1f} h)")
+        score -= min(25.0, 250 * r["frozen_share"])
+        why.append(f"frozen {r['frozen_share']:.1%} of slots ({r['n_frozen']} slots); longest run "
+                   f"{r['longest_frozen_frames']} slots = {r['longest_frozen_hours']:.1f} h observed")
     if r["duplicate_of"]:
         score -= 10
         why.append(f"same view as camera {r['duplicate_of']}")
@@ -540,10 +558,8 @@ def health_score(r: dict) -> tuple[int, list[str]]:
         score -= 15
         why.append(f"clock shows year {r['clock_year']}")
     if r["unusable_share"] > 0:
-        pen = min(20.0, 40 * r["unusable_share"])
-        score -= pen
-        if pen >= 2:
-            why.append(f"{r['unusable_share']:.1%} of slots missing/blank/corrupt")
+        score -= min(20.0, 40 * r["unusable_share"])
+        why.append(f"{r['unusable_share']:.1%} of slots missing/blank/corrupt")
     return max(0, round(score)), why
 
 
@@ -574,6 +590,7 @@ def assemble(
             "frozen_share": fz["n_frozen"] / n,
             "longest_frozen_frames": fz["longest_frozen_frames"],
             "longest_frozen_hours": fz["longest_frozen_hours"],
+            "longest_frozen_wall_hours": fz["longest_frozen_wall_hours"],
             "ref_frames": ref_counts.get(cam, 0),
             "n_daytime_scored": len(s),
             "median_ncc": float(s["ncc"].median()) if len(s) else None,
@@ -595,11 +612,13 @@ def assemble(
             "clock_mad_s": c.get("clock_mad_s"),
             "clock_n": c.get("clock_n"),
             "clock_year": c.get("clock_year"),
+            "clock_year_obs": c.get("clock_year_obs"),
         }
-        row["health_score"], why = health_score(row)
-        row["reasons"] = "; ".join(why) if why else "no issue found"
+        row["health_score"], row["reasons"] = health_score(row)
+        row["score"] = row["health_score"] / 100  # contract: 0-1, 1 = healthy
         rows.append(row)
     df = pl.DataFrame(rows, infer_schema_length=None)
+    df = df.with_columns(pl.col("reasons").cast(pl.List(pl.String)))
     df = df.join(cameras.select("camera_id", "location", "latitude", "longitude"),
                  on="camera_id", how="left")
     return df.sort(["health_score", "camera_id"])
@@ -610,15 +629,31 @@ def load_cameras() -> pl.DataFrame:
         "camera_id", "location", "latitude", "longitude")
 
 
+def cache_params(data_root: Path, n_slots: int) -> dict:
+    """Everything the cached frame scores / references depend on; compared on --reuse-cache."""
+    return {"sig": [SIG_W, SIG_H], "mask_bottom": MASK_BOTTOM_FRAC, "day_hours": list(DAY_HOURS),
+            "ref": [REF_DAY, list(REF_HOURS), REF_MIN_FRAMES, REF_MAX_FRAMES],
+            "grid": list(GRID), "block": [BLOCK_MIN_STD, BLOCK_QUANTILE],
+            "ocr": [CLOCK_STRIP, OCR_PER_DAY, list(OCR_HOURS), OCR_GIVE_UP_AFTER],
+            "data_root": str(Path(data_root).resolve()), "n_slots": n_slots,
+            "images_dir": str(config.IMAGES_DIR)}
+
+
 def run(data_root: Path, out: Path, cache: Path, workers: int = 4, skip_ocr: bool = False,
-        reuse: bool = False, images_dir: Path | None = None, retry_unread: bool = False) -> pl.DataFrame:
-    root = images_dir or config.IMAGES_DIR
+        reuse: bool = False, retry_unread: bool = False) -> pl.DataFrame:
+    root = config.IMAGES_DIR
     fq = pl.read_parquet(data_root / "bronze" / "frame_quality.parquet")
     cache.mkdir(parents=True, exist_ok=True)
     t0 = time.time()
     sc_p, ref_p, clk_p, log_p = (cache / n for n in
                                  ("view_scores.parquet", "reference_views.npz",
                                   "clock_summary.parquet", "clock_samples.parquet"))
+    meta_p = cache / "params.json"
+    meta = cache_params(data_root, fq.height)
+    if reuse and not (meta_p.exists() and json.loads(meta_p.read_text()) == meta):
+        print("cache params differ from the current ones (or missing): rebuilding", flush=True)
+        reuse = False
+    meta_p.write_text(json.dumps(meta, indent=1, sort_keys=True))
     if reuse and sc_p.exists() and ref_p.exists():
         scores = pl.read_parquet(sc_p)
         z = np.load(ref_p)

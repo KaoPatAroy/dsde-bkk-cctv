@@ -716,7 +716,6 @@ dependencies = [
     { name = "prefect" },
     { name = "pyarrow" },
     { name = "pyproj" },
-    { name = "rapidocr-onnxruntime" },
     { name = "requests" },
     { name = "scikit-learn" },
     { name = "scipy" },
@@ -734,6 +733,9 @@ dev = [
     { name = "jupyterlab" },
     { name = "pytest" },
     { name = "ruff" },
+]
+ocr = [
+    { name = "rapidocr-onnxruntime" },
 ]
 openvocab = [
     { name = "clip" },
@@ -757,7 +759,6 @@ requires-dist = [
     { name = "prefect", specifier = ">=3.0" },
     { name = "pyarrow", specifier = ">=17" },
     { name = "pyproj", specifier = ">=3.7" },
-    { name = "rapidocr-onnxruntime", specifier = ">=1.4.4" },
     { name = "requests", specifier = ">=2.32" },
     { name = "scikit-learn", specifier = ">=1.5" },
     { name = "scipy", specifier = ">=1.14" },
@@ -776,6 +777,7 @@ dev = [
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.7" },
 ]
+ocr = [{ name = "rapidocr-onnxruntime", specifier = ">=1.4.4" }]
 openvocab = [
     { name = "clip", git = "https://github.com/ultralytics/CLIP.git" },
     { name = "spandrel", specifier = ">=0.4.2" },

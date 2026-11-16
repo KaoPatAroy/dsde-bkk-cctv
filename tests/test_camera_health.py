@@ -73,13 +73,32 @@ def test_shift_events_need_consecutive_frames():
     assert ev2[0]["persists"] and ev2[0]["n_frames"] == 4
 
 
+def test_shift_run_cannot_span_a_gap():
+    t0 = datetime(2026, 8, 26, 8)
+    ts = [t0 + timedelta(minutes=10 * i) for i in range(6)]
+    ts += [t0 + timedelta(hours=24, minutes=10 * i) for i in range(6)]  # next day
+    ev = ch.shift_events(ts, [0.1] * 12, ch.SHIFT_NCC, 8)
+    assert ev == []  # 12 low frames, but two separate runs of 6
+    ev = ch.shift_events(ts, [0.1] * 12, ch.SHIFT_NCC, 6)
+    assert [e["n_frames"] for e in ev] == [6, 6] and ev[1]["persists"]
+
+
 def test_frozen_stats():
     ts = [datetime(2026, 8, 26, 8) + timedelta(minutes=10 * i) for i in range(10)]
     st = ["ok", "frozen", "ok", "frozen", "frozen", "frozen", "ok", "ok", "frozen", "ok"]
     r = ch.frozen_stats(st, ts)
     assert r["n_frozen"] == 5 and r["longest_frozen_frames"] == 3
-    assert r["longest_frozen_hours"] == pytest.approx(0.5)  # last good frame -> last frozen
+    assert r["longest_frozen_hours"] == pytest.approx(0.5)  # observed: 3 slots x 10 min
     assert ch.frozen_stats(["ok", "ok"], ts[:2])["longest_frozen_frames"] == 0
+
+
+def test_frozen_hours_are_observed_not_wall_clock():
+    ts = [datetime(2026, 8, 26, 19, 50), datetime(2026, 8, 26, 20, 0), datetime(2026, 8, 26, 20, 10),
+          datetime(2026, 8, 27, 6, 10), datetime(2026, 8, 27, 6, 20)]
+    r = ch.frozen_stats(["ok", "frozen", "frozen", "frozen", "frozen"], ts)
+    assert r["longest_frozen_frames"] == 4
+    assert r["longest_frozen_hours"] == pytest.approx(4 * 10 / 60, abs=0.01)  # not the ~10.5 h wall clock
+    assert r["longest_frozen_wall_hours"] > 10
 
 
 def test_duplicate_pairs_and_distance():
@@ -87,10 +106,10 @@ def test_duplicate_pairs_and_distance():
     b = np.clip(a * 0.8 + 5, 0, 255).astype(np.float32)  # same view, other exposure
     refs = {"118": a, "120": b, "300": c}
     coords = {"118": (13.7, 100.5), "120": (13.7, 100.5009), "300": (13.9, 100.6)}
-    pairs = ch.duplicate_pairs(refs, coords)
+    pairs = [p for p in ch.candidate_pairs(refs, coords) if p["is_duplicate"]]
     assert [(p["a"], p["b"]) for p in pairs] == [("118", "120")]
     assert 90 < pairs[0]["distance_m"] < 110  # 0.0009 deg lon ~ 97 m at 13.7N
-    assert ch.duplicate_pairs({"1": a, "2": c}) == []
+    assert [p for p in ch.candidate_pairs({"1": a, "2": c}) if p["is_duplicate"]] == []
 
 
 def test_haversine():
@@ -107,6 +126,8 @@ def test_haversine():
         (["28 Aug2", "2026 12:3642"], None, 2026),
         (["TF2-DD-S64"], None, None),
         (["99:99:99"], None, None),
+        (["10.08.26 Mon"], None, None),  # a date, not a time
+        (["25.08.2026", "10:01:09"], 10 * 3600 + 60 + 9, 2026),
     ],
 )
 def test_parse_overlay(texts, sod, year):
@@ -128,7 +149,12 @@ def test_clock_summary():
     wild = [{"offset_s": o, "year": 2026} for o in (0, 4000, -9000, 60, 7000)]
     assert ch.clock_summary(wild, 5)["clock_status"] == "inconsistent"
     odd_year = [{"offset_s": 2, "year": 2023}] + [{"offset_s": 2, "year": None}] * 3
-    assert ch.clock_summary(odd_year, 4)["clock_year"] is None  # one vote is not enough
+    r = ch.clock_summary(odd_year, 4)
+    assert r["clock_year"] is None and r["clock_year_obs"] == 2023  # observed, not scored
+    misread = [{"offset_s": 2, "year": 2023}] * 5 + [{"offset_s": 2, "year": 2026}]
+    assert ch.clock_summary(misread, 6)["clock_year"] is None  # 2023 vs 2026 = OCR digit confusion
+    maj = [{"offset_s": 2, "year": 1970}] * 3 + [{"offset_s": 2, "year": None}]
+    assert ch.clock_summary(maj, 4)["clock_year"] == 1970
 
 
 def test_ocr_reads_burned_in_clock():
@@ -144,18 +170,19 @@ def test_ocr_reads_burned_in_clock():
 def test_health_score_reasons():
     base = {
         "n_shift_events": 0, "shift_persists": False, "first_shift_start": None,
-        "shift_frac": 0.0, "frozen_share": 0.0, "longest_frozen_frames": 0,
+        "shift_frac": 0.0, "frozen_share": 0.0, "n_frozen": 0, "longest_frozen_frames": 0,
         "longest_frozen_hours": 0.0, "duplicate_of": None, "clock_offset_s": None,
         "clock_year": None, "unusable_share": 0.0,
     }
     assert ch.health_score(base) == (100, [])
     bad = {**base, "n_shift_events": 1, "shift_persists": True, "shift_frac": 0.5,
            "first_shift_start": datetime(2026, 8, 27, 9), "duplicate_of": "120",
-           "clock_offset_s": -400.0, "longest_frozen_frames": 8, "longest_frozen_hours": 1.2,
-           "frozen_share": 0.1}
+           "clock_offset_s": -400.0, "longest_frozen_frames": 8, "longest_frozen_hours": 1.3,
+           "n_frozen": 40, "frozen_share": 0.1, "unusable_share": 0.01}
     score, why = ch.health_score(bad)
-    assert score == 100 - 30 - 10 - 25 - 10 - 10 - 10
-    assert len(why) == 6
+    assert score == round(100 - 30 - 10 - 25 - 10 - 10 - 0.4)  # frozen counted once
+    assert len(why) == 6  # one reason per penalty, including the small unusable one
+    assert any("1.3 h observed" in w for w in why)
 
 
 def _scores(cam: str, ts: list, ncc: list) -> pl.DataFrame:
@@ -198,3 +225,38 @@ def test_candidate_pairs_lists_close_but_different_views():
     coords = {"603": (13.7, 100.5), "604": (13.7, 100.5002)}
     pairs = ch.candidate_pairs(refs, coords)
     assert len(pairs) == 1 and not pairs[0]["is_duplicate"] and pairs[0]["distance_m"] < 30
+
+
+def test_output_matches_findings_contract(tmp_path):
+    """The gold table must be readable by pipeline.findings.camera_health (contract columns)."""
+    from pipeline import findings
+
+    t0 = datetime(2026, 8, 26, 8)
+    ts = [t0 + timedelta(minutes=10 * i) for i in range(20)]
+    fq = pl.concat([
+        pl.DataFrame([{"camera_id": c, "ts": t, "path": f"{c}/{i}", "is_missing": False,
+                       "status": "frozen" if (c == "2" and i > 4) else "ok"}
+                      for i, t in enumerate(ts)]) for c in ("1", "2")])
+    scores = pl.concat([_scores(c, ts, [0.9] * 20) for c in ("1", "2")])
+    cams = pl.DataFrame({"camera_id": ["1", "2"], "location": ["a", "b"], "latitude": [13.7] * 2,
+                         "longitude": [100.5] * 2})
+    out = ch.assemble(fq, ch.add_network_baseline(scores), {"1": 20, "2": 20}, [], None, cams)
+    out.write_parquet(tmp_path / "camera_health.parquet")
+    rows = findings.camera_health(tmp_path)
+    assert {r["camera_id"] for r in rows} == {"1", "2"}
+    by = {r["camera_id"]: r for r in rows}
+    assert by["1"]["score"] == 1.0 and by["1"]["reasons"] == []  # healthy: no reasons at all
+    assert 0 <= by["2"]["score"] < 1 and isinstance(by["2"]["score"], float)
+    assert all(isinstance(x, str) for x in by["2"]["reasons"]) and by["2"]["reasons"]
+    sch = pl.read_parquet(tmp_path / "camera_health.parquet").schema
+    assert sch["camera_id"] == pl.String and sch["reasons"] == pl.List(pl.String)
+    assert sch["score"] == pl.Float64
+
+
+def test_cache_params_change_when_inputs_change(tmp_path, monkeypatch):
+    a = ch.cache_params(tmp_path, 100)
+    assert a == ch.cache_params(tmp_path, 100)
+    assert a != ch.cache_params(tmp_path, 101)
+    assert a != ch.cache_params(tmp_path / "other", 100)
+    monkeypatch.setattr(ch, "GRID", (3, 3))
+    assert a != ch.cache_params(tmp_path, 100)

@@ -1,0 +1,122 @@
+{
+  "frames_expected": 100,
+  "frames_in_plan": 100,
+  "frames_compared": 80,
+  "excluded": {
+    "human_unusable": 0,
+    "ai_unusable": 0,
+    "missing_human": 20,
+    "missing_ai": 0
+  },
+  "classes": {
+    "car": {
+      "n": 80,
+      "icc2_1": 0.7559223609587421,
+      "weighted_kappa": 0.7535940639975267,
+      "mae": 2.3375,
+      "bias_ai_minus_human": -1.4875,
+      "mean_ai": 5.7625,
+      "mean_human": 7.25,
+      "share_ai_pct": 69.84848484848484,
+      "share_human_pct": 69.12991656734208,
+      "share_bias_pp": 0.7185682811427654,
+      "icc_ok": false,
+      "share_ok": true,
+      "accepted": false
+    },
+    "motorcycle": {
+      "n": 80,
+      "icc2_1": 0.7219841770876706,
+      "weighted_kappa": 0.7194522894888303,
+      "mae": 1.7,
+      "bias_ai_minus_human": -0.9,
+      "mean_ai": 2.1125,
+      "mean_human": 3.0125,
+      "share_ai_pct": 25.606060606060606,
+      "share_human_pct": 28.72467222884386,
+      "share_bias_pp": -3.1186116227832557,
+      "icc_ok": false,
+      "share_ok": false,
+      "accepted": false
+    },
+    "bus": {
+      "n": 80,
+      "icc2_1": 0.7424612876935616,
+      "weighted_kappa": 0.7400487408610885,
+      "mae": 0.1,
+      "bias_ai_minus_human": 0.0,
+      "mean_ai": 0.2125,
+      "mean_human": 0.2125,
+      "share_ai_pct": 2.5757575757575757,
+      "share_human_pct": 2.026221692491061,
+      "share_bias_pp": 0.5495358832665147,
+      "icc_ok": false,
+      "share_ok": true,
+      "accepted": false
+    },
+    "truck": {
+      "n": 80,
+      "icc2_1": -0.021001615508885272,
+      "weighted_kappa": -0.020733652312599604,
+      "mae": 0.175,
+      "bias_ai_minus_human": 0.15,
+      "mean_ai": 0.1625,
+      "mean_human": 0.0125,
+      "share_ai_pct": 1.9696969696969697,
+      "share_human_pct": 0.11918951132300358,
+      "share_bias_pp": 1.8505074583739662,
+      "icc_ok": false,
+      "share_ok": true,
+      "accepted": false
+    },
+    "person": {
+      "n": 80,
+      "icc2_1": 0.5451657732777446,
+      "weighted_kappa": 0.5420450059218317,
+      "mae": 0.575,
+      "bias_ai_minus_human": 0.35,
+      "mean_ai": 0.775,
+      "mean_human": 0.425,
+      "icc_ok": false,
+      "share_ok": true,
+      "accepted": false
+    },
+    "bicycle": {
+      "n": 80,
+      "icc2_1": null,
+      "weighted_kappa": 1.0,
+      "mae": 0.0,
+      "bias_ai_minus_human": 0.0,
+      "mean_ai": 0.0,
+      "mean_human": 0.0,
+      "icc_ok": false,
+      "share_ok": true,
+      "accepted": false
+    }
+  },
+  "rule": {
+    "icc_min": 0.9,
+    "share_bias_max_pp": 2.0,
+    "vehicle_classes": [
+      "car",
+      "motorcycle",
+      "bus",
+      "truck"
+    ]
+  },
+  "decision": "incomplete",
+  "accepted_classes": [],
+  "ai_labels_usable_for_motorcycle_claims": false,
+  "human_human_shared": {
+    "labelers": [
+      "kao",
+      "boomudm"
+    ],
+    "overlap_frames_in_manifest": 20,
+    "frames_labelled_by_both": 0,
+    "frames_compared": 0,
+    "unusable_disagreements": 0,
+    "unusable_by_either": 0,
+    "classes": {}
+  }
+}

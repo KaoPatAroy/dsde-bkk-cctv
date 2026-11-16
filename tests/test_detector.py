@@ -111,3 +111,11 @@ def test_export_state_stays_provisional_on_mismatch_or_failed_motorcycle(tmp_pat
     D.activate(D.resolve("auto", None, tmp_path), tmp_path)
     ev = export.evaluation_state(tmp_path, p)
     assert ev["provisional"] and "motorcycle shares are not validated" in ev["provisional_reason"]
+
+
+def test_export_state_when_no_detector_meets_the_rule(tmp_path):
+    p = _model_eval(tmp_path, selected=False, valid_classes=[],
+                    decision="no detector meets the pre-registered rule")
+    ev = export.evaluation_state(tmp_path, p)
+    assert not ev["pending"] and ev["provisional"]
+    assert "no detector meets" in ev["provisional_reason"] and "--detector auto" not in ev["provisional_reason"]

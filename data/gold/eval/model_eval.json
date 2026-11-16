@@ -1,0 +1,324 @@
+{
+ "n_frames_labelled": 100,
+ "threshold_f1": 0.6,
+ "by_class": [
+  {
+   "class": "car",
+   "precision": 0.8245614035087719,
+   "recall": 0.6811594202898551,
+   "f1": 0.746031746031746,
+   "support": 69,
+   "count_mae_pct_day": 34.50292397660819,
+   "share_bias_pp_day": 12.81818181818182,
+   "passed": false,
+   "selected": false
+  },
+  {
+   "class": "motorcycle",
+   "precision": 0.5,
+   "recall": 0.10526315789473684,
+   "f1": 0.17391304347826086,
+   "support": 38,
+   "count_mae_pct_day": 78.99999999999999,
+   "share_bias_pp_day": -23.238636363636367,
+   "passed": false,
+   "selected": false
+  },
+  {
+   "class": "bus",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "support": 0,
+   "count_mae_pct_day": 175.00000000000003,
+   "share_bias_pp_day": 1.6704545454545454,
+   "passed": false,
+   "selected": false
+  },
+  {
+   "class": "truck",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "support": 0,
+   "count_mae_pct_day": null,
+   "share_bias_pp_day": 8.75,
+   "passed": false,
+   "selected": false
+  },
+  {
+   "class": "person",
+   "precision": 0.09090909090909091,
+   "recall": 0.3333333333333333,
+   "f1": 0.14285714285714288,
+   "support": 3,
+   "count_mae_pct_day": 525.0,
+   "share_bias_pp_day": null,
+   "passed": null,
+   "selected": null
+  },
+  {
+   "class": "bicycle",
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "support": 1,
+   "count_mae_pct_day": null,
+   "share_bias_pp_day": null,
+   "passed": null,
+   "selected": null
+  }
+ ],
+ "by_lighting": [
+  {
+   "lighting": "day",
+   "class": "car",
+   "precision": 0.8571428571428571,
+   "recall": 0.6923076923076923,
+   "f1": 0.7659574468085107,
+   "count_mae_pct": 34.50292397660819,
+   "share_bias_pp": 12.81818181818182
+  },
+  {
+   "lighting": "day",
+   "class": "motorcycle",
+   "precision": 0.5,
+   "recall": 0.1111111111111111,
+   "f1": 0.1818181818181818,
+   "count_mae_pct": 78.99999999999999,
+   "share_bias_pp": -23.238636363636367
+  },
+  {
+   "lighting": "day",
+   "class": "bus",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": 175.00000000000003,
+   "share_bias_pp": 1.6704545454545454
+  },
+  {
+   "lighting": "day",
+   "class": "truck",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": 8.75
+  },
+  {
+   "lighting": "day",
+   "class": "person",
+   "precision": 0.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "count_mae_pct": 525.0,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "day",
+   "class": "bicycle",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "dusk",
+   "class": "car",
+   "precision": 0.8235294117647058,
+   "recall": 0.5185185185185185,
+   "f1": 0.6363636363636364,
+   "count_mae_pct": 34.920634920634924,
+   "share_bias_pp": 11.905790838375111
+  },
+  {
+   "lighting": "dusk",
+   "class": "motorcycle",
+   "precision": 0.3333333333333333,
+   "recall": 0.058823529411764705,
+   "f1": 0.1,
+   "count_mae_pct": 80.0,
+   "share_bias_pp": -14.628349178910975
+  },
+  {
+   "lighting": "dusk",
+   "class": "bus",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": 100.0,
+   "share_bias_pp": -1.1235955056179776
+  },
+  {
+   "lighting": "dusk",
+   "class": "truck",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": 3.8461538461538463
+  },
+  {
+   "lighting": "dusk",
+   "class": "person",
+   "precision": 0.14285714285714285,
+   "recall": 0.5,
+   "f1": 0.22222222222222224,
+   "count_mae_pct": 225.0,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "dusk",
+   "class": "bicycle",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "night",
+   "class": "car",
+   "precision": 0.7,
+   "recall": 1.0,
+   "f1": 0.8235294117647058,
+   "count_mae_pct": 39.02439024390244,
+   "share_bias_pp": 26.369168356997974
+  },
+  {
+   "lighting": "night",
+   "class": "motorcycle",
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "count_mae_pct": 94.11764705882354,
+   "share_bias_pp": -26.36916835699797
+  },
+  {
+   "lighting": "night",
+   "class": "bus",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": 0.0
+  },
+  {
+   "lighting": "night",
+   "class": "truck",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": 0.0
+  },
+  {
+   "lighting": "night",
+   "class": "person",
+   "precision": 0.0,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": 50.0,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "night",
+   "class": "bicycle",
+   "precision": null,
+   "recall": 0.0,
+   "f1": null,
+   "count_mae_pct": 100.0,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "dawn",
+   "class": "car",
+   "precision": 0.8888888888888888,
+   "recall": 0.8888888888888888,
+   "f1": 0.8888888888888888,
+   "count_mae_pct": 20.833333333333336,
+   "share_bias_pp": 23.54312354312355
+  },
+  {
+   "lighting": "dawn",
+   "class": "motorcycle",
+   "precision": 1.0,
+   "recall": 0.5,
+   "f1": 0.6666666666666666,
+   "count_mae_pct": 77.77777777777777,
+   "share_bias_pp": -27.680652680652678
+  },
+  {
+   "lighting": "dawn",
+   "class": "bus",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": 100.0,
+   "share_bias_pp": 4.137529137529137
+  },
+  {
+   "lighting": "dawn",
+   "class": "truck",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": 0.0
+  },
+  {
+   "lighting": "dawn",
+   "class": "person",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": 100.0,
+   "share_bias_pp": null
+  },
+  {
+   "lighting": "dawn",
+   "class": "bicycle",
+   "precision": null,
+   "recall": null,
+   "f1": null,
+   "count_mae_pct": null,
+   "share_bias_pp": null
+  }
+ ],
+ "inter_annotator": {
+  "n_overlap": 0,
+  "count_agreement": null
+ },
+ "config": "rtdetr-x-640",
+ "conf_threshold": 0.55,
+ "reference_source": {
+  "human": 100,
+  "ai": 0
+ },
+ "ai_accepted_classes": [],
+ "decision": "no detector meets the pre-registered rule for car, motorcycle, bus, truck",
+ "selected": false,
+ "valid_classes": [],
+ "decision_detail": {
+  "basis": "TEST half, day frames",
+  "rule": "day frames: |share bias| <= 5.0 pp and count MAE <= 30.0% of mean human count",
+  "n_day_test_frames": 24,
+  "pass": {
+   "car": false,
+   "motorcycle": false,
+   "bus": false,
+   "truck": false
+  },
+  "n_pass": 0,
+  "score": 0,
+  "motorcycle_pass": false,
+  "motorcycle_abs_share_bias_pp": 23.238636363636367,
+  "valid_classes": []
+ },
+ "selection_basis": "config and threshold chosen on the TUNE half; verdict on the TEST half",
+ "motorcycle_f1_day_blind": 0.1818181818181818,
+ "synthetic": false,
+ "note": "Box P/R/F1 from blind human box frames in the TEST half only (small n); count fields from the TEST half. null = no data. A class is usable only if selected=true."
+}

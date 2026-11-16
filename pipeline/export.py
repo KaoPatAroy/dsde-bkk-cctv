@@ -184,7 +184,12 @@ def evaluation_state(root: Path, eval_path: Path | None = None) -> dict:
         return {**base, "model_eval": model_eval_placeholder(), "pending": True,
                 "provisional": True, "provisional_reason": PROVISIONAL_REASON}
     valid = me.get("valid_classes") or []
-    if me.get("config") != name or conf != me.get("conf_threshold"):
+    if me.get("selected") is False:
+        reason = ("no detector meets the pre-registered accuracy rule on human-labelled frames: "
+                  "vehicle shares are detector output, not validated measurements (see "
+                  "docs/reports/A6_eval_detector.md; exploratory calibration in "
+                  "docs/reports/A6c_calibration_exploratory.md)")
+    elif me.get("config") != name or conf != me.get("conf_threshold"):
         reason = (f"active detector {name} @ {conf} is not the evaluated winner "
                   f"{me.get('config')} @ {me.get('conf_threshold')}: run "
                   "`python -m pipeline.flows --cams all --skip-detect --detector auto`")

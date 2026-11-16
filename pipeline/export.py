@@ -25,7 +25,7 @@ import polars as pl
 from pipeline import config, detector, findings
 from pipeline.ingest import decode_bytes
 
-CONTRACT_VERSION = "0.4.1"  # same as pipeline.make_mocks
+CONTRACT_VERSION = "0.5.0"  # same as pipeline.make_mocks
 CLASSES = ["car", "motorcycle", "bus", "truck", "person"]
 VEHICLES = CLASSES[:4]
 PROVISIONAL_REASON = (
@@ -171,6 +171,17 @@ def model_eval_placeholder() -> dict:
         "inter_annotator": {"n_overlap": None, "count_agreement": None},
         "note": "No human labels evaluated yet (issue #6); all values pending.",
     }
+
+
+def build_coverage_points(gold: Path | None = None) -> dict | None:
+    """Crash-record points + camera points for the coverage map layer (A14), or None if not computed."""
+    gold = gold or config.GOLD
+    rp, cp = gold / "camera_coverage_records.parquet", gold / "camera_coverage_cameras.parquet"
+    if not (rp.exists() and cp.exists()):
+        return None
+    return {"cover_m": 500,
+            "claim": "Counts of crash records near cameras; not exposure-adjusted, not a crash rate or risk.",
+            "records": pl.read_parquet(rp).to_dicts(), "cameras": pl.read_parquet(cp).to_dicts()}
 
 
 def evaluation_state(root: Path, eval_path: Path | None = None) -> dict:
@@ -385,6 +396,7 @@ def main() -> None:
         "frame_quality.json": build_frame_quality(a.data_root),
         "model_eval.json": ev["model_eval"],
         "findings.json": findings.build(a.data_root),
+        **({"coverage_points.json": cp} if (cp := build_coverage_points()) else {}),
         **{f"{name}.json": rows for name, rows in sections.items()},
     }
     for name, obj in files.items():

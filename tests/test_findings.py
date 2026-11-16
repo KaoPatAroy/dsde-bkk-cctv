@@ -52,3 +52,19 @@ def test_validator_checks_findings_when_present(tmp_path):
     (tmp_path / "findings.json").write_text(json.dumps(bad))
     msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
     assert "null but not listed in pending" in msgs and "findings.rq1_by_band[0]" in msgs
+
+
+def test_validator_coverage_points(tmp_path):
+    from tests.test_aggregate import _write_set
+
+    _write_set(tmp_path)
+    rec = {"lat": 13.7, "lon": 100.5, "moto_involved": True, "dist_m": 300.0, "covered_500": True,
+           "district": "x", "source_year": 2025}
+    good = {"cover_m": 500, "claim": "counts, not risk", "records": [rec],
+            "cameras": [{"lat": 13.7, "lon": 100.5, "source": "study"}]}
+    (tmp_path / "coverage_points.json").write_text(json.dumps(good))
+    assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
+    bad = {**good, "records": [{**rec, "dist_m": 900.0}], "cameras": [{"lat": 1, "lon": 2, "source": "x"}]}
+    (tmp_path / "coverage_points.json").write_text(json.dumps(bad))
+    msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+    assert "disagrees with dist_m" in msgs and "bad source" in msgs

@@ -18,7 +18,7 @@ from pathlib import Path
 
 from pipeline.config import CAMERA_CSV, IMAGES_DIR, MOCK_DIR
 
-CONTRACT_VERSION = "0.4.1"
+CONTRACT_VERSION = "0.5.0"
 SEED = 2110403
 DATES = [date(2026, 8, 25) + timedelta(days=i) for i in range(7)]
 HOURS = list(range(6, 22))
@@ -284,6 +284,14 @@ def main() -> None:
         for c in cameras[:5] for h in range(6, 22)
     ]
     _write("camera_frames.json", frames)
+    # MOCK coverage layer: a few points around the first cameras
+    cov_recs = [{"lat": round(c["lat"] + 0.004 * (i % 3 - 1), 5), "lon": round(c["lon"] + 0.004, 5),
+                 "moto_involved": i % 2 == 0, "dist_m": 300.0 + 200 * (i % 3), "covered_500": 300 + 200 * (i % 3) <= 500,
+                 "district": "MOCK district", "source_year": 2025} for i, c in enumerate(cameras[:12])]
+    _write("coverage_points.json", {"cover_m": 500, "claim": "MOCK: counts of records, not risk.",
+                                    "records": cov_recs,
+                                    "cameras": [{"lat": c["lat"], "lon": c["lon"], "source": "study"}
+                                                for c in cameras[:12]]})
     print(f"  thumbs: {sum(1 for c in cameras if c['thumb'])}/{len(cameras)} cameras")
 
 

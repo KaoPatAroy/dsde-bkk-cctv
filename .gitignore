@@ -34,3 +34,6 @@ dashboard/dist/
 Thumbs.db
 data/pilot/
 data/.flow_stamps/
+
+# flow scratch output (pilot export, coverage figure)
+data/export/

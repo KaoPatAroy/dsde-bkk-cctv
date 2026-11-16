@@ -304,6 +304,15 @@ def main() -> None:
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     pl.from_pandas(res["district"]).write_parquet(out / "camera_coverage.parquet")
+    # per-record + camera points for the dashboard map layer (small: ~4.8k + ~280 rows)
+    r = res["records"]
+    pl.DataFrame({"lat": r.lat.round(5), "lon": r.lon.round(5), "moto_involved": r.moto.astype(bool),
+                  "dist_m": r.dist_any_m.round(0), "covered_500": r.covered_500.astype(bool),
+                  "district": r.district.astype(str), "source_year": r.source_year.astype(int)}
+                 ).write_parquet(out / "camera_coverage_records.parquet")
+    cm = res["cameras"]
+    pl.DataFrame({"lat": cm.lat.round(5), "lon": cm.lon.round(5), "source": cm.source.astype(str)}
+                 ).write_parquet(out / "camera_coverage_cameras.parquet")
     C.write_json(out / "camera_coverage_summary.json", res["summary"])
     make_map(res["records"], res["cameras"], a.fig)
     s = res["summary"]

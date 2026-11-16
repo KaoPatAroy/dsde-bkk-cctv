@@ -31,10 +31,15 @@ dependencies = [
     "statsmodels>=0.14",
     "scipy>=1.14",
     "matplotlib>=3.9",
+    "spandrel>=0.4.2",
+    "transformers>=5.23.0",
 ]
 
 [dependency-groups]
 dev = ["ruff>=0.7", "pytest>=8.3", "jupyterlab>=4.2"]
+openvocab = [
+    "clip",
+]
 
 [tool.uv]
 package = false
@@ -43,6 +48,7 @@ package = false
 [tool.uv.sources]
 torch = [{ index = "pytorch-cu126", marker = "sys_platform != 'darwin'" }]
 torchvision = [{ index = "pytorch-cu126", marker = "sys_platform != 'darwin'" }]
+clip = { git = "https://github.com/ultralytics/CLIP.git" }
 
 [[tool.uv.index]]
 name = "pytorch-cu126"

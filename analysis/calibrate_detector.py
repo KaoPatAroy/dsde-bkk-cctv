@@ -185,8 +185,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--data-root", type=Path, default=E.config.DATA)
     ap.add_argument("--labels-dir", type=Path, default=LABELS_DIR)
     ap.add_argument("--configs", nargs="*", default=None)
+    ap.add_argument("--out", type=Path, default=OUT, help="calibration json to write")
+    ap.add_argument("--report", type=Path, default=REPORT, help="markdown report to write")
     a = ap.parse_args(argv)
-    res = run(a.data_root, a.labels_dir, configs=a.configs)
+    res = run(a.data_root, a.labels_dir, out=a.out, report=a.report, configs=a.configs)
     for name, r in res["configs"].items():
         if r.get("status") == "ok":
             td = r["test_day"]["classes"]
@@ -196,7 +198,7 @@ def main(argv: list[str] | None = None) -> int:
                   f"pass: {r['valid_classes_test_day'] or 'none'}")
         else:
             print(name, r.get("status"))
-    print("written", OUT, "and", REPORT)
+    print("written", a.out, "and", a.report)
     return 0
 
 

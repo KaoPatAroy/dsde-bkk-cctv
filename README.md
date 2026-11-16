@@ -33,6 +33,8 @@ uv run python -m pipeline.make_mocks
 ```
 
 ## Setup (dashboard)
+
+Pages, what each shows and the build order: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).
 Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
 
 ## Web data sources

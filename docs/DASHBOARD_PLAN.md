@@ -6,56 +6,116 @@ slides**; the dashboard shows **real data only**. It reflects the new topic by p
 (AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`
 (contract: `data/contract/schema.md`, currently 0.4.0).
 
-## Page map
+## Page map with chart details
 
 ```
-DASHBOARD  (Vite + React, reads dashboard/public/data/*.json)
-│
-├── 0. VALIDATION page  ★ NEW (real data, no narration)   [#52]  data: findings.json
-│   ├── AI vs human, motorcycle share by time of day   findings.rq1_by_band (+ 95% CIs: human_ci95 / ai_ci95 / diff_ci95)
-│   │      show : grouped bars day/dusk/night/dawn/all with error bars, n frames per band
-│   │      reads: "AI 12% vs human 32% (100 frames); finds ~1 in 4 motorcycles; night ~1 in 20"
-│   ├── Detector verdict table                          findings.rq1_verdict + model_eval.json
-│   │      show : 6 detectors tested, 0 pass; per-class usable / not usable
-│   └── Fix attempts table                              findings.fix_attempts
-│          show : calibration / upscaling / newer AI → motorcycle share bias + count error, pass or not
-│
-├── 1. MAP (camera overview)                            [built — add banner #46]
-│      show : 100 cameras on Bangkok map, colour = usable %, layers rain / crash records
-│      insight: where the cameras are + which ones are healthy
-│      ⚠ vehicle numbers in popups = AI output
-│
-├── 2. CAMERA DETAIL                                    [built — hour slider #61]
-│      show : hourly photo strip (28 Aug, 06–21h) with AI boxes · timeline · frame-quality strip · context
-│      insight: one camera's health over the week + SEE what the AI detects, day vs night
-│      data : camera_frames.json + frames/{camera_id}/{HH}.jpg (path null = no usable photo, never 0)
-│
-├── 3. COMPARE                                          [built — add banner #46]
-│      show : week heatmap (share per hour) · click a day → donut A vs donut B
-│             A / B = two camera groups, grouped by road class (default: A = primary 50 cams,
-│             B = secondary 37), land use, or exploratory street type · "B minus A" difference row
-│      insight: relative differences between camera groups AS THE AI SEES THEM
-│      ⚠ absolute % not trustworthy (motorcycles undercounted); skip groups with < 9 cameras;
-│        street type is built from the AI mix itself (circular)
-│
-├── 4. TRUST                                            [built — shows verdict; add camera health]
-│      show : 100 cameras × 7 days usable-% heatmap · model evaluation verdict table
-│      insight: "which camera-days are usable" + "0 of 6 detectors pass"
-│      add  : camera-health "fix first" list (findings.camera_health: score 0–1 + reasons)
-│             + crash-record coverage figure (findings.coverage: 26% within 500 m of 278 cameras;
-│             our 100 alone 7.8%; counts of records, not risk)
-│
-└── 5. SURVEY NEXT                                      [built]
-       show : ranked sites for manual counts · map highlight · CSV download · limitations panel
-       insight: "AI can't replace counting people — here is where to count first"
+NAV:  Map │ Camera │ Compare │ Validation ★ │ Trust │ Survey next
+GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
+                     + banner on AI-derived views: "Detector output — not validated (see Validation)"  [#46]
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+1. MAP  (route "/")                                                         [built + #67 layer]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ Chart 1.1  Bangkok camera map (MapLibre)
+ │   marks   : 100 camera dots
+ │   colour  : usable % (≥95 green · 85–95 amber · <85 red)        ← cameras.json ai_ready_pct
+ │   tooltip : camera id, name, district, usable %, main fail reason
+ │   click   : side card → link to Camera page
+ │   filters : readiness level · search by id/name
+ ├ Layer 1.2 Rain (toggle)            ← camera_hourly_mix.json is_rain → rainy hours per camera
+ ├ Layer 1.3 Crash-record coverage (toggle)  ★ NEW            ← coverage_points.json   [#67]
+ │   marks   : 4,752 small points; blue = camera within 500 m, red = none within 500 m
+ │             cameras: ◆ study (100) · ▲ BMA list (178)
+ │   tooltip : district, distance to nearest camera (m), motorcycle involved yes/no, year
+ │   caption : "26% of crash records within 500 m of 278 cameras (our 100 alone 7.8%).
+ │              Counts of records, not risk."
+ └ Legend  : always visible; AI vehicle numbers in popups carry the "not validated" tag
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+2. CAMERA DETAIL  (route "/camera/:id")                                  [built + #61 slider]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ Chart 2.1  Hourly photo strip  ★                          ← camera_frames.json + frames/
+ │   view    : one photo (352×288) with AI boxes, day = 28 Aug, 06:00–21:00
+ │   control : hour slider + ▶ play + "Day 10:00 / Night 20:00" toggle
+ │   under   : "AI sees N vehicles / M motorcycles at 10:30:12 — detector output, not validated"
+ │   empty   : path = null → "No usable photo this hour" (never 0)
+ ├ Chart 2.2  Frame-quality strip (week)                     ← frame_quality.json (this camera)
+ │   type    : 1-row heat strip, x = time (10-min slots, 7 days), colour = status
+ ├ Chart 2.3  Hourly profile (bar)                           ← camera_hourly_mix.json
+ │   x = hour 06–21 · y = mean AI vehicles per usable frame · gap = no usable frames
+ │   label   : "AI detections per usable photo — not a traffic count"
+ └ Card 2.4  Context: road class · land use · district · nearest rain gauge (m) ·
+             crash records within 500 m (context, not risk) · health score + reasons
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+3. COMPARE  (route "/compare")                                              [built + banner]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ Chart 3.1  Week heatmap
+ │   x = hour 06–21 · y = day (25–31 Aug) · colour = AI share of chosen class (camera-weighted)
+ │   control : class · hour range · all / weekday / weekend
+ │   hover   : exact share + n cameras in that cell · click day → 3.2
+ ├ Chart 3.2  Group A vs B donuts                            ← cameras.json + camera_hourly_mix.json
+ │   group by: road class (default A = primary 50 · B = secondary 37) · land use · street type
+ │   donut   : share car / motorcycle / bus / truck · centre = n cameras
+ │   row     : "B minus A" in pp per class
+ │   note    : grey out groups < 9 cameras; street type is built from the AI mix (circular)
+ └ Chart 3.3  Rain vs dry panel                              ← rain_effect.json
+     bars: AI motorcycle share dry vs rain per street type + CI · caption "association, AI output"
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+4. VALIDATION  (route "/validation")  ★ NEW — the headline data            [#52]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ Chart 4.1  AI vs human motorcycle share  ★★               ← findings.json rq1_by_band
+ │   type    : grouped bars + error bars (95% CI)
+ │   x = day / dusk / night / dawn / all · y = motorcycle share of visible vehicles (%)
+ │   bars    : blue = human count · orange = AI (yolo26m)
+ │   errors  : human_ci95 / ai_ci95 · label under each group: "n = 55 frames"
+ │   headline: "AI 12% vs human 32% · finds ~1 in 4 motorcycles · night ~1 in 20"
+ ├ Chart 4.2  Gap by time of day (dot + interval)            ← rq1_by_band diff_ci95
+ │   x = gap in pp (0 line marked) · y = band · all intervals left of 0
+ ├ Table 4.3  Detector verdict                               ← rq1_verdict + model_eval.json
+ │   rows = car / motorcycle / bus / truck · cols = share bias, count error, usable ✓/✗
+ │   header  : "6 detectors tested · 0 pass the rule fixed in advance"
+ ├ Table 4.4  Fix attempts (exploratory)                     ← findings.json fix_attempts
+ │   rows = 11 setups (calibration, upscale ×2/×4, YOLO-World, OWLv2 …)
+ │   cols = motorcycle share bias (pp) · count error (%) · passes ✓/✗ · tag "exploratory"
+ │   option: dot plot x = share bias, y = count error, pass box drawn (±5 pp, ≤30%)
+ └ Chart 4.5  Where the AI misses most (lead)                ← findings.json where_ai_misses (0.5.1)
+     bars: AI/human motorcycle ratio, primary vs secondary roads + CI
+     caption: "lead, ~25 cameras each; road type goes with view distance & traffic"
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+5. TRUST  (route "/trust")                                     [built + #67 timeline]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ Card row 5.0  95.9% usable · 100 cameras · 96 ready ≥85% · most common gap = missing
+ ├ Chart 5.1  Coverage heatmap (built)                       ← frame_quality.json
+ │   x = day · y = camera (worst first) · colour = usable % of expected slots
+ ├ Chart 5.2  Camera health timeline  ★ NEW                  ← frame_quality.json   [#67]
+ │   x = time (10-min slots, 7 days, 06–21h) · y = camera (worst first)
+ │   colour  : ok · frozen · missing · blank · other   (missing ≠ 0)
+ │   stands out: 150, 206 frozen ~14 h · 938, 939, 395 long freezes
+ ├ List 5.3  Fix first                                       ← findings.json camera_health
+ │   rows: camera · score 0–1 bar · reasons ("frozen 20% of slots, longest 13.8 h", "clock +328 s")
+ │   split: "Fix first (frozen)" · "Clock settings to check"
+ └ Panel 5.4  Model evaluation verdict (built) → link to Validation
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+6. SURVEY NEXT  (route "/survey")                                                    [built]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ ┌ List 6.1  Ranked sites for manual counts                  ← survey_priority.json
+ │   rows: rank · camera · reasons · confidence (= rank stability, explained)
+ ├ Map 6.2  Selected site highlighted
+ ├ Button 6.3  Download CSV
+ └ Panel 6.4  Limitations: visible share ≠ flow · crash records = context, not risk ·
+              one week · rain = association · AI can't replace manual counts
 ```
 
 ## Insight strength (for the demo)
 
 ```
-STRONG  ★ 0 Validation: AI vs human   ★ 4 Trust: usable photos + cameras to fix first
-MEDIUM    0 fix attempts table         5 survey list              4 coverage
-WEAK      3 Compare donuts / street types / rain   ← AI output: show only with the "not validated" label
+★★ 4.1 AI vs human bars      ★ 2.1 hourly photos day/night     ★ 5.2 health timeline
+★  1.3 coverage layer          4.4 fix attempts                  5.3 fix-first list
+·  3.x Compare (AI output — shown only with the banner)
 ```
 
 ## Build order (production first; hosting later)
@@ -63,7 +123,7 @@ WEAK      3 Compare donuts / street types / rain   ← AI output: show only with
 1. **#52 Validation page** (data only; the story itself lives in the slides).
 2. **#46 "Detector output — not validated" banners** on Map, Compare and Survey (when `model_eval.selected === false`).
 3. **#61 Camera detail hour slider** with a day/night toggle.
-4. **Trust page:** camera-health "fix first" list + coverage.
+4. **#67:** camera health timeline (Trust) + crash-record coverage layer (Map).
 5. Deploy (#17): decided later.
 
 ## Wording rules (CLAUDE.md)

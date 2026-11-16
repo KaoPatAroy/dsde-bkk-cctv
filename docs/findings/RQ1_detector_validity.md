@@ -112,6 +112,16 @@ super-resolution (Real-ESRGAN) with yolo26m, and two open-vocabulary detectors (
 So the problem is not only low resolution: the tested detectors miss or mis-count Bangkok motorcycles in these
 snapshots either way.
 
+## Result 6 (EXPLORATORY): where the AI misses most
+
+Plan fixed in issue #64 before running (`docs/reports/A9_context_validity.md`), daytime frames:
+- **Road type (a lead, not a finding):** on primary roads the AI finds 13% of the motorcycles people counted
+  (95% CI 5–21%), on secondary roads 42% (24–60%). The share gaps overlap (−26 vs −15 pp). Road type goes together
+  with view distance, traffic density and camera placement, and each group has only ~22–25 cameras.
+- **Rain:** only 5 rainy daytime frames, so we can't judge whether the AI misses more in rain.
+- **View distance** (median box size per camera): no consistent trend; the AI misses most motorcycles at every
+  distance.
+
 ## What this means
 
 1. **On these 100 frames, the tested off-the-shelf detector finds about 1 in 4 of the motorcycles a person

@@ -94,6 +94,8 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Motorcycle share: human vs dashboard AI | 31.7% vs 11.7% (night 32.2% vs 3.8%) | same |
 | AI labeller (Codex) agreement with human | ICC 0.72-0.76 (needed 0.9): not used | same |
 | After exploratory correction (24 test frames) | overall motorcycle share within 5 pp for 5 of 6 detectors; per-frame counts still fail | same (Result 4) |
+| Rain vs usable photos (A15) | no clear link (median 0.0 pp, 97 cameras) | `docs/reports/A9_context_validity.md` |
+| Where the AI misses most (A15, lead) | primary roads: finds 13% of motorcycles; secondary: 42% (~25 cameras each) | same |
 | Upscaling / newer detectors (5 more setups) | none fixes motorcycles (closest: OWLv2, share -0.8 pp but count error 36%) | `docs/reports/A6d_resolution_and_open_vocab.md` |
 | Cameras to fix first (frozen) | 5: 150, 206 (~14 h longest freeze), 395, 938, 939 | `docs/reports/A3b_camera_health.md` |
 | Cameras whose printed time differs from the file-name time by > 2 min | 20 of 56 readable (10 ~5.5 min ahead, 2 a full hour ahead); file-name time taken as reference, so these are camera clock settings to check | same |

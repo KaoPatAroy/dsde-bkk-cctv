@@ -130,7 +130,8 @@ function refreshRows() {
     inp.value = counts[c] || 0;
     inp.disabled = boxMode;
     $("row" + i).classList.toggle("cur", boxMode && i === curCls);
-    $("row" + i).querySelectorAll("button").forEach(b => b.disabled = boxMode);
+    // Box frames: counts come from the boxes, so hide -/+ instead of showing dead buttons.
+    $("row" + i).querySelectorAll("button").forEach(b => { b.disabled = boxMode; b.style.visibility = boxMode ? "hidden" : ""; });
     $("row" + i).querySelector(".key").textContent = boxMode ? "[" + (i + 1) + "]" : "[" + KEYS[i] + "]";
   });
 }
@@ -282,8 +283,11 @@ $("reviewOpen").onclick = () => { if (loading) return; const k = frames.findInde
 
 document.addEventListener("keydown", e => {
   if (e.ctrlKey || e.metaKey || e.altKey || !cur || loading) return;
-  const k = e.key;
-  if (k === "Enter") { e.preventDefault(); document.activeElement.blur(); go(1, true); return; }
+  // Use the physical key (e.code) so shortcuts work on any keyboard layout (e.g. Thai: "q" -> "ๆ", "1" -> "ๅ").
+  const code = e.code || "";
+  const letter = /^Key([A-Z])$/.exec(code), digit = /^(?:Digit|Numpad)([0-9])$/.exec(code);
+  const k = digit ? digit[1] : letter ? letter[1].toLowerCase() : e.key;
+  if (k === "Enter" || code === "NumpadEnter") { e.preventDefault(); document.activeElement.blur(); go(1, true); return; }
   if (e.target.type === "number" && !boxMode && (k.length > 1 || /\d/.test(k))) return; // typing in a count box
   const lk = k.toLowerCase();
   if (lk === "u") { $("unusable").click(); e.preventDefault(); }

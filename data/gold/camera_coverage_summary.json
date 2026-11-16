@@ -1,6 +1,7 @@
 {
  "claim": "Coverage of crash-record locations by CCTV cameras; counts of records, not exposure-adjusted, not a crash rate or risk.",
- "district_assignment": "district of the nearest camera (no district polygons offline)",
+ "district_assignment": "point_in_polygon",
+ "district_source": "OpenStreetMap khet boundaries (pipeline/sources/bma_districts.py)",
  "n_records": 4752,
  "n_records_moto": 1028,
  "n_cameras_union": 278,
@@ -118,6 +119,28 @@
   "p90_all": 3453.1,
   "max_all": 8853.3
  },
+ "moto_excluding_top_moto_district": {
+  "district": "ทวีวัฒนา",
+  "n_moto_in_district": 357,
+  "share_of_moto_records": 0.347,
+  "moto_excluding": {
+   "100": {
+    "n": 671,
+    "n_within": 67,
+    "share": 0.1
+   },
+   "250": {
+    "n": 671,
+    "n_within": 154,
+    "share": 0.23
+   },
+   "500": {
+    "n": 671,
+    "n_within": 280,
+    "share": 0.417
+   }
+  }
+ },
  "by_source_year_union_500": {
   "2025": {
    "n": 2698,
@@ -133,13 +156,17 @@
  "qa": {
   "n_study_in": 100,
   "n_registry_in": 238,
-  "n_invalid_coords": 0,
+  "n_invalid_coords_cameras": 0,
   "n_dropped_duplicates": 60,
-  "n_registry_dropped_as_dup_of_cameras": 60,
   "n_study_pairs_within_dedup_tol": 4,
   "n_cameras_union": 278,
   "n_study_kept": 100,
+  "n_cameras_label_not_a_polygon_name": 0,
+  "labels_not_polygon_names": [],
+  "n_cameras_label_differs_from_polygon": 35,
+  "n_cameras_outside_all_polygons": 1,
   "n_records_in": 4752,
+  "n_invalid_coords_records": 0,
   "n_records_duplicate_coords": 363
  }
 }

@@ -1,6 +1,6 @@
 # Web data sources — plain-language overview
 
-The course requires extra web data (PDF p.7: at least 3 simple scraping/API sources, graded separately from Data Engineering). We collect **6**. All are simple HTTP requests (no browser automation). Every raw response is cached with its fetch time, and we send at most 1 request per second per site.
+The course requires extra web data (PDF p.7: at least 3 simple scraping/API sources, graded separately from Data Engineering). We collect **7**. All are simple HTTP requests (no browser automation). Every raw response is cached with its fetch time, and we send at most 1 request per second per site.
 
 Developer detail (endpoints, licences, caveats): [`pipeline/sources/README.md`](../pipeline/sources/README.md). Coverage numbers and fetch notes: [`docs/reports/A4_sources.md`](reports/A4_sources.md).
 
@@ -14,6 +14,7 @@ Developer detail (endpoints, licences, caveats): [`pipeline/sources/README.md`](
 | 4 | **Road crashes** (Ministry of Transport TRAMS open data) | Open-data API → yearly CSV files 2025 + 2026 | Crash location, time, weather, vehicles involved by type, injuries, deaths | 4,752 Bangkok crashes | Crashes within 500 m of each camera → road-safety context for the "count here next" list (never a crash rate) |
 | 5 | **OTP CCTV traffic 2022** (data.go.th) | Open-data API → CSV | Hourly speed, density, volume, capacity from the government's own CCTV study, 5–11 Sep 2022 | 15,774 rows, 162 cameras | Benchmark: 20 of our cameras have an OTP camera within 150 m |
 | 6 | **BMA CCTV registry** (data.go.th) | Open-data API → CSV | List of BMA cameras with district and coordinates | 238 cameras | Are our 100 cameras representative? (they cover 20 of 44 districts) |
+| 7 | **Bangkok district boundaries** (OpenStreetMap, Overpass API) | One Overpass query for the district (khet) outlines inside Bangkok | Polygon outline and name (Thai and English) of each of the 50 districts | 50 districts | Which district a crash record falls in (camera-coverage analysis, issue #51); not an official BMA file |
 
 ## Where the data goes in the pipeline
 
@@ -25,7 +26,8 @@ data/raw/web/<source>/                 RAW: exact responses + fetch time (not in
   ▼
 data/silver/<source>.parquet           SILVER: cleaned tables (not in git)
   │   bma_rain_5min, bma_rain_hourly, bma_rain_stations,
-  │   osm_camera, ldd_landuse, mot_trams, otp_traffic, bma_cctv_registry
+  │   osm_camera, ldd_landuse, mot_trams, otp_traffic, bma_cctv_registry,
+  │   bma_districts
   │
   │  pipeline/enrich.py                joins everything onto the 100 cameras
   ▼
@@ -41,13 +43,13 @@ dashboard/public/data/cameras.json     what the dashboard shows (road_class, lan
 
 ## How to re-run
 
-The Prefect flow runs all 6 scrapers in parallel, reading the cache first:
+The Prefect flow runs the first 6 scrapers (the district scraper is run on its own for now) in parallel, reading the cache first:
 
 ```bash
 python -m uv run python -m pipeline.flows --cams all --skip-detect
 ```
 
-Add `--refresh-web` to fetch live data again. One scraper on its own: `python -m uv run python -m pipeline.sources.bma_rain` (same for `osm`, `ldd_landuse`, `mot_trams`, `otp_traffic`, `bma_cctv_registry`).
+Add `--refresh-web` to fetch live data again. One scraper on its own: `python -m uv run python -m pipeline.sources.bma_rain` (same for `osm`, `ldd_landuse`, `mot_trams`, `otp_traffic`, `bma_cctv_registry`, `bma_districts`).
 
 ## Limits to say out loud
 

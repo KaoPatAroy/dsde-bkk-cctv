@@ -6,7 +6,7 @@ Issue #49. Question: the pre-registered check (`docs/findings/RQ1_detector_valid
 
 ## Answer in one paragraph
 
-**No config passes for motorcycles, under either reading.** Upscaling (naive x2 with a bigger model, or learned 4x super-resolution) did not help, and the calibrated motorcycle share bias actually got worse than at normal size (-8 to -11 pp, against -1 to -5 pp for the 640 px configs). The open-vocabulary detectors did not fix it either. OWLv2 came closest: after calibration its motorcycle share bias on TEST day frames is -0.8 pp (inside the 5 pp limit) but its count error is 36 % (limit 30 %), so it still fails. By the interpretation fixed in advance, "none passes" means neither upscaling nor open-vocabulary detectors fix the problem, which strengthens the RQ1 finding. The calibrated car class passes for yolo26m-640, rtdetr-x-640, yolo26m-visdrone-640 (as already in the A6c table) and owlv2-base.
+**No config passes for motorcycles, under either reading.** Upscaling (naive x2 with a bigger model, or learned 4x super-resolution) gave no improvement: calibrated motorcycle share bias is -8 to -11 pp, no better than the -1 to -5 pp of the 640 px configs, and the detector finds fewer motorcycles at conf >= 0.10 after naive upscaling (yolo26m 825 at 640 px against 570 at x2/1280; yolo26x 1091 against 949). With only 24 test frames, "no improvement" is all this supports. The open-vocabulary detectors did not fix it either. OWLv2 came closest: after calibration its motorcycle share bias on TEST day frames is -0.8 pp (inside the 5 pp limit) but its count error is 36 % (limit 30 %), so it still fails. By the interpretation fixed in advance, "none passes" means neither upscaling nor open-vocabulary detectors fix the problem, which strengthens the RQ1 finding. **The null is partly floor-limited.** In the calibrated reading the fitted motorcycle threshold sits at the 0.10 floor for 8 of the 11 configs (all except rtdetr-l-640 at 0.30, rtdetr-x-640 at 0.25 and owlv2-base at 0.20). The floor (conf 0.10) was fixed by the plan, so a motorcycle that these detectors score below 0.10 cannot be recovered here; "nothing passes" means nothing passes at or above that floor. The calibrated car class passes for yolo26m-640, rtdetr-x-640, yolo26m-visdrone-640 (as already in the A6c table) and owlv2-base.
 
 ## What was run
 
@@ -20,7 +20,7 @@ All runs use the 600 eval frames only, conf floor 0.10, boxes mapped back to ori
 | yoloworld-l | YOLO-World v2 large, prompts car, motorcycle, bus, truck, person, bicycle | yolov8l-worldv2.pt (ultralytics assets) |
 | owlv2-base | OWLv2, same prompts, fp16 | google/owlv2-base-patch16-ensemble (Hugging Face) |
 
-Implementation notes: OWLv2 pads the frame to a square, so boxes are scaled with a square target size and then equal original pixels (checked on a few frames). OWLv2 returns many overlapping boxes, so class-wise NMS at IoU 0.5 (the same value the tiling merge already uses) is applied before saving; YOLO-World already applies its own NMS. YOLO-World needs the CLIP text encoder, installed from the ultralytics CLIP repository as the optional dependency group `openvocab` (`python -m uv sync --group openvocab`); the tests and the other modules do not need it.
+Implementation notes: OWLv2 pads the frame to a square, so boxes are scaled with a square target size and then equal original pixels (checked on a few frames). OWLv2 returns many overlapping boxes, so class-wise NMS at IoU 0.5 (the same value the tiling merge already uses) is applied before saving; YOLO-World already applies its own NMS. Boxes from OWLv2 are clipped to the frame (it regresses a few pixels outside). The Real-ESRGAN weights file is pickle-based, so it is downloaded with a 60 s timeout to a temporary file, checked against a pinned SHA256 (4fa0d389...82f1, the hash of the file as downloaded from the official v0.1.0 release) and only then renamed into place. `spandrel`, `transformers` and ultralytics' CLIP (needed by YOLO-World) are in the optional dependency group `openvocab`: run `python -m uv sync --group openvocab` before running these configs. CI and the tests do not need it (optional imports happen inside the loaders; tests use fake models).
 
 ## Evaluation (identical to issue #6, no new knobs)
 
@@ -53,7 +53,7 @@ Calibrated reading (TEST day frames):
 | yoloworld-l | truck_as_car | -6.6 / 67 | 4.1 / 37 | none |
 | owlv2-base | plain | -0.8 / 36 | -0.8 / 21 | car |
 
-"n/a" means the tuned threshold was so high that the detector produced no motorcycles (or no vehicles) on the TEST day frames, so no share exists; that counts as a fail. The tune objective picked a threshold at the very top of the grid (0.85 to 0.90) for the up2, YOLO-World and OWLv2 configs: the likely reason (not checked) is a different score range, so the existing objective, designed for the earlier models, pushes the threshold past the point where almost nothing is left. This is a limitation of applying the fixed procedure unchanged, not something corrected here.
+**The uncalibrated "n/a" rows (yolo26m-up2-1280, yoloworld-l, owlv2-base) are an artifact of the fixed threshold grid (0.10 to 0.90), not a model result.** The tuner picked 0.85 to 0.90 for them, where almost nothing survives (OWLv2's highest score on the 600 frames is 0.867 and its median motorcycle score is 0.23; YOLO-World's motorcycle median is 0.28), because OWLv2 and YOLO-World scores are not calibrated like YOLO's. These rows say nothing about how good those models are; the calibrated reading, which fits a threshold per class, is the informative one for them. The fixed procedure was applied unchanged and not corrected after the fact.
 
 ### The six earlier configs, for comparison
 
@@ -81,21 +81,21 @@ Calibrated (matches the A6c table):
 
 ### Secondary, report only
 
-| config | motorcycle box recall (12 TEST box frames, tuned threshold) | night motorcycle bias pp / MAE %, uncalibrated | night, calibrated |
-|---|---|---|---|
-| yolo26m-up2-1280 | 0% (0/38) | n/a / 100 | -18.7 / 82 |
-| yolo26x-up2-1280 | 0% (0/38) | -29.3 / 100 | -24.6 / 89 |
-| yolo26m-sr4 | 0% (0/38) | -29.3 / 100 | -16.0 / 56 |
-| yoloworld-l | 0% (0/38) | n/a / 100 | -16.9 / 66 |
-| owlv2-base | 0% (0/38) | n/a / 100 | -11.8 / 48 |
-| yolo26m-640 | 0% (0/38) | -29.3 / 100 | -6.5 / 53 |
-| yolo26m-tile2x2 | 0% (0/38) | -29.3 / 100 | -16.2 / 78 |
-| yolo26x-640 | 3% (1/38) | -29.3 / 100 | -9.3 / 52 |
-| rtdetr-l-640 | 8% (3/38) | -23.8 / 94 | -11.1 / 67 |
-| rtdetr-x-640 | 11% (4/38) | -26.4 / 94 | -11.5 / 69 |
-| yolo26m-visdrone-640 | 0% (0/38) | -29.3 / 100 | -3.8 / 78 |
+| config | night motorcycle bias pp / MAE %, uncalibrated | night, calibrated |
+|---|---|---|
+| yolo26m-up2-1280 | n/a / 100 | -18.7 / 82 |
+| yolo26x-up2-1280 | -29.3 / 100 | -24.6 / 89 |
+| yolo26m-sr4 | -29.3 / 100 | -16.0 / 56 |
+| yoloworld-l | n/a / 100 | -16.9 / 66 |
+| owlv2-base | n/a / 100 | -11.8 / 48 |
+| yolo26m-640 | -29.3 / 100 | -6.5 / 53 |
+| yolo26m-tile2x2 | -29.3 / 100 | -16.2 / 78 |
+| yolo26x-640 | -29.3 / 100 | -9.3 / 52 |
+| rtdetr-l-640 | -23.8 / 94 | -11.1 / 67 |
+| rtdetr-x-640 | -26.4 / 94 | -11.5 / 69 |
+| yolo26m-visdrone-640 | -29.3 / 100 | -3.8 / 78 |
 
-Box recall is measured at the threshold the uncalibrated reading chose on TUNE; where that threshold is very high, recall is about zero by construction, so it says little about what the detector could find at a lower threshold. Night results use 8 TEST frames.
+Night results use 8 TEST frames. The motorcycle box-recall column was dropped: it was measured at the uncalibrated threshold (0.55 to 0.90), which makes it zero or near zero by construction; the numbers remain in `model_eval_full.json` (`box`) for anyone who wants them.
 
 ### Timings (600 frames, RTX 4060 Ti 8 GB, batch 32)
 
@@ -107,7 +107,7 @@ The five new configs come from this run; the six earlier ones are copied from `t
 | yolo26x-up2-1280 | 1.5 | 412.7 | 10786 | 514 |
 | yolo26m-sr4 | 1.5 | 395.0 | 8393 | 465 |
 | yoloworld-l | 55.0 | 10.9 | 5836 | 469 |
-| owlv2-base | 15.8 | 38.1 | 33222 | 2062 |
+| owlv2-base | 8.6 | 70.1 | 33217 | 2062 |
 
 Earlier configs:
 
@@ -136,7 +136,17 @@ yolo26x at 1280 and the Real-ESRGAN path both run near 1.5 images/s, mostly beca
 - Resolution here means test-time upscaling of 352x288 frames; it adds no information, and the result says nothing about genuinely higher-resolution cameras.
 - Counts are shares of visible detected vehicles in usable frames, not traffic flow.
 
-## Files
+## Files and exact commands
 
-- `data/gold/eval_a12/uncalibrated/model_eval_full.json`, `model_eval.json`, and `data/gold/eval_a12/uncalibrated_report.md` (eval_detector over the 11 configs; this `model_eval.json` is NOT the official verdict, which stays in `data/gold/eval/`).
-- `data/gold/eval_a12/calibration.json`, `data/gold/eval_a12/calibration_report.md` (calibrate_detector over the 11 configs).
+All A12 outputs go to `data/gold/eval_a12/`, never to the official `data/gold/eval/` (whose `model_eval.json` and `calibration.json` are the official A6/A6c results). Both CLIs still default to the official folder, so always pass the flags below for A12.
+
+```
+python -m uv sync --group openvocab
+python -m uv run python -m pipeline.detect_resolution --config <id>   # each of the 5 ids
+CF="yolo26m-640 yolo26m-tile2x2 yolo26x-640 rtdetr-l-640 rtdetr-x-640 yolo26m-visdrone-640 yolo26m-up2-1280 yolo26x-up2-1280 yolo26m-sr4 yoloworld-l owlv2-base"
+python -m uv run python -m analysis.eval_detector --configs $CF --out data/gold/eval_a12/uncalibrated --report data/gold/eval_a12/uncalibrated_report.md
+python -m uv run python -m analysis.calibrate_detector --configs $CF --out data/gold/eval_a12/calibration.json --report data/gold/eval_a12/calibration_report.md
+```
+
+- `data/gold/eval_a12/uncalibrated/model_eval_full.json` and `data/gold/eval_a12/uncalibrated_report.md`: eval_detector over the 11 configs. eval_detector also writes a contract-shaped `model_eval.json` for the best config; here the best of the 11 is still rtdetr-x-640, so that file was byte-identical (apart from line endings) to the official one and was deleted from this folder as it adds nothing.
+- `data/gold/eval_a12/calibration.json` and `data/gold/eval_a12/calibration_report.md`: calibrate_detector over the 11 configs.

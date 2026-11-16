@@ -1,8 +1,11 @@
 """Pure-logic tests for pipeline.detect_resolution (fake models, no GPU, no optional deps)."""
 
+import hashlib
+import io
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from pipeline import detect_resolution as D
 
@@ -75,3 +78,38 @@ def test_owl_outputs_floor_nms_and_class_mapping():
 def test_owl_outputs_empty():
     c, p, b = D.owl_outputs(np.zeros((0, 4)), np.zeros(0), np.zeros(0, int), floor=0.10)
     assert len(c) == len(p) == len(b) == 0
+
+
+def test_owl_outputs_clips_boxes_to_frame():
+    boxes = np.array([[-5.0, -2.0, 360.0, 300.0]], np.float32)
+    _c, _p, b = D.owl_outputs(boxes, np.array([0.9], np.float32), np.array([0]), 0.10,
+                              frame_wh=(352, 288))
+    assert b.tolist() == [[0.0, 0.0, 352.0, 288.0]]
+
+
+def test_esrgan_download_verifies_sha_and_is_atomic(tmp_path, monkeypatch):
+    payload = b"fake weights"
+
+    class _Resp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+    seen = {}
+
+    def fake_urlopen(url, timeout=None):
+        seen["timeout"] = timeout
+        return _Resp(payload)
+
+    monkeypatch.setattr(D.urllib.request, "urlopen", fake_urlopen)
+    good = hashlib.sha256(payload).hexdigest()
+    p = D.esrgan_weights("http://x", good, tmp_path)
+    assert p.read_bytes() == payload and not list(tmp_path.glob("*.part"))
+    assert seen["timeout"] == D.DOWNLOAD_TIMEOUT_S
+    assert D.esrgan_weights("http://x", good, tmp_path) == p  # cached and verified
+    p.unlink()
+    with pytest.raises(RuntimeError, match="SHA256 mismatch"):
+        D.esrgan_weights("http://x", "0" * 64, tmp_path)
+    assert not list(tmp_path.iterdir())  # nothing left behind

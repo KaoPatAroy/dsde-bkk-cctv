@@ -1,5 +1,5 @@
 {
- "generated": "2026-11-16T14:15:30",
+ "generated": "2026-11-16T14:25:03",
  "exploratory": true,
  "pre_registered": false,
  "note": "Post-hoc calibration fitted on TUNE day frames, verdict on TEST day frames with the pre-registered rule. Does not change the pre-registered verdict.",

@@ -11,7 +11,9 @@ boxes in ORIGINAL frame pixels, ``model`` column = config id):
 * ``owlv2-base``        HF transformers ``google/owlv2-base-patch16-ensemble``, same prompts, fp16
 
 Optional imports (spandrel, transformers, CLIP) happen inside the loaders so importing this module
-works on a CPU-only CI box.
+works on a CPU-only CI box. They live in the optional dependency group ``openvocab``:
+
+    python -m uv sync --group openvocab
 
     python -m uv run python -m pipeline.detect_resolution --config yolo26m-up2-1280
 """
@@ -19,7 +21,10 @@ works on a CPU-only CI box.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import logging
+import os
+import shutil
 import sys
 import urllib.request
 from pathlib import Path
@@ -38,9 +43,11 @@ PROMPT_TO_COCO = np.array([NAME_TO_COCO[p] for p in PROMPTS])
 ESRGAN_URL = ("https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/"
               "RealESRGAN_x4plus.pth")
 ESRGAN_FILE = "RealESRGAN_x4plus.pth"
+ESRGAN_SHA256 = "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1"
 YOLOWORLD_FILE = "yolov8l-worldv2.pt"
 OWL_REPO = "google/owlv2-base-patch16-ensemble"
 IMGSZ_UP = 1280
+DOWNLOAD_TIMEOUT_S = 60  # per socket operation
 
 CONFIGS: dict[str, dict] = {
     "yolo26m-up2-1280": {"backend": "yolo", "weights": "yolo26m", "scale": 2, "imgsz": IMGSZ_UP},
@@ -95,12 +102,32 @@ def yolo_predict_fn(imgsz: int, scale: int = 1, enhance=None):
     return predict
 
 
-def esrgan_weights() -> Path:
-    path = MODEL_DIR / ESRGAN_FILE
-    if not path.exists():
-        MODEL_DIR.mkdir(parents=True, exist_ok=True)
-        log.info("downloading %s", ESRGAN_URL)
-        urllib.request.urlretrieve(ESRGAN_URL, path)
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def esrgan_weights(url: str = ESRGAN_URL, sha256: str = ESRGAN_SHA256,
+                   dest_dir: Path | None = None) -> Path:
+    """Real-ESRGAN x4plus weights: download to a temp file, verify SHA256, rename atomically."""
+    path = (dest_dir or MODEL_DIR) / ESRGAN_FILE
+    if path.exists():
+        if sha256_file(path) == sha256:
+            return path
+        raise RuntimeError(f"{path} exists but its SHA256 differs from the pinned {sha256}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")
+    log.info("downloading %s", url)
+    with urllib.request.urlopen(url, timeout=DOWNLOAD_TIMEOUT_S) as resp, open(tmp, "wb") as out:
+        shutil.copyfileobj(resp, out)
+    got = sha256_file(tmp)
+    if got != sha256:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"SHA256 mismatch for {url}: got {got}, expected {sha256}")
+    os.replace(tmp, path)
     return path
 
 
@@ -145,12 +172,25 @@ def build_yoloworld(cfg: dict):
     return model, predict
 
 
+def clip_boxes(boxes: np.ndarray, w: int, h: int) -> np.ndarray:
+    """Clip xyxy boxes to the frame (OWLv2 regresses a few pixels outside it)."""
+    b = np.asarray(boxes, dtype=np.float32).reshape(-1, 4).copy()
+    b[:, [0, 2]] = b[:, [0, 2]].clip(0, w)
+    b[:, [1, 3]] = b[:, [1, 3]].clip(0, h)
+    return b
+
+
 def owl_outputs(boxes: np.ndarray, scores: np.ndarray, labels: np.ndarray, floor: float,
-                iou: float = MERGE_IOU) -> Out:
-    """Floor + class-wise NMS (OWLv2 returns thousands of overlapping boxes) -> COCO ids."""
+                iou: float = MERGE_IOU, frame_wh: tuple[int, int] | None = None) -> Out:
+    """Floor + class-wise NMS (OWLv2 returns thousands of overlapping boxes) -> COCO ids.
+
+    ``frame_wh`` clips the boxes to the original frame before NMS.
+    """
     keep = scores >= floor
     if not keep.any():
         return _empty()
+    if frame_wh is not None:
+        boxes = clip_boxes(boxes, *frame_wh)
     b, p, c = merge_nms(np.asarray(boxes, np.float32)[keep], np.asarray(scores, np.float32)[keep],
                         prompt_to_coco(np.asarray(labels)[keep]), iou)
     return c, p, b
@@ -176,7 +216,9 @@ def build_owlv2(cfg: dict):
         sizes = torch.tensor([[max(im.shape[:2])] * 2 for im in imgs], device=f"cuda:{DEVICE}")
         res = proc.post_process_grounded_object_detection(out, threshold=CONF_FLOOR, target_sizes=sizes)
         return [owl_outputs(r["boxes"].float().cpu().numpy(), r["scores"].float().cpu().numpy(),
-                            r["labels"].cpu().numpy(), CONF_FLOOR) for r in res]
+                            r["labels"].cpu().numpy(), CONF_FLOOR,
+                            frame_wh=(im.shape[1], im.shape[0]))
+                for r, im in zip(res, imgs, strict=True)]
 
     return model, predict
 

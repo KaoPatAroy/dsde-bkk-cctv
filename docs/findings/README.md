@@ -10,6 +10,9 @@ Status key: **FINAL** = will not change. **EXPLORATORY** = honest but not pre-re
 | RQ3 Context | Does street type relate to road class and land use? | DETECTOR OUTPUT (not validated) | same file (section RQ3) |
 | RQ4 Rain | Does visible motorcycle share change in rain hours at the same camera? | DETECTOR OUTPUT (not validated): the effect (-2.2 pp) is smaller than the detector's own error (about -20 pp) | same file (section RQ4) |
 | RQ5 Count-next list | Which sites deserve a manual count next? | Kept, more useful: AI counts cannot replace manual counts | same file (section RQ5) |
+| RQ0b Camera health | Which cameras should an operator fix first (frozen, clock, moved, duplicate)? | **FINAL** (extends RQ0) | `docs/reports/A3b_camera_health.md` |
+| RQ1b Can it be fixed? | Do upscaling or newer open-vocabulary detectors fix motorcycles? | EXPLORATORY (plan fixed in issue #49 before running): no | `docs/reports/A6d_resolution_and_open_vocab.md`, RQ1 file Result 5 |
+| Coverage | How many crash records happen near a city camera? | **FINAL** (counts of records, not risk) | `docs/reports/A4b_camera_coverage.md` |
 
 **Story (revised 16 Nov, PROPOSAL A11):** the headline findings are RQ0 and RQ1. RQ2-RQ4 are shown as an illustration of what one would wrongly conclude by trusting the detector.
 

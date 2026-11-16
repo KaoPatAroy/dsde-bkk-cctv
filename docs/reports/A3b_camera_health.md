@@ -97,7 +97,7 @@ closer than 100 m, or with correlation of at least 0.5, are listed in the pairs 
 **Clock.** About 2 frames per day per camera (near 10 h and 15 h), at most 14 frames. The bottom quarter of
 the picture is enlarged 3x and read with RapidOCR (CPU, models shipped in the `rapidocr-onnxruntime`
 wheel). The first `HH:MM:SS` found (colon separated; dates such as "10.08.26" are not accepted as times) is
-compared with the file-name time (the file name is the download time, so a normal camera reads 0-3 s
+compared with the file-name time (the file-name time is taken as the reference; a difference means the camera's clock setting is wrong, so a normal camera reads 0-3 s
 ahead). The offset is the median over frames; at least 3 readable frames are needed and they must agree
 within 30 s (median absolute deviation), otherwise the status is `inconsistent` and no offset is given.
 Cameras whose first 6 frames show no text-like content are `no_overlay`; a second contrast-enhanced pass

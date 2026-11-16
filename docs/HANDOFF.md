@@ -52,7 +52,7 @@ If the PDF wording differs from this list, follow the PDF.
 | 5:00-6:30 | **Scraping.** 6 web sources: what each adds, one line each. Polite scraping (1 request per second, cached, cited). | Source table | A5 layer 3, `pipeline/sources/README.md`, `docs/reports/A4_sources.md` |
 | 6:30-9:00 | **Insight 1, RQ0 (final).** 95.9% usable, worst camera 79.7%, 27 Aug outage, frozen images, blank placeholders. Show a trust card. | RQ0 figure, trust cards | `docs/findings/RQ0_trust_layer.md`, A10.1 row 5 |
 | 9:00-11:00 | **Insight 2, RQ1 (final, the headline).** We checked 6 AI detectors against 100 frames counted by a person, with a pass rule fixed in advance. None passed. The dashboard detector shows motorcycles as 12% of vehicles; the person counted 32%. At night 4% vs 32%. An AI labeller (Codex) also failed. | RQ1 figure (`docs/findings/figures/rq1_moto_gap.png`) | `docs/findings/RQ1_detector_validity.md` |
-| 11:00-13:00 | **Insight 3 + dashboard demo.** A simple correction brings the overall motorcycle share close to the human count (exploratory lead, not proof). Then the dashboard: street types and rain are shown as "what the AI says" (not validated); the count-next list says where manual counts are needed first. | Dashboard demo (Trust page shows the verdict) | RQ1 file (Result 4), A11 |
+| 11:00-13:00 | **Insight 3 + dashboard demo.** We tried to fix it: upscaling and newer AI detectors do not fix motorcycles; a simple correction brings the overall share close (exploratory lead, not proof). Then what it IS good for: 5 cameras to fix first (frozen up to ~14 h), 20 camera clocks off, 26% of crash records near a camera. Then the dashboard: street types and rain are shown as "what the AI says" (not validated); the count-next list says where manual counts are needed first. | Dashboard demo (Trust page shows the verdict) | RQ1 file (Result 4), A11 |
 | 13:00-14:15 | **What we do not claim and what is next.** Evidence tiers. Who could use it (A10.1). | Table of three tiers | A7, A10.1, A10.4 |
 | 14:15-15:00 | **Close.** Free camera snapshots are good for checking camera health, but do not trust them to count motorcycles without human checks. Method and pipeline others can re-run. Repo and dashboard link. | Title card | A11 |
 
@@ -87,13 +87,17 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Usable slots outside the 27 Aug morning outage | 98.3% | same |
 | Worst / best camera | 79.7% (camera 150) / 97.3% (camera 250) | same |
 | Blank white PNG files named .jpg | 504 | same |
-| Web sources | 6 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows) | `docs/reports/A4_sources.md` |
+| Web sources | 7 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |
 | Human-labelled check frames | 100 (55 day, 15 dusk, 20 night, 10 dawn) | `docs/findings/RQ1_detector_validity.md` |
 | Detectors passing the pre-registered rule | 0 of 6 | same |
 | Motorcycle share: human vs dashboard AI | 31.7% vs 11.7% (night 32.2% vs 3.8%) | same |
 | AI labeller (Codex) agreement with human | ICC 0.72-0.76 (needed 0.9): not used | same |
 | After exploratory correction (24 test frames) | overall motorcycle share within 5 pp for 5 of 6 detectors; per-frame counts still fail | same (Result 4) |
+| Upscaling / newer detectors (5 more setups) | none fixes motorcycles (closest: OWLv2, share -0.8 pp but count error 36%) | `docs/reports/A6d_resolution_and_open_vocab.md` |
+| Cameras to fix first (frozen) | 5: 150, 206 (~14 h longest freeze), 395, 938, 939 | `docs/reports/A3b_camera_health.md` |
+| Camera clocks off by > 2 min | 20 of 56 readable (10 run ~5.5 min fast, 2 a full hour off) | same |
+| Crash records with a camera within 500 m | 26% (motorcycle-involved 41%); counts of records, not risk | `docs/reports/A4b_camera_coverage.md` |
 
 ## 6. Who to ask
 

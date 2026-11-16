@@ -10,6 +10,15 @@
 
 *Left: usable-frame share for each of the 100 cameras. Right: usable share by hour of day (all 7 days pooled).*
 
+## Follow-up: camera health (FINAL, `docs/reports/A3b_camera_health.md`)
+
+- **Fix first: 5 cameras froze for long stretches** and hold 88% of all frozen photos: 150 and 206 (longest about
+  14 h of observed daytime), 395 (8 h), 938 and 939 (7 h).
+- **Camera clock settings:** of 56 cameras whose printed time could be read, 20 show a time more than 2 minutes away from the file-name time; 10 run about
+  5½ minutes fast and 2 are a full hour off (likely a wrong time zone). We take the time in the file name as the reference time; a different time printed on the photo means the camera's own clock setting is wrong.
+- **No camera was detected turning or moving, and no two cameras show the same view** (118/120 and 603/604 look
+  at the same junction from different angles). The move check only catches large moves.
+
 ## Headline
 
 - **95.9% of expected 10-minute slots are usable** (60,208 of 62,813).

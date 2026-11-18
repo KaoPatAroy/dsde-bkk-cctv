@@ -43,8 +43,9 @@ const hours = Array.from({ length: 16 }, (_, index) => index + 6)
 const groupLabels: Record<GroupDimension, string> = {
   roadClass: 'Road type',
   landUse: 'Land use',
-  streetType: 'Observed street pattern',
+  streetType: 'Exploratory street type',
 }
+const availableGroupDimensions: GroupDimension[] = ['roadClass', 'streetType']
 
 const roadClassLabels: Record<string, string> = {
   primary: 'Major roads (Primary)',
@@ -450,7 +451,7 @@ export function ComparePage() {
   const usableHourlyRows = groups.reduce((sum, group) => sum + group.usableHourlyRows, 0)
   const loading = camerasLoading || compareLoading
   const error = camerasError ?? compareError
-  const detectorInvalid = detectorSelected === false
+  const detectorInvalid = detectorSelected !== true
   const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
   const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
   const streetTypeDescriptions = new Map(streetTypes.map((streetType) => [streetType.streetType, streetType.description]))
@@ -523,7 +524,7 @@ export function ComparePage() {
                 <div className="compare-filter-group dimension-filter">
                   <span>Compare cameras by</span>
                   <div className="segmented-control">
-                    {(Object.keys(groupLabels) as GroupDimension[]).map((value) => <button type="button" key={value} className={dimension === value ? 'active' : ''} onClick={() => setDimension(value)}>{groupLabels[value]}</button>)}
+                    {availableGroupDimensions.map((value) => <button type="button" key={value} className={dimension === value ? 'active' : ''} onClick={() => setDimension(value)}>{groupLabels[value]}</button>)}
                   </div>
                 </div>
                 <button type="button" className="daily-back-button" onClick={() => setSelectedDate(null)}><ArrowLeft size={16} /> Hide detail</button>
@@ -629,7 +630,7 @@ export function ComparePage() {
 
             {overviewSection === 'rain' && <aside className="rain-comparison-panel">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Rain comparison</strong></div><span>RAIN VS DRY</span></header>
-              <div className="widget-context-heading rain-comparison-context compact-heading"><div><span>RAIN VS DRY</span><h2>Visible motorcycle share</h2></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
+              <div className="widget-context-heading rain-comparison-context compact-heading"><div><span>RAIN VS DRY</span><h2>Visible motorcycle share</h2><p>Association in this data week, not a causal effect.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
               {rainEffects.length ? <div className="rain-effect-list">
                 <div className="rain-effect-table-header" aria-hidden="true"><span>Camera group</span><span>Visible motorcycle share</span><span>Rain − dry</span></div>
                 {rainEffects.map((row) => (

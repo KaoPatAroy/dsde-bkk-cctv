@@ -80,7 +80,7 @@ export function MapOverviewPage() {
   const coverageCameraCount = coverage?.cameras.length ?? 0
   const studyCoverageCameraCount = coverage?.cameras.filter((camera) => camera.source === 'study').length ?? 0
   const studyOnlyShare = findings?.coverage?.studyOnly500?.share ?? null
-  const detectorInvalid = detectorSelected === false
+  const detectorInvalid = detectorSelected !== true
   const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
   const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
 
@@ -151,7 +151,7 @@ export function MapOverviewPage() {
         </div>
         {showRain && rainCameraCount === 0 && <div className="map-layer-empty"><CloudRain size={18} /><strong>No rainy hours</strong><span>No hourly rows are marked as rain for the current cameras in this data week.</span></div>}
         {showRain && rainCameraCount > 0 && <div className="map-layer-caption">Rainy hours · {meta?.dateStart}–{meta?.dateEnd}</div>}
-        {showAccidents && coverage && <div className="crash-coverage-map-caption"><strong>{coveredRecordCount.toLocaleString()} of {coverage.records.length.toLocaleString()} records have a camera within 500 m</strong><div><b><i className="covered"></i>Within 500 m</b><b><i className="uncovered"></i>No camera within 500 m</b><b><i className="study"></i>Study camera</b><b><i className="registry"></i>BMA list</b></div><details className="ux-details"><summary>Data notes</summary><p>{(coveredRecordCount / Math.max(1, coverage.records.length) * 100).toFixed(1)}% within 500 m of {coverageCameraCount} cameras; our {studyCoverageCameraCount} alone: {studyOnlyShare == null ? 'not available' : `${(studyOnlyShare * 100).toFixed(1)}%`}. {coverage.claim}</p></details></div>}
+        {showAccidents && coverage && <div className="crash-coverage-map-caption"><strong>{coveredRecordCount.toLocaleString()} of {coverage.records.length.toLocaleString()} records have a camera within 500 m</strong><p>{coverageCameraCount} cameras · our {studyCoverageCameraCount} alone: {studyOnlyShare == null ? 'not available' : `${(studyOnlyShare * 100).toFixed(1)}%`}.</p><small>{coverage.claim}</small><div><b><i className="covered"></i>Within 500 m</b><b><i className="uncovered"></i>No camera within 500 m</b><b><i className="study"></i>Study camera</b><b><i className="registry"></i>BMA list</b></div></div>}
         {!showAccidents && <div className="map-legend">
           <strong>{legend.label}</strong>
           <div>{legend.items.map((item) => <span key={item.label} title={'description' in item && typeof item.description === 'string' ? item.description : undefined}><i className="legend-dot" style={{ background: item.color }}></i>{item.label}</span>)}</div>
@@ -173,6 +173,7 @@ export function MapOverviewPage() {
               <div><dt>District</dt><dd>{selectedCamera.district ?? 'No data'}</dd></div>
             </dl>
             <details className="ux-details camera-card-notes"><summary>More details</summary><dl><div><dt>Road class</dt><dd>{selectedCamera.roadClass ?? 'No data'}</dd></div><div><dt>Nearby crash records</dt><dd>{selectedCamera.crashes500m == null ? 'No data' : `${selectedCamera.crashes500m} within 500 m`}</dd></div><div><dt>Rainy hours</dt><dd>{selectedCamera.rainyHours == null ? 'No data' : `${selectedCamera.rainyHours} of ${selectedCamera.rainHoursObserved}`}</dd></div></dl></details>
+            <p className="camera-card-disclaimer">Share of visible detected vehicles in usable frames.</p>
             <button type="button" className="open-camera" onClick={() => navigate(`/camera/${selectedCamera.cameraId}`)}><Camera size={16} /> Open camera detail</button>
           </aside>
         )}

@@ -174,11 +174,18 @@ export function TrustPage() {
   const hasModelRows = Boolean(modelEvaluation?.byClass.length)
   const showModelResults = hasModelRows && (!evaluationPending || Boolean(modelEvaluation?.synthetic))
   const modelReady = Boolean(showModelResults && !modelEvaluation?.synthetic)
+  const detectorInvalid = modelEvaluation?.selected !== true
   const modelStatus = modelEvaluation?.synthetic ? 'TEST DATA' : modelReady ? 'EVALUATED' : 'PENDING'
+  const dayFinding = findings?.bands.find((band) => band.band === 'day')
+  const nightFinding = findings?.bands.find((band) => band.band === 'night')
+  const keyFinding = dayFinding && nightFinding
+    ? `Day: AI ${dayFinding.aiMotorcycleSharePercentage.toFixed(1)}% vs human ${dayFinding.humanMotorcycleSharePercentage.toFixed(1)}%. Night: AI ${nightFinding.aiMotorcycleSharePercentage.toFixed(1)}% vs human ${nightFinding.humanMotorcycleSharePercentage.toFixed(1)}%.`
+    : null
   const dataDays = dateSpanDays(meta?.dateStart, meta?.dateEnd)
   const loading = camerasLoading || trustLoading
   const error = camerasError ?? trustError
-  const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
 
   useEffect(() => {
     if (!selectedCoverage) return
@@ -194,7 +201,7 @@ export function TrustPage() {
       <section className="compare-page trust-page">
         <header className="compare-header trust-header">
           <div>
-            <div className="project-title-row"><h1>Data trust &amp; coverage</h1>{meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`}>{dataBadge}</span>}</div>
+            <div className="project-title-row"><h1>Data trust &amp; coverage</h1>{meta && <span className={`data-badge ${dataBadgeClass}`}>{dataBadge}</span>}</div>
           </div>
           <div className="compare-period trust-period"><CalendarDays size={17} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
         </header>
@@ -276,7 +283,7 @@ export function TrustPage() {
               <header className="widget-chrome"><div><MapPinned size={18} /><strong>Crash-record coverage</strong></div><span>COUNTS ONLY</span></header>
               <div className="trust-finding-heading"><div><span>WITHIN 500 M</span><h2>Records near camera locations</h2></div><Info size={18} /></div>
               <div className="crash-coverage-kpis"><article><strong>{crashCoverage.union500 ? `${(crashCoverage.union500.share * 100).toFixed(1)}%` : '—'}</strong><span>{crashCoverage.union500 ? `${crashCoverage.union500.nWithin.toLocaleString()} of ${crashCoverage.union500.n.toLocaleString()} records` : 'All cameras'}</span></article><article><strong>{crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : '—'}</strong><span>Our 100 cameras alone</span></article></div>
-              <details className="ux-details trust-data-notes"><summary>Data notes</summary><p>Within 500 m of {crashCoverage.nCamerasUnion} cameras; our {crashCoverage.nCamerasStudy} alone {crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : 'not available'}. {crashCoverage.claim || 'Counts only, not risk.'}</p></details>
+              <div className="trust-data-notes"><strong>{crashCoverage.nCamerasUnion} cameras · our {crashCoverage.nCamerasStudy} alone: {crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : 'not available'}.</strong><span>{crashCoverage.claim || 'Counts only, not risk.'}</span></div>
             </section> : null}
           </section>}
 
@@ -286,9 +293,9 @@ export function TrustPage() {
             {showModelResults && modelEvaluation ? <>
               <div className={`model-decision-banner${modelEvaluation.synthetic ? ' synthetic' : ''}`}><div><span>{modelEvaluation.synthetic ? 'TEST DATA · NOT AN EVALUATION' : 'DECISION'}</span><strong>{modelEvaluation.decision ?? 'No plain-language decision was exported.'}</strong><small>{modelEvaluation.config ? `Evaluated configuration: ${modelEvaluation.config}${modelEvaluation.confidenceThreshold == null ? '' : ` · confidence threshold ${modelEvaluation.confidenceThreshold}`}` : 'No detector configuration was exported.'}{modelEvaluation.selected === false ? ' · no detector meets the rule for any vehicle class' : ''}</small></div><div><span>USABLE CLASSES</span><strong>{modelEvaluation.validClasses.length ? modelEvaluation.validClasses.join(', ') : 'None'}</strong></div></div>
               <div className="model-eval-summary"><article><span>LABELLED FRAMES</span><strong>{modelEvaluation.framesLabelled?.toLocaleString() ?? '—'}</strong></article><article><span>F1 THRESHOLD</span><strong>{modelEvaluation.thresholdF1?.toFixed(2) ?? '—'}</strong></article><article><span>HUMAN AGREEMENT</span><strong>{percent(modelEvaluation.interAnnotator.countAgreement)}</strong></article></div>
-              {modelEvaluation.selected === false && !modelEvaluation.synthetic && <aside className="model-key-finding"><AlertTriangle size={18} aria-hidden="true" /><div><span>KEY FINDING</span><strong>AI shows ~12% motorcycles; human count ~32% (night ~4% vs ~32%).</strong></div></aside>}
+              {modelEvaluation.selected === false && !modelEvaluation.synthetic && keyFinding && <aside className="model-key-finding"><AlertTriangle size={18} aria-hidden="true" /><div><span>KEY FINDING</span><strong>{keyFinding}</strong></div></aside>}
               <Link className="model-validation-link" to="/validation">Open AI vs human validation <ArrowRight size={15} /></Link>
-              <div className="model-metric-table"><div className="model-metric-head"><span>CLASS</span><span>STATUS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>SUPPORT</span><span>COUNT MAE</span><span>SHARE BIAS</span></div>{modelEvaluation.byClass.map((metric) => <div className="model-metric-row" key={metric.className}><strong>{metric.className}</strong><span><b className={`model-selection ${metric.selected === true ? 'usable' : metric.selected === false ? 'not-usable' : 'na'}`}>{selectionLabel(metric.selected)}</b></span><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{metric.support?.toLocaleString() ?? '—'}</span><span>{metricPercent(metric.countMaePercentageDay)}</span><span>{percentagePoints(metric.shareBiasPercentagePointsDay)}</span></div>)}</div>
+              <div className="model-metric-table"><div className="model-metric-head"><span>CLASS</span><span>STATUS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>SUPPORT</span><span>COUNT MAE (DAY)</span><span>SHARE BIAS (DAY)</span></div>{modelEvaluation.byClass.map((metric) => <div className="model-metric-row" key={metric.className}><strong>{metric.className}</strong><span><b className={`model-selection ${metric.selected === true ? 'usable' : metric.selected === false ? 'not-usable' : 'na'}`}>{selectionLabel(metric.selected)}</b></span><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{metric.support?.toLocaleString() ?? '—'}</span><span>{metricPercent(metric.countMaePercentageDay)}</span><span>{percentagePoints(metric.shareBiasPercentagePointsDay)}</span></div>)}</div>
               {modelEvaluation.byLighting.length > 0 && <div className="model-lighting-section"><header><span>LIGHTING BREAKDOWN</span><strong>Pre-registered day / night checks</strong></header><div className="model-lighting-table"><div className="model-lighting-head"><span>LIGHTING</span><span>CLASS</span><span>PRECISION</span><span>RECALL</span><span>F1</span><span>COUNT MAE</span><span>SHARE BIAS</span></div>{modelEvaluation.byLighting.map((metric, index) => <div className="model-lighting-row" key={`${metric.lighting}-${metric.className}-${index}`}><strong>{metric.lighting}</strong><span>{metric.className}</span><span>{percent(metric.precision)}</span><span>{percent(metric.recall)}</span><span>{percent(metric.f1)}</span><span>{metricPercent(metric.countMaePercentage)}</span><span>{percentagePoints(metric.shareBiasPercentagePoints)}</span></div>)}</div></div>}
             </> : <div className="model-pending-state"><div className="model-pending-icon"><AlertTriangle size={25} /></div><div><span>HUMAN-LABEL CHECK NOT COMPLETE</span><h2>Detector accuracy is not validated yet</h2><p>{modelEvaluation?.note ?? 'No model evaluation rows are available yet.'}</p><ul><li><CheckCircle2 size={14} />Coverage above is measured from the trust gate and remains usable.</li><li><AlertTriangle size={14} />{meta?.provisionalReason ?? 'Visible vehicle shares remain provisional until detector validation is complete.'}</li></ul></div></div>}
           </section>

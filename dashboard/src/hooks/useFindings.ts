@@ -6,7 +6,7 @@ export type FindingBandName = 'day' | 'dusk' | 'night' | 'dawn' | 'all'
 export interface FindingBand {
   band: FindingBandName
   nFrames: number
-  nCameras: number
+  nCameras: number | null
   humanCi95: [number, number] | null
   aiCi95: [number, number] | null
   differenceCi95: [number, number] | null
@@ -152,7 +152,7 @@ export function useFindings(): FindingsState {
           bands: (raw.rq1_by_band ?? []).map((row) => ({
             band: row.band,
             nFrames: row.n_frames,
-            nCameras: row.n_cameras ?? row.n_frames,
+            nCameras: row.n_cameras ?? null,
             humanCi95: row.human_ci95 ?? null,
             aiCi95: row.ai_ci95 ?? null,
             differenceCi95: row.diff_ci95 ?? null,

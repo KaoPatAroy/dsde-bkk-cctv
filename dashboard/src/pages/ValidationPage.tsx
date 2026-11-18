@@ -50,7 +50,7 @@ function MotorcycleShareChart({ bands }: { bands: FindingBand[] }) {
             <text x={humanX + barWidth / 2} y={Math.max(18, y(band.humanCi95?.[1] ?? band.humanMotorcycleSharePercentage) - 9)} textAnchor="middle" className="validation-value human-value">{band.humanMotorcycleSharePercentage.toFixed(1)}%</text>
             <text x={aiX + barWidth / 2} y={Math.max(18, y(band.aiCi95?.[1] ?? band.aiMotorcycleSharePercentage) - 9)} textAnchor="middle" className="validation-value ai-value">{band.aiMotorcycleSharePercentage.toFixed(1)}%</text>
             <text x={center} y={height - 54} textAnchor="middle" className="validation-band-label">{bandLabel(band.band)}</text>
-            <text x={center} y={height - 34} textAnchor="middle" className="validation-sample-label">{band.nFrames} frames · {band.nCameras} cameras</text>
+            <text x={center} y={height - 34} textAnchor="middle" className="validation-sample-label">{band.nFrames} frames{band.nCameras == null ? '' : ` · ${band.nCameras} cameras`}</text>
           </g>
         })}
       </svg>
@@ -66,7 +66,7 @@ export function ValidationPage() {
   const error = camerasError ?? findingsError
   const verdict = findings?.verdict
   const classRows = classes.filter((row) => evaluatedClasses.has(row.className))
-  const detectorInvalid = selected === false
+  const detectorInvalid = selected !== true
   const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
   const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
 
@@ -90,10 +90,10 @@ export function ValidationPage() {
 
           <section className="validation-chart-panel goodvision-widget">
             <header className="widget-chrome"><div><BarChart3 size={18} /><strong>AI vs human motorcycle share</strong></div><span>VISIBLE VEHICLES</span></header>
-            <div className="validation-panel-heading"><div><span>BY TIME OF DAY · 95% CONFIDENCE INTERVAL</span><h2>Human counts remain higher in every time band</h2></div><Info size={18} /></div>
+            <div className="validation-panel-heading"><div><span>BY TIME OF DAY · 95% CONFIDENCE INTERVAL</span><h2>AI vs human motorcycle share by time of day</h2></div><Info size={18} /></div>
             <div className="validation-chart-legend"><span className="human"><i />Human count</span><span className="ai"><i />Detector output — not validated</span></div>
             <MotorcycleShareChart bands={findings.bands} />
-            <details className="ux-details validation-notes"><summary>Sample details</summary><p>{framesLabelled ?? findings.bands.find((band) => band.band === 'all')?.nFrames ?? '—'} human-labelled frames · {testDayFrames ?? '—'} test-day frames.</p></details>
+            <p className="validation-sample-note">Small sample: {framesLabelled ?? findings.bands.find((band) => band.band === 'all')?.nFrames ?? '—'} human-labelled frames · {testDayFrames ?? '—'} test-day frames.</p>
           </section>
 
           <section className="validation-verdict-panel goodvision-widget">

@@ -156,7 +156,7 @@ export function CameraRoutePage() {
             <main className="scene-column">
               <div className="camera-stage">
                 <div className="scene-media" style={{ transform: `scale(${sceneZoom})` }}>
-                  {framesLoading ? <div className="scene-no-image"><span>Loading hourly photo…</span></div> : sceneImage ? <img key={sceneImage} className="scene-image" src={sceneImage} alt={`Camera ${camera.cameraId} at ${selectedFrame?.timestamp ?? `${selectedFrame?.hour}:00`}`} /> : <div className="scene-no-image"><Camera size={34} /><strong>No usable photo this hour</strong><span>This is missing data, not zero vehicles.</span></div>}
+                  {framesLoading ? <div className="scene-no-image"><span>Loading hourly photo…</span></div> : sceneImage ? <img key={sceneImage} className="scene-image" src={sceneImage} alt={`Camera ${camera.cameraId} at ${selectedFrame?.timestamp ?? `${selectedFrame?.hour}:00`}`} /> : <div className="scene-no-image"><Camera size={34} /><strong>{frames.length ? 'No usable photo this hour' : 'Hourly photos not available'}</strong><span>{frames.length ? 'This is missing data, not zero vehicles.' : 'No hourly photo rows were exported for this camera.'}</span></div>}
                 </div>
                 <div className="scene-toolbar" aria-label="Frame tools">
                   <button type="button" className={showGrid ? 'active' : ''} aria-pressed={showGrid} title="Toggle reference grid" onClick={() => setShowGrid((value) => !value)}><Crosshair size={16} /></button>
@@ -234,6 +234,7 @@ export function CameraRoutePage() {
                   <span><i className="mix-bus"></i>Buses <b>{formatValue(camera.busShare)}</b></span>
                   <span><i className="mix-truck"></i>Trucks/vans <b>{formatValue(camera.truckShare)}</b></span>
                 </div>
+                <p className="metric-claim">Share of visible detected vehicles in usable frames.</p>
               </section>
 
               <details className="inspector-section camera-context-section ux-details">

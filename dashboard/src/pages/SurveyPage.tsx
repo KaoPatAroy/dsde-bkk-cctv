@@ -96,10 +96,16 @@ export function SurveyPage() {
 
   const loading = camerasLoading || prioritiesLoading
   const error = camerasError ?? prioritiesError
-  const detectorInvalid = detectorSelected === false
+  const detectorInvalid = detectorSelected !== true
   const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
   const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
   const dataDays = dateSpanDays(meta?.dateStart, meta?.dateEnd)
+  const surveyNotes = [
+    { title: 'Visible share ≠ traffic flow', body: 'Share of visible detected vehicles in usable frames.' },
+    { title: 'Crash records ≠ risk', body: 'Nearby record counts are context only.' },
+    { title: 'One data week', body: `${dataDays || '—'} days · ${cameras.length || '—'} Bangkok cameras.` },
+    { title: 'Rain association only', body: 'No causal claim.' },
+  ]
 
   const selectAndFocusCamera = (cameraId: string) => {
     setSelectedCameraId(cameraId)
@@ -160,12 +166,9 @@ export function SurveyPage() {
           </section>
 
           <details className="survey-limitations goodvision-widget ux-details">
-            <summary><span><AlertTriangle size={17} />Data notes</span><small>4 notes</small></summary>
+            <summary><span><AlertTriangle size={17} />Data notes</span><small>{surveyNotes.length} notes</small></summary>
             <div className="survey-limitations-grid">
-              <article><span>01</span><div><h3>Visible share ≠ traffic flow</h3><p>Share of visible detected vehicles in usable frames.</p></div></article>
-              <article><span>02</span><div><h3>Crash records ≠ risk</h3><p>Nearby record counts are context only.</p></div></article>
-              <article><span>03</span><div><h3>One data week</h3><p>{dataDays || '—'} days · {cameras.length || '—'} Bangkok cameras.</p></div></article>
-              <article><span>04</span><div><h3>Rain association only</h3><p>No causal claim.</p></div></article>
+              {surveyNotes.map((note, index) => <article key={note.title}><span>{String(index + 1).padStart(2, '0')}</span><div><h3>{note.title}</h3><p>{note.body}</p></div></article>)}
             </div>
           </details>
         </>}

@@ -234,11 +234,10 @@ export function CameraRoutePage() {
                   <span><i className="mix-bus"></i>Buses <b>{formatValue(camera.busShare)}</b></span>
                   <span><i className="mix-truck"></i>Trucks/vans <b>{formatValue(camera.truckShare)}</b></span>
                 </div>
-                <p className="metric-claim">Share of visible detected vehicles in usable frames{meta?.provisional ? ' (provisional detector)' : ''}.</p>
               </section>
 
-              <section className="inspector-section camera-context-section">
-                <header><span>CAMERA CONTEXT</span></header>
+              <details className="inspector-section camera-context-section ux-details">
+                <summary>Camera details</summary>
                 <dl className="camera-context-list">
                   <div><dt>Exploratory street type</dt><dd>{displayStreetType(camera.streetType, streetTypes)}</dd></div>
                   <div><dt>Road class</dt><dd>{camera.roadClass ?? 'No data'}</dd></div>
@@ -246,14 +245,14 @@ export function CameraRoutePage() {
                   <div><dt>Land use</dt><dd>{camera.landUse ?? 'No data'}</dd></div>
                   <div><dt>Coordinates</dt><dd>{camera.latitude.toFixed(4)}, {camera.longitude.toFixed(4)}</dd></div>
                 </dl>
-              </section>
+              </details>
 
               <section className="inspector-section context-alerts">
-                <div><CloudRain size={15} /><span><b>{rainSummary.observed ? `${rainSummary.rainy} rainy hours` : 'No rain observations'}</b><small>{rainSummary.observed ? `${rainSummary.rainy} of ${rainSummary.observed} observed hourly rows in this data week · ${camera.nearestRainStation ?? 'nearest station unavailable'}` : 'Hourly rain rows unavailable for this camera'}</small></span></div>
-                <div><CircleDot size={15} /><span><b>{camera.crashes500m == null ? 'No historical crash data' : `${camera.crashes500m} historical crash records within 500 m`}</b><small>MOT TRAMS 2025–26 · context only, not a risk measure</small></span></div>
+                <div><CloudRain size={15} /><span><b>{rainSummary.observed ? `${rainSummary.rainy} rainy hours` : 'No rain data'}</b></span></div>
+                <div><CircleDot size={15} /><span><b>{camera.crashes500m == null ? 'No crash-record data' : `${camera.crashes500m} records within 500 m`}</b></span></div>
               </section>
 
-              {meta?.provisional && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>PROVISIONAL</strong>{meta.provisionalReason ?? 'Detector accuracy has not been validated yet.'}</p></div>}
+              {meta?.provisional && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>NOT VALIDATED</strong>AI vehicle counts may be inaccurate.</p></div>}
               {meta?.isMock && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>MOCK DATA</strong>These values are generated for interface development.</p></div>}
               {analyticsError && <div className="inspector-error">{analyticsError}</div>}
               {framesError && <div className="inspector-error">{framesError}</div>}

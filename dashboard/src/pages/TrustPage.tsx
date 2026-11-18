@@ -89,6 +89,7 @@ export function TrustPage() {
   const [page, setPage] = useState(1)
   const [selectedCoverage, setSelectedCoverage] = useState<SelectedCoverage | null>(null)
   const [showAllHealth, setShowAllHealth] = useState(false)
+  const [showAllTimeline, setShowAllTimeline] = useState(false)
 
   const { dates, byCell, byCamera, statusTotals } = useMemo(() => {
     const dateSet = new Set<string>()
@@ -162,6 +163,11 @@ export function TrustPage() {
     .filter((failure) => failure.count > 0) : []
   const camerasById = useMemo(() => new Map(cameras.map((camera) => [camera.cameraId, camera])), [cameras])
   const healthRows = showAllHealth ? findings?.cameraHealth ?? [] : findings?.cameraHealth.slice(0, 10) ?? []
+  const timelineCameras = useMemo(() => {
+    if (showAllTimeline || !findings?.cameraHealth.length) return cameras
+    const priorityIds = new Set(findings.cameraHealth.slice(0, 10).map((item) => item.cameraId))
+    return cameras.filter((camera) => priorityIds.has(camera.cameraId))
+  }, [cameras, findings?.cameraHealth, showAllTimeline])
   const crashCoverage = findings?.coverage ?? null
 
   const evaluationPending = meta?.sectionsPending.includes('model_eval') ?? true
@@ -189,16 +195,15 @@ export function TrustPage() {
         <header className="compare-header trust-header">
           <div>
             <div className="project-title-row"><h1>Data trust &amp; coverage</h1>{meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`}>{dataBadge}</span>}</div>
-            <p>Inspect usable-frame coverage before interpreting visible detected vehicle shares.</p>
           </div>
           <div className="compare-period trust-period"><CalendarDays size={17} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
         </header>
 
         {loading ? <div className="compare-state trust-state">Loading trust data…</div> : error ? <div className="compare-state trust-state error">{error}</div> : <>
           <section className="trust-status-overview" aria-label="Trust status">
-            <article className="usable"><ShieldCheck size={22} /><div><strong>{percent(overallCoverage)} usable</strong><span>{readyCameras} of {cameras.length} cameras above {AI_READY_REVIEW_THRESHOLD}% trust gate</span></div></article>
-            <article className="validation"><FlaskConical size={22} /><div><strong>{modelReady ? 'Detector evaluated' : 'Human-label check pending'}</strong><span>{modelReady ? 'Human-label metrics are available' : 'Visible vehicle shares stay provisional'}</span></div></article>
-            <button type="button" className="review" onClick={() => { setReadiness('review'); setPage(1) }}><AlertTriangle size={22} /><div><strong>{reviewCameras} cameras need review</strong><span>Below {AI_READY_REVIEW_THRESHOLD}% usable coverage</span></div><ArrowRight size={16} /></button>
+            <article className="usable"><ShieldCheck size={22} /><div><strong>{percent(overallCoverage)} usable</strong><span>{readyCameras}/{cameras.length} cameras ready</span></div></article>
+            <article className="validation"><FlaskConical size={22} /><div><strong>{modelReady ? 'AI evaluated' : 'AI not validated'}</strong><span>{modelReady ? 'Results available' : 'Use with caution'}</span></div></article>
+            <button type="button" className="review" onClick={() => { setReadiness('review'); setPage(1) }}><AlertTriangle size={22} /><div><strong>{reviewCameras} need review</strong><span>Open filtered list</span></div><ArrowRight size={16} /></button>
           </section>
 
           <section className="compare-filters trust-filter-bar" aria-label="Coverage filters">
@@ -209,7 +214,7 @@ export function TrustPage() {
 
           <section className="coverage-panel goodvision-widget">
             <header className="widget-chrome"><div><ShieldCheck size={18} /><strong>Coverage heatmap</strong></div><span>{cameras.length} CAMERAS · {dataDays || dates.length} DAYS</span></header>
-            <div className="widget-context-heading coverage-context-heading"><div><span>TRUST GATE · USABLE FRAMES</span><h2>Where usable frames are available</h2><p>Each cell is the share of expected 10-minute slots that passed the trust gate for one camera-day. Select a cell for details.</p></div><Info size={18} /></div>
+            <div className="widget-context-heading coverage-context-heading compact-heading"><div><span>SELECT A CELL FOR DETAILS</span><h2>Camera availability</h2></div></div>
 
             <section className="trust-summary-strip" aria-label="Coverage summary">
               <article><span>USABLE COVERAGE</span><strong>{percent(overallCoverage)}</strong><small>{usableSlots.toLocaleString()} / {totalSlots.toLocaleString()} slots</small></article>
@@ -249,9 +254,9 @@ export function TrustPage() {
           </section>
 
           {findings?.cameraHealth.length ? <section className="health-timeline-panel goodvision-widget">
-            <header className="widget-chrome"><div><Wrench size={18} /><strong>Camera health timeline</strong></div><span>{quality.length.toLocaleString()} QUALITY SLOTS</span></header>
-            <div className="trust-finding-heading"><div><span>25–31 AUG · 06:00–21:00</span><h2>Weekly camera status</h2></div><b>{cameras.length} cameras</b></div>
-            <CameraHealthTimeline quality={quality} health={findings.cameraHealth} cameras={cameras} />
+            <header className="widget-chrome"><div><Wrench size={18} /><strong>Camera health</strong></div><button type="button" className="widget-header-action" onClick={() => setShowAllTimeline((current) => !current)}>{showAllTimeline ? 'Show priority 10' : `Show all ${cameras.length}`}</button></header>
+            <div className="trust-finding-heading"><div><span>WORST HEALTH FIRST</span><h2>{showAllTimeline ? 'All camera timelines' : '10 cameras to check first'}</h2></div><b>{timelineCameras.length} shown</b></div>
+            <CameraHealthTimeline quality={quality} health={findings.cameraHealth} cameras={timelineCameras} />
           </section> : null}
 
           {(findings?.cameraHealth.length || crashCoverage) && <section className="trust-findings-grid">
@@ -271,14 +276,13 @@ export function TrustPage() {
               <header className="widget-chrome"><div><MapPinned size={18} /><strong>Crash-record coverage</strong></div><span>COUNTS ONLY</span></header>
               <div className="trust-finding-heading"><div><span>WITHIN 500 M</span><h2>Records near camera locations</h2></div><Info size={18} /></div>
               <div className="crash-coverage-kpis"><article><strong>{crashCoverage.union500 ? `${(crashCoverage.union500.share * 100).toFixed(1)}%` : '—'}</strong><span>{crashCoverage.union500 ? `${crashCoverage.union500.nWithin.toLocaleString()} of ${crashCoverage.union500.n.toLocaleString()} records` : 'All cameras'}</span></article><article><strong>{crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : '—'}</strong><span>Our 100 cameras alone</span></article></div>
-              <p>Within 500 m of {crashCoverage.nCamerasUnion} cameras (our {crashCoverage.nCamerasStudy} + BMA list); our {crashCoverage.nCamerasStudy} alone {crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : 'not available'}.</p>
-              <aside><AlertTriangle size={16} /><span>{crashCoverage.claim || 'Counts of crash records near cameras; not risk.'}</span></aside>
+              <details className="ux-details trust-data-notes"><summary>Data notes</summary><p>Within 500 m of {crashCoverage.nCamerasUnion} cameras; our {crashCoverage.nCamerasStudy} alone {crashCoverage.studyOnly500 ? `${(crashCoverage.studyOnly500.share * 100).toFixed(1)}%` : 'not available'}. {crashCoverage.claim || 'Counts only, not risk.'}</p></details>
             </section> : null}
           </section>}
 
           <section className="model-eval-panel goodvision-widget">
             <header className="widget-chrome"><div><FlaskConical size={18} /><strong>Model evaluation</strong></div><span className={modelEvaluation?.synthetic ? 'test-data' : modelReady ? 'ready' : 'pending'}>{modelStatus}</span></header>
-            <div className="widget-context-heading model-eval-context"><div><span>DETECTOR VALIDATION · HUMAN LABELS</span><h2>Accuracy evidence</h2><p>Precision, recall, and F1 are reported only after comparison with human-labelled frames.</p></div><Info size={18} /></div>
+            <div className="widget-context-heading model-eval-context compact-heading"><div><span>AI VS HUMAN LABELS</span><h2>Accuracy evidence</h2></div></div>
             {showModelResults && modelEvaluation ? <>
               <div className={`model-decision-banner${modelEvaluation.synthetic ? ' synthetic' : ''}`}><div><span>{modelEvaluation.synthetic ? 'TEST DATA · NOT AN EVALUATION' : 'DECISION'}</span><strong>{modelEvaluation.decision ?? 'No plain-language decision was exported.'}</strong><small>{modelEvaluation.config ? `Evaluated configuration: ${modelEvaluation.config}${modelEvaluation.confidenceThreshold == null ? '' : ` · confidence threshold ${modelEvaluation.confidenceThreshold}`}` : 'No detector configuration was exported.'}{modelEvaluation.selected === false ? ' · no detector meets the rule for any vehicle class' : ''}</small></div><div><span>USABLE CLASSES</span><strong>{modelEvaluation.validClasses.length ? modelEvaluation.validClasses.join(', ') : 'None'}</strong></div></div>
               <div className="model-eval-summary"><article><span>LABELLED FRAMES</span><strong>{modelEvaluation.framesLabelled?.toLocaleString() ?? '—'}</strong></article><article><span>F1 THRESHOLD</span><strong>{modelEvaluation.thresholdF1?.toFixed(2) ?? '—'}</strong></article><article><span>HUMAN AGREEMENT</span><strong>{percent(modelEvaluation.interAnnotator.countAgreement)}</strong></article></div>

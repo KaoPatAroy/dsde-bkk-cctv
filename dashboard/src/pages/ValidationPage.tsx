@@ -76,7 +76,6 @@ export function ValidationPage() {
         <header className="compare-header validation-header">
           <div>
             <div className="project-title-row"><h1>AI vs human validation</h1>{meta && <span className={`data-badge ${dataBadgeClass}`}>{dataBadge}</span>}</div>
-            <p>Motorcycle share of visible vehicles, checked against blind human labels.</p>
           </div>
           <div className="compare-period validation-period"><CalendarDays size={17} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
         </header>
@@ -94,12 +93,12 @@ export function ValidationPage() {
             <div className="validation-panel-heading"><div><span>BY TIME OF DAY · 95% CONFIDENCE INTERVAL</span><h2>Human counts remain higher in every time band</h2></div><Info size={18} /></div>
             <div className="validation-chart-legend"><span className="human"><i />Human count</span><span className="ai"><i />Detector output — not validated</span></div>
             <MotorcycleShareChart bands={findings.bands} />
-            <p className="validation-sample-note">Small samples: {framesLabelled ?? findings.bands.find((band) => band.band === 'all')?.nFrames ?? '—'} human-labelled frames; detector verdict uses {testDayFrames ?? '—'} test day frames.</p>
+            <details className="ux-details validation-notes"><summary>Sample details</summary><p>{framesLabelled ?? findings.bands.find((band) => band.band === 'all')?.nFrames ?? '—'} human-labelled frames · {testDayFrames ?? '—'} test-day frames.</p></details>
           </section>
 
           <section className="validation-verdict-panel goodvision-widget">
             <header className="widget-chrome"><div><FlaskConical size={18} /><strong>Detector verdict</strong></div><span className="failed">{verdict ? `${verdict.detectorsTested} TESTED · ${verdict.detectorsPassing} PASS` : 'NOT AVAILABLE'}</span></header>
-            <div className="validation-verdict-copy"><strong>{verdict?.decision ?? 'No detector verdict was exported.'}</strong><span>A class is usable only when it passes the rule fixed in advance.</span></div>
+            <div className="validation-verdict-copy"><strong>{verdict?.decision ?? 'No detector verdict was exported.'}</strong></div>
             <div className="validation-data-table verdict-table">
               <div className="validation-table-head"><span>Class</span><span>Share bias</span><span>Count error</span><span>Usable</span></div>
               {classRows.map((row) => <div className="validation-table-row" key={row.className}><strong>{row.className}</strong><span>{formatNumber(row.shareBiasPercentagePoints, ' pp')}</span><span>{formatNumber(row.countErrorPercentage, '%')}</span><span className={row.selected ? 'pass' : 'fail'}>{row.selected ? <><CheckCircle2 size={14} /> Usable</> : <><XCircle size={14} /> Not usable</>}</span></div>)}
@@ -108,7 +107,7 @@ export function ValidationPage() {
 
           <section className="validation-fixes-panel goodvision-widget">
             <header className="widget-chrome"><div><FlaskConical size={18} /><strong>Fix attempts</strong></div><span>EXPLORATORY</span></header>
-            <div className="validation-panel-heading"><div><span>MOTORCYCLE · TEST DAY FRAMES</span><h2>Alternative setups tested after the registered evaluation</h2></div><Info size={18} /></div>
+            <div className="validation-panel-heading compact-heading"><div><span>EXPLORATORY</span><h2>Alternative setups</h2></div></div>
             <div className="validation-data-table fixes-table">
               <div className="validation-table-head"><span>Setup</span><span>Share bias</span><span>Count error</span><span>Passes</span></div>
               {findings.fixAttempts.map((attempt) => <div className="validation-table-row" key={attempt.id}><div className="validation-attempt-name"><strong>{attempt.label}</strong>{attempt.exploratory && <small>EXPLORATORY</small>}</div><span>{formatNumber(attempt.motorcycleShareBiasPercentagePoints, ' pp')}</span><span>{formatNumber(attempt.motorcycleCountErrorPercentage, '%')}</span><span className={attempt.passesMotorcycle ? 'pass' : 'fail'}>{attempt.passesMotorcycle ? <><CheckCircle2 size={14} /> Yes</> : <><XCircle size={14} /> No</>}</span></div>)}

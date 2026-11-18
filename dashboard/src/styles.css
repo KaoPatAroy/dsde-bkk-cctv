@@ -38,6 +38,13 @@ button, a { -webkit-tap-highlight-color: transparent; }
 button { color: inherit; }
 a { color: inherit; text-decoration: none; }
 
+.ux-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #c5cfcb; cursor: pointer; list-style: none; font-size: 11px; font-weight: 650; }
+.ux-details > summary::-webkit-details-marker { display: none; }
+.ux-details > summary::after { content: '+'; color: #8f9c98; font-size: 15px; font-weight: 400; line-height: 1; }
+.ux-details[open] > summary::after { content: '−'; }
+.ux-details > p { margin: 8px 0 0; color: #9faca8; font-size: 10px; line-height: 1.5; }
+.compact-heading { min-height: 76px !important; }
+
 .sr-only {
   position: absolute;
   width: 1px;
@@ -474,6 +481,8 @@ a { color: inherit; text-decoration: none; }
 .crash-coverage-map-caption i.uncovered { background: #e1a94b; }
 .crash-coverage-map-caption i.study { background: #172326; border: 2px solid #b7f37c; }
 .crash-coverage-map-caption i.registry { background: #55bce6; border: 1px solid #d7f2fb; }
+.crash-coverage-map-caption .ux-details { padding-top: 3px; border-top: 1px solid #536064; }
+.crash-coverage-map-caption .ux-details > summary { color: #abb7b3; font-size: 9px; }
 
 .map-signature {
   position: absolute;
@@ -572,6 +581,8 @@ a { color: inherit; text-decoration: none; }
 .camera-card dt { color: #9eaaa8; font-size: 10px; }
 .camera-card dd { margin: 0; color: #ecf0ee; font-size: 10px; font-weight: 600; text-align: right; }
 .camera-card-disclaimer { margin: -5px 0 12px !important; color: #9eaaa7 !important; font-size: 8px !important; }
+.camera-card-notes { margin: 0 0 11px; padding: 8px 0; border-block: 1px solid #465359; }
+.camera-card-notes dl { margin-top: 8px; }
 .open-camera { width: 100%; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; color: white; background: var(--lime); border: 0; border-radius: 4px; font-size: 12px; font-weight: 700; }
 
 .camera-hover-popup .maplibregl-popup-content {
@@ -721,6 +732,8 @@ a { color: inherit; text-decoration: none; }
 .vehicle-mix-list b { color: #ffffff; font-size: 13px; }
 .metric-claim { margin: 11px 0 0; color: #a9b5b1; font-size: 11px; line-height: 1.5; }
 .camera-context-list { display: grid; gap: 8px; margin: 0; }
+.camera-context-section > summary { color: #f0f4f2; font-size: 13px; letter-spacing: .02em; }
+.camera-context-section[open] .camera-context-list { margin-top: 12px; }
 .camera-context-list div { display: flex; justify-content: space-between; gap: 12px; }
 .camera-context-list dt { color: #aebbb7; font-size: 13px; }
 .camera-context-list dd { max-width: 65%; margin: 0; color: #f2f5f3; font-size: 13px; font-weight: 600; text-align: right; }
@@ -1712,6 +1725,10 @@ a { color: inherit; text-decoration: none; }
 .survey-limitations .widget-chrome svg { color: #efc65e; }
 .survey-limitations .widget-chrome > span { color: #2c220c; background: #efb84e; }
 .survey-limitations-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: #2b363a; }
+.survey-limitations > summary { min-height: 48px; padding: 0 16px; color: #d7dfdc; background: #303a3f; border-bottom: 1px solid transparent; }
+.survey-limitations > summary span { display: inline-flex; align-items: center; gap: 8px; }
+.survey-limitations > summary small { margin-left: auto; color: #8f9c98; font-size: 10px; }
+.survey-limitations[open] > summary { border-bottom-color: #465359; }
 .survey-limitations-grid article { min-width: 0; min-height: 158px; display: grid; grid-template-columns: 34px minmax(0, 1fr); align-content: start; gap: 10px; padding: 20px 16px; border-right: 1px solid #465359; }
 .survey-limitations-grid article:last-child { border-right: 0; }
 .survey-limitations-grid article > span { color: #efc65e; font: 650 12px var(--font-ui); font-variant-numeric: tabular-nums; }
@@ -1793,6 +1810,9 @@ a { color: inherit; text-decoration: none; }
 .validation-chart-legend .ai i { background: #e9825d; }
 .validation-chart-scroll { overflow-x: auto; padding: 0 18px; }
 .validation-share-chart { min-width: 760px; width: 100%; display: block; font-family: var(--font-ui); }
+.validation-notes { margin: 5px 24px 16px; padding: 9px 0; border-top: 1px solid #465359; }
+.group-notes { width: fit-content; margin-top: 5px; }
+.group-notes > summary { color: #9ca9a5; font-size: 10px; }
 .validation-grid-line { stroke: #465359; stroke-width: 1; }
 .validation-axis-label, .validation-axis-title, .validation-sample-label { fill: #8f9d99; font-size: 11px; }
 .validation-axis-title { font-size: 12px; }
@@ -1856,8 +1876,11 @@ a { color: inherit; text-decoration: none; }
 .crash-coverage-kpis span { color: #a9b5b1; font-size: 10px; line-height: 1.4; }
 .crash-coverage-summary > p { margin: 0; padding: 15px 17px; color: #c3ccc8; font-size: 11px; line-height: 1.55; }
 .crash-coverage-summary > aside { display: flex; align-items: flex-start; gap: 8px; margin: 0 14px 14px; padding: 11px 12px; color: #a8cddd; background: rgba(85,188,230,.06); border: 1px solid rgba(85,188,230,.24); font-size: 10px; line-height: 1.5; }
+.trust-data-notes { margin: 0 14px 14px; padding: 10px 12px; background: #293438; border: 1px solid #465359; }
 
 .health-timeline-panel { margin-bottom: 16px; overflow: hidden; }
+.widget-header-action { min-height: 28px; padding: 0 9px; color: #c6d0cc; background: #293438; border: 1px solid #536064; border-radius: 3px; font-size: 10px; font-weight: 650; }
+.widget-header-action:hover { color: #192414; background: var(--lime); border-color: var(--lime); }
 .health-timeline-shell { background: #242e32; }
 .health-timeline-legend { min-height: 46px; display: flex; align-items: center; gap: 16px; padding: 8px 16px; color: #b7c2be; background: #2d383c; border-bottom: 1px solid #465359; font-size: 11px; }
 .health-timeline-legend span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }

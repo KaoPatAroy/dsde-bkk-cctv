@@ -159,15 +159,15 @@ export function SurveyPage() {
             </div>
           </section>
 
-          <section className="survey-limitations goodvision-widget">
-            <header className="widget-chrome"><div><AlertTriangle size={18} /><strong>Limitations</strong></div><span>READ BEFORE USE</span></header>
+          <details className="survey-limitations goodvision-widget ux-details">
+            <summary><span><AlertTriangle size={17} />Data notes</span><small>4 notes</small></summary>
             <div className="survey-limitations-grid">
-              <article><span>01</span><div><h3>Visible share is not traffic flow</h3><p>Values describe the share of visible detected vehicles in usable frames. They are not vehicles per hour or total road volume.</p></div></article>
-              <article><span>02</span><div><h3>No crash-risk claim</h3><p>Nearby historical crash records are context only. They are not exposure-adjusted rates and do not measure camera-site risk.</p></div></article>
-              <article><span>03</span><div><h3>One historical data week</h3><p>The dashboard covers {dataDays || '—'} days and {cameras.length || '—'} Bangkok cameras. It does not establish citywide or long-term trends.</p></div></article>
-              <article><span>04</span><div><h3>Rain is an association</h3><p>Rain comparisons describe an association in this week, not a causal effect.</p></div></article>
+              <article><span>01</span><div><h3>Visible share ≠ traffic flow</h3><p>Share of visible detected vehicles in usable frames.</p></div></article>
+              <article><span>02</span><div><h3>Crash records ≠ risk</h3><p>Nearby record counts are context only.</p></div></article>
+              <article><span>03</span><div><h3>One data week</h3><p>{dataDays || '—'} days · {cameras.length || '—'} Bangkok cameras.</p></div></article>
+              <article><span>04</span><div><h3>Rain association only</h3><p>No causal claim.</p></div></article>
             </div>
-          </section>
+          </details>
         </>}
       </section>
     </AppShell>

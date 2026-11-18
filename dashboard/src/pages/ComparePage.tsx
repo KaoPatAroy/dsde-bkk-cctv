@@ -495,7 +495,6 @@ export function ComparePage() {
         <header className="compare-header">
           <div>
             <div className="project-title-row"><h1>{overviewSection === 'vehicle' ? 'Weekly visible vehicle mix' : 'Rainfall & rain association'}</h1>{meta && <span className={`data-badge ${dataBadgeClass}`}>{dataBadge}</span>}</div>
-            <p>{overviewSection === 'vehicle' ? 'Select a day to open its camera-group comparison below the weekly overview.' : 'Review observed rainfall and its association with visible motorcycle share.'}</p>
           </div>
           <div className="compare-period"><CalendarDays size={15} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
         </header>
@@ -530,8 +529,7 @@ export function ComparePage() {
                 <button type="button" className="daily-back-button" onClick={() => setSelectedDate(null)}><ArrowLeft size={16} /> Hide detail</button>
               </div>
               <div className="widget-context-heading">
-                <div><span>{groupLabels[dimension].toLocaleUpperCase()} · VISIBLE VEHICLE MIX</span><h2>Compare two camera groups</h2><p>{dateLabel(selectedDate)} · {String(startHour).padStart(2, '0')}:00 to {String(endHour).padStart(2, '0')}:00 · {contributingCameras} cameras · {usableHourlyRows.toLocaleString()} usable camera-hours</p><small className="group-basis-note">{groupBasis}</small></div>
-                <Info size={18} />
+                <div><span>{dateLabel(selectedDate)} · {String(startHour).padStart(2, '0')}:00–{String(endHour).padStart(2, '0')}:00</span><h2>Compare two camera groups</h2><small>{contributingCameras} cameras · {usableHourlyRows.toLocaleString()} usable camera-hours</small><details className="ux-details group-notes"><summary>Group details</summary><p>{groupBasis}</p></details></div>
               </div>
 
               {groups.length && groupA && groupB ? <>
@@ -563,8 +561,7 @@ export function ComparePage() {
             {overviewSection === 'vehicle' && <section className="weekly-overview-panel goodvision-widget">
               <header className="widget-chrome"><div><CalendarDays size={18} /><strong>Weekly overview</strong></div><span>{vehicleClassLabels[overviewClass].toUpperCase()} SHARE</span></header>
               <div className="widget-context-heading weekly-context-heading">
-                <div><span>VISIBLE VEHICLE MIX · ONE DATA WEEK</span><h2>Recorded across the week</h2><p>Each square shows the camera-weighted share of visible {vehicleClassLabels[overviewClass].toLocaleLowerCase()} for one hour. Select a day to inspect its camera groups.</p></div>
-                <Info size={18} />
+                <div><span>CLICK A DAY TO COMPARE GROUPS</span><h2>Weekly pattern</h2></div>
               </div>
 
               <div className="compare-filter-group overview-class-filter weekly-class-filter">
@@ -613,7 +610,7 @@ export function ComparePage() {
             {overviewSection === 'rain' && <section className="rainfall-overview-panel goodvision-widget">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Observed rainfall</strong></div><span>MM BY DAY</span></header>
               <div className="rainfall-widget-heading">
-                <div><span>NEAREST BMA GAUGES</span><h2>Mean accumulated rainfall</h2><p>Daily gauge summary from {String(startHour).padStart(2, '0')}:00 to {String(endHour).padStart(2, '0')}:00</p></div>
+                <div><span>{String(startHour).padStart(2, '0')}:00–{String(endHour).padStart(2, '0')}:00</span><h2>Daily rainfall</h2></div>
                 <div className="rainfall-legend"><i></i><span>Rainfall (mm)</span></div>
               </div>
               {visibleDates.some((date) => dailyRainfall.has(date)) ? <div className="rainfall-bars" style={{ gridTemplateColumns: `repeat(${visibleDates.length}, minmax(72px, 1fr))` }}>
@@ -632,7 +629,7 @@ export function ComparePage() {
 
             {overviewSection === 'rain' && <aside className="rain-comparison-panel">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Rain comparison</strong></div><span>RAIN VS DRY</span></header>
-              <div className="widget-context-heading rain-comparison-context"><div><span>WEATHER ASSOCIATION · ONE DATA WEEK</span><h2>Visible motorcycle share</h2><p>Dry and rainy observations share a 0–{Math.ceil(rainShareMaximum * 100)}% data-derived scale.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
+              <div className="widget-context-heading rain-comparison-context compact-heading"><div><span>RAIN VS DRY</span><h2>Visible motorcycle share</h2></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
               {rainEffects.length ? <div className="rain-effect-list">
                 <div className="rain-effect-table-header" aria-hidden="true"><span>Camera group</span><span>Visible motorcycle share</span><span>Rain − dry</span></div>
                 {rainEffects.map((row) => (

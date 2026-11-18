@@ -1,0 +1,194 @@
+import { useEffect, useState } from 'react'
+import { fetchJsonCached } from '../lib/dataClient'
+
+export type FindingBandName = 'day' | 'dusk' | 'night' | 'dawn' | 'all'
+
+export interface FindingBand {
+  band: FindingBandName
+  nFrames: number
+  nCameras: number | null
+  humanCi95: [number, number] | null
+  aiCi95: [number, number] | null
+  differenceCi95: [number, number] | null
+  humanMotorcycleSharePercentage: number
+  aiMotorcycleSharePercentage: number
+}
+
+export interface FindingVerdict {
+  detectorsTested: number
+  detectorsPassing: number
+  decision: string
+  aiLabellerAccepted: boolean
+}
+
+export interface FindingFixAttempt {
+  id: string
+  label: string
+  exploratory: boolean
+  motorcycleShareBiasPercentagePoints: number | null
+  motorcycleCountErrorPercentage: number | null
+  passesMotorcycle: boolean
+  validClasses: string[]
+}
+
+export interface CameraHealthFinding {
+  cameraId: string
+  score: number
+  reasons: string[]
+}
+
+interface CoverageCount {
+  n: number
+  nWithin: number
+  share: number
+}
+
+export interface CrashCoverageFinding {
+  claim: string
+  nRecords: number
+  nCamerasUnion: number
+  nCamerasStudy: number
+  union500: CoverageCount | null
+  studyOnly500: CoverageCount | null
+}
+
+export interface FindingsData {
+  bands: FindingBand[]
+  verdict: FindingVerdict | null
+  fixAttempts: FindingFixAttempt[]
+  cameraHealth: CameraHealthFinding[]
+  coverage: CrashCoverageFinding | null
+  pending: string[]
+}
+
+interface RawFindingBand {
+  band: FindingBandName
+  n_frames: number
+  n_cameras?: number
+  human_ci95?: [number, number] | null
+  ai_ci95?: [number, number] | null
+  diff_ci95?: [number, number] | null
+  human_moto_share_pct: number
+  ai_moto_share_pct: number
+}
+
+interface RawFindingVerdict {
+  detectors_tested: number
+  detectors_passing: number
+  decision: string
+  ai_labeller_accepted: boolean
+}
+
+interface RawFixAttempt {
+  id: string
+  label: string
+  exploratory?: boolean
+  moto_share_bias_pp: number | null
+  moto_mae_pct: number | null
+  passes_moto: boolean
+  valid_classes?: string[]
+}
+
+interface RawCameraHealth {
+  camera_id: string
+  score: number
+  reasons?: string[]
+}
+
+interface RawCoverageCount {
+  n: number
+  n_within: number
+  share: number
+}
+
+interface RawCoverage {
+  claim?: string
+  n_records?: number
+  n_cameras_union?: number
+  n_cameras_study?: number
+  union?: { all?: Record<string, RawCoverageCount> }
+  study_only?: { all?: Record<string, RawCoverageCount> }
+}
+
+interface RawFindings {
+  rq1_by_band?: RawFindingBand[]
+  rq1_verdict?: RawFindingVerdict | null
+  fix_attempts?: RawFixAttempt[]
+  camera_health?: RawCameraHealth[] | null
+  coverage?: RawCoverage | null
+  pending?: string[]
+}
+
+interface FindingsState {
+  findings: FindingsData | null
+  loading: boolean
+  error: string | null
+}
+
+function mapCoverageCount(value: RawCoverageCount | undefined): CoverageCount | null {
+  if (!value) return null
+  return { n: value.n, nWithin: value.n_within, share: value.share }
+}
+
+export function useFindings(): FindingsState {
+  const [state, setState] = useState<FindingsState>({ findings: null, loading: true, error: null })
+
+  useEffect(() => {
+    let cancelled = false
+    const dataRoot = `${import.meta.env.BASE_URL}data`
+
+    fetchJsonCached<RawFindings>(`${dataRoot}/findings.json`)
+      .then((raw) => {
+        const coverage = raw.coverage ? {
+          claim: raw.coverage.claim ?? 'Counts of crash records near cameras; not risk.',
+          nRecords: raw.coverage.n_records ?? raw.coverage.union?.all?.['500']?.n ?? 0,
+          nCamerasUnion: raw.coverage.n_cameras_union ?? 0,
+          nCamerasStudy: raw.coverage.n_cameras_study ?? 0,
+          union500: mapCoverageCount(raw.coverage.union?.all?.['500']),
+          studyOnly500: mapCoverageCount(raw.coverage.study_only?.all?.['500']),
+        } satisfies CrashCoverageFinding : null
+
+        const findings: FindingsData = {
+          bands: (raw.rq1_by_band ?? []).map((row) => ({
+            band: row.band,
+            nFrames: row.n_frames,
+            nCameras: row.n_cameras ?? null,
+            humanCi95: row.human_ci95 ?? null,
+            aiCi95: row.ai_ci95 ?? null,
+            differenceCi95: row.diff_ci95 ?? null,
+            humanMotorcycleSharePercentage: row.human_moto_share_pct,
+            aiMotorcycleSharePercentage: row.ai_moto_share_pct,
+          })),
+          verdict: raw.rq1_verdict ? {
+            detectorsTested: raw.rq1_verdict.detectors_tested,
+            detectorsPassing: raw.rq1_verdict.detectors_passing,
+            decision: raw.rq1_verdict.decision,
+            aiLabellerAccepted: raw.rq1_verdict.ai_labeller_accepted,
+          } : null,
+          fixAttempts: (raw.fix_attempts ?? []).map((row) => ({
+            id: row.id,
+            label: row.label,
+            exploratory: row.exploratory ?? true,
+            motorcycleShareBiasPercentagePoints: row.moto_share_bias_pp,
+            motorcycleCountErrorPercentage: row.moto_mae_pct,
+            passesMotorcycle: row.passes_moto,
+            validClasses: row.valid_classes ?? [],
+          })),
+          cameraHealth: (raw.camera_health ?? [])
+            .map((row) => ({ cameraId: row.camera_id, score: row.score, reasons: row.reasons ?? [] }))
+            .sort((left, right) => left.score - right.score || left.cameraId.localeCompare(right.cameraId, undefined, { numeric: true })),
+          coverage,
+          pending: raw.pending ?? [],
+        }
+
+        if (!cancelled) setState({ findings, loading: false, error: null })
+      })
+      .catch((error: unknown) => {
+        if (!cancelled) setState({ findings: null, loading: false, error: error instanceof Error ? error.message : 'Unable to load validation findings.' })
+      })
+
+    return () => { cancelled = true }
+  }, [])
+
+  return state
+}

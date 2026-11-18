@@ -3,7 +3,11 @@ import { Camera, ChevronDown, CircleDot, CloudRain, Filter, Search, X } from 'lu
 import { useNavigate } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BangkokVectorMap, type BangkokMapMode, type CameraColorMode } from '../components/BangkokVectorMap'
+import { DetectorValidityBanner } from '../components/DetectorValidityBanner'
 import { useCameras } from '../hooks/useCameras'
+import { useCoveragePoints } from '../hooks/useCoveragePoints'
+import { useDetectorValidation } from '../hooks/useDetectorValidation'
+import { useFindings } from '../hooks/useFindings'
 import {
   AI_READY_HIGH_THRESHOLD,
   AI_READY_REVIEW_THRESHOLD,
@@ -37,6 +41,9 @@ function displayStreetType(value: string | null, definitions: StreetTypeDefiniti
 
 export function MapOverviewPage() {
   const { cameras, meta, streetTypes, loading, error } = useCameras()
+  const { coverage, loading: coverageLoading } = useCoveragePoints()
+  const { findings } = useFindings()
+  const { selected: detectorSelected } = useDetectorValidation()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [status, setStatus] = useState<'all' | 'active' | 'review'>('all')
@@ -69,18 +76,25 @@ export function MapOverviewPage() {
   }, [cameras, query, status])
 
   const rainCameraCount = filteredCameras.filter((camera) => (camera.rainyHours ?? 0) > 0).length
-  const accidentCameraCount = filteredCameras.filter((camera) => (camera.crashes500m ?? 0) > 0).length
-  const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const coveredRecordCount = coverage?.records.filter((record) => record.covered500).length ?? 0
+  const coverageCameraCount = coverage?.cameras.length ?? 0
+  const studyCoverageCameraCount = coverage?.cameras.filter((camera) => camera.source === 'study').length ?? 0
+  const studyOnlyShare = findings?.coverage?.studyOnly500?.share ?? null
+  const detectorInvalid = detectorSelected !== true
+  const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
 
   return (
     <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd}>
       <section className="project-header">
         <div>
-          <div className="project-title-row"><h1>Bangkok CCTV Vehicle Mix</h1>{meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`} title={meta.provisionalReason ?? undefined}>{dataBadge}</span>}</div>
-          <p><span>Cameras: <b>{cameras.length || '—'}</b></span>{meta && <span>Historical data week: {meta.dateStart} – {meta.dateEnd}</span>}{meta?.provisional && <span className="provisional-note">Detector not validated · motorcycles may be under-counted</span>}</p>
+          <div className="project-title-row"><h1>Bangkok CCTV Vehicle Mix</h1>{meta && <span className={`data-badge ${dataBadgeClass}`} title={meta.provisionalReason ?? undefined}>{dataBadge}</span>}</div>
+          <p><span><b>{cameras.length || '—'}</b> cameras</span>{meta && <span>{meta.dateStart} – {meta.dateEnd}</span>}</p>
         </div>
         <div className="primary-action" aria-label={`${cameras.length || 100} cameras`}><Camera size={17} /> {cameras.length || 100} cameras</div>
       </section>
+
+      <DetectorValidityBanner visible={detectorInvalid} />
 
       <section className="filter-bar" aria-label="Camera filters">
         <label className="select-control">
@@ -123,6 +137,7 @@ export function MapOverviewPage() {
             colorMode={colorMode}
             showRain={showRain}
             showAccidents={showAccidents}
+            coveragePoints={coverage}
             streetTypes={streetTypes}
             selectedCameraId={selectedCamera?.cameraId ?? null}
             onSelectCamera={setSelectedCamera}
@@ -132,37 +147,33 @@ export function MapOverviewPage() {
         <div className="map-signature"><strong>BKK VISION GRID</strong><span>Historical week · {cameras.length || 0} camera locations</span></div>
         <div className="map-overlay-controls" aria-label="Context layers">
           <button type="button" className={showRain ? 'active rain' : ''} aria-pressed={showRain} onClick={() => setShowRain((value) => !value)} title={meta ? `Rainy hours during ${meta.dateStart} – ${meta.dateEnd}` : 'Rain summary unavailable'}><CloudRain size={15} /><span>Rainy hours</span><small>{rainCameraCount}</small></button>
-          <button type="button" className={showAccidents ? 'active accidents' : ''} aria-pressed={showAccidents} onClick={() => setShowAccidents((value) => !value)}><CircleDot size={15} /><span>Crash records</span><small>{accidentCameraCount}</small></button>
+          <button type="button" className={showAccidents ? 'active accidents' : ''} aria-pressed={showAccidents} disabled={coverageLoading || !coverage} onClick={() => setShowAccidents((value) => !value)}><CircleDot size={15} /><span>Crash records</span><small>{coverage?.records.length.toLocaleString() ?? '—'}</small></button>
         </div>
         {showRain && rainCameraCount === 0 && <div className="map-layer-empty"><CloudRain size={18} /><strong>No rainy hours</strong><span>No hourly rows are marked as rain for the current cameras in this data week.</span></div>}
-        {showAccidents && accidentCameraCount === 0 && <div className="map-layer-empty neutral"><CircleDot size={18} /><strong>No nearby records</strong><span>No historical MOT crash records fall within 500 m of the current cameras.</span></div>}
-        {showRain && rainCameraCount > 0 && <div className="map-layer-caption">Rainy hourly observations during the displayed data week.</div>}
-        {showAccidents && accidentCameraCount > 0 && <div className="map-layer-caption neutral">Historical crash records within 500 m (MOT 2025–26), not a risk measure.</div>}
-        <div className="map-legend">
+        {showRain && rainCameraCount > 0 && <div className="map-layer-caption">Rainy hours · {meta?.dateStart}–{meta?.dateEnd}</div>}
+        {showAccidents && coverage && <div className="crash-coverage-map-caption"><strong>{coveredRecordCount.toLocaleString()} of {coverage.records.length.toLocaleString()} records have a camera within 500 m</strong><p>{coverageCameraCount} cameras · our {studyCoverageCameraCount} alone: {studyOnlyShare == null ? 'not available' : `${(studyOnlyShare * 100).toFixed(1)}%`}.</p><small>{coverage.claim}</small><div><b><i className="covered"></i>Within 500 m</b><b><i className="uncovered"></i>No camera within 500 m</b><b><i className="study"></i>Study camera</b><b><i className="registry"></i>BMA list</b></div></div>}
+        {!showAccidents && <div className="map-legend">
           <strong>{legend.label}</strong>
           <div>{legend.items.map((item) => <span key={item.label} title={'description' in item && typeof item.description === 'string' ? item.description : undefined}><i className="legend-dot" style={{ background: item.color }}></i>{item.label}</span>)}</div>
-        </div>
+        </div>}
 
         {selectedCamera && (
           <aside className="camera-card" aria-label={`Camera ${selectedCamera.cameraId}`}>
             <button type="button" className="close-card" aria-label="Close camera details" onClick={() => setSelectedCamera(null)}><X size={16} /></button>
             <div className="camera-card-kicker"><span className={`status-dot ${selectedCamera.status}`}></span>CAM-{selectedCamera.cameraId}</div>
             <h2>{selectedCamera.location}</h2>
-            <p>{selectedCamera.locationDetail || selectedCamera.locationDetailEn}</p>
             <div className="camera-thumbnail real" role="img" aria-label={`CCTV preview for camera ${selectedCamera.cameraId}`}>
               {selectedCamera.thumb ? <img src={`${import.meta.env.BASE_URL}data/${selectedCamera.thumb}`} alt={`Representative frame from camera ${selectedCamera.cameraId}`} /> : <div className="thumbnail-empty"><Camera size={22} /><span>Preview unavailable</span></div>}
               <div className="camera-thumbnail-head"><span>CAM-{selectedCamera.cameraId}</span><b>{dataBadge}</b></div>
             </div>
             <dl>
               <div><dt>Exploratory street type</dt><dd>{displayStreetType(selectedCamera.streetType, streetTypes)}</dd></div>
-              <div><dt>Road class / district</dt><dd>{selectedCamera.roadClass ?? '—'} · {selectedCamera.district ?? '—'}</dd></div>
               <div><dt>AI-ready slots</dt><dd>{selectedCamera.aiReadyPercentage}% of expected 10-min slots</dd></div>
               <div><dt>Visible motorcycle share</dt><dd>{selectedCamera.motorcycleShare == null ? 'No data' : `${selectedCamera.motorcycleShare}%`}</dd></div>
-              <div><dt>Historical crash records</dt><dd>{selectedCamera.crashes500m == null ? 'No data' : `${selectedCamera.crashes500m} within 500 m`}</dd></div>
-              <div><dt>Rainy hours in data week</dt><dd>{selectedCamera.rainyHours == null ? 'No data' : `${selectedCamera.rainyHours} of ${selectedCamera.rainHoursObserved}`}</dd></div>
-              <div><dt>Data readiness</dt><dd>{selectedCamera.status === 'active' ? `${AI_READY_HIGH_THRESHOLD}%+ AI-ready` : `Below ${AI_READY_HIGH_THRESHOLD}%`}</dd></div>
+              <div><dt>District</dt><dd>{selectedCamera.district ?? 'No data'}</dd></div>
             </dl>
-            <p className="camera-card-disclaimer">Vehicle shares describe visible detected vehicles in usable frames. Historical crash counts are context only, not a risk measure.</p>
+            <details className="ux-details camera-card-notes"><summary>More details</summary><dl><div><dt>Road class</dt><dd>{selectedCamera.roadClass ?? 'No data'}</dd></div><div><dt>Nearby crash records</dt><dd>{selectedCamera.crashes500m == null ? 'No data' : `${selectedCamera.crashes500m} within 500 m`}</dd></div><div><dt>Rainy hours</dt><dd>{selectedCamera.rainyHours == null ? 'No data' : `${selectedCamera.rainyHours} of ${selectedCamera.rainHoursObserved}`}</dd></div></dl></details>
+            <p className="camera-card-disclaimer">Share of visible detected vehicles in usable frames.</p>
             <button type="button" className="open-camera" onClick={() => navigate(`/camera/${selectedCamera.cameraId}`)}><Camera size={16} /> Open camera detail</button>
           </aside>
         )}

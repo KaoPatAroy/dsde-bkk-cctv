@@ -21,6 +21,7 @@ import {
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { useCameraAnalytics } from '../hooks/useCameraAnalytics'
+import { useCameraFrames } from '../hooks/useCameraFrames'
 import { useCameras } from '../hooks/useCameras'
 import { AI_READY_HIGH_THRESHOLD, type StreetTypeDefinition } from '../types'
 
@@ -48,6 +49,7 @@ export function CameraRoutePage() {
   const { cameraId } = useParams()
   const { cameras, meta, streetTypes, loading, error: cameraError } = useCameras({ withRain: false })
   const { hourly, quality, loading: analyticsLoading, error: analyticsError } = useCameraAnalytics(cameraId)
+  const { frames, loading: framesLoading, error: framesError } = useCameraFrames(cameraId)
   const [playing, setPlaying] = useState(false)
   const [showGrid, setShowGrid] = useState(true)
   const [showHud, setShowHud] = useState(true)
@@ -58,21 +60,19 @@ export function CameraRoutePage() {
   const [playbackIndex, setPlaybackIndex] = useState(0)
   const camera = cameras.find((item) => item.cameraId === cameraId)
 
-  const timelineRows = useMemo(() => [...hourly].sort((a, b) =>
-    `${a.date}-${String(a.hour).padStart(2, '0')}`.localeCompare(`${b.date}-${String(b.hour).padStart(2, '0')}`)), [hourly])
-
   useEffect(() => {
     setPlaying(false)
-    setPlaybackIndex(timelineRows.length ? timelineRows.length - 1 : 0)
-  }, [cameraId, timelineRows.length])
+    const daytimeIndex = frames.findIndex((frame) => frame.hour === 10)
+    setPlaybackIndex(daytimeIndex >= 0 ? daytimeIndex : 0)
+  }, [cameraId, frames])
 
   useEffect(() => {
-    if (!playing || timelineRows.length < 2) return
+    if (!playing || frames.length < 2) return
     const timer = window.setInterval(() => {
-      setPlaybackIndex((index) => index >= timelineRows.length - 1 ? 0 : index + 1)
-    }, 900)
+      setPlaybackIndex((index) => index >= frames.length - 1 ? 0 : index + 1)
+    }, 1200)
     return () => window.clearInterval(timer)
-  }, [playing, timelineRows.length])
+  }, [playing, frames.length])
 
   const hourlyProfile = useMemo(() => Array.from({ length: 16 }, (_, index) => index + 6).map((hour) => {
     const totals = hourly
@@ -86,9 +86,9 @@ export function CameraRoutePage() {
   }), [hourly])
 
   const hourlyMax = Math.max(1, ...hourlyProfile.flatMap((item) => item.value == null ? [] : [item.value]))
-  const selectedPoint = timelineRows[playbackIndex]
-  const sceneImage = camera?.thumb ? `${import.meta.env.BASE_URL}data/${camera.thumb}` : null
-  const qualityDate = selectedPoint?.date ?? [...new Set(quality.map((item) => item.timestamp.slice(0, 10)))].sort().at(-1) ?? null
+  const selectedFrame = frames[playbackIndex]
+  const sceneImage = selectedFrame?.path ? `${import.meta.env.BASE_URL}data/${selectedFrame.path}` : null
+  const qualityDate = selectedFrame?.date ?? [...new Set(quality.map((item) => item.timestamp.slice(0, 10)))].sort().at(-1) ?? null
   const latestQuality = useMemo(() => qualityDate ? quality.filter((item) => item.timestamp.startsWith(qualityDate)) : [], [quality, qualityDate])
   const qualityCounts = useMemo(() => quality.reduce<Record<string, number>>((counts, item) => {
     counts[item.status] = (counts[item.status] ?? 0) + 1
@@ -99,27 +99,18 @@ export function CameraRoutePage() {
     return { rainy: observed.filter((row) => row.isRain).length, observed: observed.length }
   }, [hourly])
   const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
-  const playbackProgress = timelineRows.length > 1 ? playbackIndex / (timelineRows.length - 1) * 100 : 0
+  const playbackProgress = frames.length > 1 ? playbackIndex / (frames.length - 1) * 100 : 0
 
   const movePlayback = (delta: number) => {
     setPlaying(false)
-    setPlaybackIndex((index) => Math.min(Math.max(index + delta, 0), Math.max(timelineRows.length - 1, 0)))
+    setPlaybackIndex((index) => Math.min(Math.max(index + delta, 0), Math.max(frames.length - 1, 0)))
   }
 
   const selectHour = (hour: number) => {
-    let fallback = -1
-    for (let cursor = timelineRows.length - 1; cursor >= 0; cursor -= 1) {
-      if (timelineRows[cursor].hour !== hour) continue
-      if (fallback < 0) fallback = cursor
-      if (timelineRows[cursor].framesOk > 0) {
-        setPlaying(false)
-        setPlaybackIndex(cursor)
-        return
-      }
-    }
-    if (fallback >= 0) {
+    const index = frames.findIndex((frame) => frame.hour === hour)
+    if (index >= 0) {
       setPlaying(false)
-      setPlaybackIndex(fallback)
+      setPlaybackIndex(index)
     }
   }
 
@@ -165,7 +156,7 @@ export function CameraRoutePage() {
             <main className="scene-column">
               <div className="camera-stage">
                 <div className="scene-media" style={{ transform: `scale(${sceneZoom})` }}>
-                  {sceneImage ? <img className="scene-image" src={sceneImage} alt={`Representative frame from camera ${camera.cameraId}`} /> : <div className="scene-no-image"><Camera size={34} /><span>Representative frame unavailable</span></div>}
+                  {framesLoading ? <div className="scene-no-image"><span>Loading hourly photo…</span></div> : sceneImage ? <img key={sceneImage} className="scene-image" src={sceneImage} alt={`Camera ${camera.cameraId} at ${selectedFrame?.timestamp ?? `${selectedFrame?.hour}:00`}`} /> : <div className="scene-no-image"><Camera size={34} /><strong>{frames.length ? 'No usable photo this hour' : 'Hourly photos not available'}</strong><span>{frames.length ? 'This is missing data, not zero vehicles.' : 'No hourly photo rows were exported for this camera.'}</span></div>}
                 </div>
                 <div className="scene-toolbar" aria-label="Frame tools">
                   <button type="button" className={showGrid ? 'active' : ''} aria-pressed={showGrid} title="Toggle reference grid" onClick={() => setShowGrid((value) => !value)}><Crosshair size={16} /></button>
@@ -175,20 +166,30 @@ export function CameraRoutePage() {
                   <button type="button" className={settingsOpen ? 'active' : ''} aria-expanded={settingsOpen} title="Frame settings" onClick={() => setSettingsOpen((value) => !value)}><Settings2 size={16} /></button>
                 </div>
                 {showGrid && <div className="scene-reference-grid" aria-hidden="true"><i></i><i></i><i></i></div>}
-                {showHud && <><div className="scene-frame-meta">REPRESENTATIVE FRAME <b>CAM-{camera.cameraId}</b></div><div className="scene-compass">N<span></span></div></>}
+                {showHud && <><div className="scene-frame-meta">HOURLY PHOTO <b>CAM-{camera.cameraId}</b></div><div className="scene-compass">N<span></span></div></>}
                 {settingsOpen && <div className="scene-settings-popover"><strong>Frame settings</strong><button type="button" onClick={() => setShowGrid((value) => !value)}><span>Reference grid</span><b>{showGrid ? 'ON' : 'OFF'}</b></button><button type="button" onClick={() => setShowHud((value) => !value)}><span>Frame label</span><b>{showHud ? 'ON' : 'OFF'}</b></button><button type="button" onClick={resetScene}><span>Reset frame</span><RotateCcw size={13} /></button></div>}
                 <div className="scene-zoom-indicator">{Math.round(sceneZoom * 100)}%</div>
               </div>
 
+              <div className="scene-frame-caption">
+                <div><span>CAPTURE TIME</span><strong>{selectedFrame?.timestamp ? selectedFrame.timestamp.replace('T', ' ') : selectedFrame ? `${selectedFrame.date} ${String(selectedFrame.hour).padStart(2, '0')}:00 · no usable photo` : '—'}</strong></div>
+                <div className="scene-detection-count"><span>DETECTOR OUTPUT — NOT VALIDATED</span><strong>{selectedFrame?.path ? `AI sees ${selectedFrame.aiVehicles ?? '—'} vehicles / ${selectedFrame.aiMotorcycles ?? '—'} motorcycles` : 'No detector count for this hour'}</strong></div>
+                <div className="scene-jump-buttons" aria-label="Jump to time of day"><button type="button" onClick={() => selectHour(10)}>Day 10:00</button><button type="button" onClick={() => selectHour(20)}>Night 20:00</button></div>
+              </div>
+
               <section className="scene-timeline" aria-label="Hourly observations and frame quality">
                 <div className="playback-row">
-                  <button type="button" aria-label="Previous hourly observation" disabled={!timelineRows.length || playbackIndex === 0} onClick={() => movePlayback(-1)}><ChevronLeft size={16} /></button>
-                  <button type="button" className="play-control" disabled={!timelineRows.length} aria-label={playing ? 'Pause hourly observations' : 'Play hourly observations'} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
-                  <button type="button" aria-label="Next hourly observation" disabled={!timelineRows.length || playbackIndex === timelineRows.length - 1} onClick={() => movePlayback(1)}><ChevronRight size={16} /></button>
-                  <button type="button" aria-label="Restart hourly observations" disabled={!timelineRows.length} onClick={() => { setPlaying(false); setPlaybackIndex(0) }}><RotateCcw size={15} /></button>
-                  <div className="playback-time"><strong>{selectedPoint ? `${String(selectedPoint.hour).padStart(2, '0')}:00` : '—'}</strong><span>{selectedPoint?.date ?? qualityDate ?? meta?.dateEnd}</span></div>
+                  <button type="button" aria-label="Previous hourly photo" disabled={!frames.length || playbackIndex === 0} onClick={() => movePlayback(-1)}><ChevronLeft size={16} /></button>
+                  <button type="button" className="play-control" disabled={!frames.length} aria-label={playing ? 'Pause hourly photos' : 'Play hourly photos'} onClick={() => setPlaying((value) => !value)}>{playing ? <Pause size={16} fill="currentColor" /> : <Play size={16} fill="currentColor" />}</button>
+                  <button type="button" aria-label="Next hourly photo" disabled={!frames.length || playbackIndex === frames.length - 1} onClick={() => movePlayback(1)}><ChevronRight size={16} /></button>
+                  <button type="button" aria-label="Restart hourly photos" disabled={!frames.length} onClick={() => { setPlaying(false); setPlaybackIndex(0) }}><RotateCcw size={15} /></button>
+                  <div className="playback-time"><strong>{selectedFrame ? `${String(selectedFrame.hour).padStart(2, '0')}:00` : '—'}</strong><span>{selectedFrame?.date ?? qualityDate ?? meta?.dateEnd}</span></div>
                   <div className="timeline-scale"><span style={{ width: `${playbackProgress}%` }}></span></div>
-                  <small>{timelineRows.length ? playbackIndex + 1 : 0}/{timelineRows.length}</small>
+                  <small>{frames.length ? playbackIndex + 1 : 0}/{frames.length}</small>
+                </div>
+
+                <div className="hourly-photo-strip" aria-label="Hourly photo strip">
+                  {framesLoading ? <span className="timeline-empty">Loading hourly photos…</span> : frames.map((frame, index) => <button type="button" key={frame.hour} className={`${index === playbackIndex ? 'active' : ''}${frame.path ? '' : ' missing'}`} aria-label={`${String(frame.hour).padStart(2, '0')}:00${frame.path ? '' : ', no usable photo'}`} aria-pressed={index === playbackIndex} onClick={() => { setPlaying(false); setPlaybackIndex(index) }}><span>{String(frame.hour).padStart(2, '0')}</span><i></i></button>)}
                 </div>
 
                 <div className="quality-lane">
@@ -203,7 +204,7 @@ export function CameraRoutePage() {
                   <div className="hourly-bars">
                     {analyticsLoading ? <span className="timeline-empty">Loading hourly profile…</span> : hourlyProfile.map((item) => item.value == null
                       ? <div key={item.hour} className="hourly-bar-column no-data" title={`${String(item.hour).padStart(2, '0')}:00 · no usable frames`}><em></em><span>{item.hour % 3 === 0 ? item.hour : ''}</span></div>
-                      : <button type="button" key={item.hour} className={`hourly-bar-column${selectedPoint?.hour === item.hour ? ' active' : ''}`} title={`${String(item.hour).padStart(2, '0')}:00 · ${item.value.toFixed(1)} mean detected vehicles per usable frame`} onClick={() => selectHour(item.hour)}><i style={{ height: `${item.value / hourlyMax * 100}%` }}></i><span>{item.hour % 3 === 0 ? item.hour : ''}</span></button>)}
+                      : <button type="button" key={item.hour} className={`hourly-bar-column${selectedFrame?.hour === item.hour ? ' active' : ''}`} title={`${String(item.hour).padStart(2, '0')}:00 · ${item.value.toFixed(1)} mean detected vehicles per usable frame`} onClick={() => selectHour(item.hour)}><i style={{ height: `${item.value / hourlyMax * 100}%` }}></i><span>{item.hour % 3 === 0 ? item.hour : ''}</span></button>)}
                   </div>
                 </div>
               </section>
@@ -233,11 +234,11 @@ export function CameraRoutePage() {
                   <span><i className="mix-bus"></i>Buses <b>{formatValue(camera.busShare)}</b></span>
                   <span><i className="mix-truck"></i>Trucks/vans <b>{formatValue(camera.truckShare)}</b></span>
                 </div>
-                <p className="metric-claim">Share of visible detected vehicles in usable frames{meta?.provisional ? ' (provisional detector)' : ''}.</p>
+                <p className="metric-claim">Share of visible detected vehicles in usable frames.</p>
               </section>
 
-              <section className="inspector-section camera-context-section">
-                <header><span>CAMERA CONTEXT</span></header>
+              <details className="inspector-section camera-context-section ux-details">
+                <summary>Camera details</summary>
                 <dl className="camera-context-list">
                   <div><dt>Exploratory street type</dt><dd>{displayStreetType(camera.streetType, streetTypes)}</dd></div>
                   <div><dt>Road class</dt><dd>{camera.roadClass ?? 'No data'}</dd></div>
@@ -245,16 +246,17 @@ export function CameraRoutePage() {
                   <div><dt>Land use</dt><dd>{camera.landUse ?? 'No data'}</dd></div>
                   <div><dt>Coordinates</dt><dd>{camera.latitude.toFixed(4)}, {camera.longitude.toFixed(4)}</dd></div>
                 </dl>
-              </section>
+              </details>
 
               <section className="inspector-section context-alerts">
-                <div><CloudRain size={15} /><span><b>{rainSummary.observed ? `${rainSummary.rainy} rainy hours` : 'No rain observations'}</b><small>{rainSummary.observed ? `${rainSummary.rainy} of ${rainSummary.observed} observed hourly rows in this data week · ${camera.nearestRainStation ?? 'nearest station unavailable'}` : 'Hourly rain rows unavailable for this camera'}</small></span></div>
-                <div><CircleDot size={15} /><span><b>{camera.crashes500m == null ? 'No historical crash data' : `${camera.crashes500m} historical crash records within 500 m`}</b><small>MOT TRAMS 2025–26 · context only, not a risk measure</small></span></div>
+                <div><CloudRain size={15} /><span><b>{rainSummary.observed ? `${rainSummary.rainy} rainy hours` : 'No rain data'}</b></span></div>
+                <div><CircleDot size={15} /><span><b>{camera.crashes500m == null ? 'No crash-record data' : `${camera.crashes500m} records within 500 m`}</b></span></div>
               </section>
 
-              {meta?.provisional && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>PROVISIONAL</strong>{meta.provisionalReason ?? 'Detector accuracy has not been validated yet.'}</p></div>}
+              {meta?.provisional && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>NOT VALIDATED</strong>AI vehicle counts may be inaccurate.</p></div>}
               {meta?.isMock && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>MOCK DATA</strong>These values are generated for interface development.</p></div>}
               {analyticsError && <div className="inspector-error">{analyticsError}</div>}
+              {framesError && <div className="inspector-error">{framesError}</div>}
               <div className="quality-summary">{Object.entries(qualityCounts).map(([status, count]) => <span key={status}><i className={`quality-${status}`}></i>{qualityLabels[status as keyof typeof qualityLabels]} <b>{count}</b></span>)}</div>
             </aside>
           </div>

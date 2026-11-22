@@ -5,7 +5,7 @@ import { AppShell } from '../components/AppShell'
 import { BangkokVectorMap } from '../components/BangkokVectorMap'
 import { DataStatusBadge } from '../components/DataStatusBadge'
 import { PageHeader } from '../components/PageHeader'
-import { type AtlasItem, type AtlasQueue, type AtlasReason, useAtlas } from '../hooks/useAtlas'
+import { type AtlasQueue, type AtlasReason, useAtlas } from '../hooks/useAtlas'
 import { useCameras } from '../hooks/useCameras'
 import { downloadCsv } from '../lib/format'
 import type { Camera } from '../types'
@@ -59,27 +59,15 @@ function downloadQueue(queue: AtlasQueue) {
   )
 }
 
-/** Map dot for a camera item: the camera record when known, else a minimal record from the item's lat/lon. */
-function itemCamera(item: AtlasItem, known: Camera | undefined): Camera | null {
-  if (item.kind !== 'camera') return null
-  if (known) return known
-  if (item.latitude == null || item.longitude == null) return null
-  return {
-    cameraId: item.id, location: item.name, locationSource: item.name, locationDetail: '', locationEn: '', locationDetailEn: '',
-    latitude: item.latitude, longitude: item.longitude, ipAddress: '—', imageCount: 0, status: 'review', streetType: null,
-    aiReadyPercentage: 0, carShare: null, motorcycleShare: null, busShare: null, truckShare: null, personMean: null,
-    roadClass: null, landUse: null, district: null, framesOk: 0, mainFailReason: null, crashes500m: null, rainyHours: null,
-    rainHoursObserved: 0, nearestRainStation: null, rainStationDistM: null, thumb: null,
-  }
-}
-
 function ReasonChip({ reason }: { reason: AtlasReason }) {
   const tooltip = reasonTooltip(reason)
+  // Mouse: title tooltip. Keyboard / screen reader: the full text is in the row's accessible name,
+  // and the selected row lists every reason text with its source.
   return <span className="reason-chip" title={tooltip} aria-label={`${reasonLabel(reason.code)}: ${tooltip}`}>{reasonLabel(reason.code)}</span>
 }
 
 export function AtlasPage() {
-  const { cameras, meta } = useCameras({ withRain: false })
+  const { cameras, meta, loading: camerasLoading, error: camerasError } = useCameras({ withRain: false })
   const { atlas, loading, absent } = useAtlas()
   const [params, setParams] = useSearchParams()
   const [hoveredId, setHoveredId] = useState<string | null>(null)
@@ -91,9 +79,10 @@ export function AtlasPage() {
   const selectedId = params.get('item')
   const selectedItem = activeQueue?.items.find((item) => item.id === selectedId) ?? null
   const camerasById = useMemo(() => new Map(cameras.map((camera) => [camera.cameraId, camera])), [cameras])
-  const mapCameras = useMemo(() => (activeQueue?.items ?? [])
-    .map((item) => itemCamera(item, camerasById.get(item.id)))
-    .filter((camera): camera is Camera => camera != null), [activeQueue, camerasById])
+  const cameraItems = useMemo(() => (activeQueue?.items ?? []).filter((item) => item.kind === 'camera'), [activeQueue])
+  const mapCameras = useMemo(() => cameraItems
+    .map((item) => camerasById.get(item.id))
+    .filter((camera): camera is Camera => camera != null), [cameraItems, camerasById])
   const hasMap = mapCameras.length > 0
   const outsideSchedule = activeQueue?.outsideScheduleShare ?? null
 
@@ -116,10 +105,19 @@ export function AtlasPage() {
     document.getElementById(`atlas-tab-${next.id}`)?.focus()
   }
 
+  // Runs again once the data has loaded, so a shared ?item= link scrolls to its row.
   useEffect(() => {
-    if (!selectedId) return
+    if (!selectedId || loading) return
     rowRefs.current.get(selectedId)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
-  }, [selectedId])
+  }, [selectedId, loading, activeQueue])
+
+  let mapMessage: string | null = null
+  if (!hasMap) {
+    if (!cameraItems.length) mapMessage = 'This list is of districts; it is shown as a list only.'
+    else if (camerasLoading) mapMessage = 'Loading camera locations…'
+    else if (camerasError) mapMessage = 'Camera locations could not be loaded, so the map is not shown. The list is complete.'
+    else mapMessage = 'None of these cameras has a known location, so the map is not shown. The list is complete.'
+  }
 
   const headline = queues.length ? `${queues.map(queueCountText).join(' · ')}.` : undefined
 
@@ -167,6 +165,8 @@ export function AtlasPage() {
                 <button type="button" className="atlas-download" onClick={() => downloadQueue(activeQueue)}><Download size={15} aria-hidden="true" />Download CSV ({activeQueue.items.length} rows)</button>
               </div>
 
+              {activeQueue.items.length ? <p className="atlas-row-hint">Select a row to read each reason in full, with its source.</p> : <p className="atlas-empty">This list has no items for this data week.</p>}
+
               <ol className="atlas-list">
                 {activeQueue.items.map((item) => {
                   const selected = item.id === selectedItem?.id
@@ -176,13 +176,13 @@ export function AtlasPage() {
                       <span className="atlas-row-title">
                         {item.kind === 'camera' ? <strong>CAM-{item.id}</strong> : <MapPin size={14} aria-hidden="true" />}
                         <span lang="th">{item.name}</span>
-                        {item.surveyRank != null && <small className="atlas-survey-rank">Survey rank #{item.surveyRank}{item.surveyRankLabel ? <b>{item.surveyRankLabel.replaceAll('_', ' ')}</b> : null}</small>}
+                        {item.surveyRank != null && <small className="atlas-survey-rank">Survey rank #{item.surveyRank} <DataStatusBadge status="ai" size="small" /></small>}
                       </span>
                       <span className="atlas-chips">{item.reasons.map((reason, index) => <ReasonChip key={`${reason.code}-${index}`} reason={reason} />)}</span>
                     </button>
                     {selected && <div className="atlas-row-detail">
                       <ul>{item.reasons.map((reason, index) => <li key={`${reason.code}-${index}`}><b>{reasonLabel(reason.code)}</b> {reason.text} <small>source: {reason.source}</small></li>)}</ul>
-                      {item.kind === 'camera' && <Link className="atlas-open-camera" to={`/camera/${encodeURIComponent(item.id)}`}>Open camera <ArrowRight size={14} aria-hidden="true" /></Link>}
+                      {item.kind === 'camera' && camerasById.has(item.id) && <Link className="atlas-open-camera" to={`/camera/${encodeURIComponent(item.id)}`}>Open camera <ArrowRight size={14} aria-hidden="true" /></Link>}
                     </div>}
                   </li>
                 })}
@@ -204,8 +204,8 @@ export function AtlasPage() {
                   focusOnSelection
                   focusRequest={focusRequest}
                 />
-                <p className="atlas-map-key"><i aria-hidden="true" />{mapCameras.length} cameras in this list · ring = selected or hovered</p>
-              </div> : <p className="atlas-map-note"><MapPin size={15} aria-hidden="true" />This list is of districts; it is shown as a list only.</p>}
+                <p className="atlas-map-key"><i aria-hidden="true" />{mapCameras.length === cameraItems.length ? `${mapCameras.length} cameras in this list` : `${mapCameras.length} of ${cameraItems.length} cameras have a known location`} · ring = selected or hovered</p>
+              </div> : <p className="atlas-map-note"><MapPin size={15} aria-hidden="true" />{mapMessage}</p>}
 
               <section className="atlas-caveats" aria-label="Caveats">
                 <h3>Caveats</h3>

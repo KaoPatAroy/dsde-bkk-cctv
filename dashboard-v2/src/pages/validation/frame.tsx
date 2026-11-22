@@ -21,7 +21,10 @@ const TABS: Array<{ id: ValTab; label: string; to: string; hint: string }> = [
   { id: 'exploratory', label: 'Exploratory', to: exploratoryPath(), hint: 'What the AI says; not checked by people' },
 ]
 
-export function ValHeader() {
+/** Every term used on the Validation pages, in reading order (GLOSSARY in lib/wording.ts). */
+const TERMS = ['detector', 'photo / frame', 'usable frames', 'labeller', 'count ratio', 'share', 'share gap', 'pp / points', 'count error', 'boxes found / correct', '95% range', 'tune / test half', 'small n', 'AI only']
+
+export function ValHeader({ tab = null }: { tab?: ValTab | null }) {
   const findings = useFindings()
   const verdict = findings.data?.verdict ?? null
   const day = findings.data?.bands.find((band) => band.band === 'day') ?? null
@@ -36,7 +39,7 @@ export function ValHeader() {
       <div className="val-title-row">
         <h1>Can the AI count vehicles on these photos?</h1>
         <div className="page-head-aside">
-          <GlossaryTip terms={['detector', 'photo / frame', 'count ratio', 'share', 'pp / points', '95% range', 'tune / test half']} />
+          <GlossaryTip terms={[...TERMS, ...(tab === 'exploratory' ? ['silhouette', 'k-means vs Ward'] : [])]} />
           <AiTag />
         </div>
       </div>
@@ -52,7 +55,7 @@ export function ValNav({ current }: { current: ValTab | null }) {
         <Link key={tab.id} to={tab.to} title={tab.hint} className={tab.id === current ? 'is-active' : ''} aria-current={tab.id === current ? 'page' : undefined}>
           {tab.id === 'exploratory' ? <FlaskConical size={14} aria-hidden="true" /> : null}
           {tab.label}
-          {tab.id === 'exploratory' ? <span className="val-tab-note">AI only</span> : null}
+          {tab.id === 'exploratory' ? <span className="val-tab-note" title="Numbers made by the AI detector alone, with no people check behind them">AI only</span> : null}
         </Link>
       ))}
     </nav>

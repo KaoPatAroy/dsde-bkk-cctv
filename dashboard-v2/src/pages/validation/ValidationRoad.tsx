@@ -4,11 +4,11 @@ import { Fragment } from 'react'
 import { useFindings, type AiMissGroup } from '../../data/findings'
 import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
-import { RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { RAIN_NOTE, SMALL_N, roadClassLabel } from '../../lib/wording'
 import { AxisTicks, Track } from '../../components/charts'
 import { Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { SourceLine } from './shared'
+import { SourceChip, SourceLine } from './shared'
 
 const DOMAIN: [number, number] = [0, 10]
 const TICKS = [0, 2, 4, 6, 8, 10]
@@ -44,8 +44,8 @@ function MissRow({ row }: { row: AiMissGroup }) {
   return (
     <div className="track-row miss-row">
       <span className="track-label">
-        <span>{groupLabel(row)}</span>
-        <span className="track-n">{row.nCameras != null ? `${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}<SmallN n={row.nCameras} /></span>
+        <span>{groupLabel(row)} <span className="miss-n">({row.nCameras != null ? `${row.nCameras} cameras` : <>cameras: <NotAvailable /></>})</span></span>
+        {row.nCameras != null && row.nCameras <= SMALL_N ? <span className="track-n"><SmallN n={row.nCameras} /></span> : null}
       </span>
       {row.ratio != null ? (
         <Track domain={DOMAIN} ticks={TICKS} marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true, tip }]} />
@@ -74,7 +74,7 @@ export function ValidationRoad() {
         className="val-card"
         title="Where does the AI miss most? Daytime photos"
         sub={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras). A lead to check, not a finding.` : 'Not computed in this data.'}
-        tools={<><ExploratoryBadge /><AiTag compact /></>}
+        tools={<><SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} /><ExploratoryBadge /><AiTag compact /></>}
       >
         {rows.length === 0 ? <NotAvailable>Not computed in this data.</NotAvailable> : (
           <>

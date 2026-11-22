@@ -14,12 +14,18 @@ export const SHARE_DOMAIN: [number, number] = [0, 70]
 export const SHARE_TICKS = [0, 10, 20, 30, 40, 50, 60, 70]
 
 /** Key for every people-vs-AI chart: shape and colour both differ (filled dark = people, hollow blue = AI). */
-export function PeopleAiLegend({ range = true, whiskers = false }: { range?: boolean; whiskers?: boolean }) {
+export function PeopleAiLegend({ range = true, whiskers = false, splitRange = false }: { range?: boolean; whiskers?: boolean; splitRange?: boolean }) {
   return (
     <ul className={`legend val-legend${whiskers ? ' legend-whiskers' : ''}`} aria-label="Chart key">
       <li><span className="legend-mark mark-people" aria-hidden="true" />People (counted by hand)</li>
       <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI detector</li>
-      {range ? <li><span className="legend-range" aria-hidden="true" />95% range (camera-level)</li> : null}
+      {range && splitRange ? (
+        <>
+          <li><span className="legend-range" aria-hidden="true" />People&apos;s 95% range (grey bar)</li>
+          <li><span className="legend-range legend-range-ai" aria-hidden="true" />AI&apos;s 95% range (light-blue bar)</li>
+          <li className="muted">camera-level</li>
+        </>
+      ) : range ? <li><span className="legend-range" aria-hidden="true" />95% range (camera-level)</li> : null}
     </ul>
   )
 }
@@ -135,6 +141,24 @@ export function SourceLine({ photos, detector }: { photos: ReactNode; detector: 
   )
 }
 
+/**
+ * The source of the numbers in a card, as one chip for its header: "yolo26m-640 · 55 day photos".
+ * Two detectors appear in this section, so every card with AI numbers names its own at the top.
+ */
+export function SourceChip({ detector, photos }: { detector: 'site' | 'eval' | string; photos: string }) {
+  const { meta, modelEval } = useAppData()
+  const name = detector === 'site' ? meta?.detectorName : detector === 'eval' ? modelEval?.config : detector
+  const role = detector === 'site' ? "the detector behind this site's AI numbers" : detector === 'eval' ? 'the detector picked on the tune half, used in the per-type tables' : 'detector setups'
+  return (
+    <span className="src-chip" title={`Numbers here: ${name ?? 'detector not named'} (${role}), on ${photos}.`}>
+      <Cpu size={12} aria-hidden="true" />
+      <code>{name ?? '…'}</code>
+      <span className="src-chip-sep" aria-hidden="true">·</span>
+      <span>{photos}</span>
+    </span>
+  )
+}
+
 function RuleCell({ metrics }: { metrics: DetectorMetrics }) {
   if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> Not judged (not a vehicle type in the mix)</span>
   if (metrics.passed) return <span className="rule-cell pass"><CheckCircle2 size={14} aria-hidden="true" /> Passes</span>
@@ -162,19 +186,37 @@ export function ClassTable({ rows, withRule, rule = null }: { rows: DetectorMetr
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.className}>
-              <th scope="row">{CLASS_LABELS[row.className] ?? row.className}</th>
-              <td className="num-col">{cell(ppText(row.shareBiasPercentagePoints)?.replace(' pp', '') ?? null)}</td>
-              <td className="num-col">{cell(percentText(row.countErrorPercentage, 0))}</td>
-              <td className="num-col">{cell(fractionToPercent(row.recall))}</td>
-              <td className="num-col">{cell(fractionToPercent(row.precision))}</td>
-              {withRule ? <td className="num-col">{row.support == null ? <NotAvailable /> : row.support}</td> : null}
-              {withRule ? <td><RuleCell metrics={row} /></td> : null}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            // by_class: people's boxes (support) come from the test half's blind-box photos, the count error from
+            // per-photo counts on the day test photos. support 0 + a count error = two different photo sets.
+            const noBoxes = withRule && row.support === 0
+            const flagCount = noBoxes && row.countErrorPercentage != null
+            return (
+              <tr key={row.className}>
+                <th scope="row">{CLASS_LABELS[row.className] ?? row.className}</th>
+                <td className="num-col">{cell(ppText(row.shareBiasPercentagePoints)?.replace(' pp', '') ?? null)}</td>
+                <td className="num-col">
+                  {flagCount
+                    ? <span title="From per-photo counts on the day test photos, where people did count some. People's boxes (0) come from a different, smaller photo set.">{percentText(row.countErrorPercentage, 0)}<sup className="val-mark">*</sup></span>
+                    : cell(percentText(row.countErrorPercentage, 0))}
+                </td>
+                <td className="num-col">{row.recall == null && noBoxes ? <span className="not-available">n/a: people boxed none</span> : cell(fractionToPercent(row.recall))}</td>
+                <td className="num-col">{cell(fractionToPercent(row.precision))}</td>
+                {withRule ? <td className="num-col">{row.support == null ? <NotAvailable /> : row.support}{noBoxes ? <sup className="val-mark">*</sup> : null}</td> : null}
+                {withRule ? <td><RuleCell metrics={row} /></td> : null}
+              </tr>
+            )
+          })}
         </tbody>
       </table>
+      {withRule && rows.some((row) => row.support === 0) ? (
+        <p className="table-notes val-footnote">
+          {`* Two different photo sets. People's boxes come from the test half's photos with blind human boxes: people boxed no ${rows.filter((row) => row.support === 0).map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(' or ')} there, so boxes found cannot be computed.`}
+          {rows.some((row) => row.support === 0 && row.countErrorPercentage != null)
+            ? ` The count error of ${rows.filter((row) => row.support === 0 && row.countErrorPercentage != null).map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(' and ')} comes from per-photo counts on the day test photos, where people did count some; with so few per photo, a small miss is a large %.`
+            : ''}
+        </p>
+      ) : null}
     </div>
   )
 }

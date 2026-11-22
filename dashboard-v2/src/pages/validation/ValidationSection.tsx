@@ -5,6 +5,7 @@
 //   /validation?view=classes         By vehicle type (+ fixes tried); ?view=technical is the old name
 //   /validation/exploratory/:tab     Exploratory: what the AI says, not checked
 import { Navigate, useLocation } from 'react-router-dom'
+import { useRainComparison, useStreetTypes } from '../../data/exploratory'
 import { BAND_LABELS } from '../../lib/wording'
 import { EXPLORATORY_TABS, validationPath, type ExploratoryTab } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
@@ -19,6 +20,9 @@ import { Exploratory } from './Exploratory'
 
 export function ValidationSection() {
   const location = useLocation()
+  // Warm the small exploratory files as soon as the section opens, so its tabs show data, not a placeholder.
+  useStreetTypes()
+  useRainComparison()
   const parts = location.pathname.split('/').filter(Boolean).slice(1)
   const [kind, value, deeper, ...extra] = parts
   const view = new URLSearchParams(location.search).get('view')
@@ -49,7 +53,7 @@ export function ValidationSection() {
   return (
     <div className="fit-page val-page">
       <div className="fit-head val-frame">
-        <ValHeader />
+        <ValHeader tab={tab} />
         <ValNav current={tab} />
       </div>
       <div className="fit-grow val-body">

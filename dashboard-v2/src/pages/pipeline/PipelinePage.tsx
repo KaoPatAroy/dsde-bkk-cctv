@@ -207,8 +207,8 @@ function usesPath(source: PipeNode, view: PipeNode, heights: Heights): string {
   // the dashed line enters the view below its middle, away from the solid Export curve (which enters above).
   const sources = NODES.filter((node) => node.lane === 'source')
   const views = NODES.filter((node) => node.lane === 'output')
-  const bus = SOURCES_LABEL_Y - 12 - sources.indexOf(source) * 5
-  const trunk = OUT_X - 14 - views.indexOf(view) * 7
+  const bus = SOURCES_LABEL_Y - 10 - sources.indexOf(source) * 7
+  const trunk = OUT_X - 12 - views.indexOf(view) * 11
   const yIn = y2 + Math.min(14, vH / 2 - 8)
   const r = 16
   return `M ${x1} ${y1} V ${bus - r} Q ${x1} ${bus} ${x1 + r} ${bus} H ${trunk - r} Q ${trunk} ${bus} ${trunk} ${bus - r} V ${yIn + r} Q ${trunk} ${yIn} ${trunk + 8} ${yIn} H ${x2}`
@@ -290,7 +290,7 @@ export function PipelinePage() {
     if (!element) return
     // Fill the panel on wide screens. With a box open the details take the right column, so the whole flow
     // zooms out to fit beside them (down to 0.55x); otherwise below 0.85x narrow windows scroll sideways.
-    const minScale = selected ? 0.55 : 0.85
+    const minScale = 0.55
     const update = () => setScale(Math.max(minScale, Math.min(1.2, element.clientWidth / CANVAS.width)))
     update()
     const observer = new ResizeObserver(update)

@@ -9,7 +9,7 @@ import { validationPath } from '../../routes'
 import { Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, Note, SmallN } from '../../components/ui'
 import { TIME_VIEW } from './frame'
-import { ClassTable, ClassTableNotes, CountMeasure, PeopleAiLegend, ShareMeasure, SourceLine } from './shared'
+import { ClassTable, ClassTableNotes, CountMeasure, PeopleAiLegend, ShareMeasure, SourceChip, SourceLine } from './shared'
 
 export function ValidationBand({ band: bandName }: { band: string }) {
   const findings = useFindings()
@@ -40,7 +40,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   return (
     <div className="pane-stack">
       {bar}
-      <Panel className="val-card" title={<>{`People vs AI on the same ${band.nFrames} ${noun}`}<SmallN n={band.nFrames} /></>} sub={bandName === 'all' ? 'The same two measures as on The answer, every time of day together.' : 'The same two measures as on The answer, for this time of day.'} tools={<AiTag compact />}>
+      <Panel className="val-card" title={<>{`People vs AI on the same ${band.nFrames} ${noun}`}<SmallN n={band.nFrames} /></>} sub={bandName === 'all' ? 'The same two measures as on The answer, every time of day together.' : 'The same two measures as on The answer, for this time of day.'} tools={<><SourceChip detector="site" photos={`${band.nFrames} ${bandName === 'all' ? 'labelled' : label.toLowerCase()} photos`} /><AiTag compact /></>}>
         <PeopleAiLegend whiskers />
         <div className="measure-pair">
           <CountMeasure band={band} />
@@ -56,7 +56,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
           className="val-card"
           title={`Per vehicle type, ${label.toLowerCase()} photos in the test half`}
           sub={`A smaller, different photo set from the cards above: only the test half${bandName === 'day' && modelEval?.testDayFrames != null ? ` (${modelEval.testDayFrames} photos)` : ' (the number of photos is not in the results file)'}. Small numbers: read as a direction only.${bandName === 'day' ? ' Share and count match By vehicle type; boxes found and correct differ, because that table pools every light.' : ' The pass rule itself is judged on daytime photos only.'}`}
-          tools={<AiTag compact />}
+          tools={<><SourceChip detector="eval" photos={bandName === 'day' && modelEval?.testDayFrames != null ? `${modelEval.testDayFrames} test photos` : `${label.toLowerCase()} test photos`} /><AiTag compact /></>}
         >
           <ClassTable rows={lighting} withRule={false} />
           <ClassTableNotes />

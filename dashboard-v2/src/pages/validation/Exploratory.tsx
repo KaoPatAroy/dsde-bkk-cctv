@@ -7,12 +7,12 @@ import { useAppData } from '../../AppData'
 import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
 import { useFindings } from '../../data/findings'
 import { fractionToPercent, ppText, rangeText } from '../../lib/format'
-import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { CLASS_LABELS, GLOSSARY, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
-import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { SourceLine } from './shared'
+import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
+import { SourceChip, SourceLine } from './shared'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
@@ -29,6 +29,18 @@ export function Exploratory({ tab }: { tab: ExploratoryTab }) {
       {tab === 'rain' ? <RainView /> : null}
       {tab === 'road-class' ? <RoadClassView /> : null}
     </div>
+  )
+}
+
+/** Placeholder with the card's real title and grey bars where the rows will be, so the page does not jump. */
+function ExploreSkeleton({ title, rows }: { title: string; rows: number }) {
+  return (
+    <Card aria-busy="true">
+      <CardHeader title={title} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+      <div className="skel-list" role="status" aria-label="Loading data">
+        {Array.from({ length: rows }, (_, index) => <div key={index} className="skel-row"><span className="skel-label" /><span className="skel-bar" /></div>)}
+      </div>
+    </Card>
   )
 }
 
@@ -75,12 +87,12 @@ function ShareLegend() {
 function StreetTypesView() {
   const types = useStreetTypes()
   const { meta } = useAppData()
-  if (types.status === 'loading') return <LoadingBlock />
+  if (types.status === 'loading') return <ExploreSkeleton title="Street types from the AI's daytime mix" rows={3} />
   if (types.status === 'absent' || types.data.length === 0) return <AbsentBlock what="Street types" />
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
       <ShareLegend />
       <div className="type-list">
         {types.data.map((row) => (
@@ -102,6 +114,12 @@ function StreetTypesView() {
       <SourceLine photos={`usable daytime photos of ${total} cameras, the whole week`} detector="site" />
       <MetricClaim />
       {meta?.analysisNotes.streetTypes ? <Note>{meta.analysisNotes.streetTypes}</Note> : null}
+      {meta?.analysisNotes.streetTypes && /silhouette|k-means|ward/i.test(meta.analysisNotes.streetTypes + types.data.map((row) => row.description).join(' ')) ? (
+        <dl className="table-notes table-defs plain-terms">
+          <div><dt>Silhouette</dt><dd>{GLOSSARY.silhouette}.</dd></div>
+          <div><dt>k-means vs Ward</dt><dd>{GLOSSARY['k-means vs Ward']}.</dd></div>
+        </dl>
+      ) : null}
     </Card>
   )
 }
@@ -119,14 +137,14 @@ function RainView() {
 
   return (
     <>
-      {rain.status === 'loading' ? <LoadingBlock /> : null}
+      {rain.status === 'loading' ? <ExploreSkeleton title="AI motorcycle share, dry vs rain hours" rows={4} /> : null}
       {rain.status === 'absent' ? <AbsentBlock what="Rain-hour comparison" /> : null}
       {rain.data && rain.data.length > 0 ? (
         <Card>
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
             sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
-            aside={<><ExploratoryBadge /><AiTag compact /></>}
+            aside={<><SourceChip detector="site" photos={allRow ? `${allRow.nCameras} cameras, whole week` : 'whole week'} /><ExploratoryBadge /><AiTag compact /></>}
           />
           <ul className="legend val-legend" aria-label="Chart key">
             <li><span className="legend-mark mark-dry" aria-hidden="true" />Dry hours (AI share)</li>
@@ -199,13 +217,13 @@ function RoadClassView() {
     return { rows, missing }
   }, [cameras])
 
-  if (!cameras) return <LoadingBlock />
+  if (!cameras) return <ExploreSkeleton title="AI motorcycle share by road class" rows={5} />
   return (
     <Card>
       <CardHeader
         title="AI motorcycle share by road class"
         sub="Each camera's AI motorcycle share over the week. Click a dot to open that camera."
-        aside={<><ExploratoryBadge /><AiTag compact /></>}
+        aside={<><SourceChip detector="site" photos="each camera, whole week" /><ExploratoryBadge /><AiTag compact /></>}
       />
       <ul className="legend val-legend" aria-label="Chart key">
         <li><span className="legend-dot strip-dot-key" aria-hidden="true" />One camera</li>

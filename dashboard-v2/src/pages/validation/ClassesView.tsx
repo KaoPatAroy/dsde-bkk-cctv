@@ -8,7 +8,7 @@ import { percentText, ppText } from '../../lib/format'
 import { CLASS_LABELS, FIX_GROUPS } from '../../lib/wording'
 import { Details, Panel } from '../../components/hub'
 import { AiTag, ExploratoryBadge, MetricClaim, NotAvailable } from '../../components/ui'
-import { ClassTable, ClassTableNotes, SourceLine } from './shared'
+import { ClassTable, ClassTableNotes, SourceChip, SourceLine } from './shared'
 
 export function ClassesView() {
   const { modelEval } = useAppData()
@@ -28,7 +28,7 @@ export function ClassesView() {
         className="val-card"
         title={judged.length ? `${passing.length} of ${judged.length} vehicle types pass the rule` : 'Per vehicle type'}
         sub={rule ? `To pass, a type needs both: share gap within ±${rule.maxShareGapPoints} points and count error at most ${rule.maxCountErrorPercent}%.${notJudged.length ? ` ${notJudged.join(' and ').replace(/^./, (c) => c.toUpperCase())}: counted but not judged (not in the vehicle mix).` : ''}` : undefined}
-        tools={<AiTag compact />}
+        tools={<><SourceChip detector="eval" photos={modelEval?.testDayFrames != null ? `${modelEval.testDayFrames} test photos` : 'test photos'} /><AiTag compact /></>}
       >
         {classes.length ? (
           <>
@@ -41,7 +41,7 @@ export function ClassesView() {
       </Panel>
 
       {fixes.length ? (
-        <Details summary={<>Fixes tried after the verdict: {fixes.length} setups, {fixFails} of {fixes.length} still fail the motorcycle rule <ExploratoryBadge /></>}>
+        <Details summary={<>Fixes tried after the verdict: {fixes.length} setups, {fixFails} of {fixes.length} still fail the motorcycle rule <SourceChip detector={`${fixes.length} setups`} photos="day test photos" /><ExploratoryBadge /></>}>
           <p className="table-notes details-lead">
             {`Not part of the pre-set check. A detector is the model; a setup is one way of running it (the name's suffix, e.g. input size, tiling or upscaling). `}
             {fixGroups.map((item) => `${item.setups.length} ${FIX_GROUPS[item.group] ?? item.group}`).join('; ')}.

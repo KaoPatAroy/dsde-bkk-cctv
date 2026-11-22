@@ -133,6 +133,8 @@ interface MapViewProps {
   areas?: MapArea[]
   /** Whether traffic arrows start on (default true). A change resets the viewer's own toggle. */
   arrowsDefault?: boolean
+  /** One line under the arrow toggle, e.g. why the open camera has no arrow. */
+  arrowNote?: string
   ariaLabel: string
   height?: number | string
 }
@@ -229,6 +231,7 @@ export function MapView(props: MapViewProps) {
           Traffic direction (approx.) {showArrows ? 'on' : 'off'}
         </button>
       ) : null}
+      {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
     </div>
   )
 }

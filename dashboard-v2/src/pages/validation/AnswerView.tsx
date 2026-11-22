@@ -12,7 +12,7 @@ import { exploratoryPath, validationPath } from '../../routes'
 import { Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, SmallN } from '../../components/ui'
 import { CLASSES_VIEW } from './frame'
-import { CountMeasure, PeopleAiLegend, ShareMeasure, SourceLine, bandRatioLabel } from './shared'
+import { CountMeasure, PeopleAiLegend, ShareMeasure, SourceChip, SourceLine, bandRatioLabel } from './shared'
 import { ofTen } from './ValidationRoad'
 
 export function AnswerView() {
@@ -47,7 +47,7 @@ export function AnswerView() {
         <Panel
           className="c-7"
           title={day ? `People vs AI on the same ${day.nFrames} daytime photos` : 'People vs AI on the same daytime photos'}
-          tools={<AiTag compact />}
+          tools={<><SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} /><AiTag compact /></>}
         >
           <PeopleAiLegend whiskers />
           {day ? (
@@ -60,14 +60,14 @@ export function AnswerView() {
           <MetricClaim />
         </Panel>
 
-        <Panel className="c-5" title="Did any detector pass the rule set in advance?">
+        <Panel className="c-5" title="Did any detector pass the rule set in advance?" tools={<SourceChip detector="eval" photos={testFrames != null ? `${testFrames} test photos` : 'test photos'} />}>
           <div className="verdict-line-big">
             {verdict && verdict.detectorsPassing === 0 ? <XCircle size={30} className="verdict-icon" aria-hidden="true" /> : <CheckCircle2 size={30} className="verdict-icon-ok" aria-hidden="true" />}
             <p className="verdict-number">{verdict ? <>{verdict.detectorsPassing} of {verdict.detectorsTested}</> : <NotAvailable />}<span className="verdict-number-label"> detectors passed</span></p>
           </div>
           {rule ? (
             <table className="rule-table">
-              <caption>Checked for each vehicle type on daytime photos. Motorcycles, for the picked detector:</caption>
+              <caption>{`Checked for each vehicle type on daytime photos. Motorcycles below are for ${modelEval?.config ?? 'the picked detector'} on the ${testFrames ?? ''} test photos: a different detector and photo set from the left card, so its gap differs.`.replace('  ', ' ')}</caption>
               <thead>
                 <tr><th scope="col">Check</th><th scope="col">To pass</th><th scope="col">Motorcycles</th></tr>
               </thead>
@@ -135,6 +135,7 @@ export function AnswerView() {
         <div className="val-next">
           {fewest ? (
             <Link to={validationPath(fewest.band)} className="next-card">
+              <SourceChip detector="site" photos={`${fewest.nFrames} ${BAND_LABELS[fewest.band].toLowerCase()} photos`} />
               <span className="next-label">By time of day · fewest found at {BAND_LABELS[fewest.band].toLowerCase()}</span>
               <span className="next-value num">{bandRatioLabel(fewest) === 'none' ? 'None' : bandRatioLabel(fewest) ?? '…'}</span>
               <span className="next-sub">{`motorcycles found (count ratio) · ${fewest.nFrames} photos`}<SmallN n={fewest.nFrames} /></span>
@@ -143,6 +144,7 @@ export function AnswerView() {
           ) : null}
           {worstRoad?.ratio != null ? (
             <Link to={validationPath('day', true)} className="next-card">
+              <SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} />
               <span className="next-label">By road · {roadClassLabel(worstRoad.group).toLowerCase()}s, daytime</span>
               <span className="next-value num">about {ofTen(worstRoad.ratio)} of 10</span>
               <span className="next-sub">{`motorcycles found (count ratio) · ${worstRoad.nCameras ?? '…'} cameras`}<SmallN n={worstRoad.nCameras} /></span>
@@ -151,13 +153,15 @@ export function AnswerView() {
           ) : null}
           {judged.length ? (
             <Link to={CLASSES_VIEW} className="next-card">
+              <SourceChip detector="eval" photos={testFrames != null ? `${testFrames} test photos` : 'test photos'} />
               <span className="next-label">By vehicle type · passing the rule</span>
               <span className="next-value num">{judged.length - failing.length} of {judged.length}</span>
-              <span className="next-sub">{`${judged.map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(', ')} · ${modelEval?.config ?? 'chosen detector'}`}</span>
+              <span className="next-sub">{judged.map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(', ')}</span>
               <ArrowRight size={15} className="next-arrow" aria-hidden="true" />
             </Link>
           ) : null}
           <Link to={exploratoryPath()} className="next-card next-card-explore">
+            <SourceChip detector="site" photos="usable photos, whole week" />
             <span className="next-label"><ExploratoryBadge /></span>
             <span className="next-value-text">Street types, rain hours, road classes</span>
             <span className="next-sub">What the AI says: leads, not measured facts</span>

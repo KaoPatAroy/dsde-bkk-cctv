@@ -9,7 +9,7 @@ import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
 import { Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, SmallN } from '../../components/ui'
-import { BandTrack, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS, SourceLine, bandRatioLabel } from './shared'
+import { BandTrack, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS, SourceChip, SourceLine, bandRatioLabel } from './shared'
 
 export function TimeView() {
   const findings = useFindings()
@@ -33,9 +33,9 @@ export function TimeView() {
         sub={fewest && most && fewest !== most
           ? `The AI finds the smallest part of people's motorcycles at ${BAND_LABELS[fewest.band].toLowerCase()} (${bandRatioLabel(fewest)}) and the largest at ${BAND_LABELS[most.band].toLowerCase()} (${bandRatioLabel(most)}). Click a time of day for its detail.`
           : 'Click a time of day for its detail.'}
-        tools={<AiTag compact />}
+        tools={<><SourceChip detector="site" photos={all ? `${all.nFrames} labelled photos` : "labelled photos"} /><AiTag compact /></>}
       >
-        <PeopleAiLegend />
+        <PeopleAiLegend splitRange />
         <div className="track-list band-list">
           <div className="track-row band-row track-row-header">
             <span className="track-label">Time of day</span>

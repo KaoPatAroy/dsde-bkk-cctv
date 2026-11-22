@@ -86,7 +86,7 @@ export function TrustSection() {
         name: item.nameTh,
         status: {
           value: hourView && stats ? `${stats.ok} of ${stats.planned} slots usable` : `${usableText(value)} usable`,
-          detail: level && !hourView ? READINESS_LABELS[level] : undefined,
+          detail: level && !hourView ? `in the ${READINESS_LABELS[level].replace(' usable', '')} group` : undefined,
           tone: level ?? 'neutral',
         },
         scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : 'Whole data week',
@@ -95,7 +95,7 @@ export function TrustSection() {
           const direction = directions?.get(item.cameraId)
           if (!direction) return undefined
           return direction.bearing != null
-            ? { on: true, text: 'Arrow: approximate traffic direction (note + OpenStreetMap), not where the lens points' }
+            ? { on: true, text: 'Arrow: approx. traffic direction, not the lens view' }
             : { on: false, text: `No arrow: ${NO_ARROW_TEXT[direction.reason ?? 'not_on_osm']}` }
         })(),
       },
@@ -160,6 +160,9 @@ export function TrustSection() {
               focusIds={focusIds}
               areas={areas}
               arrowsDefault={depth > 0}
+              arrowNote={camera && directions?.get(camera.cameraId)?.bearing == null && directions?.get(camera.cameraId)?.reason
+                ? `${cameraLabel(camera.cameraId)}: no arrow, ${NO_ARROW_TEXT[directions.get(camera.cameraId)!.reason!]}`
+                : undefined}
               selectedId={camera?.cameraId ?? null}
               hoveredId={hoveredCamera}
               onHover={setHoveredCamera}

@@ -1013,6 +1013,24 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .bar-ai .bar-range { color: var(--accent-strong); }
 .band-bar-label { font-size: var(--fs-xs); color: var(--text-3); margin-left: 8px; }
 .verdict-line-big .verdict-number { font-size: 30px; }
+/* Source chip: detector + photo set, in the header of every card with AI numbers */
+.src-chip { display: inline-flex; align-items: center; gap: 4px; height: var(--pill-h); padding: 0 8px; border-radius: 999px; border: 1px solid var(--border-strong); background: var(--card); color: var(--text-2); font-size: var(--fs-xs); font-weight: 500; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.src-chip svg { color: var(--text-3); flex-shrink: 0; }
+.src-chip code { font-family: ui-monospace, Consolas, monospace; font-size: 11.5px; color: var(--text); }
+.src-chip-sep { color: var(--text-4); }
+.next-card .src-chip { align-self: flex-start; margin-bottom: 4px; }
+.details > summary .src-chip { font-weight: 500; }
+.val-mark { color: var(--text-3); font-weight: 600; margin-left: 1px; }
+.val-footnote { max-width: 120ch; }
+.miss-n { color: var(--text-3); font-weight: 400; font-size: 13px; }
+.plain-terms { margin-top: 8px; }
+.val-head .info-tip-pop { width: 380px; max-height: 70vh; overflow: auto; }
+.skel-list { display: flex; flex-direction: column; gap: 14px; padding: 6px 0 10px; }
+.skel-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 16px; align-items: center; }
+.skel-label, .skel-bar { display: block; height: 14px; border-radius: 6px; background: linear-gradient(90deg, var(--bg) 0%, var(--surface-2) 50%, var(--bg) 100%) 0 0 / 200% 100%; animation: skel-shimmer 1.2s linear infinite; }
+.skel-bar { height: 22px; }
+@keyframes skel-shimmer { to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skel-label, .skel-bar { animation: none; } }
 .details-lead { margin-top: 0; }
 
 @media (max-width: 1240px) {
@@ -1048,3 +1066,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 
 /* With a box active, unrelated lines fade further so a dashed "used in" line never reads as feeding them. */
 .pipe-edge.is-dim { opacity: 0.18; }
+
+/* Map: why the open camera has no arrow (under the toggle). Hover card arrow line in one quiet colour. */
+.map-arrow-note { position: absolute; top: 40px; left: 8px; z-index: 3; margin: 0; max-width: min(320px, calc(100% - 64px)); padding: 3px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.mc-arrow, .mc-arrow.is-off { color: var(--text-3); }

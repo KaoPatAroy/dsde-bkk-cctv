@@ -115,6 +115,15 @@ export const GLOSSARY: Record<string, string> = {
   'photo / frame': 'one CCTV snapshot; "frame" in the results files',
   'tune / test half': 'the labelled photos were split in two: detector settings were picked on the tune half, and the verdict was judged only on the test half',
   '95% range': 'the range the value would likely fall in with a different sample of cameras (camera-level)',
+  'share gap': "the AI's share of visible vehicles minus people's, in percentage points; minus means the AI shows too few",
+  'count error': "the average miss in the count per photo, as a % of people's average count (0% = perfect)",
+  'boxes found / correct': "found = of the boxes people drew, the share the AI also drew; correct = of the boxes the AI drew, the share that match a person's box",
+  'small n': `${SMALL_N} or fewer cameras or photos in the group; read the number as a direction only`,
+  'AI only': 'numbers made by the AI detector alone, with no people check behind them',
+  'usable frames': 'photos that passed the quality check: not missing, blank, frozen or otherwise broken',
+  labeller: 'whoever draws the reference boxes or counts the vehicles on a photo; an "AI labeller" is an AI doing that job instead of a person',
+  silhouette: 'a 0 to 1 score of how clearly cameras fall into separate groups; about 0.3 means the groups overlap a lot',
+  'k-means vs Ward': 'two common ways to group similar cameras; "agree poorly" means they put many cameras in different groups',
 }
 
 /** Reasons in the check queue, faults first, with the words used in breakdown lines. */

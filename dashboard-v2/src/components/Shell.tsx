@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronRight, CircleHelp, CornerLeftUp, Search, X } from 'lucide-react'
@@ -7,7 +7,7 @@ import { useAtlas } from '../data/atlas'
 import { normaliseCameraQuery } from '../data/cameras'
 import { weekText } from '../lib/format'
 import { AI_NOT_VALIDATED, CLOCK_NOTE, GLOSSARY, METRIC_CLAIM, MISSING_NOTE, queueTitle, RAIN_NOTE } from '../lib/wording'
-import { cameraPath, crumbsFor } from '../routes'
+import { cameraLabel, cameraPath, crumbsFor } from '../routes'
 
 export function TopBar({ onHelp }: { onHelp: () => void }) {
   const { meta } = useAppData()
@@ -40,37 +40,102 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
   )
 }
 
+const MAX_SUGGESTIONS = 8
+
+/**
+ * Camera search with a live suggestion list (id, Thai name, district; up to 8). Digits match the camera
+ * number from the start (leading zeros and "CAM-" stripped by normaliseCameraQuery); other text matches
+ * the Thai name or district. Up/Down move, Enter opens the highlighted camera (or an exact number),
+ * Escape closes the list.
+ */
 function CameraSearch() {
   const { cameras } = useAppData()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
   const [message, setMessage] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(-1)
+
+  const suggestions = useMemo(() => {
+    const text = query.trim()
+    if (!text || !cameras) return []
+    const id = normaliseCameraQuery(text)
+    const list = id
+      ? cameras.list.filter((camera) => camera.cameraId.startsWith(id)).sort((a, b) => (a.cameraId === id ? -1 : b.cameraId === id ? 1 : a.cameraId.length - b.cameraId.length || Number(a.cameraId) - Number(b.cameraId)))
+      : cameras.list.filter((camera) => camera.nameTh.includes(text) || (camera.district ?? '').includes(text))
+    return list.slice(0, MAX_SUGGESTIONS)
+  }, [query, cameras])
+
+  const go = (cameraId: string) => {
+    if (!cameras) return
+    setMessage(null)
+    setQuery('')
+    setOpen(false)
+    setActive(-1)
+    navigate(cameraPath(cameras, cameraId))
+  }
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!query.trim()) return
-    const id = normaliseCameraQuery(query)
     if (!cameras) { setMessage('Camera list is still loading.'); return }
-    if (id && cameras.byId.has(id)) {
-      setMessage(null)
-      setQuery('')
-      navigate(cameraPath(cameras, id))
-      return
-    }
-    setMessage(id ? `No camera ${id} in this data (${cameras.list.length} cameras).` : 'Type a camera number, e.g. 150.')
+    if (open && active >= 0 && suggestions[active]) { go(suggestions[active].cameraId); return }
+    const id = normaliseCameraQuery(query)
+    if (id && cameras.byId.has(id)) { go(id); return }
+    setMessage(id ? `No camera ${id} in this data (${cameras.list.length} cameras).` : suggestions.length ? null : 'No camera matches. Type a camera number, e.g. 150, or part of its Thai name.')
   }
 
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      if (!suggestions.length) return
+      event.preventDefault()
+      setOpen(true)
+      setActive((current) => (event.key === 'ArrowDown' ? Math.min(suggestions.length - 1, current + 1) : Math.max(-1, current - 1)))
+    } else if (event.key === 'Escape') {
+      setOpen(false)
+      setActive(-1)
+    }
+  }
+
+  const showList = open && suggestions.length > 0
   return (
     <form className="camera-search" onSubmit={submit} role="search">
       <Search size={15} aria-hidden="true" />
       <input
         value={query}
-        onChange={(event) => { setQuery(event.target.value); setMessage(null) }}
+        onChange={(event) => { setQuery(event.target.value); setMessage(null); setOpen(true); setActive(-1) }}
+        onKeyDown={onKeyDown}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
         placeholder="Camera no."
-        aria-label="Find a camera by number"
-        inputMode="numeric"
+        aria-label="Find a camera by number or Thai name"
+        role="combobox"
+        aria-expanded={showList}
+        aria-controls="camera-suggest"
+        aria-autocomplete="list"
+        aria-activedescendant={showList && active >= 0 ? `camera-suggest-${active}` : undefined}
         aria-describedby={message ? 'camera-search-message' : undefined}
       />
+      {showList ? (
+        <ul id="camera-suggest" className="search-suggest" role="listbox" aria-label="Matching cameras">
+          {suggestions.map((camera, index) => (
+            <li
+              key={camera.cameraId}
+              id={`camera-suggest-${index}`}
+              role="option"
+              aria-selected={index === active}
+              className={index === active ? 'is-active' : ''}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => go(camera.cameraId)}
+            >
+              <span className="cam-id">{cameraLabel(camera.cameraId)}</span>
+              <span className="thai search-name">{camera.nameTh}</span>
+              <span className="thai search-district">{camera.district ?? 'District not available'}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {message ? <p id="camera-search-message" className="search-message" role="alert">{message}</p> : null}
     </form>
   )

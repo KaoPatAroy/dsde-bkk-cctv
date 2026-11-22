@@ -1,0 +1,124 @@
+# Dashboard v2 — "Bangkok CCTV Check"
+
+A second dashboard, built from scratch in `dashboard-v2/`, next to the current one in `dashboard/`
+(owned by the UI team, untouched). It shows real data only; the narrative lives in the slides.
+
+## Purpose
+
+Answer the revised topic (PROPOSAL A11) in story order, with computed one-line headlines:
+
+1. **Trust**: are the photos usable? (share of planned 10-minute slots with a usable photo)
+2. **Validation**: can the AI count? (people vs AI motorcycle counts; the pre-set rule verdict)
+3. **Action**: what to check, count by hand or audit next (Atlas, built from non-detector facts)
+
+Street types, rain hours and the road-class comparison are AI output, shown one level below Validation
+and badged "Exploratory · AI output, not validated".
+
+## Run
+
+```bash
+cd dashboard-v2
+npm.cmd ci                                        # Windows: npm.cmd (PowerShell blocks npm.ps1)
+npm.cmd run dev -- --port 5181 --strictPort       # http://localhost:5181
+npm.cmd run build                                 # tsc -b + vite build → dashboard-v2/dist
+```
+
+CI: job `dashboard_v2` in `.github/workflows/ci.yml` (runs when `dashboard-v2/**` or `dashboard/public/**` changes).
+
+## Data
+
+Read in place from `dashboard/public/` (`vite.config.ts`: `publicDir: '../dashboard/public'`), read-only,
+contract 0.6.0 (`data/contract/schema.md`). No copy, no contract change.
+
+| File | Used for |
+|---|---|
+| `meta.json` | data week, mock badge, analysis notes |
+| `cameras.json` | camera list, districts, usable share per camera, road class, AI shares (exploratory) |
+| `frame_quality.json` | slot index: district pooled share, loss reasons, heat strip, slot strip |
+| `findings.json` | rq0 headline, rq1 bands (people vs AI), verdict, camera health, coverage, where_ai_misses, rain_usable |
+| `model_eval.json` | pass rule, per-class and per-lighting metrics, `selected` (drives the not-validated tags) |
+| `camera_frames.json` + `frames/` | 28 Aug hourly photos with AI boxes |
+| `atlas.json` | the three work queues and caveats (optional: absent → nav item hidden, "not computed") |
+| `coverage_points.json` | approximate district markers for the data-gap queue (centre of each district's crash records) |
+| `street_types.json`, `rain_effect.json` | exploratory views |
+
+Not used: `camera_hourly_mix.json` (3 MB; nothing on screen needs it yet), `survey_priority.json` (the atlas
+carries `survey_rank`), `thumbs/`.
+
+## Routes and drill tree (HashRouter; the URL holds the state)
+
+```
+/                                     Overview: 3 question cards + crash-record coverage line
+/trust                                City: headline, level counts, district list (dot + camera range), loss reasons, map
+/trust/:district                      District: its cameras (dot on 0–100%), map zoomed to them
+/trust/:district/:camera              Camera: 7-day × 16-hour heat strip, loss reasons, health notes, atlas link, 28 Aug photos
+/trust/:district/:camera/:date        Day: 10-minute slot strip, lost-slot runs, photos when the date is 28 Aug
+/validation                           All: verdict + pass rule, people vs AI by band (dumbbell), per-class table
+/validation/band/:band                Band (dawn/day/dusk/night/all): "1 in N", dumbbell with ranges, per-class by lighting
+/validation/band/day/road             Road type: AI finds about X of every 10 (dot + 95% range, n cameras); also rain/dry
+/validation/exploratory/:tab          street-types | rain | road-class (all AI output, not validated)
+/atlas?queue=&item=                   Atlas: queue tabs, list (2/3) + synced map, reasons, caveats, CSV
+```
+
+The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
+every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects
+to its canonical URL. Camera search strips leading zeros (`0150` → `150`); unknown numbers get a friendly
+message. The example-photo level with human vs AI boxes is not in the data, so it is not shown.
+
+## Chart per data job
+
+| Level | Chart | Why |
+|---|---|---|
+| Trust city / district | dot on a fixed 0–100% axis, light bar = camera range, n as text | usable share is a rate; no area encoding |
+| Trust camera | calendar heat strip, 7 days × 16 hours, category per hour | missing / blank / frozen / other are distinct (pattern + colour), "no planned slot" differs from missing |
+| Trust day | categorical 10-minute slot strip | each block is one planned slot; hover shows the file-name time |
+| Validation all / band | dumbbell: filled dot = people, hollow ring = AI, bars = 95% range | paired comparison with uncertainty |
+| Road type | sorted dot + 95% range, per-10 scale, n cameras | ratio with uncertainty |
+| Street types | 100% composition bar | composition of shares |
+| Rain hours | dry vs rain dumbbell + rain − dry pp with range | paired comparison |
+| Road class | strip plot (one dot per camera) + median | camera is the unit of analysis |
+| Atlas | list with reason chips + synced mini map | list is the work order; map is context |
+
+## Design tokens ("soft canvas", light only)
+
+Defined on `:root` in `dashboard-v2/src/styles.css`.
+
+| Token | Value | Use |
+|---|---|---|
+| `--bg` | `#f3f4f6` | page |
+| `--card` / `--border` | `#ffffff` / `#e5e7eb` | cards (radius 14px, hairline border) |
+| `--text` / `--text-2` / `--text-3` | `#111827` / `#374151` / `#6b7280` | hierarchy |
+| `--accent` / `--accent-strong` / `--accent-soft` | `#2563eb` / `#1d4ed8` / `#dbeafe` | the one accent: links, AI marks, selection |
+| `--people` | `#374151` | people marks (filled) vs AI (hollow blue) |
+| `--ok` / `--warn` / `--bad` | `#15803d` / `#b45309` / `#b91c1c` | status only, always with an icon or text |
+| slot categories | blue (usable), grey hatch (missing), light grey (blank), amber dotted (frozen), red (other) | heat and slot strips |
+
+Font: IBM Plex Sans Thai 400/500/600 (`@fontsource`). Motion (`motion/react`): drill slide/fade 220 ms,
+map fly-to on selection, one-time count-up of headline numbers, chart marks tween on change;
+`MotionConfig reducedMotion="user"` and the count-up honour prefers-reduced-motion.
+
+## Decisions
+
+- **Logic ported, UI not**: `roundHalfUp`, `readinessLevel` (classifies on the value rounded to 0.1),
+  READINESS 95/85, formatters, `fetchJsonCached`, and the Raw → camel mappers come from branch
+  `ui/82-atlas-redesign`. One percent formatter (`formatPercent`, half-up, one decimal); JSON precomputed
+  values (`rq0.usable_pct`, `ai_ready_pct`) are shown as given.
+- **AI tags**: `model_eval.selected !== true` → every AI number carries "AI output — not validated" and the
+  top bar shows the same status; AI shares carry "Share of visible detected vehicles in usable frames."
+- **Slots**: `frame_quality.ts` is the capture time, so a slot is the 10-minute bucket holding it
+  (no collisions in this data). Buckets with no row are "no planned slot", never "missing".
+- **District markers** (data-gap queue) are the centre of that district's crash records, labelled approximate.
+- **Map**: OpenFreeMap positron (`https://tiles.openfreemap.org/styles/positron`, no key, attribution shown);
+  if the style cannot load, a plain background with camera dots is shown instead.
+- **Libraries**: as pinned in the task, except d3-hierarchy, d3-selection, d3-transition, d3-shape and
+  d3-interpolate are not installed: React owns the DOM, `motion` does the tweens, and no treemap is used
+  (a rate is not an area). `@types/geojson` is pinned for the map types.
+- **Rain wording**: the meta note for rain is not shown verbatim (it uses the word "effect"); the page states
+  the comparison as a computed sentence plus "Association in this data week, not a causal effect."
+- **Desktop first** (≥1280, checked at 1440×900 and 1024×768). Phone/tablet layouts stack but are not polished.
+
+## Known gaps
+
+- Phone/tablet not polished; the main JS chunk is ~1.6 MB (MapLibre), not code-split yet.
+- No example photo with human vs AI boxes (not in the data).
+- Hourly photos exist only for 28 Aug.

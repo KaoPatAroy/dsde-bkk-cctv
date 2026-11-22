@@ -99,7 +99,7 @@ export const SOURCE_LABELS: Record<string, string> = {
   A4: 'OTP 2022 sensor match',
   A4b: 'Crash-record coverage',
   A4c: 'Crash records vs snapshot hours',
-  A9: 'People vs AI check by road type',
+  A9: 'People vs AI check by road class',
 }
 
 /** Abbreviations and terms, expanded on first use or in a glossary tip. */

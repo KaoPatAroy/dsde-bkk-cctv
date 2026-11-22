@@ -42,7 +42,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   const ratioText = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
   const camerasText = band.nCameras != null ? <>{band.nCameras} cameras</> : <>cameras: <NotAvailable /></>
   const phrase = countRatioPhrase(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
-  const population = bandName === 'all' ? 'all human-labelled frames, findings.json' : `all human-labelled ${label.toLowerCase()} frames, findings.json`
+  const population = bandName === 'all' ? 'all human-labelled frames' : `all human-labelled ${label.toLowerCase()} frames`
   const repeatNote = bandName === 'all' && band.nCameras != null && band.nCameras < band.nFrames ? ' Some cameras have more than one labelled frame (in different light bands).' : ''
 
   return (
@@ -87,7 +87,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
         <Card>
           <CardHeader
             title={bandName === 'day' && modelEval?.testDayFrames != null ? `Per class · test half: ${modelEval.testDayFrames} day frames` : `Per class · test half, ${label.toLowerCase()} frames only`}
-            sub={`Not the ${band.nFrames} frames above: only the test half (blind human boxes, model_eval.json by_lighting), ${label.toLowerCase()} frames only${bandName === 'day' ? '' : '; how many frames that is is not in model_eval.json'}. ${bandName === 'day' ? 'Technical shows Found and Correct over the whole test half, not split by light, so those two columns differ there; share and count match. ' : ''}Small numbers: read as a direction only. The pass rule is judged on day frames only.`}
+            sub={`Not the ${band.nFrames} frames above: only the test half (blind human boxes), ${label.toLowerCase()} frames only${bandName === 'day' ? '' : '; how many frames that is is not in the results file'}. ${bandName === 'day' ? 'Technical shows Found and Correct over the whole test half, not split by light, so those two columns differ there; share and count match. ' : ''}Small numbers: read as a direction only. The pass rule is judged on day frames only.`}
             aside={<AiTag compact />}
           />
           <ClassTable rows={lighting} withRule={false} countLabel="% of people's count" />
@@ -100,10 +100,10 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
       {bandName === 'day' ? (
         <Card className="exploratory-entry">
-          <Link to={validationPath('day', true)} className="explore-link">Where does the AI miss? By road type<ArrowRight size={16} aria-hidden="true" /></Link>
+          <Link to={validationPath('day', true)} className="explore-link">Where does the AI miss? By road class<ArrowRight size={16} aria-hidden="true" /></Link>
         </Card>
       ) : (
-        <Note>The road-type breakdown is computed for day frames only.</Note>
+        <Note>The road-class breakdown is computed for day frames only.</Note>
       )}
       </div>
     </div>

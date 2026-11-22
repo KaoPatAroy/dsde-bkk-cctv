@@ -129,7 +129,7 @@ function RainView() {
         <Card>
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
-            sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras, as reported in rain_effect.json${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
+            sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
             aside={<><ExploratoryBadge /><AiTag compact /></>}
           />
           <div className="track-list">
@@ -169,7 +169,7 @@ function RainView() {
 
       {rainUsable ? (
         <Card>
-          <CardHeader title="Usable photos in rain hours" sub={`Not AI output: the photo quality check only. Same camera and hour, rain minus dry. Cameras as reported in findings.json (rain_usable)${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? `: a different camera set from the AI comparison above (${allRow.nCameras} in rain_effect.json)` : ''}.`} />
+          <CardHeader title="Usable photos in rain hours" sub={<span title="Sources: findings.json rain_usable; rain_effect.json">{`Not AI output: the photo quality check only. Same camera and hour, rain minus dry.${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? ` A different camera set from the AI comparison above (${rainUsable.nCameras} here, ${allRow.nCameras} there).` : ''}`}</span>} />
           <p className="headline-sentence">
             Median {ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}, mean {ppText(rainUsable.meanPercentagePoints) ?? <NotAvailable />}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}. pp = percentage points.
           </p>

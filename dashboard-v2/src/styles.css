@@ -707,6 +707,7 @@ a.kpi-open:hover { text-decoration: none; }
 .tag-ai { background: var(--accent-faint); color: var(--accent-strong); border-color: var(--accent-soft); }
 .tag-compact { padding: 0 8px; }
 .tag-small-n { margin-left: 4px; vertical-align: middle; }
+.kpi-note { font-size: var(--fs-xs); color: var(--text-3); margin: -2px 0 0; }
 .track-n .tag-small-n { height: 18px; padding: 0 6px; }
 .detector-list { font-size: var(--fs-xs); color: var(--text-2); margin-top: 6px; }
 .kpi-flag .tag-ai { padding: 0 8px; font-size: var(--fs-xs); }

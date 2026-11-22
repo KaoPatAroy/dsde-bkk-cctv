@@ -22,6 +22,17 @@ function groupLabel(row: AiMissGroup) {
 }
 
 /** Rows are links only when `linkTo` names a detail page; otherwise they carry no hover affordance. */
+/**
+ * One line on what a group of miss rows covers, against the day band's cameras (findings, day band).
+ * Rain + dry adding up to the day cameras means every labelled day frame sits in one of them.
+ */
+export function missPopulation(rows: AiMissGroup[], dayCameras: number | null | undefined, what: string): string {
+  const sum = rows.reduce((total, row) => total + (row.nCameras ?? 0), 0)
+  if (dayCameras == null || !rows.length) return 'Population as reported in the results file.'
+  if (sum === dayCameras) return `These rows split the ${dayCameras} cameras with a labelled day frame by ${what}; they add up to ${dayCameras}, not to all 100 cameras.`
+  return `These rows cover ${sum} of the ${dayCameras} cameras with a labelled day frame; other ${what === 'rain at the nearest gauge' ? 'groups' : 'road classes'} are not in the results file.`
+}
+
 export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: string }) {
   const sorted = [...rows].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))
   return (
@@ -61,6 +72,7 @@ export function ValidationRoad() {
   const road = rows.filter((row) => row.groupType === 'road_class')
   const rain = rows.filter((row) => row.groupType === 'rain')
   const worst = [...road].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))[0]
+  const dayCameras = findings.data.bands.find((band) => band.band === 'day')?.nCameras
 
   return (
     <div className="fit-page">
@@ -75,6 +87,7 @@ export function ValidationRoad() {
         <Card>
           <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <MissRows rows={road} />
+          <p className="table-notes">{missPopulation(road, dayCameras, 'road class')}</p>
           <MetricClaim />
         </Card>
       ) : null}
@@ -82,6 +95,7 @@ export function ValidationRoad() {
         <Card>
           <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <MissRows rows={rain} />
+          <p className="table-notes">{missPopulation(rain, dayCameras, 'rain at the nearest gauge')}</p>
           <Note>{RAIN_NOTE}</Note>
           <MetricClaim />
         </Card>

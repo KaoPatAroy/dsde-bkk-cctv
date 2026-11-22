@@ -1,5 +1,5 @@
 // Validation: question → one answer line → KPI strip → one job per sub-view (?view=):
-// Verdict · By time of day · By road type · Technical. Each view fits 1440×900.
+// Verdict · By time of day · By road class · Technical. Each view fits 1440×900.
 import { Link } from 'react-router-dom'
 import { ArrowRight, XCircle } from 'lucide-react'
 import { useAppData } from '../../AppData'
@@ -13,12 +13,12 @@ import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, useSubView }
 import { DotRow, MiniDumbbell } from '../../components/micro'
 import { AbsentBlock, AiTag, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { BandTrack, ClassTable, ClassTableNotes, PassRuleCaption, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
-import { MissRows, ofTen } from './ValidationRoad'
+import { MissRows, missPopulation, ofTen } from './ValidationRoad'
 
 const VIEWS = [
   { id: 'verdict', label: 'Verdict' },
   { id: 'time', label: 'By time of day' },
-  { id: 'road', label: 'By road type' },
+  { id: 'road', label: 'By road class' },
   { id: 'technical', label: 'Technical' },
 ] as const
 type ViewId = (typeof VIEWS)[number]['id']
@@ -39,7 +39,7 @@ export function ValidationAll() {
   const lightBands = bands.filter((band) => band.band !== 'all')
   const bandCameraSum = lightBands.reduce((sum, band) => sum + (band.nCameras ?? 0), 0)
   const populationNote = allBand
-    ? `Population: all ${allBand.nFrames} human-labelled frames (findings.json), split by light.${allBand.nCameras != null && bandCameraSum > allBand.nCameras ? ` Band cameras add up to ${bandCameraSum}; All bands counts ${allBand.nCameras} distinct cameras: some cameras appear in more than one band.` : ''}`
+    ? `Population: all ${allBand.nFrames} human-labelled frames, split by light.${allBand.nCameras != null && bandCameraSum > allBand.nCameras ? ` Band cameras add up to ${bandCameraSum}; All bands counts ${allBand.nCameras} distinct cameras: some cameras appear in more than one band.` : ''}`
     : null
   const misses = findings.data?.whereAiMisses ?? []
   const road = misses.filter((row) => row.groupType === 'road_class')
@@ -90,7 +90,7 @@ export function ValidationAll() {
             flag={<AiTag compact />}
           />
           <KpiTile
-            label={worstRoad ? `On ${roadClassLabel(worstRoad.group).toLowerCase()}s` : 'By road type'}
+            label={worstRoad ? `On ${roadClassLabel(worstRoad.group).toLowerCase()}s` : 'By road class'}
             value={worstRoad?.ratio != null ? `about ${ofTen(worstRoad.ratio)} of 10` : findings.status === 'loading' ? '…' : <NotAvailable />}
             meta={worstRoad ? `motorcycles found · ${worstRoad.nCameras ?? '…'} cameras · exploratory` : undefined}
             onClick={() => setView('road')}
@@ -98,6 +98,7 @@ export function ValidationAll() {
             flag={<AiTag compact />}
           />
         </KpiStrip>
+        {day && ratio ? <p className="kpi-note">{`Two different measures: the share compares motorcycles with all visible vehicles (people ${percentText(day.humanMotorcycleSharePercentage)}, AI ${percentText(day.aiMotorcycleSharePercentage)}); the count ratio compares motorcycles per photo (the AI finds about 1 of every ${ratio} that people count).`}</p> : null}
         <SubNav views={VIEWS} current={view} onChange={setView} label="Validation view" />
       </div>
 
@@ -116,8 +117,8 @@ export function ValidationAll() {
               {verdict ? ` An AI labeller was also tested and ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}.` : null}
             </p>
             {verdict ? (
-              <p className="detector-list">
-                {`Detectors tested: ${verdict.detectorsTested} (findings.json). model_eval.json names only the one chosen on the tune half (${modelEval?.config ?? 'not available'}).`}
+              <p className="detector-list" title="Sources: findings.json rq1_verdict and fix_attempts; model_eval.json config">
+                {`Detectors tested: ${verdict.detectorsTested}. The results name only the one chosen on the tune half (${modelEval?.config ?? 'not available'}).`}
                 {calibrated.length ? ` The calibration fixes afterwards were run on ${calibrated.length} detector setups: ${calibrated.map(setupName).join(', ')}.` : ''}
               </p>
             ) : null}
@@ -165,8 +166,8 @@ export function ValidationAll() {
         <Panel className="fit-grow pane-card" title="Where the AI misses most (day frames)" sub="AI motorcycle count ÷ people's count, per 10; bar = 95% range. A lead, not a finding." tools={<><ExploratoryBadge /><AiTag compact /></>} to={validationPath('day', true)} toLabel="Open road-type detail">
           <div className="pane-scroll">
             {misses.length === 0 && findings.status === 'ready' ? <NotAvailable>Not computed in this data.</NotAvailable> : null}
-            {road.length ? <><h3 className="mini-title">By road class</h3><MissRows rows={road} linkTo={validationPath('day', true)} /></> : null}
-            {rain.length ? <><h3 className="mini-title">By rain at the nearest gauge</h3><MissRows rows={rain} linkTo={validationPath('day', true)} /><Note>{RAIN_NOTE}</Note></> : null}
+            {road.length ? <><h3 className="mini-title">By road class</h3><MissRows rows={road} linkTo={validationPath('day', true)} /><p className="table-notes">{missPopulation(road, day?.nCameras, 'road class')}</p></> : null}
+            {rain.length ? <><h3 className="mini-title">By rain at the nearest gauge</h3><MissRows rows={rain} linkTo={validationPath('day', true)} /><p className="table-notes">{missPopulation(rain, day?.nCameras, 'rain at the nearest gauge')}</p><Note>{RAIN_NOTE}</Note></> : null}
             <MetricClaim />
           </div>
         </Panel>

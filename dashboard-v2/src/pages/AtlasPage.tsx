@@ -112,6 +112,10 @@ export function AtlasPage() {
   if ((queueParam && queueParam !== queue.id) || (itemId && !selected) || (reasonParam && !reasonFilter)) {
     return <Navigate to={atlasPath(queue.id, selected?.id)} replace />
   }
+  // An item the active reason filter hides is dropped, so list and detail always agree.
+  if (selected && reasonFilter && !selected.reasons.some((reason) => reason.code === reasonFilter)) {
+    return <Navigate to={`${atlasPath(queue.id)}&reason=${encodeURIComponent(reasonFilter)}`} replace />
+  }
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (visible.length === 0) return
@@ -164,7 +168,7 @@ export function AtlasPage() {
           {stat ? (
             <KpiStrip cols={3}>
               <KpiTile
-                label="Crash records outside the snapshot schedule"
+                label="Records outside snapshot hours"
                 value={stat.value != null ? fractionToPercent(stat.value) : <NotAvailable />}
                 meta={stat.ci95 ? `95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])} · ${stat.nCameras ?? '…'} cameras` : undefined}
                 tip={stat.text}

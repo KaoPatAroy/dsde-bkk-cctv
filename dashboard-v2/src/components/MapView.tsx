@@ -1,0 +1,293 @@
+// Light basemap (OpenFreeMap positron, no API key) with camera dots. Falls back to a plain background
+// with dots when the style cannot be loaded. Selection flies to the point; focus changes fit the bounds.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AttributionControl,
+  LngLatBounds,
+  Map as MaplibreMap,
+  NavigationControl,
+  Popup,
+  setWorkerUrl,
+  type ErrorEvent,
+  type ExpressionSpecification,
+  type GeoJSONSource,
+  type MapLayerMouseEvent,
+  type StyleSpecification,
+} from 'maplibre-gl'
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
+import type { FeatureCollection, Point } from 'geojson'
+import { useReducedMotion } from 'motion/react'
+
+setWorkerUrl(workerUrl)
+
+export type MapTone = 'high' | 'medium' | 'low' | 'neutral' | 'accent' | 'muted'
+
+export interface MapPoint {
+  id: string
+  latitude: number
+  longitude: number
+  tone: MapTone
+  /** Plain text for the hover label (includes the status text, so colour is never the only cue). */
+  label: string
+}
+
+export const TONE_COLORS: Record<MapTone, string> = {
+  high: '#15803D',
+  medium: '#B45309',
+  low: '#B91C1C',
+  neutral: '#4B5563',
+  accent: '#2563EB',
+  muted: '#9CA3AF',
+}
+
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
+const ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
+const BANGKOK: [number, number] = [100.54, 13.76]
+
+let stylePromise: Promise<StyleSpecification> | null = null
+function loadStyle(): Promise<StyleSpecification> {
+  if (!stylePromise) {
+    const controller = new AbortController()
+    const timer = window.setTimeout(() => controller.abort(), 6000)
+    stylePromise = fetch(STYLE_URL, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`style ${response.status}`)
+        return response.json() as Promise<StyleSpecification>
+      })
+      .finally(() => window.clearTimeout(timer))
+      .catch((error: unknown) => {
+        stylePromise = null
+        throw error
+      })
+  }
+  return stylePromise
+}
+
+interface MapViewProps {
+  points: MapPoint[]
+  selectedId?: string | null
+  hoveredId?: string | null
+  /** Ids to frame; the map fits these whenever the set changes. Empty = all points. */
+  focusIds?: string[]
+  onSelect?: (id: string) => void
+  onHover?: (id: string | null) => void
+  ariaLabel: string
+  height?: number | string
+}
+
+function toGeoJson(points: MapPoint[]): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: points.map((point, index) => ({
+      type: 'Feature',
+      id: index,
+      properties: { pid: point.id, tone: point.tone, label: point.label },
+      geometry: { type: 'Point', coordinates: [point.longitude, point.latitude] },
+    })),
+  }
+}
+
+export function MapView(props: MapViewProps) {
+  const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
+  const [style, setStyle] = useState<StyleSpecification | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    loadStyle()
+      .then((loaded) => { if (!cancelled) { setStyle(loaded); setMode('map') } })
+      .catch(() => { if (!cancelled) setMode('fallback') })
+    return () => { cancelled = true }
+  }, [])
+
+  return (
+    <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
+      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} /> : null}
+      {mode === 'fallback' ? <FallbackDots {...props} /> : null}
+      {mode === 'loading' ? <div className="map-loading">Loading map…</div> : null}
+    </div>
+  )
+}
+
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail }: MapViewProps & { style: StyleSpecification; onFail: () => void }) {
+  const container = useRef<HTMLDivElement>(null)
+  const mapRef = useRef<MaplibreMap | null>(null)
+  const [loaded, setLoaded] = useState(false)
+  const reduce = useReducedMotion()
+  const callbacks = useRef({ onSelect, onHover })
+  callbacks.current = { onSelect, onHover }
+  const indexById = useMemo(() => new Map(points.map((point, index) => [point.id, index])), [points])
+  const indexRef = useRef(indexById)
+  indexRef.current = indexById
+
+  useEffect(() => {
+    if (!container.current) return
+    const map = new MaplibreMap({
+      container: container.current,
+      style,
+      center: BANGKOK,
+      zoom: 10.5,
+      attributionControl: false,
+      cooperativeGestures: false,
+      dragRotate: false,
+      pitchWithRotate: false,
+    })
+    map.addControl(new AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), 'bottom-right')
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+    map.touchZoomRotate.disableRotation()
+    mapRef.current = map
+    let didLoad = false
+    const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
+
+    map.on('error', (event: ErrorEvent) => {
+      // Tile errors after load keep the background; only a failed style falls back.
+      if (!didLoad && !map.isStyleLoaded()) {
+        console.warn('Map style failed, using plain background', event.error?.message)
+        onFail()
+      }
+    })
+
+    map.on('load', () => {
+      didLoad = true
+      map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
+      map.addLayer({
+        id: 'points-halo',
+        type: 'circle',
+        source: 'points',
+        paint: {
+          'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 13, ['boolean', ['feature-state', 'hover'], false], 10, 0],
+          'circle-color': '#2563EB',
+          'circle-opacity': 0.18,
+          'circle-radius-transition': { duration: reduce ? 0 : 200 },
+        },
+      })
+      map.addLayer({
+        id: 'points',
+        type: 'circle',
+        source: 'points',
+        paint: {
+          'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 7.5, ['boolean', ['feature-state', 'hover'], false], 7, 5],
+          'circle-color': ['match', ['get', 'tone'], ...Object.entries(TONE_COLORS).flat(), '#4B5563'] as unknown as ExpressionSpecification,
+          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#111827', '#FFFFFF'],
+          'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5],
+          'circle-radius-transition': { duration: reduce ? 0 : 200 },
+        },
+      })
+      map.on('mousemove', 'points', (event: MapLayerMouseEvent) => {
+        const feature = event.features?.[0]
+        if (!feature) return
+        map.getCanvas().style.cursor = 'pointer'
+        callbacks.current.onHover?.(String(feature.properties?.pid))
+        popup.setLngLat((feature.geometry as Point).coordinates as [number, number]).setText(String(feature.properties?.label ?? '')).addTo(map)
+      })
+      map.on('mouseleave', 'points', () => {
+        map.getCanvas().style.cursor = ''
+        callbacks.current.onHover?.(null)
+        popup.remove()
+      })
+      map.on('click', 'points', (event: MapLayerMouseEvent) => {
+        const feature = event.features?.[0]
+        if (feature) callbacks.current.onSelect?.(String(feature.properties?.pid))
+      })
+      setLoaded(true)
+    })
+
+    return () => {
+      popup.remove()
+      map.remove()
+      mapRef.current = null
+    }
+    // Map is created once; props are applied by the effects below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // Data
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    ;(map.getSource('points') as GeoJSONSource | undefined)?.setData(toGeoJson(points))
+  }, [points, loaded])
+
+  // Feature state: selected + hovered
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    map.removeFeatureState({ source: 'points' })
+    const selectedIndex = selectedId != null ? indexById.get(selectedId) : undefined
+    const hoveredIndex = hoveredId != null ? indexById.get(hoveredId) : undefined
+    if (selectedIndex != null) map.setFeatureState({ source: 'points', id: selectedIndex }, { selected: true })
+    if (hoveredIndex != null) map.setFeatureState({ source: 'points', id: hoveredIndex }, { hover: true })
+  }, [selectedId, hoveredId, indexById, loaded, points])
+
+  // Framing: fit the focus set when it changes; fly to the selection when it changes.
+  const focusKey = (focusIds ?? []).join('|') + `#${points.length}`
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    const focus = focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points
+    if (focus.length === 0) return
+    const duration = reduce ? 0 : 700
+    if (focus.length === 1) {
+      map.flyTo({ center: [focus[0].longitude, focus[0].latitude], zoom: 14.5, duration, essential: true })
+      return
+    }
+    const bounds = new LngLatBounds()
+    focus.forEach((point) => bounds.extend([point.longitude, point.latitude]))
+    map.fitBounds(bounds, { padding: 48, maxZoom: 14.5, duration })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusKey, loaded])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded || !selectedId) return
+    const point = points.find((candidate) => candidate.id === selectedId)
+    if (!point) return
+    const inView = map.getBounds().contains([point.longitude, point.latitude])
+    if (inView && map.getZoom() >= 12) return
+    map.flyTo({ center: [point.longitude, point.latitude], zoom: Math.max(map.getZoom(), 13.5), duration: reduce ? 0 : 700, essential: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedId, loaded])
+
+  return <div ref={container} className="map-canvas" />
+}
+
+/** No tiles: plain background, dots placed by an equirectangular projection of the points' bounds. */
+function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover }: MapViewProps) {
+  const focus = focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points
+  const frame = focus.length > 0 ? focus : points
+  const lats = frame.map((point) => point.latitude)
+  const lons = frame.map((point) => point.longitude)
+  const pad = 0.004
+  const minLat = Math.min(...lats) - pad
+  const maxLat = Math.max(...lats) + pad
+  const minLon = Math.min(...lons) - pad
+  const maxLon = Math.max(...lons) + pad
+  const x = (lon: number) => ((lon - minLon) / (maxLon - minLon || 1)) * 100
+  const y = (lat: number) => (1 - (lat - minLat) / (maxLat - minLat || 1)) * 100
+  return (
+    <div className="map-fallback">
+      <svg viewBox="-4 -4 108 108" preserveAspectRatio="xMidYMid meet" className="map-fallback-svg">
+        {points.map((point) => {
+          const active = point.id === selectedId || point.id === hoveredId
+          return (
+            <circle
+              key={point.id}
+              cx={x(point.longitude)}
+              cy={y(point.latitude)}
+              r={active ? 1.8 : 1.2}
+              fill={TONE_COLORS[point.tone]}
+              stroke={point.id === selectedId ? '#111827' : '#fff'}
+              strokeWidth={0.4}
+              onMouseEnter={() => onHover?.(point.id)}
+              onMouseLeave={() => onHover?.(null)}
+              onClick={() => onSelect?.(point.id)}
+              style={{ cursor: 'pointer' }}
+            >
+              <title>{point.label}</title>
+            </circle>
+          )
+        })}
+      </svg>
+      <p className="map-fallback-note">Basemap unavailable: showing camera positions only.</p>
+    </div>
+  )
+}

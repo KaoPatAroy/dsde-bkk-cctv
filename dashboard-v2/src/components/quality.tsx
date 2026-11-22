@@ -1,7 +1,8 @@
 // Completeness views: camera × day heat strip (hour cells) and the 10-minute slot strip for one day.
 // Missing, blank, frozen and other faults are distinct categories; each has a pattern or glyph as well as
 // a colour, and "no planned slot" is not the same as "missing".
-import { Link } from 'react-router-dom'
+import { useId, useState, type KeyboardEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
 import { dayText, hourText, percentText, usableText } from '../lib/format'
@@ -42,70 +43,158 @@ function hourTitle(date: string, cell: ReturnType<typeof hourCells>[number]) {
   return `${dayText(date)} ${hourText(cell.hour)}: ${cell.usable} of ${cell.planned} slots usable${lost.length ? ` · ${lost.join(', ')}` : ''}`
 }
 
-/** 7 days × 16 hours. Each row links to that day's slot strip. */
+function clamp(value: number, low: number, high: number) {
+  return Math.max(low, Math.min(high, value))
+}
+
+/**
+ * 7 days × 16 hours. The cell grid is one tab stop: arrow keys move the active cell, Enter opens that day,
+ * and the line under the grid states the active cell (keyboard and hover alike, not title-only).
+ */
 export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string) => string }) {
+  const navigate = useNavigate()
+  const id = useId()
+  const [active, setActive] = useState<{ row: number; col: number } | null>(null)
+  const rows = dates.map((date) => ({ date, day: quality?.days.get(date), cells: hourCells(quality?.days.get(date)) }))
+  const current = active ? rows[active.row] : null
+  const detail = current && active ? hourTitle(current.date, current.cells[active.col]) : 'Use the arrow keys or hover a cell for its detail; Enter or click opens the day.'
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const position = active ?? { row: 0, col: 0 }
+    const moves: Record<string, [number, number]> = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }
+    if (moves[event.key]) {
+      event.preventDefault()
+      const [dr, dc] = active ? moves[event.key] : [0, 0]
+      setActive({ row: clamp(position.row + dr, 0, rows.length - 1), col: clamp(position.col + dc, 0, HOURS.length - 1) })
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      setActive({ row: position.row, col: event.key === 'Home' ? 0 : HOURS.length - 1 })
+    } else if (event.key === 'Enter' && active) {
+      event.preventDefault()
+      navigate(dayHref(rows[active.row].date))
+    }
+  }
+
   return (
-    <div className="heat-strip" role="table" aria-label="Usable photos by day and hour">
-      <div className="heat-row heat-head" role="row">
-        <span className="heat-day" role="columnheader">Day</span>
-        <div className="heat-cells" role="presentation">
-          {HOURS.map((hour) => <span key={hour} className="heat-hour" role="columnheader">{String(hour).padStart(2, '0')}</span>)}
+    <div className="heat-strip">
+      <div className="heat-row heat-head" aria-hidden="true">
+        <span className="heat-day">Day</span>
+        <div className="heat-cells">
+          {HOURS.map((hour) => <span key={hour} className="heat-hour">{String(hour).padStart(2, '0')}</span>)}
         </div>
-        <span className="heat-total" role="columnheader">Usable</span>
+        <span className="heat-total">Usable</span>
       </div>
-      {dates.map((date) => {
-        const day = quality?.days.get(date)
-        const cells = hourCells(day)
-        const pct = day && day.planned > 0 ? (day.counts.ok / day.planned) * 100 : null
-        return (
-          <Link key={date} to={dayHref(date)} className="heat-row heat-link" role="row" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
-            <span className="heat-day" role="rowheader">{dayText(date, true)}</span>
-            <div className="heat-cells" role="presentation">
-              {cells.map((cell) => (
-                <span key={cell.hour} className={`heat-cell cat-${cell.category}`} title={hourTitle(date, cell)} role="cell">
-                  {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count">{cell.usable}/{cell.planned}</span> : null}
+      <div className="heat-body">
+        <div className="heat-labels">
+          {rows.map(({ date, day }) => (
+            <Link key={date} to={dayHref(date)} className="heat-day heat-day-link" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
+              {dayText(date, true)}
+            </Link>
+          ))}
+        </div>
+        <div
+          className="heat-grid"
+          role="grid"
+          tabIndex={0}
+          aria-label="Usable photos by day and hour. Arrow keys move, Enter opens the day."
+          aria-activedescendant={active ? `${id}-${active.row}-${active.col}` : undefined}
+          onKeyDown={onKeyDown}
+          onFocus={() => { if (!active) setActive({ row: 0, col: 0 }) }}
+          onMouseLeave={() => setActive(null)}
+        >
+          {rows.map(({ date, cells }, rowIndex) => (
+            <div key={date} className="heat-cells" role="row">
+              {cells.map((cell, colIndex) => (
+                <span
+                  key={cell.hour}
+                  id={`${id}-${rowIndex}-${colIndex}`}
+                  role="gridcell"
+                  aria-label={hourTitle(date, cell)}
+                  className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
+                  onMouseEnter={() => setActive({ row: rowIndex, col: colIndex })}
+                  onClick={() => navigate(dayHref(date))}
+                >
+                  {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count" aria-hidden="true">{cell.usable}/{cell.planned}</span> : null}
                 </span>
               ))}
             </div>
-            <span className="heat-total num" role="cell">{pct == null ? 'Not available' : usableText(pct)}</span>
-          </Link>
-        )
-      })}
+          ))}
+        </div>
+        <div className="heat-totals" aria-hidden="true">
+          {rows.map(({ date, day }) => (
+            <span key={date} className="heat-total num">{day && day.planned > 0 ? usableText((day.counts.ok / day.planned) * 100) : 'Not available'}</span>
+          ))}
+        </div>
+      </div>
+      <p className="cell-detail" aria-live="polite">{detail}</p>
     </div>
   )
 }
 
-/** One day's 10-minute slots (06:00–21:59 buckets). */
+function slotLabel(day: DayQuality, index: number) {
+  const slot = day.slots[index]
+  const hour = String(HOURS[Math.floor(index / SLOTS_PER_HOUR)]).padStart(2, '0')
+  const minute = String((index % SLOTS_PER_HOUR) * 10).padStart(2, '0')
+  if (!slot) return `${hour}:${minute} slot · no planned slot`
+  return `${hour}:${minute} slot · ${CATEGORY_LABELS[categoryOf(slot.status)]} · file-name time ${slot.ts.slice(11, 19)}`
+}
+
+/** One day's 10-minute slots (06:00–21:59 buckets). One tab stop; arrows move, the line below states the slot. */
 export function SlotStrip({ day }: { day: DayQuality }) {
+  const id = useId()
+  const [active, setActive] = useState<number | null>(null)
+  const last = day.slots.length - 1
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: SLOTS_PER_HOUR, ArrowUp: -SLOTS_PER_HOUR }
+    if (steps[event.key] != null) {
+      event.preventDefault()
+      setActive((current) => (current == null ? 0 : clamp(current + steps[event.key], 0, last)))
+    } else if (event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      setActive(event.key === 'Home' ? 0 : last)
+    }
+  }
+
   return (
-    <div className="slot-strip" role="list" aria-label={`10-minute slots on ${dayText(day.date)}`}>
-      {HOURS.map((hour, hourIndex) => (
-        <div key={hour} className="slot-hour" role="presentation">
-          <span className="slot-hour-label">{String(hour).padStart(2, '0')}</span>
-          <div className="slot-hour-cells">
-            {day.slots.slice(hourIndex * SLOTS_PER_HOUR, (hourIndex + 1) * SLOTS_PER_HOUR).map((slot, index) => {
-              const category = categoryOf(slot?.status)
-              const minute = String(index * 10).padStart(2, '0')
-              const label = slot
-                ? `${String(hour).padStart(2, '0')}:${minute} slot · ${CATEGORY_LABELS[category]} · file-name time ${slot.ts.slice(11, 19)}`
-                : `${String(hour).padStart(2, '0')}:${minute} slot · no planned slot`
-              return (
-                <motion.span
-                  key={`${day.date}-${hour}-${index}`}
-                  className={`slot-cell cat-${category}`}
-                  title={label}
-                  aria-label={label}
-                  role="listitem"
-                  initial={{ opacity: 0, scaleY: 0.4 }}
-                  animate={{ opacity: 1, scaleY: 1 }}
-                  transition={{ duration: 0.2, delay: (hourIndex * SLOTS_PER_HOUR + index) * 0.002 }}
-                />
-              )
-            })}
+    <>
+      <div
+        className="slot-strip"
+        role="listbox"
+        tabIndex={0}
+        aria-label={`10-minute slots on ${dayText(day.date)}. Arrow keys move between slots.`}
+        aria-activedescendant={active != null ? `${id}-${active}` : undefined}
+        onKeyDown={onKeyDown}
+        onFocus={() => { if (active == null) setActive(0) }}
+        onMouseLeave={() => setActive(null)}
+      >
+        {HOURS.map((hour, hourIndex) => (
+          <div key={hour} className="slot-hour" role="presentation">
+            <span className="slot-hour-label" aria-hidden="true">{String(hour).padStart(2, '0')}</span>
+            <div className="slot-hour-cells" role="presentation">
+              {day.slots.slice(hourIndex * SLOTS_PER_HOUR, (hourIndex + 1) * SLOTS_PER_HOUR).map((slot, index) => {
+                const slotIndex = hourIndex * SLOTS_PER_HOUR + index
+                return (
+                  <motion.span
+                    key={`${day.date}-${slotIndex}`}
+                    id={`${id}-${slotIndex}`}
+                    role="option"
+                    aria-selected={active === slotIndex}
+                    aria-label={slotLabel(day, slotIndex)}
+                    className={`slot-cell cat-${categoryOf(slot?.status)}${active === slotIndex ? ' is-active' : ''}`}
+                    onMouseEnter={() => setActive(slotIndex)}
+                    initial={{ opacity: 0, scaleY: 0.4 }}
+                    animate={{ opacity: 1, scaleY: 1 }}
+                    transition={{ duration: 0.2, delay: slotIndex * 0.002 }}
+                  />
+                )
+              })}
+            </div>
           </div>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+      <p className="cell-detail" aria-live="polite">{active != null ? slotLabel(day, active) : 'Use the arrow keys or hover a block for its status and file-name time.'}</p>
+    </>
   )
 }
 

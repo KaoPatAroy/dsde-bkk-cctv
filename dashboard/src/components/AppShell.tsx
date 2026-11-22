@@ -1,57 +1,56 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
-  ArrowLeft,
+  BadgeCheck,
   CircleHelp,
-  CloudUpload,
-  Database,
+  ClipboardList,
+  Gauge,
   LayoutDashboard,
   Map,
   Radar,
   Search,
   ShieldCheck,
-  ClipboardCheck,
-  BadgeCheck,
-  SlidersHorizontal,
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
+import { useAtlas } from '../hooks/useAtlas'
+import { DataStatusBadge } from './DataStatusBadge'
 
 interface AppShellProps {
   children: ReactNode
   cameraCount: number
   dataStart?: string
   dataEnd?: string
+  isMock?: boolean
 }
 
+export const BRAND_NAME = 'Bangkok CCTV Check'
+
+// Story order: trust → validation → action, then the exploration pages.
 const navigation = [
-  {
-    label: 'Explore',
-    items: [
-      { label: 'Camera map', icon: Map, to: '/' },
-      { label: 'Compare', icon: LayoutDashboard, to: '/compare' },
-      { label: 'Validation', icon: BadgeCheck, to: '/validation' },
-      { label: 'Trust', icon: ShieldCheck, to: '/trust' },
-      { label: 'Survey next', icon: ClipboardCheck, to: '/survey' },
-    ],
-  },
-  {
-    label: 'Workspace',
-    items: [
-      { label: 'Data sources', icon: Database, to: '/data-sources' },
-      { label: 'Storage', icon: CloudUpload, to: '/storage' },
-    ],
-  },
+  { label: 'Overview', subtitle: 'Key numbers and evidence', icon: Gauge, to: '/', end: true },
+  { label: 'Trust', subtitle: 'Are the photos usable?', icon: ShieldCheck, to: '/trust' },
+  { label: 'Validation', subtitle: 'Can the AI count?', icon: BadgeCheck, to: '/validation' },
+  { label: 'Atlas', subtitle: 'What to check next', icon: ClipboardList, to: '/atlas', needsAtlas: true },
+  { label: 'Map', subtitle: 'Where the cameras are', icon: Map, to: '/map' },
+  { label: 'Compare', subtitle: 'Exploratory · AI output', icon: LayoutDashboard, to: '/compare' },
 ]
 
-export function AppShell({ children, dataStart, dataEnd }: AppShellProps) {
+export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = false }: AppShellProps) {
   const navigate = useNavigate()
+  const { atlas, loading: atlasLoading } = useAtlas()
   const [searchQuery, setSearchQuery] = useState('')
-  const [topbarPanel, setTopbarPanel] = useState<'filters' | 'help' | null>(null)
+  const [searchHint, setSearchHint] = useState<string | null>(null)
+  const [helpOpen, setHelpOpen] = useState(false)
+  const showAtlas = atlasLoading || atlas != null
 
   const submitSearch = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
     const normalized = searchQuery.trim().replace(/^CAM-/i, '')
-    if (/^\d+$/.test(normalized)) navigate(`/camera/${normalized}`)
-    else navigate('/')
+    if (/^\d+$/.test(normalized)) {
+      setSearchHint(null)
+      navigate(`/camera/${normalized}`)
+    } else {
+      setSearchHint('Type a camera number, e.g. 915')
+    }
   }
 
   return (
@@ -59,45 +58,39 @@ export function AppShell({ children, dataStart, dataEnd }: AppShellProps) {
       <aside className="sidebar">
         <div className="sidebar-brand">
           <span className="brand-mark"><Radar size={19} /></span>
-          <div className="brand-copy"><strong>BKK VISION</strong><span>Vehicle mix</span></div>
+          <div className="brand-copy"><strong>{BRAND_NAME}</strong><span>{dataStart && dataEnd ? `${dataStart} – ${dataEnd}` : 'One data week'}{cameraCount ? ` · ${cameraCount} cameras` : ''}</span></div>
         </div>
 
-        <button type="button" className="back-link" onClick={() => navigate('/')}><ArrowLeft size={14} /><span>All projects</span></button>
-
-        <div className="sidebar-project-card">
-          <span className="project-monogram">BK</span>
-          <div className="project-copy"><strong>Bangkok CCTV</strong><span>{dataStart && dataEnd ? `${dataStart} – ${dataEnd}` : 'Historical dataset'}</span></div>
-        </div>
-
-        <nav className="sidebar-nav" aria-label="Project navigation">
-          {navigation.map((group) => (
-            <div className="sidebar-nav-group" key={group.label}>
-              <div className="sidebar-section-label">{group.label}</div>
-              {group.items.map(({ label, icon: Icon, to }) => (
-                <NavLink key={label} to={to} title={label} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
-                  <span className="sidebar-link-icon"><Icon size={16} /></span>
-                  <span>{label}</span>
-                </NavLink>
-              ))}
-            </div>
-          ))}
+        <nav className="sidebar-nav" aria-label="Main navigation">
+          <div className="sidebar-nav-group">
+            {navigation.filter((item) => !item.needsAtlas || showAtlas).map(({ label, subtitle, icon: Icon, to, end }) => (
+              <NavLink key={label} to={to} end={end} title={`${label} — ${subtitle}`} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+                <span className="sidebar-link-icon"><Icon size={16} /></span>
+                <span className="sidebar-link-copy"><span>{label}</span><small>{subtitle}</small></span>
+              </NavLink>
+            ))}
+          </div>
         </nav>
-
       </aside>
 
       <header className="topbar">
         <div className="topbar-project">
-          <span>Project</span>
-          <strong>Bangkok CCTV Vehicle Mix</strong>
+          <span>Can Bangkok&apos;s free CCTV snapshots count who uses the streets?</span>
+          <strong>{BRAND_NAME} · trust and validation</strong>
         </div>
         <div className="topbar-actions">
-          <label className="top-search"><Search size={16} /><input value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} onKeyDown={submitSearch} placeholder="Search camera ID…" /><kbd>↵</kbd></label>
-          <button type="button" className={topbarPanel === 'filters' ? 'active' : ''} aria-label="Filters" aria-expanded={topbarPanel === 'filters'} onClick={() => setTopbarPanel((panel) => panel === 'filters' ? null : 'filters')}><SlidersHorizontal size={16} /></button>
-          <button type="button" className={topbarPanel === 'help' ? 'active' : ''} aria-label="Help" aria-expanded={topbarPanel === 'help'} onClick={() => setTopbarPanel((panel) => panel === 'help' ? null : 'help')}><CircleHelp size={17} /></button>
-          <span className="avatar">B</span>
-          {topbarPanel && <div className="topbar-popover">
-            {topbarPanel === 'filters' && <><strong>Page filters</strong><span>Use the controls on the camera map or comparison page to narrow the historical data.</span><button type="button" onClick={() => { navigate('/compare'); setTopbarPanel(null) }}>Open comparisons</button></>}
-            {topbarPanel === 'help' && <><strong>Workspace help</strong><span>Explore camera locations, compare visible detected vehicle shares, review trust-gate coverage, or plan the next manual count.</span><button type="button" onClick={() => setTopbarPanel(null)}>Got it</button></>}
+          {isMock && <DataStatusBadge status="mock" />}
+          <label className="top-search" title={searchHint ?? 'Open a camera by its number'}>
+            <Search size={16} aria-hidden="true" />
+            <input aria-label="Open camera by number" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchHint(null) }} onKeyDown={submitSearch} placeholder={searchHint ?? 'Camera number…'} />
+            <kbd>↵</kbd>
+          </label>
+          <button type="button" className={helpOpen ? 'active' : ''} aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen((open) => !open)}><CircleHelp size={17} /></button>
+          {helpOpen && <div className="topbar-popover" role="dialog" aria-label="How to read this dashboard">
+            <strong>How to read this dashboard</strong>
+            <span>Pages follow one order: Trust (are the photos usable?), Validation (can the AI count?), Atlas (what to check next). Map and Compare show AI output and are exploratory.</span>
+            <span>A usable photo passed the quality check. A missing photo is missing, not zero traffic. Shares are of visible detected vehicles in usable photos.</span>
+            <button type="button" onClick={() => setHelpOpen(false)}>Got it</button>
           </div>}
         </div>
       </header>

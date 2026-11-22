@@ -78,7 +78,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
         {quality.data ? (
           <>
-            <HeatStrip quality={stats} dates={quality.data.dates} dayHref={(date) => trustPath(district, camera.cameraId, date)} />
+            <HeatStrip quality={stats} dates={quality.data.dates} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + (hour != null ? `?hour=${hour}` : '')} />
             <CategoryLegend />
           </>
         ) : null}

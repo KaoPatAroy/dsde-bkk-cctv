@@ -5,7 +5,8 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { QualityIndex } from '../../data/quality'
-import { usableText } from '../../lib/format'
+import { hourParam, usableText } from '../../lib/format'
+import { windowStats } from '../../data/derived'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_SHORT, lossCounts } from '../../components/quality'
 import { UsableValue } from '../../components/ui'
@@ -51,11 +52,11 @@ export function MiniTrack({ value, range }: { value: number | null; range?: [num
   )
 }
 
-function UsableCell({ value, range }: { value: number | null; range?: [number, number] }) {
+function UsableCell({ value, range, slots }: { value: number | null; range?: [number, number]; slots?: string | null }) {
   return (
     <div className="usable-cell">
       <MiniTrack value={value} range={range} />
-      <UsableValue percentage={value} />
+      {slots ? <span className="num usable-slots">{slots}</span> : <UsableValue percentage={value} />}
     </div>
   )
 }
@@ -132,16 +133,14 @@ export function DistrictTable({ rows, hovered, onHover }: { rows: DistrictRow[];
 export const CAMERA_SORTS = ['usable', 'camera', 'name', 'district', 'loss'] as const
 export type CameraSort = (typeof CAMERA_SORTS)[number]
 
-export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, day }: { cameras: Camera[]; quality: QualityIndex | null; hovered: string | null; onHover: (id: string | null) => void; showDistrict: boolean; day?: string | null }) {
+export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, day, hour, hourEnd }: { cameras: Camera[]; quality: QualityIndex | null; hovered: string | null; onHover: (id: string | null) => void; showDistrict: boolean; day?: string | null; hour?: number | null; hourEnd?: number | null }) {
   const navigate = useNavigate()
   const sort = useTableSort<CameraSort>(CAMERA_SORTS, 'usable')
   const rows = cameras.map((camera) => {
-    const stats = quality?.byCamera.get(camera.cameraId)
-    const dayStats = day ? stats?.days.get(day) : undefined
-    const counts = day ? dayStats?.counts : stats?.counts
-    const value = day ? (dayStats && dayStats.planned ? (dayStats.counts.ok / dayStats.planned) * 100 : null) : camera.usablePercentage
-    const mainLoss = counts ? lossCounts(counts)[0] : undefined
-    return { camera, value, mainLoss }
+    const win = windowStats(quality?.byCamera.get(camera.cameraId), day, hour, hourEnd)
+    const value = day ? win?.pct ?? null : camera.usablePercentage
+    const mainLoss = win ? lossCounts(win.counts)[0] : undefined
+    return { camera, value, mainLoss, slots: day && hour != null && win ? `${win.ok} of ${win.planned}` : null }
   }).sort((a, b) => {
     if (sort.key === 'camera') return compare(Number(a.camera.cameraId), Number(b.camera.cameraId), sort.dir)
     if (sort.key === 'name') return compare(a.camera.nameTh, b.camera.nameTh, sort.dir)
@@ -156,13 +155,13 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
           <SortTh id="camera" label="Camera" sort={sort} />
           <SortTh id="name" label="Name" sort={sort} className="t-ellipsis" />
           {showDistrict ? <SortTh id="district" label="District" sort={sort} /> : null}
-          <SortTh id="usable" label={day ? 'Usable that day' : 'Usable'} sort={sort} className="t-usable" />
+          <SortTh id="usable" label={hour != null ? (hourEnd != null && hourEnd !== hour ? 'Usable those hours' : 'Usable that hour') : day ? 'Usable that day' : 'Usable'} sort={sort} className="t-usable" />
           <SortTh id="loss" label="Main loss" sort={sort} />
         </tr>
       </thead>
       <tbody onMouseLeave={() => onHover(null)}>
-        {rows.map(({ camera, value, mainLoss }) => {
-          const open = () => navigate(trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, day ?? undefined))
+        {rows.map(({ camera, value, mainLoss, slots }) => {
+          const open = () => navigate(trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, day ?? undefined) + (day && hour != null ? `?hour=${hourParam(hour, hourEnd)}` : ''))
           return (
             <tr
               key={camera.cameraId}
@@ -172,12 +171,12 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
               onKeyDown={rowKeys(open)}
               onMouseEnter={() => onHover(camera.cameraId)}
               onFocus={() => onHover(camera.cameraId)}
-              aria-label={`${cameraLabel(camera.cameraId)} ${camera.nameTh}: ${usableText(value)} usable. Open`}
+              aria-label={`${cameraLabel(camera.cameraId)} ${camera.nameTh}: ${usableText(value)} usable${slots ? ` (${slots} slots)` : ''}. Open`}
             >
               <th scope="row" className="cam-id">{cameraLabel(camera.cameraId)}</th>
               <td className="t-ellipsis thai" title={camera.nameTh}>{camera.nameTh}</td>
               {showDistrict ? <td className="thai t-muted">{camera.district ?? NO_DISTRICT}</td> : null}
-              <td className="t-usable"><UsableCell value={value} /></td>
+              <td className="t-usable" title={slots ? `${slots} slots usable` : undefined}><UsableCell value={value} slots={slots ? `${slots} slots` : null} /></td>
               <td className="t-muted">{mainLoss ? `${mainLoss.n} ${CATEGORY_SHORT[mainLoss.category]}` : '—'}</td>
             </tr>
           )

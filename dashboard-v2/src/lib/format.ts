@@ -92,6 +92,16 @@ export function hourText(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
+/** "Thu 27 Aug, 07:00–08:00" for one hour, "Thu 27 Aug" for a day. */
+export function windowText(day: string, hour?: number | null, hourEnd?: number | null): string {
+  return hour == null ? dayText(day, true) : `${dayText(day, true)}, ${hourText(hour)}–${hourText((hourEnd ?? hour) + 1)}`
+}
+
+/** URL value for ?hour=: "7" for one hour, "9-11" for a run of hours (inclusive). */
+export function hourParam(hour: number, hourEnd?: number | null): string {
+  return hourEnd != null && hourEnd !== hour ? `${hour}-${hourEnd}` : String(hour)
+}
+
 /** Quoted CSV cell; the formula guard applies to text only (numbers such as -1.5 stay numbers). */
 export function csvCell(value: string | number | null | undefined) {
   const source = value == null ? '' : String(value)

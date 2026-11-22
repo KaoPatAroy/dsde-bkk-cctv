@@ -1,7 +1,7 @@
 // Numbers computed in the browser from the contract files (no new data). Each function says its source.
 import type { Camera } from './cameras'
 import type { CameraHealthFinding } from './findings'
-import { HOURS, SLOTS_PER_HOUR, type QualityIndex, type SlotStatus } from './quality'
+import { emptyCounts, FIRST_HOUR, HOURS, SLOTS_PER_HOUR, type CameraQuality, type QualityIndex, type SlotStatus } from './quality'
 import { readinessLevel, type ReadinessLevel } from '../lib/readiness'
 
 export interface DayUsable {
@@ -106,4 +106,31 @@ export function lostStatusCounts(totals: Record<SlotStatus, number>): Array<{ st
     .filter(([status, n]) => status !== 'ok' && n > 0)
     .map(([status, n]) => ({ status, n }))
     .sort((a, b) => b.n - a.n)
+}
+
+export interface WindowStats {
+  ok: number
+  planned: number
+  counts: Record<SlotStatus, number>
+  /** 0–100; null when nothing was planned in the window. */
+  pct: number | null
+}
+
+/** frame_quality: one camera's slots for the whole week, one day, or one hour (or run of hours) of one day. */
+export function windowStats(camera: CameraQuality | undefined, day?: string | null, hour?: number | null, hourEnd?: number | null): WindowStats | null {
+  if (!camera) return null
+  if (!day) return { ok: camera.counts.ok, planned: camera.planned, counts: camera.counts, pct: camera.planned ? (camera.counts.ok / camera.planned) * 100 : null }
+  const dayQuality = camera.days.get(day)
+  if (!dayQuality) return { ok: 0, planned: 0, counts: emptyCounts(), pct: null }
+  if (hour == null) return { ok: dayQuality.counts.ok, planned: dayQuality.planned, counts: dayQuality.counts, pct: dayQuality.planned ? (dayQuality.counts.ok / dayQuality.planned) * 100 : null }
+  const start = (hour - FIRST_HOUR) * SLOTS_PER_HOUR
+  const counts = emptyCounts()
+  let planned = 0
+  const end = ((hourEnd ?? hour) - FIRST_HOUR + 1) * SLOTS_PER_HOUR
+  for (const slot of dayQuality.slots.slice(start, end)) {
+    if (!slot) continue
+    planned += 1
+    counts[slot.status] += 1
+  }
+  return { ok: counts.ok, planned, counts, pct: planned ? (counts.ok / planned) * 100 : null }
 }

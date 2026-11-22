@@ -5,7 +5,7 @@ import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
 import { lostStatusCounts } from '../../data/derived'
 import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
-import { dayText, usableText } from '../../lib/format'
+import { dayText, usableText, windowText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
@@ -86,7 +86,7 @@ export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date
   )
 }
 
-export function TrustDayPane({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
+export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
   const { index, valid, day } = useDay(camera, date, quality)
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
@@ -97,8 +97,8 @@ export function TrustDayPane({ camera, date, quality }: { camera: Camera; date: 
   return (
     <div className="pane-scroll pane-stack">
       {day ? (
-        <Panel title="10-minute slots" sub="One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.">
-          <SlotStrip day={day} />
+        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened.` : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
+          <SlotStrip day={day} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} />
           <CategoryLegend />
         </Panel>
       ) : null}
@@ -118,7 +118,7 @@ export function TrustDayPane({ camera, date, quality }: { camera: Camera; date: 
         </Panel>
         {dayFrames.length > 0 ? (
           <Panel className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
-            <PhotoStrip frames={dayFrames} />
+            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} />
           </Panel>
         ) : null}
       </div>

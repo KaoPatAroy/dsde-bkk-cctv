@@ -9,7 +9,7 @@ import { useAtlas } from '../data/atlas'
 import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, type GridRow } from '../data/derived'
 import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
-import { cameraSetText, countRatioText, dayText, fractionToPercent, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
+import { cameraSetText, countRatioText, dayText, fractionToPercent, hourParam, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
 import { BAND_LABELS, METRIC_CLAIM, queueCountText } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
@@ -106,7 +106,7 @@ function CityHeat({ grid }: { grid: GridRow[] }) {
       activate(Math.max(0, Math.min(grid.length - 1, position.row + dr)), Math.max(0, Math.min(cols - 1, position.col + dc)))
     } else if (event.key === 'Enter' && active) {
       event.preventDefault()
-      navigate(`/trust?view=cameras&day=${grid[active.row].date}`)
+      navigate(`/trust?view=cameras&day=${grid[active.row].date}&hour=${grid[active.row].cells[active.col].hour}`)
     }
   }
   return (
@@ -131,7 +131,7 @@ function CityHeat({ grid }: { grid: GridRow[] }) {
           className="city-heat-grid heat-grid"
           role="grid"
           tabIndex={0}
-          aria-label="Usable share by day and hour. Arrow keys move, Enter shows that day's cameras."
+          aria-label="Usable share by day and hour. Arrow keys move, Enter shows the cameras for that hour."
           aria-activedescendant={active ? `city-heat-${active.row}-${active.col}` : undefined}
           onKeyDown={onKeyDown}
           onFocus={() => { if (!active) activate(0, 0) }}
@@ -148,7 +148,7 @@ function CityHeat({ grid }: { grid: GridRow[] }) {
                   aria-label={cellText(row.date, cell.hour, cell.ok, cell.planned, cell.pct)}
                   className={`city-heat-cell ${heatClass(cell.planned ? cell.pct : null)}${active && (active.row !== rowIndex || active.col !== colIndex) ? ' is-faded' : ''}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
                   onMouseEnter={() => activate(rowIndex, colIndex, 'mouse')}
-                  onClick={() => navigate(`/trust?view=cameras&day=${row.date}`)}
+                  onClick={() => navigate(`/trust?view=cameras&day=${row.date}&hour=${cell.hour}`)}
                 />
               ))}
             </div>
@@ -236,10 +236,10 @@ export function OverviewPage() {
     if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: `Frozen image for hours (${frozen.length} camera${frozen.length === 1 ? '' : 's'})`, count: frozen.length, to: `${atlasPath('check_camera')}&reason=frozen`, chips: frozen.map((item) => ({ label: cameraLabel(item.id), to: atlasPath('check_camera', item.id) })) })
     if (worstDay?.pct != null) {
       const run = runs.find((item) => item.date === worstDay.date)
-      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}` }] })
+      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }] })
     }
     const clock = data?.cameraHealth ? healthMatches(data.cameraHealth, /clock off/i) : []
-    if (clock.length) items.push({ key: 'clock', severity: 'medium', title: 'Camera clock setting differs', count: clock.length, to: atlasPath('check_camera'), chips: clock.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
+    if (clock.length) items.push({ key: 'clock', severity: 'medium', title: 'Camera clock setting differs', count: clock.length, to: `${atlasPath('check_camera')}&reason=clock_setting`, chips: clock.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
     const gap = queues.find((queue) => queue.id === 'data_gap')
     if (gap?.items.length) items.push({ key: 'gap', severity: 'info', title: 'Districts with a data gap', count: gap.items.length, to: atlasPath('data_gap'), chips: gap.items.map((item) => ({ label: item.name, to: atlasPath('data_gap', item.id) })) })
     return items.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.count - a.count)
@@ -333,7 +333,7 @@ export function OverviewPage() {
             <Panel
               className="c-8 pane-card"
               title="Usable share by day and hour, all cameras"
-              sub="Darker = more slots usable. Hover or arrow keys for values; click a day for its cameras."
+              sub="Darker = more slots usable. Click a cell for that hour's cameras, a day name for the whole day."
               tools={<TableToggle table={heatTable} onChange={setHeatTable} />}
             >
               {quality.status === 'loading' ? <LoadingBlock height={200} label="Loading slot data…" /> : null}
@@ -378,7 +378,7 @@ export function OverviewPage() {
         </>
       ) : (
         <div className="grid12 fit-grow breakdowns">
-          <Panel className="c-5 pane-card" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles · click a band" to={validationPath()} toLabel="Open Validation" tools={<><AiTag compact /><TableToggle table={bandTable} onChange={setBandTable} /></>}>
+          <Panel className="c-5 pane-card" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles · click a band" to={`${validationPath()}?view=time`} toLabel="Open Validation, by time of day" tools={<><AiTag compact /><TableToggle table={bandTable} onChange={setBandTable} /></>}>
             {findings.status === 'absent' ? <AbsentBlock what="People vs AI (findings.json)" onRetry={findings.retry} /> : null}
             {bandTable ? (
               <table className="tbl tbl-compact">

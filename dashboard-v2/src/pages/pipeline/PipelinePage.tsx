@@ -63,7 +63,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
       ['Cameras with a nearest rain gauge', intText(withRain || null)],
       ['Cameras with land use', intText(list.filter((camera) => camera.landUse).length || null)],
     ])
-    set('aggregate', 'shares per camera-hour', [
+    set('aggregate', 'per camera × hour', [
       ['Cameras with an AI share (not validated)', intText(list.filter((camera) => camera.shareMotorcycle != null).length || null)],
     ])
     set('export', meta ? `contract ${meta.contractVersion}` : '…', [
@@ -126,11 +126,16 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
   }, [meta, cameras, modelEval, findings.data, quality.data, atlas.data])
 }
 
-const { boxW, boxH } = CANVAS
+const { boxW } = CANVAS
 /** Horizontal bus the outside sources share on their way up into Enrich (below the accuracy row). */
-const BUS_Y = 292
+const BUS_Y = 300
 
-function edgePath(from: PipeNode, to: PipeNode): string {
+/** Box heights are measured after render (boxes grow with their text); edges use them. */
+type Heights = Map<string, number>
+
+function edgePath(from: PipeNode, to: PipeNode, heights: Heights): string {
+  const boxH = Math.max(heights.get(from.id) ?? CANVAS.boxH, 1)
+  const toH = Math.max(heights.get(to.id) ?? CANVAS.boxH, 1)
   const dx = to.x - from.x
   const dy = to.y - from.y
   if (Math.abs(dy) < 20 && dx > boxW * 2) {
@@ -144,7 +149,7 @@ function edgePath(from: PipeNode, to: PipeNode): string {
     const x1 = from.x + boxW
     const y1 = from.y + boxH / 2
     const x2 = to.x
-    const y2 = to.y + boxH / 2
+    const y2 = to.y + toH / 2
     const mid = (x1 + x2) / 2
     return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`
   }
@@ -153,27 +158,27 @@ function edgePath(from: PipeNode, to: PipeNode): string {
     const x1 = from.x + boxW
     const y1 = from.y + boxH / 2
     const x2 = to.x + boxW / 2
-    const y2 = to.y + boxH
+    const y2 = to.y + toH
     return `M ${x1} ${y1} C ${x2} ${y1}, ${x2} ${y1}, ${x2} ${y2}`
   }
   if (from.lane === 'source') {
     const x1 = from.x + boxW / 2
     const x2 = to.x + boxW / 2
-    return `M ${x1} ${from.y} V ${BUS_Y + 8} Q ${x1} ${BUS_Y} ${x1 + Math.sign(x2 - x1) * 8} ${BUS_Y} H ${x2 - Math.sign(x2 - x1) * 8} Q ${x2} ${BUS_Y} ${x2} ${BUS_Y - 8} V ${to.y + boxH}`
+    return `M ${x1} ${from.y} V ${BUS_Y + 8} Q ${x1} ${BUS_Y} ${x1 + Math.sign(x2 - x1) * 8} ${BUS_Y} H ${x2 - Math.sign(x2 - x1) * 8} Q ${x2} ${BUS_Y} ${x2} ${BUS_Y - 8} V ${to.y + toH}`
   }
   const up = dy < 0
   const x1 = from.x + boxW / 2
   const y1 = up ? from.y : from.y + boxH
   const x2 = to.x + boxW / 2
-  const y2 = up ? to.y + boxH : to.y
+  const y2 = up ? to.y + toH : to.y
   const midY = (y1 + y2) / 2
   return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`
 }
 
 const LANES = [
   { label: 'Image pipeline (medallion: raw → bronze → silver → gold)', y: 8 },
-  { label: 'Accuracy check', y: 148 },
-  { label: 'Outside sources (7 scrapers, cached, at most 1 request per second)', y: 428 },
+  { label: 'Accuracy check', y: 158 },
+  { label: `Outside sources (${NODES.filter((node) => node.lane === 'source').length} scrapers, cached, at most 1 request per second)`, y: 446 },
 ]
 
 export function PipelinePage() {
@@ -184,6 +189,7 @@ export function PipelinePage() {
   const [hovered, setHovered] = useState<string | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [heights, setHeights] = useState<Heights>(new Map())
   const nodeId = pathParts(location.pathname)[1] ?? null
   const selected = nodeId ? NODE_BY_ID.get(nodeId) ?? null : null
 
@@ -197,6 +203,16 @@ export function PipelinePage() {
     return () => observer.disconnect()
   }, [selected != null])
 
+  // Measure each box (unscaled layout size) whenever its text can change.
+  useLayoutEffect(() => {
+    const next: Heights = new Map()
+    NODES.forEach((node) => {
+      const element = document.getElementById(`pipe-${node.id}`)
+      if (element) next.set(node.id, element.offsetHeight)
+    })
+    setHeights((current) => (NODES.every((node) => current.get(node.id) === next.get(node.id)) ? current : next))
+  }, [numbers])
+
   // Escape closes the detail and returns focus to the box of the node in the route at that moment.
   const nodeRef = useRef<string | null>(null)
   nodeRef.current = selected?.id ?? null
@@ -204,6 +220,9 @@ export function PipelinePage() {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || !nodeRef.current) return
+      // Escape in a text field (e.g. the header camera search) belongs to that field.
+      const target = event.target
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return
       setReturnFocus(nodeRef.current)
       navigate('/pipeline')
     }
@@ -235,7 +254,7 @@ export function PipelinePage() {
           <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale }}>
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
               {LANES.map((lane) => <span key={lane.label} className="pipe-lane" style={{ top: lane.y }}>{lane.label}</span>)}
-              <span className="pipe-lane" style={{ top: 8, left: 950 }}>Dashboard views</span>
+              <span className="pipe-lane" style={{ top: 8, left: 974 }}>Dashboard views</span>
               <svg className="pipe-edges" width={CANVAS.width} height={CANVAS.height} aria-hidden="true">
                 <defs>
                   <marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="pipe-arrow" /></marker>
@@ -243,7 +262,7 @@ export function PipelinePage() {
                 {[...EDGES].sort((a, b) => Number(lit.has(a[0]) && lit.has(a[1])) - Number(lit.has(b[0]) && lit.has(b[1]))).map(([fromId, toId]) => {
                   const from = NODE_BY_ID.get(fromId)!
                   const to = NODE_BY_ID.get(toId)!
-                  const d = edgePath(from, to)
+                  const d = edgePath(from, to, heights)
                   const on = lit.has(fromId) && lit.has(toId)
                   return (
                     <g key={`${fromId}-${toId}`} className={`pipe-edge${on ? ' is-lit' : ''}${active && !on ? ' is-dim' : ''}`}>
@@ -266,7 +285,7 @@ export function PipelinePage() {
                     id={`pipe-${node.id}`}
                     type="button"
                     className={`pipe-box lane-${node.lane}${selected?.id === node.id ? ' is-selected' : ''}${isLit ? ' is-lit' : ''}${active && !isLit ? ' is-dim' : ''}`}
-                    style={{ left: node.x, top: node.y, width: boxW, height: boxH }}
+                    style={{ left: node.x, top: node.y, width: boxW, minHeight: CANVAS.boxH }}
                     onMouseEnter={() => setHovered(node.id)}
                     onMouseLeave={() => setHovered(null)}
                     onFocus={() => setHovered(node.id)}

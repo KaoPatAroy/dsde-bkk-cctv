@@ -11,6 +11,12 @@ Direction = traffic direction, not the camera's view direction (the data has no 
   both          -> mean of the two, kept only when they agree within MAX_DISAGREE_DEG
 A place is accepted only between MIN_DIST_M and MAX_DIST_M from the camera (closer = the camera's own
 junction, which gives no direction). Display asset for dashboard-v2 only, not part of data/contract.
+
+Hand-made tables (written 23 Nov 2026, every resulting match read back in the run log):
+  NAME_ALIASES   the camera text's spelling -> how OSM names the same place (mostly the Thai junction name);
+                 tried only when the text's own spelling finds nothing.
+  TEXT_OVERRIDES cameras whose text the parser cannot read ("Left side towards ...", "..., From X", "coming
+                 from ...") or whose direction is only in the Thai note; the parse is copied from that text.
 Run: python -m uv run python -m scripts.export_v2_directions
 """
 
@@ -63,14 +69,63 @@ def bearing(lat1, lon1, lat2, lon2) -> float:
     return (math.atan2(y, x) / k + 360) % 360
 
 
+NAME_ALIASES: dict[str, list[str]] = {
+    "Silom-Naradhiwas Intersection": ["แยกสีลม-นราธิวาส"],
+    "Sathon-Naradhiwas Intersection": ["แยกสาทร-นราธิวาส"],
+    "Tha Phra intersection": ["แยกท่าพระ"],
+    "Ratchada-Sutthisan intersection": ["แยกรัชดา-สุทธิสาร"],
+    "Ratchada-Sutthisan Intersection": ["แยกรัชดา-สุทธิสาร"],
+    "Charoen Nakhon South junction": ["แยกเจริญนครใต้"],
+    "Charoen Nakhon Tai Intersection": ["แยกเจริญนครใต้"],
+    "Buk Ka Lo Intersection": ["แยกบุคคโล"],
+    "Sutthisan-Vibhavadi Rangsit Intersection": ["แยกสุทธิสาร-วิภาวดีรังสิต", "แยกสุทธิสาร"],
+    "Bangkhunprom Intersection": ["แยกบางขุนพรหม", "Bang Khun Phrom Intersection"],
+    "Ari Samphan Intersection": ["แยกอารีย์สัมพันธ์"],
+    "Pradiphat Intersection": ["แยกประดิพัทธ์"],
+    "Rama7 Bridge": ["สะพานพระราม 7", "Rama VII Bridge"],
+    "Wongsawang Intersection": ["แยกวงศ์สว่าง", "Wong Sawang Intersection"],
+    "Keakkai Intersection": ["แยกเกียกกาย", "Kiak Kai Intersection"],
+    "Ratchada-Naradhiwas Intersection": ["แยกรัชดา-นราธิวาส"],
+    "Sathu Pradit Intersection": ["แยกสาธุประดิษฐ์"],
+    "Duan Sathu Pradit Intersection": ["แยกด่วนสาธุประดิษฐ์"],
+    "Rama 9 Intersection": ["แยกพระราม 9"],
+    "Thiam Ruam Mit Intersection": ["แยกเทียมร่วมมิตร"],
+    "Kanruean Intersection": ["แยกการเรือน"],
+    "Phi Chai Intersection": ["แยกพิชัย"],
+    "Mahai Sawan Intersection": ["แยกมไหสวรรย์"],
+    "Sala Daeng Intersection": ["แยกศาลาแดง"],
+    "Krung Thon Bridge (See Yellow)": ["สะพานกรุงธน", "Krung Thon Bridge"],
+    "Sathon-Surasak Intersection": ["แยกสาทร-สุรศักดิ์"],
+    "Surasak Intersection": ["แยกสุรศักดิ์"],
+    "Nang Linchi Intersection": ["แยกนางลิ้นจี่"],
+    "Gesagomon Intersection": ["แยกเกษะโกมล"],
+    "Wat Benchamabophit Intersection": ["แยกวัดเบญจมบพิตร"],
+    "Prompan Intersection": ["แยกพร้อมพงษ์"],
+    "Intersection under Phetchaburi Expy": ["แยกใต้ด่วนเพชรบุรี"],
+    "Klang Hospital": ["แยกโรงพยาบาลกลาง", "โรงพยาบาลกลาง"],
+    "Kamphaeng Phet Intersection": ["แยกกำแพงเพชร"],
+    "Uphai Chetsaduthit Intersection": ["แยกอุภัยเจษฎุทิศ"],
+    "PhoSamTon Intersection": ["แยกโพธิ์สามต้น"],
+    "Worachak Intersection": ["แยกวรจักร"],
+}
+
+# camera id -> (from, towards), copied from the camera's own note (English unless marked).
+TEXT_OVERRIDES: dict[str, tuple[str | None, str | None, str]] = {
+    "1362": (None, "Uphai Chetsaduthit Intersection", "en: Left side towards Uphai Chetsaduthit Intersection"),
+    "595": ("PhoSamTon Intersection", None, "en: IsaraPhap Road, From PhoSamTon Intersection"),
+    "1815": ("แยกผังเมือง", None, "en: The front of the car is coming from the city planning intersection"),
+    "1804": (None, "แยกสวนหลวง", "th: ท้ายรถมุ่งหน้าแยกสวนหลวง (English note has no direction)"),
+}
+
 LINEAR_ROADS = {"motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential",
                 "service", "living_street", "motorway_link", "trunk_link", "primary_link", "secondary_link"}
 GENERIC = r"\b(intersection|junction|interchange|road|the|traffic|lights?|control|room|cabinet)\b"
 
 
 def core(text: str) -> str:
-    """'Tak Sin Intersection' -> 'taksin': spelling-insensitive key for name matching."""
-    return re.sub(r"[^a-z0-9]", "", re.sub(GENERIC, "", text.lower()))
+    """'Tak Sin Intersection' -> 'taksin', 'แยกพระราม 9' -> 'พระราม9': spelling-insensitive key for name matching."""
+    t = re.sub(r"[^a-z0-9\u0e00-\u0e7f]", "", re.sub(GENERIC, "", text.lower()))
+    return re.sub(r"^(ทางแยก|สี่แยก|แยก)", "", t)
 
 
 def same_place(asked: str, found: str) -> bool:
@@ -79,10 +134,21 @@ def same_place(asked: str, found: str) -> bool:
 
 
 def lookup(name: str, lat: float, lon: float) -> dict | None:
+    """The text's own spelling first, then the hand-made aliases (see NAME_ALIASES)."""
+    for query in [name, *NAME_ALIASES.get(name, [])]:
+        hit = lookup_one(query, lat, lon)
+        if hit:
+            return {**hit, "name": name, "query": query}
+    return None
+
+
+def lookup_one(name: str, lat: float, lon: float) -> dict | None:
     """Closest Nominatim hit for `name` in the camera's 6 km box, inside the accepted distance band."""
     viewbox = f"{lon - BOX_DEG},{lat + BOX_DEG},{lon + BOX_DEG},{lat - BOX_DEG}"
-    params = {"q": name, "format": "jsonv2", "viewbox": viewbox, "bounded": 1, "limit": 8, "accept-language": "en"}
-    raw = _http.fetch(SOURCE, URL, params=params, key=_http.cache_key(name, viewbox), ext="json")
+    lang = "th" if re.search(r"[\u0e00-\u0e7f]", name) else "en"
+    params = {"q": name, "format": "jsonv2", "viewbox": viewbox, "bounded": 1, "limit": 8, "accept-language": lang}
+    key = _http.cache_key(name, viewbox) if lang == "en" else _http.cache_key(name, viewbox, lang)
+    raw = _http.fetch(SOURCE, URL, params=params, key=key, ext="json")
     hits = []
     for hit in json.loads(raw):
         if hit.get("category") in ("boundary", "place") or (hit.get("category") == "highway" and hit.get("type") in LINEAR_ROADS):
@@ -114,7 +180,8 @@ def main() -> None:
     out: dict[str, dict] = {}
     counts = {"arrow": 0, "no_text": 0, "not_found": 0, "disagree": 0}
     for cam in cams:
-        x_name, y_name = parse(cam.get("detail_en") or "")
+        override = TEXT_OVERRIDES.get(str(cam["camera_id"]))
+        x_name, y_name = override[:2] if override else parse(cam.get("detail_en") or "")
         if not x_name and not y_name:
             counts["no_text"] += 1
             continue
@@ -124,6 +191,8 @@ def main() -> None:
         b_from = bearing(x["lat"], x["lon"], lat, lon) if x else None
         b_to = bearing(lat, lon, y["lat"], y["lon"]) if y else None
         entry = {"text_en": cam.get("detail_en"), "from": x, "towards": y}
+        if override:
+            entry["parsed_by_hand"] = override[2]
         if b_from is not None and b_to is not None:
             entry["disagree_deg"] = round(angle_diff(b_from, b_to))
             if entry["disagree_deg"] > MAX_DISAGREE_DEG:
@@ -143,7 +212,7 @@ def main() -> None:
         out[str(cam["camera_id"])] = entry
     doc = {
         "note": "Approximate TRAFFIC direction from the camera's text, places looked up on OpenStreetMap. Not the camera's view direction or range.",
-        "source": f"{URL} (OpenStreetMap contributors, ODbL); text from cameras.json detail_en",
+        "source": f"{URL} (OpenStreetMap contributors, ODbL); text from cameras.json detail_en (detail_th for 1804); hand-made name aliases in scripts/export_v2_directions.py",
         "fetched_at": _http.fetched_at(SOURCE),
         "counts": counts,
         "cameras": out,

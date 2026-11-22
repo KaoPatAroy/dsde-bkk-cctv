@@ -48,10 +48,14 @@ fetched on first use. The map shades a district when its row is hovered (Trust d
 queue) and outlines the open district lightly. Not part of the contract.
 
 A second display asset: `dashboard-v2/src/assets/camera_directions.json`, built by
-`scripts/export_v2_directions.py`. It holds the approximate TRAFFIC direction for 46 of the 100 cameras: the
+`scripts/export_v2_directions.py`. It holds the approximate TRAFFIC direction for 56 of the 100 cameras: the
 camera's own `detail_en` text ("From X towards Y"), with X and Y looked up on OpenStreetMap Nominatim
 (cached, at most 1 request/s). A place counts only if its OSM name contains the asked name, it is not a
-road or an area, and it lies 150 m to 6 km from the camera. The Trust map draws it as an arrow beside
+road or an area, and it lies 150 m to 6 km from the camera. When the text's spelling finds nothing, a
+hand-made table (`NAME_ALIASES`, mostly the Thai junction name) is tried; 4 cameras whose note the parser
+cannot read are parsed by hand (`TEXT_OVERRIDES`, 1804 from its Thai note). The other 44 have no direction
+text (18), name only a road (9), name a place OSM does not have within 6 km (16, e.g. 529 whose English
+names a junction across the city), or name the camera's own junction (1). The Trust map draws it as an arrow beside
 the dot: off on the city view, on once you drill into a district, camera or day, with a toggle either way. The data has no lens angle or view range, so there is no view cone. The
 camera's own text, Thai and English as given, shows in the hover label and on the camera page.
 

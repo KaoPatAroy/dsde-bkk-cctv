@@ -54,4 +54,4 @@ English "Ratchathewi Intersection") name places far apart in Bangkok.
 ## Use in the dashboard
 
 The v2 map shows both texts as given (hover label, camera page) and draws an approximate traffic arrow from the
-English text only (`scripts/export_v2_directions.py`, see `docs/DASHBOARD_V2.md`).
+English text (Thai for camera 1804) for 56 cameras (`scripts/export_v2_directions.py`, see `docs/DASHBOARD_V2.md`).

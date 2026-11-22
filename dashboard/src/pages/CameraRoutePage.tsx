@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
   ArrowLeft,
+  ArrowRight,
   Camera,
+  ClipboardList,
   ChevronLeft,
   ChevronRight,
   CircleDot,
@@ -20,10 +22,13 @@ import {
 } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
+import { DataStatusBadge } from '../components/DataStatusBadge'
+import { useAtlas } from '../hooks/useAtlas'
 import { useCameraAnalytics } from '../hooks/useCameraAnalytics'
 import { useCameraFrames } from '../hooks/useCameraFrames'
 import { useCameras } from '../hooks/useCameras'
-import { AI_READY_HIGH_THRESHOLD, type StreetTypeDefinition } from '../types'
+import { useDetectorValidation } from '../hooks/useDetectorValidation'
+import { READINESS_COLORS, READINESS_LABELS, readinessLevel, type StreetTypeDefinition } from '../types'
 
 const qualityLabels = {
   ok: 'OK',
@@ -50,6 +55,9 @@ export function CameraRoutePage() {
   const { cameras, meta, streetTypes, loading, error: cameraError } = useCameras({ withRain: false })
   const { hourly, quality, loading: analyticsLoading, error: analyticsError } = useCameraAnalytics(cameraId)
   const { frames, loading: framesLoading, error: framesError } = useCameraFrames(cameraId)
+  const { atlas } = useAtlas()
+  const { selected: detectorSelected } = useDetectorValidation()
+  const aiValidated = detectorSelected === true
   const [playing, setPlaying] = useState(false)
   const [showGrid, setShowGrid] = useState(true)
   const [showHud, setShowHud] = useState(true)
@@ -98,7 +106,10 @@ export function CameraRoutePage() {
     const observed = hourly.filter((row) => row.isRain != null)
     return { rainy: observed.filter((row) => row.isRain).length, observed: observed.length }
   }, [hourly])
-  const dataBadge = meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
+  const level = camera ? readinessLevel(camera.aiReadyPercentage) : null
+  const atlasEntries = useMemo(() => (atlas?.queues ?? []).flatMap((queue) => queue.items
+    .filter((item) => item.kind === 'camera' && item.id === cameraId)
+    .map((item) => ({ queue, item }))), [atlas, cameraId])
   const playbackProgress = frames.length > 1 ? playbackIndex / (frames.length - 1) * 100 : 0
 
   const movePlayback = (delta: number) => {
@@ -122,27 +133,27 @@ export function CameraRoutePage() {
   }
 
   return (
-    <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd}>
+    <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd} isMock={meta?.isMock}>
       <section className="camera-workspace">
         <header className="camera-workspace-header">
           <div className="camera-breadcrumb">
-            <Link to="/"><ArrowLeft size={14} /> Camera map</Link>
+            <Link to="/map"><ArrowLeft size={14} /> Map</Link>
             <ChevronRight size={12} />
             <span>CAM-{cameraId}</span>
           </div>
           <div className="camera-workspace-title">
             <div>
-              <span>DATA SOURCE / CAMERA DETAIL</span>
+              <span>CAMERA DETAIL · CAM-{cameraId}</span>
               <h1>{camera?.location ?? 'Camera detail'}</h1>
+              {camera && <p className="camera-headline">{camera.aiReadyPercentage}% of planned photo slots gave a usable photo{level ? ` (${READINESS_LABELS[level]})` : ''}{atlasEntries.length ? ` · in the Atlas: ${atlasEntries.map(({ queue }) => queue.title).join(', ')}` : ''}.</p>}
             </div>
-            {meta && <span className={`data-badge ${meta.isMock ? 'mock' : meta.provisional ? 'provisional' : 'verified'}`}>{dataBadge}</span>}
           </div>
           <div className="workspace-view-switch" aria-label="Camera detail view">
             <button type="button" className="active"><Camera size={13} /> Frame</button>
-            <Link to="/"><MapPin size={13} /> Map</Link>
+            <Link to="/map"><MapPin size={13} /> Map</Link>
           </div>
           <button type="button" className={`workspace-more${workspaceMenuOpen ? ' active' : ''}`} aria-label="More options" aria-expanded={workspaceMenuOpen} onClick={() => setWorkspaceMenuOpen((value) => !value)}><MoreVertical size={18} /></button>
-          {workspaceMenuOpen && <div className="workspace-menu"><button type="button" onClick={resetScene}>Reset frame view</button><Link to="/">Open camera map</Link><button type="button" onClick={() => setWorkspaceMenuOpen(false)}>Close menu</button></div>}
+          {workspaceMenuOpen && <div className="workspace-menu"><button type="button" onClick={resetScene}>Reset frame view</button><Link to="/map">Open camera map</Link><button type="button" onClick={() => setWorkspaceMenuOpen(false)}>Close menu</button></div>}
         </header>
 
         {loading ? (
@@ -150,7 +161,7 @@ export function CameraRoutePage() {
         ) : cameraError ? (
           <div className="workspace-loading error">{cameraError}</div>
         ) : !camera ? (
-          <div className="workspace-loading">Camera not found.</div>
+          <div className="workspace-loading"><div className="empty-state"><Camera size={28} aria-hidden="true" /><h2>Camera {cameraId} not found</h2><p>There is no camera with this number in the {cameras.length} study cameras.</p><div className="empty-state-actions"><Link to="/map">Pick a camera on the map</Link><Link to="/">Go to Overview</Link></div></div></div>
         ) : (
           <div className="camera-workspace-body">
             <main className="scene-column">
@@ -173,7 +184,7 @@ export function CameraRoutePage() {
 
               <div className="scene-frame-caption">
                 <div><span>CAPTURE TIME</span><strong>{selectedFrame?.timestamp ? selectedFrame.timestamp.replace('T', ' ') : selectedFrame ? `${selectedFrame.date} ${String(selectedFrame.hour).padStart(2, '0')}:00 · no usable photo` : '—'}</strong></div>
-                <div className="scene-detection-count"><span>DETECTOR OUTPUT — NOT VALIDATED</span><strong>{selectedFrame?.path ? `AI sees ${selectedFrame.aiVehicles ?? '—'} vehicles / ${selectedFrame.aiMotorcycles ?? '—'} motorcycles` : 'No detector count for this hour'}</strong></div>
+                <div className="scene-detection-count"><span>{aiValidated ? 'AI OUTPUT' : 'AI OUTPUT — NOT VALIDATED'}</span><strong>{selectedFrame?.path ? `AI sees ${selectedFrame.aiVehicles ?? '—'} vehicles / ${selectedFrame.aiMotorcycles ?? '—'} motorcycles` : 'No detector count for this hour'}</strong></div>
                 <div className="scene-jump-buttons" aria-label="Jump to time of day"><button type="button" onClick={() => selectHour(10)}>Day 10:00</button><button type="button" onClick={() => selectHour(20)}>Night 20:00</button></div>
               </div>
 
@@ -200,11 +211,11 @@ export function CameraRoutePage() {
                 </div>
 
                 <div className="hourly-lane">
-                  <div className="timeline-label"><strong>Detected vehicles</strong><span>Mean per usable frame by hour</span></div>
+                  <div className="timeline-label"><strong>AI detections</strong><span>Mean per usable photo by hour · not a traffic count</span></div>
                   <div className="hourly-bars">
                     {analyticsLoading ? <span className="timeline-empty">Loading hourly profile…</span> : hourlyProfile.map((item) => item.value == null
                       ? <div key={item.hour} className="hourly-bar-column no-data" title={`${String(item.hour).padStart(2, '0')}:00 · no usable frames`}><em></em><span>{item.hour % 3 === 0 ? item.hour : ''}</span></div>
-                      : <button type="button" key={item.hour} className={`hourly-bar-column${selectedFrame?.hour === item.hour ? ' active' : ''}`} title={`${String(item.hour).padStart(2, '0')}:00 · ${item.value.toFixed(1)} mean detected vehicles per usable frame`} onClick={() => selectHour(item.hour)}><i style={{ height: `${item.value / hourlyMax * 100}%` }}></i><span>{item.hour % 3 === 0 ? item.hour : ''}</span></button>)}
+                      : <button type="button" key={item.hour} className={`hourly-bar-column${selectedFrame?.hour === item.hour ? ' active' : ''}`} title={`${String(item.hour).padStart(2, '0')}:00 · ${item.value.toFixed(1)} AI detections per usable photo (AI output${aiValidated ? '' : ', not validated'})`} onClick={() => selectHour(item.hour)}><i style={{ height: `${item.value / hourlyMax * 100}%` }}></i><span>{item.hour % 3 === 0 ? item.hour : ''}</span></button>)}
                   </div>
                 </div>
               </section>
@@ -214,14 +225,14 @@ export function CameraRoutePage() {
               <div className="inspector-heading"><div><span>CAMERA SUMMARY</span><strong>CAM-{camera.cameraId}</strong></div><button type="button" className={inspectorCompact ? 'active' : ''} aria-label="Toggle compact summary" aria-pressed={inspectorCompact} onClick={() => setInspectorCompact((value) => !value)}><MoreVertical size={17} /></button></div>
 
               <div className="inspector-status-card">
-                <div><span className={`status-dot ${camera.status}`}></span><strong>{camera.status === 'active' ? `${AI_READY_HIGH_THRESHOLD}%+ AI-ready` : 'Review data readiness'}</strong></div>
-                <small>Share of expected 10-minute slots that passed the trust gate.</small>
+                <div><span className="status-dot" style={level ? { background: READINESS_COLORS[level] } : undefined}></span><strong>{level ? READINESS_LABELS[level] : 'No usable-photo data'}</strong></div>
+                <small>Share of planned 10-minute slots that gave a usable photo (passed the quality check).</small>
                 <div className="readiness-meter"><i style={{ width: `${camera.aiReadyPercentage}%` }}></i></div>
-                <b>{camera.aiReadyPercentage}% AI-ready</b>
+                <b>{camera.aiReadyPercentage}% usable photos</b>
               </div>
 
               <section className="inspector-section vehicle-mix-section">
-                <header><span>VISIBLE VEHICLE MIX</span><small>{meta?.provisional ? 'Provisional detector' : 'Detector output'}</small></header>
+                <header><span>VISIBLE VEHICLE MIX</span><DataStatusBadge status="ai" validated={aiValidated} size="small" /></header>
                 <div className="vehicle-mix-bar">
                   {camera.carShare != null && <i className="mix-car" style={{ width: `${camera.carShare}%` }}></i>}
                   {camera.motorcycleShare != null && <i className="mix-motorcycle" style={{ width: `${camera.motorcycleShare}%` }}></i>}
@@ -234,13 +245,13 @@ export function CameraRoutePage() {
                   <span><i className="mix-bus"></i>Buses <b>{formatValue(camera.busShare)}</b></span>
                   <span><i className="mix-truck"></i>Trucks/vans <b>{formatValue(camera.truckShare)}</b></span>
                 </div>
-                <p className="metric-claim">Share of visible detected vehicles in usable frames.</p>
+                <p className="metric-claim">Share of visible detected vehicles in usable photos.</p>
               </section>
 
               <details className="inspector-section camera-context-section ux-details">
                 <summary>Camera details</summary>
                 <dl className="camera-context-list">
-                  <div><dt>Exploratory street type</dt><dd>{displayStreetType(camera.streetType, streetTypes)}</dd></div>
+                  <div><dt>AI street type (not validated)</dt><dd>{displayStreetType(camera.streetType, streetTypes)}</dd></div>
                   <div><dt>Road class</dt><dd>{camera.roadClass ?? 'No data'}</dd></div>
                   <div><dt>District</dt><dd>{camera.district ?? 'No data'}</dd></div>
                   <div><dt>Land use</dt><dd>{camera.landUse ?? 'No data'}</dd></div>
@@ -253,8 +264,12 @@ export function CameraRoutePage() {
                 <div><CircleDot size={15} /><span><b>{camera.crashes500m == null ? 'No crash-record data' : `${camera.crashes500m} records within 500 m`}</b></span></div>
               </section>
 
-              {meta?.provisional && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>NOT VALIDATED</strong>AI vehicle counts may be inaccurate.</p></div>}
-              {meta?.isMock && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>MOCK DATA</strong>These values are generated for interface development.</p></div>}
+              {atlasEntries.length > 0 && <section className="inspector-section camera-atlas-section">
+                <header><span>IN THE ATLAS</span><ClipboardList size={14} aria-hidden="true" /></header>
+                {atlasEntries.map(({ queue, item }) => <Link key={queue.id} to={`/atlas?queue=${encodeURIComponent(queue.id)}&item=${encodeURIComponent(item.id)}`}><b>{queue.title}</b><span>{item.reasons.length} {item.reasons.length === 1 ? 'reason' : 'reasons'}</span><ArrowRight size={13} aria-hidden="true" /></Link>)}
+              </section>}
+              {!aiValidated && <Link className="provisional-panel" to="/validation"><TriangleAlert size={14} /><p><strong>AI output — not validated</strong>The detector has not passed the human-count check. See evidence.</p></Link>}
+              {meta?.isMock && <div className="provisional-panel"><TriangleAlert size={14} /><p><strong>Mock data</strong>These values are generated for interface development.</p></div>}
               {analyticsError && <div className="inspector-error">{analyticsError}</div>}
               {framesError && <div className="inspector-error">{framesError}</div>}
               <div className="quality-summary">{Object.entries(qualityCounts).map(([status, count]) => <span key={status}><i className={`quality-${status}`}></i>{qualityLabels[status as keyof typeof qualityLabels]} <b>{count}</b></span>)}</div>

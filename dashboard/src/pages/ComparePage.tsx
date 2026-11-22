@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowLeft, BarChart3, CalendarDays, ChevronDown, CloudRain, Info, RotateCcw } from 'lucide-react'
 import { AppShell } from '../components/AppShell'
-import { DetectorValidityBanner } from '../components/DetectorValidityBanner'
+import { AiOutputBanner } from '../components/AiOutputBanner'
+import { DataStatusBadge } from '../components/DataStatusBadge'
+import { PageHeader } from '../components/PageHeader'
+import { useFindings } from '../hooks/useFindings'
+import { oneInN } from '../lib/format'
 import { useCameras } from '../hooks/useCameras'
 import { type CompareHourlyRow, useCompareData } from '../hooks/useCompareData'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
@@ -43,7 +47,7 @@ const hours = Array.from({ length: 16 }, (_, index) => index + 6)
 const groupLabels: Record<GroupDimension, string> = {
   roadClass: 'Road type',
   landUse: 'Land use',
-  streetType: 'Exploratory street type',
+  streetType: 'AI street type (circular)',
 }
 const availableGroupDimensions: GroupDimension[] = ['roadClass', 'streetType']
 
@@ -422,6 +426,7 @@ export function ComparePage() {
   const { cameras, meta, streetTypes, loading: camerasLoading, error: camerasError } = useCameras({ withRain: false })
   const { selected: detectorSelected } = useDetectorValidation()
   const { hourly, rainEffects, loading: compareLoading, error: compareError } = useCompareData()
+  const { findings } = useFindings()
   const [dimension, setDimension] = useState<GroupDimension>('roadClass')
   const [startHour, setStartHour] = useState(6)
   const [endHour, setEndHour] = useState(21)
@@ -452,8 +457,9 @@ export function ComparePage() {
   const loading = camerasLoading || compareLoading
   const error = camerasError ?? compareError
   const detectorInvalid = detectorSelected !== true
-  const dataBadge = detectorInvalid ? 'NOT VALIDATED' : meta?.isMock ? 'MOCK DATA' : meta?.provisional ? 'PROVISIONAL' : 'VERIFIED'
-  const dataBadgeClass = detectorInvalid ? 'invalid' : meta?.isMock ? 'mock' : meta?.provisional ? 'provisional' : 'verified'
+  const dayBand = findings?.bands.find((band) => band.band === 'day')
+  const motorcycleRatio = oneInN(dayBand?.aiMotorcyclesPerFrame, dayBand?.humanMotorcyclesPerFrame)
+  const filtersChanged = startHour !== 6 || endHour !== 21 || dayFilter !== 'all' || overviewSection !== 'vehicle' || overviewClass !== 'motorcycle' || selectedDate != null || dimension !== 'roadClass'
   const streetTypeDescriptions = new Map(streetTypes.map((streetType) => [streetType.streetType, streetType.description]))
   const groupA = groups.find((group) => group.key === groupAKey) ?? groups[0]
   const groupB = groups.find((group) => group.key === groupBKey) ?? groups[1] ?? groups[0]
@@ -463,7 +469,7 @@ export function ComparePage() {
     ? 'Groups use each camera’s mapped road type.'
     : dimension === 'landUse'
       ? 'Groups use the mapped land use around each camera.'
-      : 'Groups use the observed visible-vehicle pattern for each camera.'
+      : 'Circular: street types are built from the AI vehicle mix itself, so comparing their AI mix mostly restates how they were made.'
 
   useEffect(() => {
     if (!groups.length) {
@@ -491,16 +497,18 @@ export function ComparePage() {
   }
 
   return (
-    <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd}>
+    <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd} isMock={meta?.isMock}>
       <section className="compare-page">
-        <header className="compare-header">
-          <div>
-            <div className="project-title-row"><h1>{overviewSection === 'vehicle' ? 'Weekly visible vehicle mix' : 'Rainfall & rain association'}</h1>{meta && <span className={`data-badge ${dataBadgeClass}`}>{dataBadge}</span>}</div>
-          </div>
-          <div className="compare-period"><CalendarDays size={15} /><span>Historical data week</span><strong>{meta ? `${meta.dateStart} – ${meta.dateEnd}` : '—'}</strong></div>
-        </header>
+        <PageHeader
+          title="Compare"
+          subtitle={overviewSection === 'vehicle' ? 'Exploratory · what the AI reports by hour, day and road type' : 'Exploratory · rain and the AI vehicle mix'}
+          badges={<><DataStatusBadge status="exploratory" /><DataStatusBadge status="ai" validated={!detectorInvalid} /></>}
+          headline={motorcycleRatio ? `Read every share here as AI output: in the human check the AI found about 1 in ${motorcycleRatio} motorcycles. Rain: association in this data week, not a causal effect.` : 'Read every share here as AI output. Rain: association in this data week, not a causal effect.'}
+          dateStart={meta?.dateStart}
+          dateEnd={meta?.dateEnd}
+        />
 
-        <DetectorValidityBanner visible={detectorInvalid} />
+        <AiOutputBanner visible={detectorInvalid} />
 
         <section className="compare-filters" aria-label="Comparison filters">
           <div className="overview-view-switch" aria-label="Overview section">
@@ -513,13 +521,13 @@ export function ComparePage() {
             <span>Days</span>
             <div className="segmented-control">{(['all', 'weekday', 'weekend'] as DayFilter[]).map((value) => <button type="button" key={value} className={dayFilter === value ? 'active' : ''} onClick={() => { setDayFilter(value); setSelectedDate(null) }}>{value === 'all' ? 'All' : value === 'weekday' ? 'Weekdays' : 'Weekend'}</button>)}</div>
           </div>
-          <button type="button" className="reset-filters" onClick={resetFilters}><RotateCcw size={14} /> Reset</button>
+          {filtersChanged && <button type="button" className="reset-filters" onClick={resetFilters}><RotateCcw size={14} /> Reset</button>}
         </section>
 
         {loading ? <div className="compare-state">Loading comparison data…</div> : error ? <div className="compare-state error">{error}</div> : (
           <div className="compare-content">
             {selectedDate && overviewSection === 'vehicle' && <section ref={dailyDetailRef} className="mix-comparison-panel goodvision-widget">
-              <header className="widget-chrome"><div><BarChart3 size={18} /><strong>Dashboard</strong></div><span>VEHICLE MIX</span></header>
+              <header className="widget-chrome"><div><BarChart3 size={18} /><strong>Two camera groups</strong></div><span>AI VEHICLE MIX</span></header>
               <div className="daily-detail-controls">
                 <div className="compare-filter-group dimension-filter">
                   <span>Compare cameras by</span>

@@ -63,7 +63,7 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
   return (
     <div className="fit-head">
       <PageHeader
-        title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}</span></>}
+        title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? ` · ${hourLabel}` : ''}</span></>}
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
           ? opened ? `${hourLabel}: ${opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'no planned slot'} · whole day ${dayAnswer}.` : `${dayAnswer}.`
           : 'No planned slots for this camera on this day: not available.'}
@@ -77,12 +77,13 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
       />
       {day ? (
         <KpiStrip cols={3}>
-          <KpiTile label="Usable slots" value={usableText((day.counts.ok / day.planned) * 100)} meta={`${day.counts.ok} of ${day.planned}`} />
+          <KpiTile label="Usable slots" value={usableText((day.counts.ok / day.planned) * 100)} meta={`${day.counts.ok} of ${day.planned}`} sub={hour != null ? 'whole day' : undefined} />
           <KpiTile
             label="Lost slots"
             value={day.planned - day.counts.ok}
             meta={lost.map((item) => `${item.n} ${item.status}`).join(' · ') || 'none'}
             spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
+            sub={hour != null ? 'whole day' : undefined}
             tip={MISSING_NOTE}
           />
           <KpiTile label="Longest lost run (this day)" value={longest ? `${longest.n} slot${longest.n === 1 ? '' : 's'}` : 'None'} meta={longest ? `${longest.first}${longest.last !== longest.first ? `–${longest.last}` : ''} · ${CATEGORY_LABELS[longest.category]}` : undefined} />

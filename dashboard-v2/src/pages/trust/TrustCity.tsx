@@ -9,7 +9,7 @@ import type { Resource } from '../../data/client'
 import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lostStatusCounts, outageText, sharedOutage } from '../../data/derived'
 import { useFindings } from '../../data/findings'
 import { categoryOf, FIRST_HOUR, LAST_HOUR, type QualityIndex } from '../../data/quality'
-import { dayText, intText, usableText, windowText } from '../../lib/format'
+import { dayText, hourText, intText, usableText, windowText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../../lib/readiness'
 import { atlasPath } from '../../routes'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
@@ -48,33 +48,48 @@ function useCityParams() {
   return { view, level, day, hour, hourEnd, update }
 }
 
+/** Level names for the scope line ("Under 85% (4 of 100 cameras)"); same cut-offs as the filter chips. */
+const LEVEL_SCOPE: Record<ReadinessLevel, string> = { low: 'Under 85%', medium: '85–95%', high: '95%+' }
+
 export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; quality: Resource<QualityIndex> }) {
   const findings = useFindings()
   const { level, day, hour, hourEnd, update } = useCityParams()
-  // With ?day= (and ?hour=) every tile below follows that window; without it, the whole week.
-  const win = useMemo(() => (day && quality.data ? cityWindow(quality.data, cameras.list.map((camera) => camera.cameraId), day, hour, hourEnd) : null), [cameras, quality.data, day, hour, hourEnd])
+  // The tiles follow what the list shows: the ?level= filter (week level) and/or the ?day=&hour= window.
+  // Without either, the whole network over the whole week (findings.rq0, as before).
+  const subset = useMemo(() => (level ? cameras.list.filter((camera) => readinessLevel(camera.usablePercentage) === level) : cameras.list), [cameras, level])
+  const subsetIds = useMemo(() => subset.map((camera) => camera.cameraId), [subset])
+  const filtered = Boolean(level || day)
+  const win = useMemo(() => (filtered && quality.data ? cityWindow(quality.data, subsetIds, day, hour, hourEnd) : null), [filtered, quality.data, subsetIds, day, hour, hourEnd])
   const outage = useMemo(() => (day && quality.data ? sharedOutage(quality.data, day, hour ?? FIRST_HOUR, hourEnd ?? hour ?? LAST_HOUR) : null), [quality.data, day, hour, hourEnd])
   const usable = findings.data?.usable ?? null
   const weekLevels = levelCounts(cameras.list)
-  const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
-  const clock = findings.data?.cameraHealth ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
+  const daily = useMemo(() => (quality.data ? dailyUsable(quality.data, level ? subsetIds : undefined) : []), [quality.data, level, subsetIds])
+  const allClock = findings.data?.cameraHealth ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
+  const clock = allClock && level ? allClock.filter((row) => subsetIds.includes(row.cameraId)) : allClock
   const lost = win ? lostStatusCounts(win.counts) : quality.data ? lostStatusCounts(quality.data.totals) : []
-  const scope = day ? windowText(day, hour, hourEnd) : null
+  const scope = [
+    level ? `${LEVEL_SCOPE[level]} (${subset.length} of ${cameras.list.length} cameras)` : null,
+    day ? windowText(day, hour, hourEnd) : null,
+  ].filter(Boolean).join(' · ') || null
   const winPct = win && win.planned ? (win.ok / win.planned) * 100 : null
   const dayIndex = day ? daily.findIndex((item) => item.date === day) : -1
-  const hourWindow = hour != null
+  const hourWindow = day != null && hour != null
+  // A loss that hit (almost) every camera at once, named on the camera tile too.
+  const outageShort = outage ? `shared outage ${hourText(outage.firstHour)}–${hourText(outage.lastHour + 1)} (${outage.nDark === outage.nCameras ? 'every camera' : `${outage.nDark} of ${outage.nCameras} cameras`})` : null
+  const cameraSub = [scope, outageShort].filter(Boolean).join(' · ') || undefined
+  const toggleLow = () => update(level === 'low' ? { level: null } : { view: 'cameras', level: 'low', day: null, hour: null })
   return (
     <div className="fit-head">
       <PageHeader
         title="Are the photos usable?"
-        answer={day && win
+        answer={filtered && win
           ? `${scope}: ${win.planned ? `${intText(win.ok)} of ${intText(win.planned)} planned slots usable (${usableText(winPct)}).` : 'no planned slots in this data.'}${outage ? ` ${outageText(outage, false)}` : ''}`
           : usable ? `${usableText(usable.usablePercentage)} of ${intText(usable.nSlots)} planned slots gave a usable photo, across ${cameras.list.length} cameras.` : 'Usable share not available.'}
       />
-      {day && !win ? (
-        // Window open but slot data still loading: never show the week's numbers under the window's label.
+      {filtered && !win ? (
+        // Filter or window open but slot data still loading: never show the network week under its label.
         <KpiStrip cols={4}>
-          {['Usable slots', hourWindow ? 'Cameras with any lost slot' : 'Cameras under 85%', 'Clock setting differs', 'Lost slots'].map((label) => <KpiTile key={label} label={label} value="…" sub={scope} />)}
+          {['Usable slots', hourWindow ? 'Cameras with any lost slot' : 'Cameras under 85%', 'Clock setting differs', 'Lost slots'].map((label) => <KpiTile key={label} label={label} value="…" sub={scope ?? undefined} />)}
         </KpiStrip>
       ) : (
       <KpiStrip cols={4}>
@@ -83,9 +98,9 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             label="Usable slots"
             value={win.planned ? usableText(winPct) : <NotAvailable />}
             meta={`${intText(win.ok)} of ${intText(win.planned)}`}
-            sub={scope}
-            spark={daily.length ? <Spark values={daily.map((item) => item.pct)} domain={[80, 100]} labels={daily.map((item) => `${dayText(item.date)} ${usableText(item.pct)}`)} highlight={dayIndex >= 0 ? dayIndex : undefined} /> : null}
-            tip="A slot is one planned 10-minute snapshot. Usable = a photo that passed the quality check. Bars: each day of the week, this day darker."
+            sub={scope ?? undefined}
+            spark={daily.length ? <Spark values={daily.map((item) => item.pct)} domain={[level === 'low' ? 50 : 80, 100]} labels={daily.map((item) => `${dayText(item.date)} ${usableText(item.pct)}`)} highlight={dayIndex >= 0 ? dayIndex : undefined} /> : null}
+            tip={`A slot is one planned 10-minute snapshot. Usable = a photo that passed the quality check. Bars: each day of the week${level ? ' for these cameras' : ''}${day ? ', this day darker' : ''}.`}
           />
         ) : (
           <KpiTile
@@ -101,20 +116,23 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             label="Cameras with any lost slot"
             value={<>{win.anyLost}<span className="kpi-slash"> of {win.withSlots}</span></>}
             meta={`${win.allUsable} all usable · ${win.noneUsable} none usable`}
-            sub={scope}
+            sub={cameraSub}
             spark={<MiniStack height={12} parts={[{ key: 'h', value: win.allUsable, className: 'level-bg-high' }, { key: 'm', value: win.anyLost - win.noneUsable, className: 'level-bg-medium' }, { key: 'l', value: win.noneUsable, className: 'level-bg-low' }]} />}
             tone={win.anyLost > 0 ? 'bad' : undefined}
-            tip="Cameras with a planned slot in these hours. One hour holds only 6 slots, so these hours use all usable / some lost / none usable instead of the 95% and 85% levels."
+            tip={`Cameras with a planned slot in these hours. One hour holds only 6 slots, so these hours use all usable / some lost / none usable instead of the 95% and 85% levels.${outage ? ` ${outageText(outage, false)}` : ''}`}
           />
         ) : win ? (
           <KpiTile
             label="Cameras under 85%"
             value={<>{win.levels.low}<span className="kpi-slash"> of {win.withSlots}</span></>}
             meta={`${win.levels.high} at 95%+ · ${win.levels.medium} at 85–95%`}
-            sub={scope}
+            sub={cameraSub}
             spark={<MiniStack height={12} parts={[{ key: 'h', value: win.levels.high, className: 'level-bg-high' }, { key: 'm', value: win.levels.medium, className: 'level-bg-medium' }, { key: 'l', value: win.levels.low, className: 'level-bg-low' }]} />}
             tone={win.levels.low > 0 ? 'bad' : undefined}
-            tip="Each camera's usable share on this day only, among cameras with a planned slot that day."
+            onClick={day ? undefined : toggleLow}
+            active={!day && level === 'low'}
+            ariaLabel={day ? undefined : level === 'low' ? 'Show all cameras again' : 'Show only cameras under 85% usable'}
+            tip={`${day ? "Each camera's usable share on this day only, among cameras with a planned slot that day." : "Each camera's usable share over the week."}${outage ? ` ${outageText(outage, false)}` : ''}`}
           />
         ) : (
           <KpiTile
@@ -122,7 +140,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             value={<>{weekLevels.low}<span className="kpi-slash"> of {cameras.list.length}</span></>}
             meta={`${weekLevels.high} at 95%+ · ${weekLevels.medium} at 85–95%`}
             spark={<MiniStack height={12} parts={[{ key: 'h', value: weekLevels.high, className: 'level-bg-high' }, { key: 'm', value: weekLevels.medium, className: 'level-bg-medium' }, { key: 'l', value: weekLevels.low, className: 'level-bg-low' }]} />}
-            onClick={() => update(level === 'low' ? { level: null } : { view: 'cameras', level: 'low', day: null, hour: null })}
+            onClick={toggleLow}
             active={level === 'low'}
             tone={weekLevels.low > 0 ? 'bad' : undefined}
             ariaLabel="Show only cameras under 85% usable"
@@ -130,9 +148,9 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         )}
         <KpiTile
           label="Clock setting differs"
-          value={clock ? <>{clock.length}<span className="kpi-slash"> cameras</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
+          value={clock ? <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
           meta="file-name time is the reference"
-          sub={day ? 'camera setting, whole week' : undefined}
+          sub={filtered ? [level ? LEVEL_SCOPE[level] : null, 'camera setting, whole week'].filter(Boolean).join(' · ') : undefined}
           to={`${atlasPath('check_camera')}&reason=clock_setting`}
         />
         <KpiTile

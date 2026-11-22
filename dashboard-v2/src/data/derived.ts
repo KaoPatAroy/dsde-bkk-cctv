@@ -14,11 +14,12 @@ export interface DayUsable {
 }
 
 /** frame_quality: usable share per day over all cameras. */
-export function dailyUsable(quality: QualityIndex): DayUsable[] {
+export function dailyUsable(quality: QualityIndex, cameraIds?: string[]): DayUsable[] {
+  const list = cameraIds ? cameraIds.map((id) => quality.byCamera.get(id)).filter((camera) => camera != null) : [...quality.byCamera.values()]
   return quality.dates.map((date) => {
     let ok = 0
     let planned = 0
-    for (const camera of quality.byCamera.values()) {
+    for (const camera of list) {
       const day = camera.days.get(date)
       if (!day) continue
       ok += day.counts.ok
@@ -206,8 +207,8 @@ export interface CityWindow {
   noneUsable: number
 }
 
-/** frame_quality: one day (or hour run) summed over the given cameras, for the Trust city tiles. */
-export function cityWindow(quality: QualityIndex, cameraIds: string[], day: string, hour?: number | null, hourEnd?: number | null): CityWindow {
+/** frame_quality: the week, one day or an hour run, summed over the given cameras, for the Trust city tiles. */
+export function cityWindow(quality: QualityIndex, cameraIds: string[], day: string | null, hour?: number | null, hourEnd?: number | null): CityWindow {
   const out: CityWindow = { ok: 0, planned: 0, counts: emptyCounts(), withSlots: 0, levels: { high: 0, medium: 0, low: 0 }, allUsable: 0, anyLost: 0, noneUsable: 0 }
   cameraIds.forEach((cameraId) => {
     const stats = windowStats(quality.byCamera.get(cameraId), day, hour, hourEnd)

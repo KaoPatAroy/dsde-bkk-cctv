@@ -39,7 +39,7 @@ export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: strin
               marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true, tip: `${groupLabel(row)}: AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count${row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}` }]}
             />
           ) : <span className="muted">Not available</span>}
-          <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)}` : <NotAvailable />}</span>
+          <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)} of 10` : <NotAvailable />}</span>
           <p className="track-caption">
             {row.ratio != null ? `AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count` : 'Not available'}
             {row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}

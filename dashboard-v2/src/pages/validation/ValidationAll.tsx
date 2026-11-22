@@ -39,7 +39,7 @@ export function ValidationAll() {
   const lightBands = bands.filter((band) => band.band !== 'all')
   const bandCameraSum = lightBands.reduce((sum, band) => sum + (band.nCameras ?? 0), 0)
   const populationNote = allBand
-    ? `Population: all ${allBand.nFrames} human-labelled frames (findings.json), split by light.${allBand.nCameras != null && bandCameraSum > allBand.nCameras ? ` Band cameras add up to ${bandCameraSum}; All bands counts ${allBand.nCameras} distinct cameras, because some cameras appear in more than one band.` : ''}`
+    ? `Population: all ${allBand.nFrames} human-labelled frames (findings.json), split by light.${allBand.nCameras != null && bandCameraSum > allBand.nCameras ? ` Band cameras add up to ${bandCameraSum}; All bands counts ${allBand.nCameras} distinct cameras: some cameras appear in more than one band.` : ''}`
     : null
   const misses = findings.data?.whereAiMisses ?? []
   const road = misses.filter((row) => row.groupType === 'road_class')

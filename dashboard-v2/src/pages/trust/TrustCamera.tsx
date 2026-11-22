@@ -13,7 +13,7 @@ import { CategoryLegend, HeatStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
-import { AbsentBlock, LoadingBlock, NotAvailable } from '../../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock, NotAvailable } from '../../components/ui'
 
 function useCameraFacts(camera: Camera) {
   const findings = useFindings()
@@ -37,7 +37,7 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="thai">{camera.nameTh}</span></>}
         answer={stats ? `${usableText(camera.usablePercentage)} of ${intText(stats.planned)} planned slots gave a usable photo.` : `${usableText(camera.usablePercentage)} of planned slots gave a usable photo.`}
-        aside={<p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>}
+        aside={<><p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p><AiTag /></>}
       />
       <KpiStrip cols={4}>
         <KpiTile label="Usable slots" value={usableText(camera.usablePercentage)} meta={level ? READINESS_LABELS[level] : undefined} tone={level === 'low' ? 'bad' : level === 'medium' ? 'warn' : undefined} />

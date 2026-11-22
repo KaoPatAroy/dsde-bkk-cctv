@@ -18,7 +18,6 @@ import { AbsentBlock, LoadingBlock, NotAvailable } from '../../components/ui'
 import { CameraTable, DistrictTable, type DistrictRow } from './tables'
 
 type View = 'districts' | 'cameras'
-type Sort = 'usable' | 'name' | 'size'
 
 function useCityParams() {
   const [params, setParams] = useSearchParams()
@@ -26,13 +25,12 @@ function useCityParams() {
   const levelParam = params.get('level')
   const level = levelParam === 'low' || levelParam === 'medium' || levelParam === 'high' ? (levelParam as ReadinessLevel) : null
   const day = params.get('day')
-  const sort: Sort = params.get('sort') === 'name' ? 'name' : params.get('sort') === 'size' ? 'size' : 'usable'
   const update = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
     Object.entries(patch).forEach(([key, value]) => (value == null ? next.delete(key) : next.set(key, value)))
     setParams(next, { replace: true })
   }
-  return { view, level, day, sort, update }
+  return { view, level, day, update }
 }
 
 export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; quality: Resource<QualityIndex> }) {
@@ -41,7 +39,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   const usable = findings.data?.usable ?? null
   const levels = levelCounts(cameras.list)
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
-  const clock = healthMatches(findings.data?.cameraHealth ?? [], /clock off/i)
+  const clock = findings.data ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
   const lost = quality.data ? lostStatusCounts(quality.data.totals) : []
   return (
     <div className="fit-head">
@@ -69,7 +67,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         />
         <KpiTile
           label="Clock setting differs"
-          value={<>{clock.length}<span className="kpi-slash"> cameras</span></>}
+          value={clock ? <>{clock.length}<span className="kpi-slash"> cameras</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
           meta="file-name time is the reference"
           to={atlasPath('check_camera')}
         />
@@ -86,7 +84,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
 }
 
 export function TrustCityPane({ cameras, quality, onHoverDistrict, hoveredDistrict, onHoverCamera, hoveredCamera }: { cameras: CameraIndex; quality: Resource<QualityIndex>; onHoverDistrict: (district: string | null) => void; hoveredDistrict: string | null; onHoverCamera: (id: string | null) => void; hoveredCamera: string | null }) {
-  const { view, level, day, sort, update } = useCityParams()
+  const { view, level, day, update } = useCityParams()
   const { meta } = useAppData()
 
   const districtRows: DistrictRow[] = useMemo(() => {
@@ -101,26 +99,10 @@ export function TrustCityPane({ cameras, quality, onHoverDistrict, hoveredDistri
       })
       const values = list.map((camera) => camera.usablePercentage)
       return { district, nCameras: list.length, planned, usable: ok, usablePercentage: planned > 0 ? (ok / planned) * 100 : null, cameraRange: [Math.min(...values), Math.max(...values)] as [number, number] }
-    }).sort((a, b) => {
-      if (sort === 'name') return a.district.localeCompare(b.district, 'th')
-      if (sort === 'size') return b.nCameras - a.nCameras || a.district.localeCompare(b.district, 'th')
-      return (a.usablePercentage ?? -1) - (b.usablePercentage ?? -1)
     })
-  }, [cameras, quality.data, sort])
+  }, [cameras, quality.data])
 
-  const cameraRows = useMemo(() => {
-    const dayValue = (id: string) => {
-      const stats = day ? quality.data?.byCamera.get(id)?.days.get(day) : undefined
-      return stats && stats.planned ? stats.counts.ok / stats.planned : 2
-    }
-    return cameras.list
-      .filter((camera) => !level || readinessLevel(camera.usablePercentage) === level)
-      .sort((a, b) => {
-        if (sort === 'name') return a.cameraId.localeCompare(b.cameraId, undefined, { numeric: true })
-        if (sort === 'size') return (a.district ?? '').localeCompare(b.district ?? '', 'th')
-        return day ? dayValue(a.cameraId) - dayValue(b.cameraId) : a.usablePercentage - b.usablePercentage
-      })
-  }, [cameras, level, day, sort, quality.data])
+  const cameraRows = useMemo(() => cameras.list.filter((camera) => !level || readinessLevel(camera.usablePercentage) === level), [cameras, level])
 
   const dayValid = !day || (meta && day >= meta.dateStart && day <= meta.dateEnd)
 
@@ -128,21 +110,13 @@ export function TrustCityPane({ cameras, quality, onHoverDistrict, hoveredDistri
     <Panel
       className="pane-card"
       title={view === 'districts' ? `Districts (${districtRows.length})` : `Cameras (${cameraRows.length})`}
-      sub={view === 'districts' ? 'Usable share combined over each district’s planned slots. Click a row to open it.' : day ? `Usable share on ${dayText(day, true)}, lowest first.` : 'Usable share over the week. Click a row to open the camera.'}
+      sub={view === 'districts' ? 'Usable share combined over each district’s planned slots. Click a header to sort, a row to open.' : day ? `Usable share on ${dayText(day, true)}. Click a header to sort, a row to open.` : 'Usable share over the week. Click a header to sort, a row to open.'}
       tools={(
         <>
           <div className="segmented" role="group" aria-label="List">
             <button type="button" aria-pressed={view === 'districts'} onClick={() => update({ view: null, level: null, day: null })}>Districts</button>
             <button type="button" aria-pressed={view === 'cameras'} onClick={() => update({ view: 'cameras' })}>Cameras</button>
           </div>
-          <label className="sort-select">
-            <span className="sr-only">Sort</span>
-            <select value={sort} onChange={(event) => update({ sort: event.target.value === 'usable' ? null : event.target.value })}>
-              <option value="usable">Lowest usable first</option>
-              <option value="name">{view === 'districts' ? 'Name' : 'Camera number'}</option>
-              <option value="size">{view === 'districts' ? 'Most cameras' : 'District'}</option>
-            </select>
-          </label>
         </>
       )}
     >
@@ -155,8 +129,8 @@ export function TrustCityPane({ cameras, quality, onHoverDistrict, hoveredDistri
             </button>
           ))}
           {day ? (
-            <button type="button" className="filter-chip" aria-pressed="true" onClick={() => update({ day: null })} aria-label={`Remove day filter ${dayText(day)}`}>
-              Day: {dayText(day)} <X size={12} aria-hidden="true" />
+            <button type="button" className="clear-chip" onClick={() => update({ day: null })} aria-label="Clear day filter">
+              {dayText(day)} <X size={12} aria-hidden="true" />
             </button>
           ) : null}
         </div>

@@ -1,12 +1,13 @@
 // Completeness views: camera × day heat strip (hour cells) and the 10-minute slot strip for one day.
 // Missing, blank, frozen and other faults are distinct categories; each has a pattern or glyph as well as
 // a colour, and "no planned slot" is not the same as "missing".
-import { useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
 import { dayText, hourText, percentText, usableText } from '../lib/format'
 import { NotAvailable } from './ui'
+import { useChartTipApi } from './ChartTip'
 
 export const CATEGORY_LABELS: Record<SlotCategory, string> = {
   ok: 'Usable',
@@ -59,6 +60,13 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
   const rows = dates.map((date) => ({ date, day: quality?.days.get(date), cells: hourCells(quality?.days.get(date)) }))
   const current = active ? rows[active.row] : null
   const detail = current && active ? hourTitle(current.date, current.cells[active.col]) : 'Use the arrow keys or hover a cell for its detail; Enter or click opens the day.'
+  const tip = useChartTipApi()
+  useEffect(() => {
+    const element = active ? document.getElementById(`${id}-${active.row}-${active.col}`) : null
+    if (element && current && active) tip.show(hourTitle(current.date, current.cells[active.col]), element)
+    else tip.hide()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active?.row, active?.col])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const position = active ?? { row: 0, col: 0 }
@@ -102,6 +110,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
           onKeyDown={onKeyDown}
           onFocus={() => { if (!active) setActive({ row: 0, col: 0 }) }}
           onMouseLeave={() => setActive(null)}
+          onBlur={() => setActive(null)}
         >
           {rows.map(({ date, cells }, rowIndex) => (
             <div key={date} className="heat-cells" role="row">
@@ -145,6 +154,13 @@ export function SlotStrip({ day }: { day: DayQuality }) {
   const id = useId()
   const [active, setActive] = useState<number | null>(null)
   const last = day.slots.length - 1
+  const tip = useChartTipApi()
+  useEffect(() => {
+    const element = active != null ? document.getElementById(`${id}-${active}`) : null
+    if (element && active != null) tip.show(slotLabel(day, active), element)
+    else tip.hide()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: SLOTS_PER_HOUR, ArrowUp: -SLOTS_PER_HOUR }
@@ -168,6 +184,7 @@ export function SlotStrip({ day }: { day: DayQuality }) {
         onKeyDown={onKeyDown}
         onFocus={() => { if (active == null) setActive(0) }}
         onMouseLeave={() => setActive(null)}
+        onBlur={() => setActive(null)}
       >
         {HOURS.map((hour, hourIndex) => (
           <div key={hour} className="slot-hour" role="presentation">

@@ -185,7 +185,7 @@ export function AtlasPage() {
               <button type="button" className="filter-chip" aria-pressed={!reasonFilter} onClick={() => setReasonFilter(null)}>All <span className="num">{queue.items.length}</span></button>
               {frequency.map((part) => (
                 <button key={part.code} type="button" className="filter-chip" aria-pressed={reasonFilter === part.code} onClick={() => setReasonFilter(reasonFilter === part.code ? null : part.code)}>
-                  <span className={`legend-dot ${part.className}`} aria-hidden="true" />{reasonLabel(part.code)} <span className="num">{part.n}</span>
+                  {reasonLabel(part.code)} <span className="num">{part.n}</span>
                 </button>
               ))}
             </div>
@@ -221,7 +221,7 @@ export function AtlasPage() {
                     <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : `${item.reasons.find((reason) => reason.code === 'uncovered_records')?.value ?? ''} records > 500 m`}</span>
                     <span className="atlas-chips">
                       {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
-                      {item.reasons.length > MAX_CHIPS ? <span className="chip chip-more">+{item.reasons.length - MAX_CHIPS}</span> : null}
+                      {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" aria-label={`${item.reasons.length - MAX_CHIPS} more reasons`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
                     </span>
                     <ChevronRight size={15} className="atlas-chevron" aria-hidden="true" />
                   </div>

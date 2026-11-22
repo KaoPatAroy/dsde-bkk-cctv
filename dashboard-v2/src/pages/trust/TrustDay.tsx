@@ -12,7 +12,7 @@ import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/qua
 import { PhotoStrip } from '../../components/PhotoStrip'
 import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
-import { AbsentBlock, LoadingBlock } from '../../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
 
 interface LostRun {
@@ -63,6 +63,7 @@ export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)}).` : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
+            <AiTag />
             {previous ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, previous)}><ChevronLeft size={16} aria-hidden="true" />{dayText(previous)}</Link> : <span className="button-ghost is-disabled"><ChevronLeft size={16} aria-hidden="true" />First day</span>}
             {next ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, next)}>{dayText(next)}<ChevronRight size={16} aria-hidden="true" /></Link> : <span className="button-ghost is-disabled">Last day<ChevronRight size={16} aria-hidden="true" /></span>}
           </div>

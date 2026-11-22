@@ -66,8 +66,8 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     set('aggregate', 'per camera × hour', [
       ['Cameras with an AI share (not validated)', intText(list.filter((camera) => camera.shareMotorcycle != null).length || null)],
     ])
-    set('export', meta ? `contract ${meta.contractVersion}` : '…', [
-      ['Contract version', meta?.contractVersion ?? '…'], ['Generated', meta?.generatedAt.replace('T', ' ') ?? '…'], ['Mock data', meta ? (meta.isMock ? 'yes' : 'no') : '…'],
+    set('export', meta ? `format ${meta.contractVersion}` : '…', [
+      ['Data format version', meta?.contractVersion ?? '…'], ['Generated', meta?.generatedAt.replace('T', ' ') ?? '…'], ['Mock data', meta ? (meta.isMock ? 'yes' : 'no') : '…'],
     ])
     set('labels', modelEval?.framesLabelled != null ? `${modelEval.framesLabelled} frames` : '…', [
       ['Human-labelled frames', intText(modelEval?.framesLabelled ?? null)],

@@ -100,7 +100,7 @@ export function TrustPage() {
   const drawerReturnRef = useRef<HTMLElement | null>(null)
   const drawerCloseRef = useRef<HTMLButtonElement | null>(null)
 
-  const { dates, byCell, byCamera, statusTotals } = useMemo(() => {
+  const { dates, byCell, statusTotals } = useMemo(() => {
     const dateSet = new Set<string>()
     const cellMap = new Map<string, CoverageSummary>()
     const cameraMap = new Map<string, CoverageSummary>()
@@ -130,15 +130,15 @@ export function TrustPage() {
 
   const totalSlots = quality.length
   const usableSlots = statusTotals.ok ?? 0
-  const overallCoverage = totalSlots ? usableSlots / totalSlots : null
+  // Show the precomputed JSON value when there is one (findings rq0.usable_pct); else compute.
+  const overallCoverage = findings?.usable ? findings.usable.usablePercentage / 100 : totalSlots ? usableSlots / totalSlots : null
+  // Week value per camera = cameras.json ai_ready_pct (same number as Map and Camera pages).
+  const cameraWeek = useMemo(() => new Map(cameras.map((camera) => [camera.cameraId, camera.usablePercentage / 100])), [cameras])
   const cameraLevel = useMemo(() => {
     const levels = new Map<string, ReadinessLevel | null>()
-    cameras.forEach((camera) => {
-      const summary = byCamera.get(camera.cameraId)
-      levels.set(camera.cameraId, summary?.total ? readinessLevel(summary.ok / summary.total * 100) : null)
-    })
+    cameras.forEach((camera) => levels.set(camera.cameraId, readinessLevel(camera.usablePercentage)))
     return levels
-  }, [byCamera, cameras])
+  }, [cameras])
   const levelCounts = useMemo(() => {
     const counts: Record<ReadinessLevel, number> = { high: 0, medium: 0, low: 0 }
     cameraLevel.forEach((level) => { if (level) counts[level] += 1 })
@@ -157,13 +157,11 @@ export function TrustPage() {
       })
       .sort((left, right) => {
         if (sort === 'camera') return left.cameraId.localeCompare(right.cameraId, undefined, { numeric: true })
-        const leftSummary = byCamera.get(left.cameraId)
-        const rightSummary = byCamera.get(right.cameraId)
-        const leftCoverage = leftSummary?.total ? leftSummary.ok / leftSummary.total : -1
-        const rightCoverage = rightSummary?.total ? rightSummary.ok / rightSummary.total : -1
+        const leftCoverage = cameraWeek.get(left.cameraId) ?? -1
+        const rightCoverage = cameraWeek.get(right.cameraId) ?? -1
         return leftCoverage - rightCoverage || left.cameraId.localeCompare(right.cameraId, undefined, { numeric: true })
       })
-  }, [byCamera, cameraLevel, cameras, query, readiness, sort])
+  }, [cameraLevel, cameraWeek, cameras, query, readiness, sort])
 
   const pageSize = 20
   const pageCount = Math.max(1, Math.ceil(visibleCameras.length / pageSize))
@@ -245,8 +243,7 @@ export function TrustPage() {
                 {dates.map((date) => <div className="coverage-table-header" key={date}>{shortDate(date)}</div>)}
                 <div className="coverage-table-header">WEEK</div>
                 {paginatedCameras.map((camera) => {
-                  const week = byCamera.get(camera.cameraId)
-                  const weekValue = week?.total ? week.ok / week.total : null
+                  const weekValue = cameraWeek.get(camera.cameraId) ?? null
                   return <div className="coverage-row" key={camera.cameraId} style={{ gridColumn: '1 / -1', gridTemplateColumns: `minmax(250px, 1.4fr) repeat(${dates.length}, minmax(88px, .7fr)) 88px` }}>
                     <Link className="coverage-camera" to={`/camera/${camera.cameraId}`}><strong>CAM-{camera.cameraId}</strong><span>{camera.location}</span></Link>
                     {dates.map((date) => {

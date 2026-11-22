@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchJsonCached } from '../lib/dataClient'
-import { AI_READY_HIGH_THRESHOLD, type Camera, type DashboardMeta, type StreetTypeDefinition } from '../types'
+import { AI_READY_HIGH_THRESHOLD, roundHalfUp, type Camera, type DashboardMeta, type StreetTypeDefinition } from '../types'
 
 interface RawMeta {
   contract_version: string
@@ -116,12 +116,12 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
             imageCount: camera.n_frames_total,
             status: camera.ai_ready_pct * 100 >= AI_READY_HIGH_THRESHOLD ? 'active' : 'review',
             streetType: camera.street_type,
-            aiReadyPercentage: Math.round(camera.ai_ready_pct * 1000) / 10,
+            aiReadyPercentage: roundHalfUp(camera.ai_ready_pct * 100, 1),
             usablePercentage: camera.ai_ready_pct * 100,
-            carShare: camera.share_car == null ? null : Math.round(camera.share_car * 1000) / 10,
-            motorcycleShare: camera.share_motorcycle == null ? null : Math.round(camera.share_motorcycle * 1000) / 10,
-            busShare: camera.share_bus == null ? null : Math.round(camera.share_bus * 1000) / 10,
-            truckShare: camera.share_truck == null ? null : Math.round(camera.share_truck * 1000) / 10,
+            carShare: camera.share_car == null ? null : roundHalfUp(camera.share_car * 100, 1),
+            motorcycleShare: camera.share_motorcycle == null ? null : roundHalfUp(camera.share_motorcycle * 100, 1),
+            busShare: camera.share_bus == null ? null : roundHalfUp(camera.share_bus * 100, 1),
+            truckShare: camera.share_truck == null ? null : roundHalfUp(camera.share_truck * 100, 1),
             personMean: camera.person_mean,
             roadClass: camera.road_class,
             landUse: camera.land_use,

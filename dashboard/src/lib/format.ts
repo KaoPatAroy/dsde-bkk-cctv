@@ -1,3 +1,5 @@
+import { roundHalfUp } from '../types'
+
 /** Fraction 0–1 → "26%" / "7.8%" (one decimal, trailing ".0" dropped). null → null. */
 export function fractionToPercent(value: number | null | undefined): string | null {
   if (value == null || !Number.isFinite(value)) return null
@@ -7,17 +9,17 @@ export function fractionToPercent(value: number | null | undefined): string | nu
 /** Percentage 0–100 → "95.9%" / "26%". */
 export function percentText(value: number | null | undefined, digits = 1): string | null {
   if (value == null || !Number.isFinite(value)) return null
-  const rounded = value.toFixed(digits)
+  const rounded = roundHalfUp(value, digits).toFixed(digits)
   return `${rounded.replace(/\.0+$/, '')}%`
 }
 
 /**
- * Usable-photo share (0–100, unrounded) for display, cut (not rounded) to one decimal so the
- * number never crosses a level threshold: 84.96 shows as "84.9%", next to "Under 85%".
+ * The one usable-photo percent formatter (0–100 in): half-up to one decimal, always shown with
+ * the decimal ("95.9%", "85.0%"). readinessLevel() classifies on this same rounded value.
  */
 export function usableText(percentage: number | null | undefined): string {
   if (percentage == null || !Number.isFinite(percentage)) return 'No data'
-  return `${(Math.floor(percentage * 10) / 10).toFixed(1)}%`
+  return `${roundHalfUp(percentage, 1).toFixed(1)}%`
 }
 
 /** "95% range 7.7–16.9%" for a [low, high] interval in percent. */

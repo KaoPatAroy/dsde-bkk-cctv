@@ -15,11 +15,21 @@ export const READINESS_LABELS: Record<ReadinessLevel, string> = {
   low: `Under ${AI_READY_REVIEW_THRESHOLD}% usable · check camera`,
 }
 
-/** `percentage` is 0–100. null = no data (never treated as 0). */
+/** Round half-up to `digits` decimals; the epsilon absorbs float error (0.9595 * 100 = 95.94999…). */
+export function roundHalfUp(value: number, digits = 1): number {
+  const factor = 10 ** digits
+  return Math.round(value * factor + 1e-9) / factor
+}
+
+/**
+ * `percentage` is 0–100. Classified on the value rounded to 0.1, i.e. the number the page shows,
+ * so a shown "85.0%" is always in the 85–95% band. null = no data (never treated as 0).
+ */
 export function readinessLevel(percentage: number | null | undefined): ReadinessLevel | null {
   if (percentage == null || !Number.isFinite(percentage)) return null
-  if (percentage >= AI_READY_HIGH_THRESHOLD) return 'high'
-  if (percentage >= AI_READY_REVIEW_THRESHOLD) return 'medium'
+  const shown = roundHalfUp(percentage, 1)
+  if (shown >= AI_READY_HIGH_THRESHOLD) return 'high'
+  if (shown >= AI_READY_REVIEW_THRESHOLD) return 'medium'
   return 'low'
 }
 

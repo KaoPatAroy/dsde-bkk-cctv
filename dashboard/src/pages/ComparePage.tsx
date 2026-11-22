@@ -10,7 +10,7 @@ import { oneInN } from '../lib/format'
 import { useCameras } from '../hooks/useCameras'
 import { type CompareHourlyRow, useCompareData } from '../hooks/useCompareData'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
-import type { Camera as CameraRecord } from '../types'
+import { roundHalfUp, type Camera as CameraRecord } from '../types'
 
 type GroupDimension = 'roadClass' | 'landUse' | 'streetType'
 type DayFilter = 'all' | 'weekday' | 'weekend'
@@ -271,7 +271,7 @@ function dateLabel(date: string) {
 }
 
 function percent(value: number) {
-  return `${(value * 100).toFixed(1)}%`
+  return `${roundHalfUp(value * 100, 1).toFixed(1)}%`
 }
 
 const mixClasses = [

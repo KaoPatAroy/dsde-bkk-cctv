@@ -6,11 +6,12 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas, useDistrictMarkers, type AtlasItem, type AtlasQueue } from '../data/atlas'
-import { downloadCsv, fractionToPercent, rangeText } from '../lib/format'
-import { CRASH_NOTE, queueCountText, REASON_LABELS } from '../lib/wording'
-import { atlasPath, cameraLabel, cameraPath } from '../routes'
+import { useFindings } from '../data/findings'
+import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
+import { CRASH_NOTE, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
+import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
-import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
+import { GlossaryTip, InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, LoadingBlock, NotAvailable } from '../components/ui'
 
 const MAX_CHIPS = 2
@@ -53,6 +54,8 @@ function downloadQueue(queue: AtlasQueue) {
 export function AtlasPage() {
   const atlas = useAtlas()
   const markers = useDistrictMarkers()
+  const findings = useFindings()
+  const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
   const { cameras } = useAppData()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -83,7 +86,8 @@ export function AtlasPage() {
         return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'accent', label: `${itemTitle(item)} · ${item.name} · ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}` }]
       }
       const marker = item.kind === 'district' ? markers.data?.get(item.id) : undefined
-      return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name} · approximate district marker (centre of its crash records)` }] : []
+      const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
+      return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · approximate marker (centre of its crash records)` }] : []
     })
   }, [visible, markers.data])
 
@@ -148,7 +152,7 @@ export function AtlasPage() {
         <PageHeader
           title="What should be checked next?"
           answer={queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}
-          aside={queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : undefined}
+          aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
         <KpiStrip cols={3}>
           {queues.map((candidate) => {
@@ -156,14 +160,14 @@ export function AtlasPage() {
             return (
               <KpiTile
                 key={candidate.id}
-                label={candidate.title}
+                label={queueTitle(candidate)}
                 value={candidate.items.length}
                 meta={`For: ${candidate.user}`}
                 sub={parts.map((part) => `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`).join(' · ')}
                 onClick={() => navigate(atlasPath(candidate.id))}
                 active={candidate.id === queue.id}
                 tip={candidate.summary}
-                ariaLabel={`${candidate.title}: ${candidate.items.length}. Show this queue`}
+                ariaLabel={`${queueTitle(candidate)}: ${candidate.items.length}. Show this queue`}
               />
             )
           })}
@@ -178,24 +182,31 @@ export function AtlasPage() {
                 label="Records outside snapshot hours"
                 value={stat.value != null ? fractionToPercent(stat.value) : <NotAvailable />}
                 meta={stat.ci95 ? `95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])} · ${stat.nCameras ?? '…'} cameras` : undefined}
-                tip={stat.text}
+                tip={`Share of MOT (Ministry of Transport) crash records near study cameras whose recorded time is outside the planned snapshot schedule, so no snapshot was planned at that time. From atlas.json: ${stat.text}`}
               />
             </KpiStrip>
           ) : null}
           <Panel
             className="pane-card"
-            title={`${queue.title} (${visible.length}${reasonFilter ? ` of ${queue.items.length}` : ''})`}
-            sub="Up/Down to move · Enter opens · one line per item"
+            title={`${queueTitle(queue)} (${visible.length}${reasonFilter ? ` of ${queue.items.length}` : ''})`}
+            sub={queue.id === 'data_gap'
+              ? `Districts ranked by MOT crash records more than 500 m from any of the ${cameraSet ?? 'cameras in the coverage set'}. Not missing camera data: a listed district's study cameras can still give usable photos.`
+              : 'Up/Down to move · Enter opens · one line per item'}
             tools={<button type="button" className="button-ghost" onClick={() => downloadQueue(queue)}><Download size={14} aria-hidden="true" /> CSV</button>}
           >
-            <div className="filter-row" role="group" aria-label="Filter by reason">
-              <button type="button" className="filter-chip" aria-pressed={!reasonFilter} onClick={() => setReasonFilter(null)}>All <span className="num">{queue.items.length}</span></button>
-              {frequency.map((part) => (
-                <button key={part.code} type="button" className="filter-chip" aria-pressed={reasonFilter === part.code} onClick={() => setReasonFilter(reasonFilter === part.code ? null : part.code)}>
-                  {reasonLabel(part.code)} <span className="num">{part.n}</span>
-                </button>
-              ))}
-            </div>
+            {/* The reason filter only shows when some chip narrows the list (not every item has every reason). */}
+            {frequency.some((part) => part.n < queue.items.length) ? (
+              <div className="filter-row" role="group" aria-label="Filter by reason">
+                <button type="button" className="filter-chip" aria-pressed={!reasonFilter} onClick={() => setReasonFilter(null)}>All <span className="num">{queue.items.length}</span></button>
+                {frequency.map((part) => (
+                  <button key={part.code} type="button" className="filter-chip" aria-pressed={reasonFilter === part.code} onClick={() => setReasonFilter(reasonFilter === part.code ? null : part.code)}>
+                    {reasonLabel(part.code)} <span className="num">{part.n}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="muted filter-note">All {queue.items.length} share the same reasons ({frequency.map((part) => reasonLabel(part.code)).join(', ')}); the list is in work order.</p>
+            )}
             <div className="atlas-table-head" aria-hidden="true">
               <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>Name</span><span>Reasons</span><span />
             </div>
@@ -239,7 +250,17 @@ export function AtlasPage() {
         </div>
 
         <aside className="fit-right atlas-right" aria-label="Map, selected item and caveats">
-          <Panel className="atlas-map" title="Map" sub={queue.id === 'data_gap' ? 'Approximate district markers (centre of each district’s crash records)' : `${points.length} cameras in this view`}>
+          <Panel
+            className="atlas-map"
+            title="Map"
+            sub={queue.id === 'data_gap' ? 'Approximate district markers (centre of each district’s crash records); hover for the district name' : `${points.length} cameras in this view`}
+            tools={(
+              <ul className="legend legend-compact" aria-label="Map key">
+                <li><span className="legend-dot map-key-item" aria-hidden="true" />{queue.id === 'data_gap' ? 'District (approx.)' : 'Camera in this queue'}</li>
+                <li><span className="legend-dot map-key-selected" aria-hidden="true" />Selected</li>
+              </ul>
+            )}
+          >
             <MapView
               points={points}
               selectedId={selected?.id ?? null}
@@ -263,22 +284,26 @@ export function AtlasPage() {
                 <header className="panel-head">
                   <div className="panel-titles">
                     <h2 className="panel-title">{itemTitle(selected)} <span className="thai muted">{selected.kind === 'camera' ? selected.name : ''}</span></h2>
-                    <p className="panel-sub">{selected.reasons.length} reason{selected.reasons.length === 1 ? '' : 's'}</p>
+                    <p className="panel-sub">Position {queue.items.indexOf(selected) + 1} of {queue.items.length} in this queue · {selected.reasons.length} reason{selected.reasons.length === 1 ? '' : 's'}</p>
                   </div>
                   {selected.kind === 'camera' && cameras?.byId.has(selected.id) ? (
                     <Link className="explore-link detail-go" to={cameraPath(cameras, selected.id)}>Open in Trust <ArrowRight size={14} aria-hidden="true" /></Link>
                   ) : null}
+                  {selected.kind === 'district' && cameras?.byDistrict.has(selected.id) ? (
+                    <Link className="explore-link detail-go" to={trustPath(selected.id)}>Open in Trust ({cameras.byDistrict.get(selected.id)?.length} study camera{cameras.byDistrict.get(selected.id)?.length === 1 ? '' : 's'}) <ArrowRight size={14} aria-hidden="true" /></Link>
+                  ) : null}
+                  {selected.kind === 'district' && cameras && !cameras.byDistrict.has(selected.id) ? <span className="muted detail-go">No study camera in this district</span> : null}
                 </header>
                 <ul className="reason-detail">
                   {selected.reasons.map((reason) => (
                     <li key={reason.code}>
                       <span className="chip">{reasonLabel(reason.code)}</span>
                       <span className="reason-text">{reason.text}</span>
-                      <span className="reason-source">Source: {reason.source}</span>
+                      <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
                     </li>
                   ))}
                 </ul>
-                {selected.surveyRank != null ? <p className="survey-detail">Survey rank {selected.surveyRank} <AiTag compact /></p> : null}
+                {selected.surveyRank != null ? <p className="survey-detail">Survey rank {selected.surveyRank} (not validated; context only, not a reason for the listing) <AiTag compact /></p> : null}
                 {selected.kind === 'district' ? <p className="muted detail-note">{CRASH_NOTE}</p> : null}
               </>
             ) : <p className="muted detail-empty">Select a row (or a map dot) to see its reasons and sources.</p>}
@@ -286,6 +311,7 @@ export function AtlasPage() {
           <section className="panel caveats-slim" aria-label="Caveats">
             <h2 className="panel-title">Caveats <InfoTip text="Shown verbatim from atlas.json." label="About caveats" /></h2>
             <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}</ul>
+            <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many hand-counted motorcycles the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only.</p>
           </section>
         </aside>
       </div>

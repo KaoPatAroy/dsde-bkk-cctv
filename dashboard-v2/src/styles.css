@@ -794,4 +794,8 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .glossary-list dt::after { content: ': '; }
 .glossary-list dd { display: inline; margin: 0; }
 .att-note { font-size: var(--fs-xs); color: var(--text-3); margin: 4px 0 0; }
+.filter-note { font-size: var(--fs-xs); margin: 0 0 6px; }
+.caveat-note { font-size: var(--fs-xs); margin-top: 6px; }
+.map-key-item { background: var(--accent); }
+.map-key-selected { background: var(--accent); box-shadow: 0 0 0 2px var(--text); }
 .usable-slots { font-size: 13px; color: var(--text); white-space: nowrap; }

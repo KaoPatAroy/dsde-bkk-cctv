@@ -6,7 +6,7 @@ import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
 import { normaliseCameraQuery } from '../data/cameras'
 import { weekText } from '../lib/format'
-import { AI_NOT_VALIDATED, CLOCK_NOTE, METRIC_CLAIM, MISSING_NOTE, RAIN_NOTE } from '../lib/wording'
+import { AI_NOT_VALIDATED, CLOCK_NOTE, GLOSSARY, METRIC_CLAIM, MISSING_NOTE, queueTitle, RAIN_NOTE } from '../lib/wording'
 import { cameraPath, crumbsFor } from '../routes'
 
 export function TopBar({ onHelp }: { onHelp: () => void }) {
@@ -79,7 +79,7 @@ function CameraSearch() {
 export function Breadcrumb() {
   const location = useLocation()
   const atlas = useAtlas()
-  const queueTitles = useMemo(() => new Map((atlas.data?.queues ?? []).map((queue) => [queue.id, queue.title])), [atlas.data])
+  const queueTitles = useMemo(() => new Map((atlas.data?.queues ?? []).map((queue) => [queue.id, queueTitle(queue)])), [atlas.data])
   const crumbs = crumbsFor(location.pathname, location.search, queueTitles)
   const up = crumbs.length > 1 ? crumbs[crumbs.length - 2] : location.pathname !== '/' ? { label: 'Overview', to: '/' } : null
   return (
@@ -156,7 +156,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
               <dt>Usable photo</dt>
               <dd>A planned 10-minute snapshot slot that gave a photo passing the quality check (not missing, blank, frozen or broken). {MISSING_NOTE}</dd>
               <dt>Usable levels</dt>
-              <dd>Green tick = 95% or more usable; amber triangle = 85–95%; red octagon = under 85%, check the camera. The level uses the shown, rounded value.</dd>
+              <dd>Green tick = 95% or more usable; grey triangle = 85–95%; red octagon = under 85%, check the camera. The level uses the shown, rounded value.</dd>
               <dt>AI numbers</dt>
               <dd>Pages with AI numbers show “{AI_NOT_VALIDATED}” once in their header; each card with AI numbers carries a small “AI” pill. No tested detector met the accuracy rule written down before the human check. AI shares mean: {METRIC_CLAIM}</dd>
               <dt>Ranges</dt>
@@ -165,6 +165,8 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
               <dd>Bangkok local time. {CLOCK_NOTE}</dd>
               <dt>Rain</dt>
               <dd>{RAIN_NOTE}</dd>
+              <dt>Terms</dt>
+              <dd>{Object.entries(GLOSSARY).map(([term, text]) => <span key={term} className="help-term"><strong>{term}</strong>: {text}. </span>)}</dd>
               <dt>Not available</dt>
               <dd>Missing values are shown as “Not available”, never as 0.</dd>
             </dl>

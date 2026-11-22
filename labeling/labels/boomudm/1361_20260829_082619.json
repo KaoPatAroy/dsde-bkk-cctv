@@ -1,0 +1,17 @@
+{
+ "frame_id": "1361_20260829_082619",
+ "labeler": "boomudm",
+ "done": true,
+ "unusable": false,
+ "saved_at": "2026-11-23T00:09:23",
+ "counts": {
+  "car": 0,
+  "motorcycle": 4,
+  "bus": 0,
+  "truck": 0,
+  "person": 3,
+  "bicycle": 0
+ },
+ "boxes": null,
+ "prefilled": false
+}

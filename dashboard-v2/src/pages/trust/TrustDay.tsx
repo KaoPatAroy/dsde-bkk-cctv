@@ -110,7 +110,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         </Panel>
       ) : null}
       <div className="grid12">
-        <Panel className={dayFrames.length ? 'c-4' : 'c-12'} title="Lost slot times" sub="Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
+        <Panel className={dayFrames.length ? 'c-4' : 'c-12'} title="Lost slot times (file-name time)" sub="Times are the file-name time of the first and last photo in each run; the strip above names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
           {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
             <ul className="slot-times">
               {runs.map((run) => (

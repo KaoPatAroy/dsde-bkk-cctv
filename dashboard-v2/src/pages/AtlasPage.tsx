@@ -255,7 +255,7 @@ export function AtlasPage() {
                     {narrows ? (
                       <span className="atlas-chips">
                         {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
-                        {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" aria-label={`${item.reasons.length - MAX_CHIPS} more reasons`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
+                        {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" title={item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')} aria-label={`Also: ${item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')}`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
                       </span>
                     ) : null}
                     <ChevronRight size={15} className="atlas-chevron" aria-hidden="true" />

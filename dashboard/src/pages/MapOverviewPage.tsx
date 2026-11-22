@@ -1,6 +1,6 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type KeyboardEvent } from 'react'
 import { Camera, ChevronDown, CircleDot, CloudRain, Filter, Layers, Search, X } from 'lucide-react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AiOutputBanner } from '../components/AiOutputBanner'
 import { AppShell, BRAND_NAME } from '../components/AppShell'
 import { BangkokVectorMap, type BangkokMapMode, type CameraColorMode } from '../components/BangkokVectorMap'
@@ -12,6 +12,7 @@ import { useCameras } from '../hooks/useCameras'
 import { useCoveragePoints } from '../hooks/useCoveragePoints'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
 import { useFindings } from '../hooks/useFindings'
+import { usePopover } from '../hooks/usePopover'
 import { fractionToPercent } from '../lib/format'
 import {
   AI_READY_HIGH_THRESHOLD,
@@ -47,7 +48,8 @@ export function MapOverviewPage() {
   const [colorMode, setColorMode] = useState<MapColorMode>('aiReady')
   const [showRain, setShowRain] = useState(false)
   const [showAccidents, setShowAccidents] = useState(params.get('layer') === 'crashes')
-  const [layersOpen, setLayersOpen] = useState(params.get('layer') === 'crashes')
+  const [layersOpen, setLayersOpen] = useState(false)
+  const layers = usePopover(layersOpen, () => setLayersOpen(false))
 
   const filteredCameras = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('th')
@@ -66,6 +68,20 @@ export function MapOverviewPage() {
     if (level) counts[level] += 1
     return counts
   }, { high: 0, medium: 0, low: 0 }), [cameras])
+
+  // A camera hidden by the filters cannot stay selected.
+  useEffect(() => {
+    if (selectedCamera && !filteredCameras.some((camera) => camera.cameraId === selectedCamera.cameraId)) setSelectedCamera(null)
+  }, [filteredCameras, selectedCamera])
+
+  // Enter opens the camera: exact number, or the only match.
+  const openFromSearch = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return
+    const typed = query.trim().replace(/^CAM-/i, '').replace(/^0+(?=\d)/, '')
+    const exact = cameras.find((camera) => camera.cameraId === typed)
+    const target = exact ?? (filteredCameras.length === 1 ? filteredCameras[0] : null)
+    if (target) navigate(`/camera/${target.cameraId}`)
+  }
 
   const rainCameraCount = filteredCameras.filter((camera) => (camera.rainyHours ?? 0) > 0).length
   const coverageCameraCount = coverage?.cameras.length ?? 0
@@ -94,7 +110,7 @@ export function MapOverviewPage() {
       {aiColour && <div className="map-banner-wrap"><AiOutputBanner visible={!aiValidated} /></div>}
 
       <section className="filter-bar" aria-label="Camera filters">
-        <label className="name-filter"><Search size={18} aria-hidden="true" /><input aria-label="Filter by camera number or place" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Camera number or place…" /></label>
+        <label className="name-filter"><Search size={18} aria-hidden="true" /><input aria-label="Filter by camera number or place; Enter opens the camera when one matches" value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={openFromSearch} placeholder="Camera number or place…" /></label>
         <label className="select-control">
           <span className="sr-only">Usable photos</span>
           <select value={readiness} onChange={(event) => setReadiness(event.target.value as ReadinessFilter)}>
@@ -115,8 +131,8 @@ export function MapOverviewPage() {
           <ChevronDown size={15} aria-hidden="true" />
         </label>
         <div className="more-layers">
-          <button type="button" className={`more-layers-toggle${layersOpen ? ' open' : ''}`} aria-expanded={layersOpen} aria-controls="map-more-layers" onClick={() => setLayersOpen((open) => !open)}><Layers size={16} aria-hidden="true" />More layers{activeLayers ? <small>{activeLayers} on</small> : null}<ChevronDown size={14} aria-hidden="true" /></button>
-          {layersOpen && <div className="more-layers-panel" id="map-more-layers">
+          <button type="button" ref={layers.triggerRef} className={`more-layers-toggle${layersOpen ? ' open' : ''}`} aria-expanded={layersOpen} aria-controls="map-more-layers" onClick={() => setLayersOpen((open) => !open)}><Layers size={16} aria-hidden="true" />More layers{activeLayers ? <small>{activeLayers} on</small> : null}<ChevronDown size={14} aria-hidden="true" /></button>
+          {layersOpen && <div className="more-layers-panel" id="map-more-layers" ref={layers.panelRef} tabIndex={-1}>
             <fieldset>
               <legend>Base map</legend>
               {([['network', 'Road network'], ['coverage', 'Camera density'], ['districts', 'Districts']] as Array<[BangkokMapMode, string]>).map(([value, label]) => <button type="button" key={value} aria-pressed={mode === value} className={mode === value ? 'active' : ''} onClick={() => setMode(value)}>{label}</button>)}
@@ -128,12 +144,16 @@ export function MapOverviewPage() {
             </fieldset>
           </div>}
         </div>
-        <div className="filter-result"><Filter size={14} aria-hidden="true" /> {filteredCameras.length} shown</div>
+        <details className="camera-list-fallback">
+          <summary><Filter size={14} aria-hidden="true" /> {filteredCameras.length} shown · list</summary>
+          {filteredCameras.length ? <ul aria-label="Cameras shown on the map">{filteredCameras.map((camera) => <li key={camera.cameraId}><Link to={`/camera/${camera.cameraId}`}><b>CAM-{camera.cameraId}</b><span lang="th">{camera.location}</span></Link></li>)}</ul> : <ul><li>No cameras match these filters.</li></ul>}
+        </details>
       </section>
 
       <section className={`map-panel mode-${mode}`}>
         {loading && <div className="map-state">Loading camera locations…</div>}
         {error && <div className="map-state error">{error}</div>}
+        {!loading && !error && cameras.length > 0 && filteredCameras.length === 0 && <div className="map-no-match" role="status"><strong>No cameras match</strong><span>Clear the search or choose another usable-photo level.</span></div>}
 
         {!loading && !error && (
           <BangkokVectorMap

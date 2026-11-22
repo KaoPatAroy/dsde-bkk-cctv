@@ -29,6 +29,7 @@ import { useCameraAnalytics } from '../hooks/useCameraAnalytics'
 import { useCameraFrames } from '../hooks/useCameraFrames'
 import { useCameras } from '../hooks/useCameras'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
+import { usePopover } from '../hooks/usePopover'
 import { READINESS_COLORS, READINESS_LABELS, readinessLevel, type StreetTypeDefinition } from '../types'
 
 const qualityLabels = {
@@ -67,6 +68,8 @@ export function CameraRoutePage() {
   const [workspaceMenuOpen, setWorkspaceMenuOpen] = useState(false)
   const [inspectorCompact, setInspectorCompact] = useState(false)
   const [playbackIndex, setPlaybackIndex] = useState(0)
+  const workspaceMenu = usePopover(workspaceMenuOpen, () => setWorkspaceMenuOpen(false))
+  const settingsMenu = usePopover(settingsOpen, () => setSettingsOpen(false))
   const camera = cameras.find((item) => item.cameraId === cameraId)
 
   useEffect(() => {
@@ -153,8 +156,8 @@ export function CameraRoutePage() {
             <button type="button" className="active"><Camera size={13} /> Frame</button>
             <Link to="/map"><MapPin size={13} /> Map</Link>
           </div>
-          <button type="button" className={`workspace-more${workspaceMenuOpen ? ' active' : ''}`} aria-label="More options" aria-expanded={workspaceMenuOpen} onClick={() => setWorkspaceMenuOpen((value) => !value)}><MoreVertical size={18} /></button>
-          {workspaceMenuOpen && <div className="workspace-menu"><button type="button" onClick={resetScene}>Reset frame view</button><Link to="/map">Open camera map</Link><button type="button" onClick={() => setWorkspaceMenuOpen(false)}>Close menu</button></div>}
+          <button type="button" ref={workspaceMenu.triggerRef} className={`workspace-more${workspaceMenuOpen ? ' active' : ''}`} aria-label="More options" aria-expanded={workspaceMenuOpen} onClick={() => setWorkspaceMenuOpen((value) => !value)}><MoreVertical size={18} /></button>
+          {workspaceMenuOpen && <div className="workspace-menu" ref={workspaceMenu.panelRef} tabIndex={-1}><button type="button" onClick={resetScene}>Reset frame view</button><Link to="/map">Open camera map</Link><button type="button" onClick={() => setWorkspaceMenuOpen(false)}>Close menu</button></div>}
         </header>
 
         {loading ? (
@@ -175,11 +178,11 @@ export function CameraRoutePage() {
                   <button type="button" className={showHud ? 'active' : ''} aria-pressed={showHud} title="Toggle frame label" onClick={() => setShowHud((value) => !value)}><Layers3 size={16} /></button>
                   <button type="button" title="Zoom in" onClick={() => setSceneZoom((value) => value >= 1.6 ? 1 : Math.round((value + 0.2) * 10) / 10)}><ZoomIn size={16} /></button>
                   <button type="button" title="Reset zoom" onClick={() => setSceneZoom(1)}><Maximize2 size={16} /></button>
-                  <button type="button" className={settingsOpen ? 'active' : ''} aria-expanded={settingsOpen} title="Frame settings" onClick={() => setSettingsOpen((value) => !value)}><Settings2 size={16} /></button>
+                  <button type="button" ref={settingsMenu.triggerRef} className={settingsOpen ? 'active' : ''} aria-expanded={settingsOpen} title="Frame settings" onClick={() => setSettingsOpen((value) => !value)}><Settings2 size={16} /></button>
                 </div>
                 {showGrid && <div className="scene-reference-grid" aria-hidden="true"><i></i><i></i><i></i></div>}
                 {showHud && <><div className="scene-frame-meta">HOURLY PHOTO <b>CAM-{camera.cameraId}</b></div><div className="scene-compass">N<span></span></div></>}
-                {settingsOpen && <div className="scene-settings-popover"><strong>Frame settings</strong><button type="button" onClick={() => setShowGrid((value) => !value)}><span>Reference grid</span><b>{showGrid ? 'ON' : 'OFF'}</b></button><button type="button" onClick={() => setShowHud((value) => !value)}><span>Frame label</span><b>{showHud ? 'ON' : 'OFF'}</b></button><button type="button" onClick={resetScene}><span>Reset frame</span><RotateCcw size={13} /></button></div>}
+                {settingsOpen && <div className="scene-settings-popover" ref={settingsMenu.panelRef} tabIndex={-1}><strong>Frame settings</strong><button type="button" onClick={() => setShowGrid((value) => !value)}><span>Reference grid</span><b>{showGrid ? 'ON' : 'OFF'}</b></button><button type="button" onClick={() => setShowHud((value) => !value)}><span>Frame label</span><b>{showHud ? 'ON' : 'OFF'}</b></button><button type="button" onClick={resetScene}><span>Reset frame</span><RotateCcw size={13} /></button></div>}
                 <div className="scene-zoom-indicator">{Math.round(sceneZoom * 100)}%</div>
               </div>
 

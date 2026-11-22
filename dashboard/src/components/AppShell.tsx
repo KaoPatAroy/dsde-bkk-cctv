@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAtlas } from '../hooks/useAtlas'
+import { usePopover } from '../hooks/usePopover'
 import { DataStatusBadge } from './DataStatusBadge'
 
 interface AppShellProps {
@@ -41,10 +42,11 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
   const [searchHint, setSearchHint] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
   const showAtlas = atlasLoading || atlas != null
+  const help = usePopover(helpOpen, () => setHelpOpen(false))
 
   const submitSearch = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') return
-    const normalized = searchQuery.trim().replace(/^CAM-/i, '')
+    const normalized = searchQuery.trim().replace(/^CAM-/i, '').replace(/^0+(?=\d)/, '')
     if (/^\d+$/.test(normalized)) {
       setSearchHint(null)
       navigate(`/camera/${normalized}`)
@@ -64,7 +66,7 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
         <nav className="sidebar-nav" aria-label="Main navigation">
           <div className="sidebar-nav-group">
             {navigation.filter((item) => !item.needsAtlas || showAtlas).map(({ label, subtitle, icon: Icon, to, end }) => (
-              <NavLink key={label} to={to} end={end} title={`${label} — ${subtitle}`} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
+              <NavLink key={label} to={to} end={end} title={`${label} — ${subtitle}`} aria-label={`${label}: ${subtitle}`} className={({ isActive }) => `sidebar-link${isActive ? ' active' : ''}`}>
                 <span className="sidebar-link-icon"><Icon size={16} /></span>
                 <span className="sidebar-link-copy"><span>{label}</span><small>{subtitle}</small></span>
               </NavLink>
@@ -85,8 +87,8 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
             <input aria-label="Open camera by number" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchHint(null) }} onKeyDown={submitSearch} placeholder={searchHint ?? 'Camera number…'} />
             <kbd>↵</kbd>
           </label>
-          <button type="button" className={helpOpen ? 'active' : ''} aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen((open) => !open)}><CircleHelp size={17} /></button>
-          {helpOpen && <div className="topbar-popover" role="dialog" aria-label="How to read this dashboard">
+          <button type="button" ref={help.triggerRef} className={helpOpen ? 'active' : ''} aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen((open) => !open)}><CircleHelp size={17} /></button>
+          {helpOpen && <div className="topbar-popover" role="dialog" aria-label="How to read this dashboard" ref={help.panelRef} tabIndex={-1}>
             <strong>How to read this dashboard</strong>
             <span>Pages follow one order: Trust (are the photos usable?), Validation (can the AI count?), Atlas (what to check next). Map and Compare show AI output and are exploratory.</span>
             <span>A usable photo passed the quality check. A missing photo is missing, not zero traffic. Shares are of visible detected vehicles in usable photos.</span>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, CheckCircle2, FlaskConical, Info, OctagonAlert, Sparkles } from 'lucide-react'
 import { useAppData } from '../AppData'
+import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
 import { usableText } from '../lib/format'
 import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM } from '../lib/wording'
@@ -152,12 +153,28 @@ export function CountUp({ value, decimals = 1, suffix = '', id, format }: { valu
   )
 }
 
-/** Which detector produced the numbers next to it (small, grey). */
+/** "Best of 6 detectors tested (rtdetr-x-640, chosen on the tune half)"; names read from the JSON. */
+export function evalDetectorText(config: string | null | undefined, nTested: number | null | undefined, selectionBasis: string | null | undefined): string | null {
+  if (!config) return null
+  const tune = selectionBasis && /tune/i.test(selectionBasis) ? ', chosen on the tune half' : ''
+  return nTested != null ? `Best of ${nTested} detectors tested (${config}${tune})` : `Detector tested: ${config}${tune}`
+}
+
+/**
+ * Which detector produced the numbers next to it (small, grey). dashboard = meta.detector, behind the
+ * site's AI shares, photo counts and street types; eval = model_eval.config, behind the per-class tables.
+ */
 export function DetectorNote({ kind }: { kind: 'dashboard' | 'eval' }) {
   const { meta, modelEval } = useAppData()
-  const name = kind === 'dashboard' ? meta?.detectorName : modelEval?.config
-  if (!name) return null
-  return <p className="detector-note">{kind === 'dashboard' ? 'Dashboard detector' : 'Detector tested'}: {name}</p>
+  const findings = useFindings()
+  const verdict = findings.data?.verdict ?? null
+  if (kind === 'dashboard') {
+    if (!meta?.detectorName) return null
+    const failed = verdict && verdict.detectorsPassing === 0 ? ' (also failed the rule)' : ''
+    return <p className="detector-note">AI numbers on this site come from {meta.detectorName}{failed}.</p>
+  }
+  const text = evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis)
+  return text ? <p className="detector-note">{text}.</p> : null
 }
 
 export function Stat({ label, value, sub }: { label: ReactNode; value: ReactNode; sub?: ReactNode }) {

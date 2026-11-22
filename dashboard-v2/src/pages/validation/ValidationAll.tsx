@@ -6,7 +6,7 @@ import { countRatioText, percentText, ppText } from '../../lib/format'
 import { BAND_LABELS, CLASS_LABELS } from '../../lib/wording'
 import { EXPLORATORY_TABS, exploratoryPath, validationPath, type ExploratoryTab } from '../../routes'
 import { TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, evalDetectorText, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable } from '../../components/ui'
 import { BandTrack, ClassTable, ClassTableNotes, PassRuleCaption, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 
 export function ValidationAll() {
@@ -34,7 +34,7 @@ export function ValidationAll() {
         <PassRuleCaption rule={modelEval?.rule ?? null} />
         <p className="verdict-sub">
           {modelEval?.framesLabelled != null ? `Checked against ${modelEval.framesLabelled} human-labelled frames` : null}
-          {verdict ? ` · AI labeller ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted as a substitute for people'}` : null}
+          {verdict ? ` · An AI labeller was also tested and ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}.` : null}
         </p>
       </Card>
 
@@ -53,7 +53,7 @@ export function ValidationAll() {
                 <Link key={band.band} to={validationPath(band.band)} className={`track-row track-link${band.band === 'all' ? ' row-total' : ''}`}>
                   <span className="track-label">
                     <span>{BAND_LABELS[band.band]}</span>
-                    <span className="track-n">n = {band.nCameras ?? 'not available'}{ratio ? ` · AI finds ${ratio}` : ''}</span>
+                    <span className="track-n">n = {band.nCameras ?? <NotAvailable />}{ratio ? ` · AI finds ${ratio}` : ''}</span>
                   </span>
                   <BandTrack band={band} />
                   <span className="track-value num">{percentText(band.humanMotorcycleSharePercentage)} · {percentText(band.aiMotorcycleSharePercentage)}</span>
@@ -70,14 +70,13 @@ export function ValidationAll() {
       {modelEval && modelEval.classes.length > 0 ? (
         <Card>
           <CardHeader
-            title={`Per class · day test frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}`}
+            title={`${evalDetectorText(modelEval.config, verdict?.detectorsTested, modelEval.selectionBasis) ?? 'Per class'} · day test frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}`}
             sub="The verdict is read on day frames held out for testing. The first two columns are the rule tests."
             aside={<AiTag compact />}
           />
           <ClassTable rows={modelEval.classes} withRule countLabel="% of people's count" />
           <ClassTableNotes />
           <MetricClaim />
-          <DetectorNote kind="eval" />
         </Card>
       ) : null}
 
@@ -86,7 +85,7 @@ export function ValidationAll() {
           <CardHeader
             title="Fixes tried afterwards (motorcycles, day test frames)"
             sub="Not pre-registered. Calibration, tiling, upscaling and open-vocabulary setups."
-            aside={<><ExploratoryBadge /><AiTag compact /></>}
+            aside={<ExploratoryBadge />}
           />
           <div className="table-wrap">
             <table className="data-table">

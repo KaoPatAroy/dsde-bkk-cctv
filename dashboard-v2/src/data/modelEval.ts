@@ -27,6 +27,8 @@ export interface ModelEval {
   rule: string | null
   basis: string | null
   config: string | null
+  /** How the config was chosen, e.g. "config and threshold chosen on the TUNE half; verdict on the TEST half". */
+  selectionBasis: string | null
   synthetic: boolean
   classes: DetectorMetrics[]
   byLighting: LightingMetrics[]
@@ -52,6 +54,7 @@ interface RawModelEval {
   selected?: boolean | null
   decision?: string | null
   config?: string | null
+  selection_basis?: string | null
   synthetic?: boolean
   by_class?: RawMetrics[]
   by_lighting?: RawMetrics[]
@@ -81,6 +84,7 @@ function mapModelEval(raw: RawModelEval): ModelEval {
     rule: typeof raw?.decision_detail?.rule === 'string' ? raw.decision_detail.rule : null,
     basis: raw?.decision_detail?.basis ?? null,
     config: raw?.config ?? null,
+    selectionBasis: raw?.selection_basis ?? null,
     synthetic: Boolean(raw?.synthetic),
     classes: (raw?.by_class ?? []).map(mapMetrics),
     byLighting: (raw?.by_lighting ?? []).map((row) => ({ ...mapMetrics(row), lighting: row.lighting ?? 'unknown' })),

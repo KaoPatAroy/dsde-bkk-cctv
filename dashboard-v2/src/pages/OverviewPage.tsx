@@ -2,7 +2,7 @@
 // "Needs attention" list, then three small widgets. No paragraphs; every number comes from the JSON.
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Info, OctagonAlert } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
 import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, type GridRow } from '../data/derived'
@@ -19,6 +19,16 @@ import { CATEGORY_SHORT } from '../components/quality'
 import { categoryOf } from '../data/quality'
 import { BandTrack } from './validation/shared'
 import { AiTag, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+
+const FLOW_STEPS = [
+  { id: 'images', label: 'CCTV snapshots' },
+  { id: 'quality', label: 'Quality gate' },
+  { id: 'detect', label: 'Detect' },
+  { id: 'enrich', label: 'Enrich + 7 outside sources' },
+  { id: 'aggregate', label: 'Aggregate' },
+  { id: 'export', label: 'Export (contract JSON)' },
+  { id: 'overview', label: 'Dashboard views' },
+]
 
 type Severity = 'high' | 'medium' | 'info'
 
@@ -250,6 +260,17 @@ export function OverviewPage() {
 
         <Panel className="c-4" title="Cameras by usable level" sub="Click a dot for its camera" to="/trust" toLabel="Open Trust">
           <MapView points={points} focusIds={[]} onSelect={(id) => window.location.assign(`#${cameraPath(cameras, id)}`)} ariaLabel="Map of the 100 cameras by usable level" height={210} />
+        </Panel>
+
+        <Panel className="c-12" title="Data flow" sub="From the CCTV images and 7 outside sources to these views. Click a step." to="/pipeline" toLabel="Open the pipeline">
+          <nav className="flow-strip" aria-label="Pipeline steps">
+            {FLOW_STEPS.map((step, index) => (
+              <span key={step.id} className="flow-step">
+                {index > 0 ? <ChevronRight size={14} className="flow-sep" aria-hidden="true" /> : null}
+                <Link to={`/pipeline/${step.id}`} className="flow-chip">{step.label}</Link>
+              </span>
+            ))}
+          </nav>
         </Panel>
       </div>
     </div>

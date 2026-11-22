@@ -25,6 +25,7 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
           <NavLink to="/trust">Trust</NavLink>
           <NavLink to="/validation">Validation</NavLink>
           {atlas.status === 'ready' ? <NavLink to="/atlas">Atlas</NavLink> : null}
+          <NavLink to="/pipeline" title="How the data flows">Pipeline</NavLink>
         </nav>
         <div className="topbar-right">
           {meta?.isMock ? <span className="tag tag-mock">MOCK DATA</span> : null}

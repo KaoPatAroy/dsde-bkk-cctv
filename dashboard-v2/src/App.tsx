@@ -10,6 +10,7 @@ import { TrustSection } from './pages/trust/TrustSection'
 import { ValidationSection } from './pages/validation/ValidationSection'
 import { AtlasPage } from './pages/AtlasPage'
 import { NotFoundPage } from './pages/NotFoundPage'
+import { PipelinePage } from './pages/pipeline/PipelinePage'
 
 /** The skip link must not touch the hash (HashRouter): move focus instead. */
 function skipToMain(event: MouseEvent<HTMLAnchorElement>) {
@@ -48,6 +49,7 @@ export function App() {
                 <Route path="/trust/*" element={<TrustSection />} />
                 <Route path="/validation/*" element={<ValidationSection />} />
                 <Route path="/atlas" element={<AtlasPage />} />
+                <Route path="/pipeline/*" element={<PipelinePage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </DrillTransition>

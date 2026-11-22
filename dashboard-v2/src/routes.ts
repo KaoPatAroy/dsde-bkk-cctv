@@ -43,6 +43,9 @@ export function atlasPath(queue?: string, item?: string): string {
   return query ? `/atlas?${query}` : '/atlas'
 }
 
+/** Pipeline node id → title, filled by pages/pipeline/model.ts (kept here to avoid an import cycle). */
+export const PIPELINE_TITLES = new Map<string, string>()
+
 export interface Crumb {
   label: string
   to: string
@@ -103,6 +106,12 @@ export function crumbsFor(pathname: string, search: string, queueTitles: Map<str
     if (!queue || !queueTitles.has(queue)) return crumbs
     crumbs.push({ label: queueTitles.get(queue) ?? queue, to: atlasPath(queue) })
     if (item) crumbs.push({ label: /^\d+$/.test(item) ? cameraLabel(item) : item, to: atlasPath(queue, item) })
+    return crumbs
+  }
+  if (section === 'pipeline') {
+    const crumbs: Crumb[] = [{ label: 'Pipeline', to: '/pipeline' }]
+    const [node] = rest
+    if (node) crumbs.push({ label: PIPELINE_TITLES.get(node) ?? node, to: `/pipeline/${node}` })
     return crumbs
   }
   return [{ label: 'Not found', to: pathname }]

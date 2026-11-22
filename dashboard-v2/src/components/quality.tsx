@@ -1,7 +1,7 @@
 // Completeness views: camera × day heat strip (hour cells) and the 10-minute slot strip for one day.
 // Missing, blank, frozen and other faults are distinct categories; each has a pattern or glyph as well as
 // a colour, and "no planned slot" is not the same as "missing".
-import { useEffect, useId, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
@@ -57,6 +57,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
   const navigate = useNavigate()
   const id = useId()
   const [active, setActive] = useState<{ row: number; col: number } | null>(null)
+  const byMouse = useRef(false)
   const rows = dates.map((date) => ({ date, day: quality?.days.get(date), cells: hourCells(quality?.days.get(date)) }))
   const current = active ? rows[active.row] : null
   const detail = current && active ? hourTitle(current.date, current.cells[active.col]) : 'Use the arrow keys or hover a cell for its detail; Enter or click opens the day.'
@@ -74,6 +75,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
     if (moves[event.key]) {
       event.preventDefault()
       const [dr, dc] = active ? moves[event.key] : [0, 0]
+      byMouse.current = false
       setActive({ row: clamp(position.row + dr, 0, rows.length - 1), col: clamp(position.col + dc, 0, HOURS.length - 1) })
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
@@ -109,7 +111,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
           aria-activedescendant={active ? `${id}-${active.row}-${active.col}` : undefined}
           onKeyDown={onKeyDown}
           onFocus={() => { if (!active) setActive({ row: 0, col: 0 }) }}
-          onMouseLeave={() => setActive(null)}
+          onMouseLeave={() => { if (byMouse.current) setActive(null) }}
           onBlur={() => setActive(null)}
         >
           {rows.map(({ date, cells }, rowIndex) => (
@@ -121,7 +123,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
                   role="gridcell"
                   aria-label={hourTitle(date, cell)}
                   className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
-                  onMouseEnter={() => setActive({ row: rowIndex, col: colIndex })}
+                  onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
                   onClick={() => navigate(dayHref(date))}
                 >
                   {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count" aria-hidden="true">{cell.usable}/{cell.planned}</span> : null}
@@ -153,6 +155,7 @@ function slotLabel(day: DayQuality, index: number) {
 export function SlotStrip({ day }: { day: DayQuality }) {
   const id = useId()
   const [active, setActive] = useState<number | null>(null)
+  const slotByMouse = useRef(false)
   const last = day.slots.length - 1
   const tip = useChartTipApi()
   useEffect(() => {
@@ -166,6 +169,7 @@ export function SlotStrip({ day }: { day: DayQuality }) {
     const steps: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: SLOTS_PER_HOUR, ArrowUp: -SLOTS_PER_HOUR }
     if (steps[event.key] != null) {
       event.preventDefault()
+      slotByMouse.current = false
       setActive((current) => (current == null ? 0 : clamp(current + steps[event.key], 0, last)))
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
@@ -183,7 +187,7 @@ export function SlotStrip({ day }: { day: DayQuality }) {
         aria-activedescendant={active != null ? `${id}-${active}` : undefined}
         onKeyDown={onKeyDown}
         onFocus={() => { if (active == null) setActive(0) }}
-        onMouseLeave={() => setActive(null)}
+        onMouseLeave={() => { if (slotByMouse.current) setActive(null) }}
         onBlur={() => setActive(null)}
       >
         {HOURS.map((hour, hourIndex) => (
@@ -200,7 +204,7 @@ export function SlotStrip({ day }: { day: DayQuality }) {
                     aria-selected={active === slotIndex}
                     aria-label={slotLabel(day, slotIndex)}
                     className={`slot-cell cat-${categoryOf(slot?.status)}${active === slotIndex ? ' is-active' : ''}`}
-                    onMouseEnter={() => setActive(slotIndex)}
+                    onMouseEnter={() => { slotByMouse.current = true; setActive(slotIndex) }}
                     initial={{ opacity: 0, scaleY: 0.4 }}
                     animate={{ opacity: 1, scaleY: 1 }}
                     transition={{ duration: 0.2, delay: slotIndex * 0.002 }}

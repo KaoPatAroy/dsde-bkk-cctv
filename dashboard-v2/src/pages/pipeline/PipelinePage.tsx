@@ -248,6 +248,7 @@ export function PipelinePage() {
       <PageHeader
         title="How the data flows"
         answer={`From ${images?.numbers[2]?.[1] ?? '…'} planned snapshots of ${images?.short ?? '…'} and ${sources} outside sources to ${outputs} dashboard views. Click any box.`}
+        aside={selected?.ai ? <AiTag /> : undefined}
       />
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
         <Panel title="Pipeline" sub="Boxes are processing steps or outside sources; click one for details.">

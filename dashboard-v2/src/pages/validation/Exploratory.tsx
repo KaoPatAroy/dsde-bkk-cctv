@@ -20,7 +20,7 @@ export function Exploratory({ tab }: { tab: ExploratoryTab }) {
       <PageHeader
         title="Exploratory views"
         answer="What the AI says about street types, rain hours and road classes. The AI failed the human check: not measured fact."
-        aside={<><ExploratoryBadge /><AiTag /></>}
+        aside={<AiTag />}
       />
       <nav className="tabs" aria-label="Exploratory views">
         {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
@@ -63,7 +63,7 @@ function StreetTypesView() {
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<AiTag compact />} />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><ExploratoryBadge /><AiTag compact /></>} />
       <div className="type-list">
         {types.data.map((row) => (
           <div key={row.streetType} className="type-row">
@@ -106,7 +106,7 @@ function RainView() {
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
             sub="Same camera, same time of day; rain = nearest BMA gauge ≥ 0.5 mm in the hour. n = cameras."
-            aside={<AiTag compact />}
+            aside={<><ExploratoryBadge /><AiTag compact /></>}
           />
           <div className="track-list">
             <TrackHeader label="Group" domain={RAIN_DOMAIN} ticks={RAIN_TICKS} format={(value) => `${value}%`} valueLabel="Rain − dry" />
@@ -183,7 +183,7 @@ function RoadClassView() {
       <CardHeader
         title="AI motorcycle share by road class"
         sub="One dot per camera (week share); line = median. n = cameras. Click a dot to open the camera."
-        aside={<AiTag compact />}
+        aside={<><ExploratoryBadge /><AiTag compact /></>}
       />
       <div className="strip-plot">
         <div className="track-row track-row-header">

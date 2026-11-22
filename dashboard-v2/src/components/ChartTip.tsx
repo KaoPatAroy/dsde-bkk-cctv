@@ -1,5 +1,6 @@
 // One shared hover/focus tooltip for every chart mark (no native title tooltips on marks).
-import { createContext, useCallback, useContext, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 
 interface TipState {
   text: string
@@ -16,11 +17,24 @@ const TipContext = createContext<TipApi>({ show: () => {}, hide: () => {} })
 
 export function ChartTipProvider({ children }: { children: ReactNode }) {
   const [tip, setTip] = useState<TipState | null>(null)
+  const source = useRef<Element | null>(null)
+  const location = useLocation()
   const show = useCallback((text: string, element: Element) => {
     const rect = element.getBoundingClientRect()
+    source.current = element
     setTip({ text, x: rect.left + rect.width / 2, y: rect.top })
   }, [])
-  const hide = useCallback(() => setTip(null), [])
+  const hide = useCallback(() => { source.current = null; setTip(null) }, [])
+  // Any navigation (route, sub-view, chart/table switch in the URL) hides it.
+  useEffect(() => { hide() }, [location.pathname, location.search, hide])
+  // A source mark that unmounts (e.g. chart swapped for its table) takes its tooltip with it.
+  useEffect(() => {
+    if (!tip) return
+    const timer = window.setInterval(() => {
+      if (source.current && !source.current.isConnected) hide()
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [tip, hide])
   return (
     <TipContext.Provider value={{ show, hide }}>
       {children}

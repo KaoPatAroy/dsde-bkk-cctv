@@ -2,7 +2,7 @@
 //  • At a glance: answer, 6 KPI tiles (each a drill link), usable day × hour grid + "Needs attention".
 //  • Breakdowns: people vs AI by time of day, why slots failed, camera map, data flow.
 import { useMemo, useState, type KeyboardEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
@@ -67,10 +67,10 @@ function cellText(date: string, hour: number, ok: number, planned: number, pct: 
 function CityHeat({ grid }: { grid: GridRow[] }) {
   const navigate = useNavigate()
   const tip = useChartTipApi()
-  const [active, setActive] = useState<{ row: number; col: number } | null>(null)
+  const [active, setActive] = useState<{ row: number; col: number; by: 'mouse' | 'key' } | null>(null)
   const cols = grid[0]?.cells.length ?? 0
-  const activate = (row: number, col: number) => {
-    setActive({ row, col })
+  const activate = (row: number, col: number, by: 'mouse' | 'key' = 'key') => {
+    setActive({ row, col, by })
     const element = document.getElementById(`city-heat-${row}-${col}`)
     const cell = grid[row]?.cells[col]
     if (element && cell) tip.show(cellText(grid[row].date, cell.hour, cell.ok, cell.planned, cell.pct), element)
@@ -113,8 +113,8 @@ function CityHeat({ grid }: { grid: GridRow[] }) {
           aria-activedescendant={active ? `city-heat-${active.row}-${active.col}` : undefined}
           onKeyDown={onKeyDown}
           onFocus={() => { if (!active) activate(0, 0) }}
-          onBlur={() => tip.hide()}
-          onMouseLeave={() => { setActive(null); tip.hide() }}
+          onBlur={() => { setActive(null); tip.hide() }}
+          onMouseLeave={() => { if (active?.by === 'mouse') { setActive(null); tip.hide() } }}
         >
           {grid.map((row, rowIndex) => (
             <div key={row.date} role="row" className="city-heat-cells">
@@ -125,7 +125,7 @@ function CityHeat({ grid }: { grid: GridRow[] }) {
                   role="gridcell"
                   aria-label={cellText(row.date, cell.hour, cell.ok, cell.planned, cell.pct)}
                   className={`city-heat-cell ${heatClass(cell.planned ? cell.pct : null)}${active && (active.row !== rowIndex || active.col !== colIndex) ? ' is-faded' : ''}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
-                  onMouseEnter={() => activate(rowIndex, colIndex)}
+                  onMouseEnter={() => activate(rowIndex, colIndex, 'mouse')}
                   onClick={() => navigate(`/trust?view=cameras&day=${row.date}`)}
                 />
               ))}
@@ -146,7 +146,7 @@ function CityHeatTable({ grid }: { grid: GridRow[] }) {
           {grid.map((row) => (
             <tr key={row.date}>
               <th scope="row">{dayText(row.date)}</th>
-              {row.cells.map((cell) => <td key={cell.hour} className="t-num">{cell.planned ? percentText(cell.pct, 0) : '—'}</td>)}
+              {row.cells.map((cell) => <td key={cell.hour} className="t-num">{cell.planned ? percentText(cell.pct) : '—'}</td>)}
             </tr>
           ))}
         </tbody>
@@ -170,8 +170,22 @@ export function OverviewPage() {
   const coverage = data?.coverage ?? null
   const queues = atlas.data?.queues ?? []
   const levels = cameras ? levelCounts(cameras.list) : null
-  const [heatTable, setHeatTable] = useState(false)
-  const [bandTable, setBandTable] = useState(false)
+  // Chart/Table twin per card, kept in the URL (?table=heat or ?table=bands).
+  const [params, setParams] = useSearchParams()
+  const tables = new Set((params.get('table') ?? '').split(',').filter(Boolean))
+  const setTable = (card: string, on: boolean) => {
+    const next = new URLSearchParams(params)
+    const set = new Set(tables)
+    if (on) set.add(card)
+    else set.delete(card)
+    if (set.size) next.set('table', [...set].join(','))
+    else next.delete('table')
+    setParams(next, { replace: true })
+  }
+  const heatTable = tables.has('heat')
+  const bandTable = tables.has('bands')
+  const setHeatTable = (on: boolean) => setTable('heat', on)
+  const setBandTable = (on: boolean) => setTable('bands', on)
 
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
   const grid = useMemo(() => (quality.data ? cityHourGrid(quality.data) : []), [quality.data])
@@ -187,7 +201,7 @@ export function OverviewPage() {
     { name: 'atlas.json', status: atlas.status },
   ]
   const inputsLoading = inputs.some((input) => input.status === 'loading')
-  const inputsMissing = inputs.filter((input) => input.status === 'absent').map((input) => input.name)
+  const inputsMissing = [...inputs.filter((input) => input.status === 'absent').map((input) => input.name), ...(findings.status === 'ready' && findings.data.cameraHealth == null ? ['camera health (findings.json camera_health)'] : [])]
 
   const attention: AttentionItem[] = useMemo(() => {
     const items: AttentionItem[] = []
@@ -202,7 +216,7 @@ export function OverviewPage() {
       const run = runs.find((item) => item.date === worstDay.date)
       items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}` }] })
     }
-    const clock = healthMatches(data?.cameraHealth ?? [], /clock off/i)
+    const clock = data?.cameraHealth ? healthMatches(data.cameraHealth, /clock off/i) : []
     if (clock.length) items.push({ key: 'clock', severity: 'medium', title: 'Camera clock setting differs', count: clock.length, to: atlasPath('check_camera'), chips: clock.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
     const gap = queues.find((queue) => queue.id === 'data_gap')
     if (gap?.items.length) items.push({ key: 'gap', severity: 'info', title: 'Districts with a data gap', count: gap.items.length, to: atlasPath('data_gap'), chips: gap.items.map((item) => ({ label: item.name, to: atlasPath('data_gap', item.id) })) })
@@ -377,13 +391,13 @@ export function OverviewPage() {
             {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
             {lost.length ? (
               <>
-                <MiniStack height={14} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
+                <MiniStack height={14} parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
                 <table className="tbl tbl-compact lost-table">
                   <thead><tr><th scope="col">Reason</th><th scope="col" className="t-num">Slots</th></tr></thead>
                   <tbody>
                     {lost.map((item) => (
                       <tr key={item.status}>
-                        <th scope="row"><span className={`cat-swatch cat-${categoryOf(item.status)}`} aria-hidden="true" /> {item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</th>
+                        <th scope="row"><span className={`cat-swatch ${item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`}`} aria-hidden="true" /> {item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</th>
                         <td className="t-num">{intText(item.n)}</td>
                       </tr>
                     ))}

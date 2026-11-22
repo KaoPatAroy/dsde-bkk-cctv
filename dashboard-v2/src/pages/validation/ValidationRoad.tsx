@@ -64,20 +64,20 @@ export function ValidationRoad() {
       <PageHeader
         title="Where does the AI miss? (day frames)"
         answer={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras).` : 'Not computed in this data.'}
-        aside={<><ExploratoryBadge /><AiTag /></>}
+        aside={<AiTag />}
       />
       <div className="fit-grow pane-scroll pane-stack">
       {rows.length === 0 ? <Card><p className="muted">Not available: this breakdown was not computed.</p></Card> : null}
       {road.length > 0 ? (
         <Card>
-          <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<AiTag compact />} />
+          <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <MissRows rows={road} />
           <MetricClaim />
         </Card>
       ) : null}
       {rain.length > 0 ? (
         <Card>
-          <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<AiTag compact />} />
+          <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <MissRows rows={rain} />
           <MetricClaim />
         </Card>

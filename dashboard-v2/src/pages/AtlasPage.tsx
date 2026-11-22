@@ -11,10 +11,16 @@ import { CRASH_NOTE, queueCountText, REASON_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
 import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
-import { MiniStack } from '../components/micro'
 import { AiTag, Card, LoadingBlock, NotAvailable } from '../components/ui'
 
 const MAX_CHIPS = 2
+
+/** One-word reason names for the queue tiles' count line. */
+const REASON_SHORT: Record<string, string> = {
+  frozen: 'Frozen', clock_setting: 'Clock', night_visibility: 'Dark', camera_specific_loss: 'Loss',
+  usable_share: 'Usable', no_otp_sensor: 'No OTP', primary_road: 'Primary road',
+  uncovered_records: 'Uncovered', district_total_records: 'Total',
+}
 
 function reasonLabel(code: string) {
   return REASON_LABELS[code] ?? code
@@ -142,6 +148,7 @@ export function AtlasPage() {
         <PageHeader
           title="What should be checked next?"
           answer={queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}
+          aside={queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : undefined}
         />
         <KpiStrip cols={3}>
           {queues.map((candidate) => {
@@ -152,7 +159,7 @@ export function AtlasPage() {
                 label={candidate.title}
                 value={candidate.items.length}
                 meta={`For: ${candidate.user}`}
-                spark={<MiniStack height={12} parts={parts.map((part) => ({ key: part.code, value: part.n, className: part.className, label: `${reasonLabel(part.code)}: ${part.n}` }))} />}
+                sub={parts.map((part) => `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`).join(' · ')}
                 onClick={() => navigate(atlasPath(candidate.id))}
                 active={candidate.id === queue.id}
                 tip={candidate.summary}

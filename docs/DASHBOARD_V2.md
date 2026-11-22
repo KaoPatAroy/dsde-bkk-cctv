@@ -71,7 +71,7 @@ tiles (each a drill link), one primary chart, secondary cards, and technical det
                                       source URL, limit, link to the result)
 ```
 
-At >= 1024 px, Trust and Atlas fit the viewport: only the list and detail panes scroll inside themselves.
+At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation four (Verdict, By time of day, By road type, Technical), kept in `?view=`; lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects
@@ -103,8 +103,10 @@ Defined on `:root` in `dashboard-v2/src/styles.css`.
 | `--text` / `--text-2` / `--text-3` | `#111827` / `#374151` / `#6b7280` | hierarchy |
 | `--accent` / `--accent-strong` / `--accent-soft` | `#2563eb` / `#1d4ed8` / `#dbeafe` | the one accent: links, AI marks, selection |
 | `--people` | `#374151` | people marks (filled) vs AI (hollow blue) |
-| `--ok` / `--warn` / `--bad` | `#15803d` / `#b45309` / `#b91c1c` | status only, always with an icon or text |
-| slot categories | blue (usable), grey hatch (missing), light grey (blank), amber dotted (frozen), red (other) | heat and slot strips |
+| `--ok` / `--neutral` / `--bad` | `#15803d` / `#6b7280` / `#b91c1c` | status only (green good, grey neutral/middle level, red bad), always with icon + text; no amber (nothing is an owner decision) |
+| `--class-moto` / `--class-car` / `--class-bus` / `--class-truck` | blue / green / two labelled slates | vehicle classes (owner palette allows no other category hues) |
+| `--pill-h`, `--fs-xs` | 22px, 12px | one pill spec; 12px text floor |
+| slot categories | green (usable), grey hatch (missing), light grey (blank), slate dots (frozen), red stripes (other) | heat and slot strips |
 
 Font: IBM Plex Sans Thai 400/500/600 (`@fontsource`). Motion (`motion/react`): drill slide/fade 220 ms,
 map fly-to on selection, one-time count-up of headline numbers, chart marks tween on change;

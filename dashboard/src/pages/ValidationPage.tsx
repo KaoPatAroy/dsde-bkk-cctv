@@ -8,20 +8,21 @@ import { useCameras } from '../hooks/useCameras'
 import { parsePassRule, useDetectorValidation } from '../hooks/useDetectorValidation'
 import { type FindingBand, useFindings } from '../hooks/useFindings'
 import { oneInN, percentText } from '../lib/format'
+import { roundHalfUp } from '../types'
 
 const bandOrder = ['day', 'dusk', 'night', 'dawn', 'all']
 const evaluatedClasses = new Set(['car', 'motorcycle', 'bus', 'truck'])
 
 function formatNumber(value: number | null, suffix = '') {
-  return value == null ? '—' : `${value.toFixed(1)}${suffix}`
+  return value == null ? '—' : `${roundHalfUp(value, 1).toFixed(1)}${suffix}`
 }
 
 function formatSigned(value: number | null, suffix = '') {
-  return value == null ? '—' : `${value > 0 ? '+' : ''}${value.toFixed(1)}${suffix}`
+  return value == null ? '—' : `${value > 0 ? '+' : ''}${roundHalfUp(value, 1).toFixed(1)}${suffix}`
 }
 
 function formatFraction(value: number | null) {
-  return value == null ? '—' : `${(value * 100).toFixed(0)}%`
+  return value == null ? '—' : `${roundHalfUp(value * 100, 0).toFixed(0)}%`
 }
 
 function bandLabel(value: string) {
@@ -165,7 +166,7 @@ export function ValidationPage() {
           </section>
 
           {findings.whereAiMisses.length > 0 && <section className="validation-misses-panel goodvision-widget">
-            <header className="widget-chrome"><div><FlaskConical size={18} aria-hidden="true" /><strong>Where the AI misses most</strong></div><DataStatusBadge status="exploratory" size="small" /></header>
+            <header className="widget-chrome"><div><FlaskConical size={18} aria-hidden="true" /><strong>Where the AI misses most</strong></div><span className="widget-badges"><DataStatusBadge status="exploratory" size="small" /><DataStatusBadge status="ai" validated={aiValidated} size="small" /></span></header>
             <div className="validation-panel-heading compact-heading"><div><span>DAYTIME PHOTOS · A LEAD, NOT A FINDING</span><h2>Motorcycles the AI finds, per 10 that people count</h2></div></div>
             <ScrollHint />
             <div className="validation-data-table misses-table">
@@ -177,7 +178,7 @@ export function ValidationPage() {
                 <span>{row.nCameras ?? '—'}</span>
               </div>)}
             </div>
-            <p className="validation-sample-note">Few cameras per group. Road type goes together with view distance and traffic, so this does not say why the AI misses. Rain rows: an association in this data week, not a causal effect.</p>
+            <p className="validation-sample-note">Few cameras per group. Road type goes together with view distance, so this does not say why the AI misses. Rain rows: an association in this data week, not a causal effect.</p>
           </section>}
 
           <Link className="next-step-link" to="/atlas"><ClipboardList size={18} aria-hidden="true" /><span><b>Next: what to check, count or audit</b>The Atlas lists cameras to check or count by hand, and districts to audit.</span><ArrowRight size={16} aria-hidden="true" /></Link>

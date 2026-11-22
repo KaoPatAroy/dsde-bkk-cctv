@@ -98,6 +98,7 @@ export function MapOverviewPage() {
 
   return (
     <AppShell cameraCount={cameras.length} dataStart={meta?.dateStart} dataEnd={meta?.dateEnd} isMock={meta?.isMock}>
+      <div className="map-page">
       <PageHeader
         title="Map"
         subtitle="Where the cameras are"
@@ -204,6 +205,7 @@ export function MapOverviewPage() {
           </aside>
         )}
       </section>
+      </div>
     </AppShell>
   )
 }

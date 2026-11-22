@@ -769,3 +769,14 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 
 /* Blur is a different fault from corrupt: red outline vs red stripes */
 .cat-blur { background: var(--card); box-shadow: inset 0 0 0 2px var(--bad); }
+
+/* Overview heat legend: swatches reuse the cell classes */
+.heat-legend { margin-top: 12px; align-items: center; }
+.heat-legend-title { color: var(--text-2); font-weight: 600; }
+.heat-swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
+.heat-swatch.heat-1 { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
+.heat-swatch.heat-2 { background: color-mix(in srgb, var(--accent) 45%, var(--card)); }
+.heat-swatch.heat-3 { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
+.heat-swatch.heat-4 { background: var(--accent); }
+.heat-swatch.heat-low { background: repeating-linear-gradient(135deg, var(--card) 0 3px, var(--cat-missing-line) 3px 4.5px); box-shadow: inset 0 0 0 1px var(--cat-missing-line); }
+.heat-swatch.heat-none { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); }

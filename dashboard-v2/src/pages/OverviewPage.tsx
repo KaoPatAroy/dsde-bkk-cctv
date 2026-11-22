@@ -59,6 +59,28 @@ function heatClass(pct: number | null): string {
   return 'heat-4'
 }
 
+const HEAT_STEPS: Array<{ cls: string; label: string }> = [
+  { cls: 'heat-4', label: '99–100%' },
+  { cls: 'heat-3', label: '95–99%' },
+  { cls: 'heat-2', label: '85–95%' },
+  { cls: 'heat-1', label: '50–85%' },
+  { cls: 'heat-low', label: 'Under 50%' },
+  { cls: 'heat-none', label: 'No planned slot' },
+]
+
+/** Key for the day × hour grid: same classes as the cells, so the swatches always match. */
+function HeatLegend({ grid }: { grid: GridRow[] }) {
+  const hasEmpty = grid.some((row) => row.cells.some((cell) => !cell.planned))
+  return (
+    <ul className="legend heat-legend" aria-label="Usable share colour key">
+      <li className="heat-legend-title">Usable slots:</li>
+      {HEAT_STEPS.filter((step) => hasEmpty || step.cls !== 'heat-none').map((step) => (
+        <li key={step.cls}><span className={`heat-swatch ${step.cls}`} aria-hidden="true" />{step.label}</li>
+      ))}
+    </ul>
+  )
+}
+
 function cellText(date: string, hour: number, ok: number, planned: number, pct: number | null) {
   return `${dayText(date, true)} ${String(hour).padStart(2, '0')}:00 · ${planned ? `${usableText(pct)} usable (${ok} of ${planned} slots)` : 'no planned slots'}`
 }
@@ -311,12 +333,12 @@ export function OverviewPage() {
             <Panel
               className="c-8 pane-card"
               title="Usable share by day and hour, all cameras"
-              sub="Darker = more slots usable; hatched = under half usable. Arrow keys or hover for values; click a day for its cameras."
+              sub="Darker = more slots usable. Hover or arrow keys for values; click a day for its cameras."
               tools={<TableToggle table={heatTable} onChange={setHeatTable} />}
             >
               {quality.status === 'loading' ? <LoadingBlock height={200} label="Loading slot data…" /> : null}
               {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
-              {grid.length ? (heatTable ? <CityHeatTable grid={grid} /> : <CityHeat grid={grid} />) : null}
+              {grid.length ? (heatTable ? <CityHeatTable grid={grid} /> : <><CityHeat grid={grid} /><HeatLegend grid={grid} /></>) : null}
               {runs.length ? (
                 <p className="panel-foot">
                   {runs.map((run) => `${dayText(run.date)} ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h: ${usableText(run.pct)} usable`).join(' · ')} (under half of all planned slots)

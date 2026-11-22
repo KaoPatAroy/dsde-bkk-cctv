@@ -177,7 +177,7 @@ export function AtlasPage() {
                           <span key={reason.code} className="chip" title={`${reason.text} · source: ${reason.source}`}>{reasonLabel(reason.code)}</span>
                         ))}
                       </span>
-                      {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an unvalidated AI-based list (${item.surveyRankLabel ?? 'label not available'})`}>rank {item.surveyRank}</span> : null}
+                      {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an unvalidated AI-based list (${item.surveyRankLabel ?? 'label not available'})`}>survey rank {item.surveyRank} · AI</span> : null}
                     </div>
                     {isSelected ? (
                       <motion.div className="atlas-detail" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.2 }}>

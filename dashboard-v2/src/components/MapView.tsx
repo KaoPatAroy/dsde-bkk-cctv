@@ -131,7 +131,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
       dragRotate: false,
       pitchWithRotate: false,
     })
-    map.addControl(new AttributionControl({ compact: false, customAttribution: ATTRIBUTION }), 'bottom-right')
+    // The positron style carries its own attribution; add ours only if it ever stops doing so.
+    const styleHasAttribution = Object.values(style.sources ?? {}).some((source) => 'attribution' in source || ('url' in source && String(source.url).includes('openfreemap')))
+    map.addControl(new AttributionControl({ compact: false, customAttribution: styleHasAttribution ? undefined : ATTRIBUTION }), 'bottom-right')
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.touchZoomRotate.disableRotation()
     mapRef.current = map

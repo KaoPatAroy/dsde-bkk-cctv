@@ -120,23 +120,22 @@ const counted = new Set<string>()
 export function CountUp({ value, decimals = 1, suffix = '', id, format }: { value: number; decimals?: number; suffix?: string; id: string; format?: (value: number) => string }) {
   const reduce = useReducedMotion()
   const render = (current: number) => (format ? format(current) : `${roundHalfUp(current, decimals).toFixed(decimals)}${suffix}`)
-  const skip = reduce || counted.has(id)
+  const skip = reduce || counted.has(id) || (typeof document !== 'undefined' && document.hidden)
   const [shown, setShown] = useState(() => (skip ? value : 0))
   const frame = useRef(0)
 
   useEffect(() => {
     if (skip) { setShown(value); return }
+    // Time-based steps on a timer (not animation frames), so a throttled background page still ends
+    // on the final number.
     const start = performance.now()
     const duration = 700
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / duration)
-      const eased = 1 - (1 - t) ** 3
-      setShown(value * eased)
-      if (t < 1) frame.current = requestAnimationFrame(tick)
-      else counted.add(id)
-    }
-    frame.current = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame.current)
+    frame.current = window.setInterval(() => {
+      const t = Math.min(1, (performance.now() - start) / duration)
+      setShown(value * (1 - (1 - t) ** 3))
+      if (t >= 1) { window.clearInterval(frame.current); counted.add(id) }
+    }, 16)
+    return () => window.clearInterval(frame.current)
   }, [value, skip, id])
 
   // Screen readers get the final number at once.

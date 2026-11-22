@@ -16,6 +16,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   if (findings.status === 'absent') return <AbsentBlock what="Validation findings" />
   const band = findings.data.bands.find((row) => row.band === bandName)
   const label = BAND_LABELS[bandName] ?? bandName
+  const title = bandName === 'all' ? 'All frames' : `${label} frames`
   const siblings = [...BAND_ORDER, 'all' as const].filter((name) => findings.data.bands.some((row) => row.band === name))
   const lighting = bandName === 'all' ? modelEval?.classes ?? [] : (modelEval?.byLighting ?? []).filter((row) => row.lighting === bandName)
 
@@ -30,7 +31,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   if (!band) {
     return (
       <div className="stack">
-        <PageTitle title={`${label} frames`} sentence="Not available in this data." aside={switcher} />
+        <PageTitle title={title} sentence="Not available in this data." aside={switcher} />
       </div>
     )
   }
@@ -40,7 +41,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   return (
     <div className="stack">
       <PageTitle
-        title={`${label} frames`}
+        title={title}
         sentence={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
           ? `People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratio ? `: it finds about 1 in ${ratio} (count ratio)` : ''}. ${band.nFrames} frames, ${band.nCameras ?? 'n/a'} cameras.`
           : `${band.nFrames} frames.`}
@@ -66,7 +67,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
           <dl className="pair-values">
             <div><dt><span className="legend-mark mark-people" aria-hidden="true" />People</dt><dd><span className="num">{percentText(band.humanMotorcycleSharePercentage)}</span>{band.humanCi95 ? <span className="muted"> 95% range {rangeText(band.humanCi95)}</span> : null}</dd></div>
             <div><dt><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI</dt><dd><span className="num">{percentText(band.aiMotorcycleSharePercentage)}</span>{band.aiCi95 ? <span className="muted"> 95% range {rangeText(band.aiCi95)}</span> : null}</dd></div>
-            {band.differenceCi95 ? <div><dt>Gap, AI − people</dt><dd className="muted">95% range {rangeText(band.differenceCi95, ' pp')}</dd></div> : null}
+            {band.differenceCi95 ? <div><dt>Gap, AI − people</dt><dd><span className="muted">95% range {rangeText(band.differenceCi95, ' pp')}</span></dd></div> : null}
           </dl>
           <PeopleAiLegend />
           <MetricClaim />
@@ -75,7 +76,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
       {lighting.length > 0 ? (
         <Card>
-          <CardHeader title={`Per class, ${label.toLowerCase()} frames`} sub={`Detector ${modelEval?.config ?? 'n/a'}; small numbers of frames, read as a direction only.`} aside={<AiTag compact />} />
+          <CardHeader title={`Per class, ${title.toLowerCase()}`} sub={`Detector ${modelEval?.config ?? 'n/a'}; small numbers of frames, read as a direction only.`} aside={<AiTag compact />} />
           <ClassTable rows={lighting} withRule={bandName === 'all'} countLabel={bandName === 'all' ? '% of human count, day' : '% of human count'} />
         </Card>
       ) : null}

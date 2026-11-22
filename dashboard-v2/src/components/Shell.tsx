@@ -66,7 +66,7 @@ function CameraSearch() {
       <input
         value={query}
         onChange={(event) => { setQuery(event.target.value); setMessage(null) }}
-        placeholder="Camera number"
+        placeholder="Camera no."
         aria-label="Find a camera by number"
         inputMode="numeric"
         aria-describedby={message ? 'camera-search-message' : undefined}

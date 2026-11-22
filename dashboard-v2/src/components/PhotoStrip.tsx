@@ -46,7 +46,7 @@ export function PhotoStrip({ frames, initialHour }: { frames: CameraFrame[]; ini
             onClick={() => setHour(frame.hour)}
             title={frame.path ? `${hourText(frame.hour)} · ${aiCountText(frame)}` : `${hourText(frame.hour)} · no usable photo`}
           >
-            {frame.path ? <img src={dataUrl(`data/${frame.path}`)} alt="" loading="lazy" width={88} height={72} /> : <span className="thumb-missing"><ImageOff size={14} aria-hidden="true" /></span>}
+            {frame.path ? <img src={dataUrl(`data/${frame.path}`)} alt="" width={88} height={72} /> : <span className="thumb-missing"><ImageOff size={14} aria-hidden="true" /></span>}
             <span className="thumb-hour num">{String(frame.hour).padStart(2, '0')}</span>
             <span className="thumb-count num">{frame.path && frame.aiMotorcycles != null ? `${frame.aiMotorcycles} moto` : '—'}</span>
           </button>

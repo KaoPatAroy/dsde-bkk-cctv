@@ -42,7 +42,7 @@ export function TrustCamera({ camera, quality }: { camera: Camera; quality: Reso
 
       <div className="grid-2-1">
         <Card>
-          <CardHeader title="Usable photos by day and hour" sub="Each cell is one hour (6 planned slots); a number shows usable/planned when slots were lost. Click a day for its 10-minute slots." />
+          <CardHeader title="Usable photos by day and hour" sub="Each cell is one hour (up to 6 planned slots), shaded by its main status; a number shows usable/planned when only some slots were lost. Click a day for its 10-minute slots." />
           {quality.status === 'loading' ? <LoadingBlock height={260} label="Loading slot data…" /> : null}
           {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
           {quality.data ? (

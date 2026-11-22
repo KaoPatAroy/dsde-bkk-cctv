@@ -3,14 +3,41 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
-import { categoryOf, type QualityIndex } from '../../data/quality'
-import { dayText, intText, percentText } from '../../lib/format'
+import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
+import { dayText, intText, usableText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, LossList, SlotStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
 import { AbsentBlock, Card, CardHeader, LoadingBlock, Note, PageTitle } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
+
+interface LostRun {
+  first: string
+  last: string
+  category: SlotCategory
+  n: number
+}
+
+/** Consecutive planned slots with the same lost status → one run (gaps with no planned slot are skipped). */
+function lostSlotRuns(slots: Array<Slot | null>): LostRun[] {
+  const runs: LostRun[] = []
+  let current: LostRun | null = null
+  for (const slot of slots) {
+    if (!slot) continue
+    const category = categoryOf(slot.status)
+    const time = slot.ts.slice(11, 16)
+    if (category === 'ok') { current = null; continue }
+    if (current && current.category === category) {
+      current.last = time
+      current.n += 1
+    } else {
+      current = { first: time, last: time, category, n: 1 }
+      runs.push(current)
+    }
+  }
+  return runs
+}
 
 export function TrustDay({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
   const frames = useCameraFrames()
@@ -24,7 +51,7 @@ export function TrustDay({ camera, date, quality }: { camera: Camera; date: stri
   const position = index.dates.indexOf(date)
   const previous = index.dates[position - 1]
   const next = index.dates[position + 1]
-  const lostSlots = day ? day.slots.filter((slot) => slot && slot.status !== 'ok') : []
+  const lostRuns = day ? lostSlotRuns(day.slots) : []
   const dayFrames = (frames.data?.get(camera.cameraId) ?? []).filter((frame) => frame.date === date)
 
   return (
@@ -32,7 +59,7 @@ export function TrustDay({ camera, date, quality }: { camera: Camera; date: stri
       <PageTitle
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}</span></>}
         sentence={day
-          ? `${day.counts.ok} of ${day.planned} planned slots usable (${percentText((day.counts.ok / day.planned) * 100)}); ${day.planned - day.counts.ok} lost.`
+          ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)}); ${day.planned - day.counts.ok} lost.`
           : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
@@ -58,12 +85,16 @@ export function TrustDay({ camera, date, quality }: { camera: Camera; date: stri
             <LossList counts={day.counts} planned={day.planned} />
           </Card>
           <Card>
-            <CardHeader title="Lost slot times" sub="File-name time of each lost slot." />
-            {lostSlots.length === 0 ? <p className="muted">No lost slots.</p> : (
+            <CardHeader title="Lost slot times" sub="File-name times; back-to-back slots with the same status are grouped." />
+            {lostRuns.length === 0 ? <p className="muted">No lost slots.</p> : (
               <ul className="slot-times">
-                {lostSlots.map((slot) => slot ? (
-                  <li key={slot.ts}><span className={`cat-swatch cat-${categoryOf(slot.status)}`} aria-hidden="true" /><span className="num">{slot.ts.slice(11, 16)}</span> {CATEGORY_LABELS[categoryOf(slot.status)]}</li>
-                ) : null)}
+                {lostRuns.map((run) => (
+                  <li key={run.first}>
+                    <span className={`cat-swatch cat-${run.category}`} aria-hidden="true" />
+                    <span className="num">{run.first}{run.last !== run.first ? `–${run.last}` : ''}</span>
+                    <span>{CATEGORY_LABELS[run.category]}{run.n > 1 ? ` · ${run.n} slots` : ''}</span>
+                  </li>
+                ))}
               </ul>
             )}
             <Note>{CLOCK_NOTE}</Note>

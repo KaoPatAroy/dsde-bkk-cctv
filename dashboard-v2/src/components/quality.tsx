@@ -4,7 +4,7 @@
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
-import { dayText, hourText, percentText } from '../lib/format'
+import { dayText, hourText, percentText, usableText } from '../lib/format'
 
 export const CATEGORY_LABELS: Record<SlotCategory, string> = {
   ok: 'Usable',
@@ -13,6 +13,15 @@ export const CATEGORY_LABELS: Record<SlotCategory, string> = {
   frozen: 'Frozen (unchanged image)',
   other: 'Other fault (corrupt, blur)',
   none: 'No planned slot',
+}
+
+export const CATEGORY_SHORT: Record<SlotCategory, string> = {
+  ok: 'usable',
+  missing: 'missing',
+  blank: 'blank',
+  frozen: 'frozen',
+  other: 'other fault',
+  none: 'no planned slot',
 }
 
 const LEGEND_ORDER: SlotCategory[] = ['ok', 'missing', 'blank', 'frozen', 'other', 'none']
@@ -54,11 +63,11 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
             <div className="heat-cells" role="presentation">
               {cells.map((cell) => (
                 <span key={cell.hour} className={`heat-cell cat-${cell.category}`} title={hourTitle(date, cell)} role="cell">
-                  {cell.planned > 0 && cell.usable < cell.planned ? <span className="heat-count">{cell.usable}/{cell.planned}</span> : null}
+                  {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count">{cell.usable}/{cell.planned}</span> : null}
                 </span>
               ))}
             </div>
-            <span className="heat-total num" role="cell">{pct == null ? 'Not available' : percentText(pct)}</span>
+            <span className="heat-total num" role="cell">{pct == null ? 'Not available' : usableText(pct)}</span>
           </Link>
         )
       })}

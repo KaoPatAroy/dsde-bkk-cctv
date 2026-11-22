@@ -5,7 +5,7 @@ import type { QualityIndex } from '../../data/quality'
 import { intText, usableText } from '../../lib/format'
 import { cameraLabel, trustPath } from '../../routes'
 import { Track, TrackHeader } from '../../components/charts'
-import { CATEGORY_LABELS, lossCounts } from '../../components/quality'
+import { CATEGORY_SHORT, lossCounts } from '../../components/quality'
 import { Card, CardHeader, PageTitle, UsableValue } from '../../components/ui'
 
 const DOMAIN: [number, number] = [0, 100]
@@ -50,7 +50,7 @@ export function TrustDistrict({ district, cameras, quality, onHoverCamera, hover
                 <span className="track-label">
                   <span className="cam-id">{cameraLabel(camera.cameraId)}</span>
                   <span className="thai track-sub" title={camera.nameTh}>{camera.nameTh}</span>
-                  {mainLoss ? <span className="track-n">Main loss: {CATEGORY_LABELS[mainLoss.category].toLowerCase()} ({mainLoss.n})</span> : null}
+                  {mainLoss ? <span className="track-n">Main loss: {mainLoss.n} {CATEGORY_SHORT[mainLoss.category]} slots</span> : null}
                 </span>
                 <Track domain={DOMAIN} ticks={TICKS} marks={[{ key: 'usable', value: camera.usablePercentage, className: 'mark-accent' }]} />
                 <span className="track-value"><UsableValue percentage={camera.usablePercentage} /></span>

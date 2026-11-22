@@ -27,11 +27,12 @@ export function usableText(percentage: number | null | undefined): string {
   return formatPercent(percentage, { keepZero: true }) ?? NOT_AVAILABLE
 }
 
-/** "7.7–16.9%" for a [low, high] interval in percent (or pp with suffix " pp"). */
+/** "7.7–16.9%" for a [low, high] interval in percent; "−25.0 to −15.2 pp" when negative. */
 export function rangeText(interval: [number, number] | null | undefined, suffix = '%'): string | null {
   if (!interval) return null
-  const [low, high] = interval.map((value) => roundHalfUp(value, 1).toFixed(1))
-  return `${low}–${high}${suffix}`
+  const [low, high] = interval.map((value) => roundHalfUp(value, 1).toFixed(1).replace('-', '−'))
+  // Negative bounds read badly with a dash ("−25.0–−15.2"), so they use "to".
+  return interval[0] < 0 || interval[1] < 0 ? `${low} to ${high}${suffix}` : `${low}–${high}${suffix}`
 }
 
 /** Signed percentage points, "−2.2 pp". */

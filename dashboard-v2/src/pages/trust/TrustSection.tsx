@@ -1,6 +1,6 @@
 // Trust drill: City → District → Camera → Day. One persistent map on the right; the left pane slides
 // on drill in/out. URL: /trust/:district/:cameraId/:date.
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAppData } from '../../AppData'
 import { NO_DISTRICT } from '../../data/cameras'
@@ -24,6 +24,13 @@ export function TrustSection() {
   const quality = useQuality()
   const [hoveredCamera, setHoveredCamera] = useState<string | null>(null)
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
+
+  // A drill step unmounts the hovered row without a mouseleave: clear hover and start at the top.
+  useEffect(() => {
+    setHoveredCamera(null)
+    setHoveredDistrict(null)
+    window.scrollTo({ top: 0 })
+  }, [location.pathname])
 
   const parts = location.pathname.split('/').filter(Boolean).slice(1).map((part) => decodeURIComponent(part))
   const [district, cameraId, date] = parts

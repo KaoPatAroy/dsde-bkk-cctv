@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, ClipboardList, Info, MapPinned, Search, ShieldCheck, Wrench, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertTriangle, ArrowRight, BadgeCheck, ChevronLeft, ChevronRight, ClipboardList, Info, MapPinned, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { CameraHealthTimeline } from '../components/CameraHealthTimeline'
@@ -82,6 +82,8 @@ export function TrustPage() {
   const [selectedCoverage, setSelectedCoverage] = useState<SelectedCoverage | null>(null)
   const [showAllHealth, setShowAllHealth] = useState(false)
   const [showAllTimeline, setShowAllTimeline] = useState(false)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const drawerReturnRef = useRef<HTMLElement | null>(null)
 
   const { dates, byCell, byCamera, statusTotals } = useMemo(() => {
     const dateSet = new Set<string>()
@@ -182,7 +184,10 @@ export function TrustPage() {
       if (event.key === 'Escape') setSelectedCoverage(null)
     }
     document.addEventListener('keydown', closeOnEscape)
-    return () => document.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.removeEventListener('keydown', closeOnEscape)
+      drawerReturnRef.current?.focus()
+    }
   }, [selectedCoverage])
 
   return (
@@ -204,7 +209,8 @@ export function TrustPage() {
             <Link className="validation" to="/validation"><BadgeCheck size={22} aria-hidden="true" /><div><strong>Next: can the AI count?</strong><span>See Validation</span></div><ArrowRight size={16} aria-hidden="true" /></Link>
           </section>
 
-          <section className="compare-filters trust-filter-bar" aria-label="Coverage filters">
+          <section className={`compare-filters trust-filter-bar${filtersOpen ? ' filters-open' : ''}`} aria-label="Coverage filters">
+            <button type="button" className="trust-filters-toggle" aria-expanded={filtersOpen} onClick={() => setFiltersOpen((open) => !open)}><SlidersHorizontal size={15} aria-hidden="true" />Filters{readiness !== 'all' ? ' · 1 on' : ''}</button>
             <div className="trust-search"><Search size={16} aria-hidden="true" /><input aria-label="Search cameras" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1) }} placeholder="Search camera, place, or district" />{query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(''); setPage(1) }}><X size={14} /></button>}</div>
             <div className="trust-filter-group"><span>Usable photos</span><div>{(['all', 'high', 'medium', 'low'] as ReadinessFilter[]).map((value) => <button type="button" key={value} aria-pressed={readiness === value} className={readiness === value ? 'active' : ''} onClick={() => { setReadiness(value); setPage(1) }}>{value === 'all' ? `All ${cameras.length}` : `${filterLabels[value]} · ${levelCounts[value]}`}</button>)}</div></div>
             <label className="trust-sort"><span>Sort</span><select value={sort} onChange={(event) => { setSort(event.target.value as CoverageSort); setPage(1) }}><option value="lowest">Lowest first</option><option value="camera">Camera number</option></select></label>
@@ -231,7 +237,7 @@ export function TrustPage() {
                       const failures = cell ? failureOrder.filter((status) => cell.statuses[status]).map((status) => `${statusLabels[status]} ${cell.statuses[status]}`).join(', ') : 'No planned slots'
                       const label = value == null ? `${shortDate(date)} · no observations` : `${shortDate(date)} · ${percent(value)} usable · ${coverageStatus(value)} · ${cell?.ok}/${cell?.total} slots${failures ? ` · ${failures}` : ''}`
                       const isSelected = selectedCoverage?.cameraId === camera.cameraId && selectedCoverage.date === date
-                      return <button type="button" className={`coverage-cell ${coverageClass(value)}${isSelected ? ' selected' : ''}`} key={date} title={label} aria-label={`${label}. Open details.`} aria-pressed={isSelected} onClick={() => setSelectedCoverage({ cameraId: camera.cameraId, date })}><strong>{value == null ? '—' : `${(value * 100).toFixed(1)}%`}</strong></button>
+                      return <button type="button" className={`coverage-cell ${coverageClass(value)}${isSelected ? ' selected' : ''}`} key={date} title={label} aria-label={`${label}. Open details.`} aria-pressed={isSelected} onClick={(event) => { drawerReturnRef.current = event.currentTarget; setSelectedCoverage({ cameraId: camera.cameraId, date }) }}><strong>{value == null ? '—' : `${(value * 100).toFixed(1)}%`}</strong></button>
                     })}
                     <div className={`coverage-week ${coverageClass(weekValue)}`} title={`Week · ${coverageStatus(weekValue)}`}><strong>{weekValue == null ? '—' : percent(weekValue)}</strong></div>
                   </div>

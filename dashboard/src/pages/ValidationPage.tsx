@@ -27,9 +27,13 @@ function bandLabel(value: string) {
   return `${value.slice(0, 1).toUpperCase()}${value.slice(1)}`
 }
 
-/** Plain label + technical term on hover/focus. */
-function Term({ label, term }: { label: string; term: string }) {
-  return <abbr title={term} tabIndex={0}>{label}</abbr>
+/** Plain label with the technical term always visible underneath (no hover needed); `detail` adds a title. */
+function Term({ label, term, detail }: { label: string; term: string; detail?: string }) {
+  return <span title={detail}>{label}<small className="term-gloss">({term})</small></span>
+}
+
+function ScrollHint() {
+  return <p className="table-scroll-hint" aria-hidden="true">Scroll sideways for more columns →</p>
 }
 
 function MotorcycleShareChart({ bands }: { bands: FindingBand[] }) {
@@ -52,7 +56,7 @@ function MotorcycleShareChart({ bands }: { bands: FindingBand[] }) {
     <div className="validation-chart-scroll">
       <svg className="validation-share-chart" viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Grouped bar chart comparing the motorcycle share people counted with the AI share, by time of day, with 95% ranges">
         {ticks.map((tick) => <g key={tick}><line x1={margin.left} x2={width - margin.right} y1={y(tick)} y2={y(tick)} className="validation-grid-line" /><text x={margin.left - 11} y={y(tick) + 4} textAnchor="end" className="validation-axis-label">{tick}%</text></g>)}
-        <text x={16} y={margin.top + plotHeight / 2} transform={`rotate(-90 16 ${margin.top + plotHeight / 2})`} textAnchor="middle" className="validation-axis-title">Motorcycle share of visible vehicles</text>
+        <text x={16} y={margin.top + plotHeight / 2} transform={`rotate(-90 16 ${margin.top + plotHeight / 2})`} textAnchor="middle" className="validation-axis-title">Motorcycle share of visible detected vehicles</text>
         {orderedBands.map((band, index) => {
           const center = margin.left + groupWidth * (index + .5)
           const humanX = center - barWidth - 5
@@ -129,14 +133,15 @@ export function ValidationPage() {
           <section className="validation-verdict-panel goodvision-widget">
             <header className="widget-chrome"><div><FlaskConical size={18} aria-hidden="true" /><strong>Result per vehicle class</strong></div><span className="failed">{verdict ? `${verdict.detectorsTested} TESTED · ${verdict.detectorsPassing} PASS` : 'NOT AVAILABLE'}</span></header>
             <div className="validation-verdict-copy"><strong>{verdict?.decision ? `Verdict: ${verdict.decision}.` : 'No verdict was exported.'}</strong></div>
+            <ScrollHint />
             <div className="validation-data-table verdict-table">
-              <div className="validation-table-head"><span>Class</span><span><Term label="Share gap vs people" term="share bias, day frames: AI share minus human share, in percentage points" /></span><span><Term label="Count error" term="count MAE, day frames, as % of the mean human count" /></span><span>Passes rule</span></div>
+              <div className="validation-table-head"><span>Class</span><span><Term label="Share gap vs people" term="share bias" detail="Day frames: AI share minus human share, in percentage points" /></span><span><Term label="Count error" term="count MAE" detail="Day frames, as % of the mean human count" /></span><span>Passes rule</span></div>
               {classRows.map((row) => <div className="validation-table-row" key={row.className}><strong>{row.className}</strong><span>{formatSigned(row.shareBiasPercentagePoints, ' pts')}</span><span>{formatNumber(row.countErrorPercentage, '%')}</span><span className={row.selected ? 'pass' : 'fail'}>{row.selected ? <><CheckCircle2 size={14} aria-hidden="true" /> Yes</> : <><XCircle size={14} aria-hidden="true" /> No</>}</span></div>)}
             </div>
             <details className="ux-details validation-technical">
               <summary>Technical detail: box matching per class</summary>
               <div className="validation-data-table tech-table">
-                <div className="validation-table-head"><span>Class</span><span><Term label="Boxes correct" term="precision" /></span><span><Term label="Vehicles found" term="recall" /></span><span><Term label="Balance score" term="F1 (harmonic mean of precision and recall)" /></span><span><Term label="Human boxes" term="support" /></span></div>
+                <div className="validation-table-head"><span>Class</span><span><Term label="Boxes correct" term="precision" /></span><span><Term label="Vehicles found" term="recall" /></span><span><Term label="Balance score" term="F1" detail="Harmonic mean of precision and recall" /></span><span><Term label="Human boxes" term="support" /></span></div>
                 {classes.map((row) => <div className="validation-table-row" key={row.className}><strong>{row.className}</strong><span>{formatFraction(row.precision)}</span><span>{formatFraction(row.recall)}</span><span>{formatFraction(row.f1)}</span><span>{row.support ?? '—'}</span></div>)}
               </div>
             </details>
@@ -145,8 +150,9 @@ export function ValidationPage() {
           <section className="validation-fixes-panel goodvision-widget">
             <header className="widget-chrome"><div><FlaskConical size={18} aria-hidden="true" /><strong>Other setups tried</strong></div><span>EXPLORATORY</span></header>
             <div className="validation-panel-heading compact-heading"><div><span>NOT PART OF THE PRE-SET TEST</span><h2>{findings.fixAttempts.length} setups · {findings.fixAttempts.filter((attempt) => attempt.passesMotorcycle).length} pass for motorcycles</h2></div></div>
+            <ScrollHint />
             <div className="validation-data-table fixes-table">
-              <div className="validation-table-head"><span>Setup</span><span><Term label="Share gap vs people" term="motorcycle share bias, percentage points" /></span><span><Term label="Count error" term="motorcycle count MAE, % of mean human count" /></span><span>Passes</span></div>
+              <div className="validation-table-head"><span>Setup</span><span><Term label="Share gap vs people" term="share bias" detail="Motorcycle share bias, percentage points" /></span><span><Term label="Count error" term="count MAE" detail="Motorcycle count MAE, % of mean human count" /></span><span>Passes</span></div>
               {findings.fixAttempts.map((attempt) => <div className="validation-table-row" key={attempt.id}><div className="validation-attempt-name"><strong>{attempt.label}</strong></div><span>{formatSigned(attempt.motorcycleShareBiasPercentagePoints, ' pts')}</span><span>{formatNumber(attempt.motorcycleCountErrorPercentage, '%')}</span><span className={attempt.passesMotorcycle ? 'pass' : 'fail'}>{attempt.passesMotorcycle ? <><CheckCircle2 size={14} aria-hidden="true" /> Yes</> : <><XCircle size={14} aria-hidden="true" /> No</>}</span></div>)}
             </div>
           </section>

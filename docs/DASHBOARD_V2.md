@@ -42,23 +42,36 @@ contract 0.6.0 (`data/contract/schema.md`). No copy, no contract change.
 | `coverage_points.json` | approximate district markers for the data-gap queue (centre of each district's crash records) |
 | `street_types.json`, `rain_effect.json` | exploratory views |
 
-Not used: `camera_hourly_mix.json` (3 MB; nothing on screen needs it yet), `survey_priority.json` (the atlas
+Not used: `camera_hourly_mix.json` (3 MB; the Overview day x hour grid counts the same planned slots from `frame_quality.json`, already loaded), `survey_priority.json` (the atlas
 carries `survey_rank`), `thumbs/`.
 
 ## Routes and drill tree (HashRouter; the URL holds the state)
 
+Every page follows one header pattern: the page's question, ONE computed answer line, a KPI strip of 3-6
+tiles (each a drill link), one primary chart, secondary cards, and technical detail in a closed disclosure.
+
 ```
-/                                     Overview: 3 question cards + crash-record coverage line
-/trust                                City: headline, level counts, district list (dot + camera range), loss reasons, map
-/trust/:district                      District: its cameras (dot on 0–100%), map zoomed to them
-/trust/:district/:camera              Camera: 7-day × 16-hour heat strip, loss reasons, health notes, atlas link, 28 Aug photos
-/trust/:district/:camera/:date        Day: 10-minute slot strip, lost-slot runs, photos when the date is 28 Aug
-/validation                           All: verdict + pass rule, people vs AI by band (dumbbell), per-class table
-/validation/band/:band                Band (dawn/day/dusk/night/all): "1 in N", dumbbell with ranges, per-class by lighting
-/validation/band/day/road             Road type: AI finds about X of every 10 (dot + 95% range, n cameras); also rain/dry
+/                                     Overview hub: status line; 6 KPI tiles; day x hour usable grid (all cameras)
+                                      + "Needs attention" (by severity); people vs AI by band; why slots failed;
+                                      camera map; data-flow strip -> /pipeline
+/trust                                City (viewport-fit): KPIs; Districts | Cameras list in its own scroll
+                                      (?view=cameras&level=low|medium|high&day=YYYY-MM-DD&sort=); full-height map
+/trust/:district                      District: KPIs; camera table; map zoomed to its cameras
+/trust/:district/:camera              Camera: KPIs; heat strip + 28 Aug photos in the left pane; map on the camera
+/trust/:district/:camera/:date        Day (full width): KPIs; 10-minute slot strip; lost-slot runs; photos (28 Aug)
+/validation                           Answer + 4 KPIs; people vs AI by band (primary); where the AI misses;
+                                      Technical details (per-class, fixes tried); exploratory links
+/validation/band/:band                Band (dawn/day/dusk/night/all): "1 in N", dumbbell with ranges, per-class by light
+/validation/band/day/road             Road type: AI finds about X of every 10 (dot + 95% range, n cameras); rain/dry
 /validation/exploratory/:tab          street-types | rain | road-class (all AI output, not validated)
-/atlas?queue=&item=                   Atlas: queue tabs, list (2/3) + synced map, reasons, caveats, CSV
+/atlas?queue=&item=                   Atlas (viewport-fit): 3 queue tiles; compact list with reason filter;
+                                      map + selected-item reasons + caveats on the right; CSV
+/pipeline, /pipeline/:node            How the data flows: real stages (pipeline/flows.py), 7 outside sources,
+                                      5 dashboard views; each box opens its detail (files, numbers from the JSON,
+                                      source URL, limit, link to the result)
 ```
+
+At >= 1024 px, Trust and Atlas fit the viewport: only the list and detail panes scroll inside themselves.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects

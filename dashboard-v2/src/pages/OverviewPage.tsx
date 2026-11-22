@@ -135,6 +135,7 @@ export function OverviewPage() {
 
   return (
     <div className="hub">
+      <h1 className="sr-only">Overview: can Bangkok’s free CCTV snapshots count who uses the streets?</h1>
       <p className="status-line">
         {meta ? <>Data week {dayText(meta.dateStart)}–{dayText(meta.dateEnd)} {meta.dateStart.slice(0, 4)}</> : null}
         <span>· {cameras?.list.length ?? '…'} cameras</span>

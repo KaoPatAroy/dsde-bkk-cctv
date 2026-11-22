@@ -19,7 +19,7 @@ import { pathParts } from '../../routes'
 import { PageHeader, Panel } from '../../components/hub'
 import { AiTag, evalDetectorText, MetricClaim } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
-import { CANVAS, EDGES, NODE_BY_ID, NODES, type PipeNode } from './model'
+import { CANVAS, EDGES, NODE_BY_ID, NODES, OUT_X, type PipeNode } from './model'
 
 type Numbers = Array<[string, ReactNode]>
 
@@ -129,7 +129,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
 
 const { boxW } = CANVAS
 /** Horizontal bus the outside sources share on their way up into Enrich (below the accuracy row). */
-const BUS_Y = 300
+const BUS_Y = 322
 
 /** Box heights are measured after render (boxes grow with their text); edges use them. */
 type Heights = Map<string, number>
@@ -178,9 +178,22 @@ function edgePath(from: PipeNode, to: PipeNode, heights: Heights): string {
 
 const LANES = [
   { label: 'Image pipeline (medallion: raw → bronze → silver → gold)', y: 8 },
-  { label: 'Accuracy check', y: 158 },
-  { label: `Outside sources (${NODES.filter((node) => node.lane === 'source').length} scrapers, cached, at most 1 request per second)`, y: 446 },
+  { label: 'Accuracy check', y: 170 },
+  { label: `Outside sources (${NODES.filter((node) => node.lane === 'source').length} scrapers, cached, at most 1 request per second)`, y: 486 },
 ]
+
+/** Key for the four box styles and the lines (the boxes differ by fill and border, never colour alone). */
+function PipeLegend() {
+  return (
+    <ul className="legend legend-compact pipe-legend" aria-label="Pipeline key">
+      <li><span className="pipe-swatch lane-pipeline" aria-hidden="true" />Processing step</li>
+      <li><span className="pipe-swatch lane-check" aria-hidden="true" />Accuracy check</li>
+      <li><span className="pipe-swatch lane-source" aria-hidden="true" />Outside source (dashed)</li>
+      <li><span className="pipe-swatch lane-output" aria-hidden="true" />Dashboard view</li>
+      <li><span className="pipe-swatch-line" aria-hidden="true" />Data flows (arrow)</li>
+    </ul>
+  )
+}
 
 export function PipelinePage() {
   const location = useLocation()
@@ -197,7 +210,7 @@ export function PipelinePage() {
   useLayoutEffect(() => {
     const element = wrapRef.current
     if (!element) return
-    const update = () => setScale(Math.min(1, element.clientWidth / CANVAS.width))
+    const update = () => setScale(Math.min(1.2, element.clientWidth / CANVAS.width))
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
@@ -264,11 +277,11 @@ export function PipelinePage() {
         aside={selected?.ai ? <AiTag /> : undefined}
       />
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
-        <Panel title="Pipeline" sub="Boxes are processing steps or outside sources; click one for details.">
+        <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views." tools={<PipeLegend />}>
           <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale }}>
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
               {LANES.map((lane) => <span key={lane.label} className="pipe-lane" style={{ top: lane.y }}>{lane.label}</span>)}
-              <span className="pipe-lane" style={{ top: 8, left: 974 }}>Dashboard views</span>
+              <span className="pipe-lane" style={{ top: 8, left: OUT_X }}>Dashboard views</span>
               <svg className="pipe-edges" width={CANVAS.width} height={CANVAS.height} aria-hidden="true">
                 <defs>
                   <marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="pipe-arrow" /></marker>

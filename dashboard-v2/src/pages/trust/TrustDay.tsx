@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useZoomFromOrigin } from '../../lib/drillZoom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
@@ -96,6 +97,8 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
 export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
   const { index, valid, day } = useDay(camera, date, quality)
+  // Opened from a heatmap cell: a ghost flies from that cell to the hour it became (or the whole strip).
+  useZoomFromOrigin(hour != null ? '.slot-hour.is-highlight' : '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
   if (quality.status === 'absent') return <AbsentBlock what="Slot quality" />
   if (!valid || !index) return <NotFoundPage message={`${date} is outside this data week.`} />

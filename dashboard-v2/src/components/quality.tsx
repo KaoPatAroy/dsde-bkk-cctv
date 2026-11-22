@@ -2,6 +2,7 @@
 // Missing, blank, frozen and other faults are distinct categories; each has a pattern or glyph as well as
 // a colour, and "no planned slot" is not the same as "missing".
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { markDrillOrigin } from '../lib/drillZoom'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
@@ -82,6 +83,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
       setActive({ row: position.row, col: event.key === 'Home' ? 0 : HOURS.length - 1 })
     } else if (event.key === 'Enter' && active) {
       event.preventDefault()
+      markDrillOrigin(document.getElementById(`${id}-${active.row}-${active.col}`))
       navigate(dayHref(rows[active.row].date, rows[active.row].cells[active.col].hour))
     }
   }
@@ -98,7 +100,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
       <div className="heat-body">
         <div className="heat-labels">
           {rows.map(({ date, day }) => (
-            <Link key={date} to={dayHref(date)} className="heat-day heat-day-link" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
+            <Link key={date} to={dayHref(date)} onClick={(event) => markDrillOrigin(event.currentTarget.closest('.heat-body')?.querySelectorAll('.heat-grid .heat-cells')[dates.indexOf(date)] ?? event.currentTarget)} className="heat-day heat-day-link" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
               {dayText(date, true)}
             </Link>
           ))}
@@ -124,7 +126,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
                   aria-label={hourTitle(date, cell)}
                   className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
                   onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
-                  onClick={() => navigate(dayHref(date, cell.hour))}
+                  onClick={(event) => { markDrillOrigin(event.currentTarget); navigate(dayHref(date, cell.hour)) }}
                 >
                   {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count" aria-hidden="true">{cell.usable}/{cell.planned}</span> : null}
                 </span>

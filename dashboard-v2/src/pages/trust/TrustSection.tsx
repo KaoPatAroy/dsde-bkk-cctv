@@ -141,6 +141,7 @@ export function TrustSection() {
               points={points}
               focusIds={focusIds}
               areas={areas}
+              arrowsDefault={depth > 0}
               selectedId={camera?.cameraId ?? null}
               hoveredId={hoveredCamera}
               onHover={setHoveredCamera}

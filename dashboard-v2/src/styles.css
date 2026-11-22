@@ -832,3 +832,20 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .map-arrow-toggle[aria-pressed="true"] { color: var(--accent-strong); border-color: var(--accent); }
 .map-arrow-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .map-arrow-glyph { display: inline-block; transform: rotate(-45deg); font-size: 11px; }
+
+/* Pipeline key: mini boxes in the same fill/border as the diagram. */
+.pipe-legend { flex-wrap: wrap; justify-content: flex-end; }
+.pipe-swatch { display: inline-block; width: 22px; height: 14px; border-radius: 4px; border: 1px solid var(--border-strong); background: var(--card); flex-shrink: 0; }
+.pipe-swatch.lane-check { background: var(--surface-2); border-color: var(--border); }
+.pipe-swatch.lane-source { background: var(--surface-2); border-style: dashed; }
+.pipe-swatch.lane-output { background: var(--accent-faint); border-color: var(--accent-soft); }
+.pipe-swatch-line { display: inline-block; width: 22px; height: 0; border-top: 2px solid var(--slate-300); position: relative; flex-shrink: 0; }
+.pipe-swatch-line::after { content: ''; position: absolute; right: -2px; top: -5px; border: 4px solid transparent; border-left: 6px solid var(--slate-400); }
+.pipe-box { padding: 8px 12px; }
+
+/* Ghost box that flies from a clicked heatmap cell into the day page (lib/drillZoom.ts). */
+.drill-ghost { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+
+/* Camera page: the camera list own traffic-direction text, set apart from the district line. */
+.traffic-line { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 3px 12px; border-radius: 999px; background: var(--accent-faint); border: 1px solid var(--accent-soft); color: var(--text); font-size: 13px; }
+.traffic-line strong { color: var(--accent-strong); font-weight: 600; }

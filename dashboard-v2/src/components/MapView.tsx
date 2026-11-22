@@ -89,6 +89,8 @@ interface MapViewProps {
   maxSelectZoom?: number
   /** Outlines drawn under the dots: 'hover' = the row under the pointer (strong), 'current' = the open district (light). */
   areas?: MapArea[]
+  /** Whether traffic arrows start on (default true). A change resets the viewer's own toggle. */
+  arrowsDefault?: boolean
   ariaLabel: string
   height?: number | string
 }
@@ -142,7 +144,11 @@ function arrowImage(): { width: number; height: number; data: Uint8Array } | nul
 }
 
 export function MapView(props: MapViewProps) {
-  const [showArrows, setShowArrows] = useState(true)
+  // The viewer's toggle wins until the default changes (e.g. city view off, drilled-in views on).
+  const arrowsDefault = props.arrowsDefault ?? true
+  const [arrowChoice, setArrowChoice] = useState<{ base: boolean; on: boolean } | null>(null)
+  const showArrows = arrowChoice && arrowChoice.base === arrowsDefault ? arrowChoice.on : arrowsDefault
+  const setShowArrows = (on: boolean) => setArrowChoice({ base: arrowsDefault, on })
   const hasArrows = props.points.some((point) => point.bearing != null)
   const shown = hasArrows && !showArrows ? { ...props, points: props.points.map((point) => ({ ...point, bearing: undefined })) } : props
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
@@ -388,6 +394,11 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     const hoveredIndex = hoveredId != null ? indexById.get(hoveredId) : undefined
     if (selectedIndex != null) map.setFeatureState({ source: 'points', id: selectedIndex }, { selected: true })
     if (hoveredIndex != null) map.setFeatureState({ source: 'points', id: hoveredIndex }, { hover: true })
+    if (map.getLayer('points-arrow')) {
+      map.setPaintProperty('points-arrow', 'icon-opacity', selectedId != null
+        ? ['case', ['==', ['get', 'pid'], selectedId], 1, 0.2]
+        : ['match', ['get', 'tone'], 'muted', 0.25, 0.9])
+    }
   }, [selectedId, hoveredId, indexById, loaded, points])
 
   // Framing: fit the focus set when it changes; fly to the selection when it changes.
@@ -474,7 +485,7 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
               key={`arrow-${point.id}`}
               points={`${tip[0]},${tip[1]} ${base[0] + side[0]},${base[1] + side[1]} ${base[0] - side[0]},${base[1] - side[1]}`}
               fill={token('--text')}
-              opacity={point.tone === 'muted' ? 0.25 : 0.85}
+              opacity={selectedId != null ? (point.id === selectedId ? 1 : 0.2) : point.tone === 'muted' ? 0.25 : 0.85}
               pointerEvents="none"
             />
           )

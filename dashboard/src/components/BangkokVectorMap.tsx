@@ -10,6 +10,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { FeatureCollection, Point } from 'geojson'
 import type { CoveragePoints } from '../hooks/useCoveragePoints'
+import { usableText } from '../lib/format'
 import { bkkVisionStyle } from '../map/bkkVisionStyle'
 import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, READINESS_COLORS, type Camera, type StreetTypeDefinition } from '../types'
 
@@ -510,7 +511,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
       const metrics = document.createElement('small')
       title.textContent = `CAM-${camera.cameraId}`
       location.textContent = camera.location
-      metrics.textContent = `Usable photos ${camera.aiReadyPercentage}% of planned slots · AI motorcycle share ${camera.motorcycleShare == null ? 'not available' : `${camera.motorcycleShare}% (AI output, not validated)`}`
+      metrics.textContent = `Usable photos ${usableText(camera.usablePercentage)} of planned slots · AI motorcycle share ${camera.motorcycleShare == null ? 'not available' : `${camera.motorcycleShare}% (AI output, not validated)`}`
       content.append(title, location, metrics)
       hoverPopup.setLngLat([coordinates[0], coordinates[1]]).setDOMContent(content).addTo(map)
     })

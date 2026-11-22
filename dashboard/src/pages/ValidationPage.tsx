@@ -2,6 +2,7 @@ import { AlertTriangle, ArrowRight, BarChart3, CheckCircle2, ClipboardList, Flas
 import { Link } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { DataStatusBadge } from '../components/DataStatusBadge'
+import { METRIC_CLAIM } from '../components/MetricClaim'
 import { PageHeader } from '../components/PageHeader'
 import { useCameras } from '../hooks/useCameras'
 import { parsePassRule, useDetectorValidation } from '../hooks/useDetectorValidation'
@@ -127,7 +128,7 @@ export function ValidationPage() {
             <div className="validation-panel-heading"><div><span>BY TIME OF DAY · BARS WITH 95% RANGE</span><h2>{nightRatio && dayRatio ? `Daytime: AI finds about 1 in ${dayRatio} motorcycles · night: about 1 in ${nightRatio}` : 'Motorcycle share by time of day'}</h2></div></div>
             <div className="validation-chart-legend"><span className="human"><i />People counting the photos</span><span className="ai"><i />AI output — not validated</span><span className="range">┬┴ 95% range (camera bootstrap)</span></div>
             <MotorcycleShareChart bands={findings.bands} />
-            <p className="validation-sample-note">Small sample: {labelledFrames ?? '—'} photos counted by people. Shares are of visible detected vehicles in usable photos.</p>
+            <p className="validation-sample-note">Small sample: {labelledFrames ?? '—'} photos counted by people. {METRIC_CLAIM}</p>
           </section>
 
           <section className="validation-verdict-panel goodvision-widget">

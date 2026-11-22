@@ -14,6 +14,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { useAtlas } from '../hooks/useAtlas'
 import { usePopover } from '../hooks/usePopover'
 import { DataStatusBadge } from './DataStatusBadge'
+import { METRIC_CLAIM } from './MetricClaim'
 
 interface AppShellProps {
   children: ReactNode
@@ -91,7 +92,7 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
           {helpOpen && <div className="topbar-popover" role="dialog" aria-label="How to read this dashboard" ref={help.panelRef} tabIndex={-1}>
             <strong>How to read this dashboard</strong>
             <span>Pages follow one order: Trust (are the photos usable?), Validation (can the AI count?), Atlas (what to check next). Map and Compare show AI output and are exploratory.</span>
-            <span>A usable photo passed the quality check. A missing photo is missing, not zero traffic. Shares are of visible detected vehicles in usable photos.</span>
+            <span>A usable photo passed the quality check. A missing photo is missing, not zero traffic. AI numbers: {METRIC_CLAIM}</span>
             <button type="button" onClick={() => setHelpOpen(false)}>Got it</button>
           </div>}
         </div>

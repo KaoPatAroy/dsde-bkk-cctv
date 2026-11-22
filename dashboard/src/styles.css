@@ -2219,3 +2219,6 @@ a.provisional-panel:hover { border-color: rgba(230,201,133,.55); }
   .sidebar .sidebar-link > span.sidebar-link-copy { display: none; }
   .sidebar-link { min-height: 44px; }
 }
+.nowrap-pill { white-space: nowrap; }
+.trust-page .coverage-panel .widget-chrome > div { min-width: 0; }
+.trust-page .coverage-panel .widget-chrome strong { overflow-wrap: anywhere; }

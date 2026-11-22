@@ -13,7 +13,7 @@ import { useCoveragePoints } from '../hooks/useCoveragePoints'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
 import { useFindings } from '../hooks/useFindings'
 import { usePopover } from '../hooks/usePopover'
-import { fractionToPercent } from '../lib/format'
+import { fractionToPercent, usableText } from '../lib/format'
 import {
   AI_READY_HIGH_THRESHOLD,
   AI_READY_REVIEW_THRESHOLD,
@@ -193,7 +193,7 @@ export function MapOverviewPage() {
               <div className="camera-thumbnail-head"><span>CAM-{selectedCamera.cameraId}</span></div>
             </div>
             <dl>
-              <div><dt>Usable photos</dt><dd>{selectedCamera.aiReadyPercentage}% of planned 10-min slots</dd></div>
+              <div><dt>Usable photos</dt><dd>{usableText(selectedCamera.usablePercentage)} of planned 10-min slots</dd></div>
               <div><dt>District</dt><dd>{selectedCamera.district ?? 'No data'}</dd></div>
               <div><dt>AI motorcycle share <DataStatusBadge status="ai" validated={aiValidated} size="small" /></dt><dd>{selectedCamera.motorcycleShare == null ? 'No data' : `${selectedCamera.motorcycleShare}%`}</dd></div>
               <div><dt>AI street type <DataStatusBadge status="ai" validated={aiValidated} size="small" /></dt><dd>{displayStreetType(selectedCamera.streetType, streetTypes)}</dd></div>

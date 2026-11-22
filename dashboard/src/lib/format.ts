@@ -11,6 +11,15 @@ export function percentText(value: number | null | undefined, digits = 1): strin
   return `${rounded.replace(/\.0+$/, '')}%`
 }
 
+/**
+ * Usable-photo share (0–100, unrounded) for display, cut (not rounded) to one decimal so the
+ * number never crosses a level threshold: 84.96 shows as "84.9%", next to "Under 85%".
+ */
+export function usableText(percentage: number | null | undefined): string {
+  if (percentage == null || !Number.isFinite(percentage)) return 'No data'
+  return `${(Math.floor(percentage * 10) / 10).toFixed(1)}%`
+}
+
 /** "95% range 7.7–16.9%" for a [low, high] interval in percent. */
 export function rangeText(interval: [number, number] | null | undefined, suffix = '%'): string | null {
   if (!interval) return null

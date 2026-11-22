@@ -113,7 +113,9 @@ export function AtlasPage() {
 
   let mapMessage: string | null = null
   if (!hasMap) {
-    if (!cameraItems.length) mapMessage = 'This list is of districts; it is shown as a list only.'
+    const districtQueue = activeQueue?.id === 'data_gap' || activeQueue?.items[0]?.kind === 'district'
+    if (districtQueue) mapMessage = 'This list is of districts; it is shown as a list only.'
+    else if (!cameraItems.length) mapMessage = 'No cameras in this list, so there is nothing to map.'
     else if (camerasLoading) mapMessage = 'Loading camera locations…'
     else if (camerasError) mapMessage = 'Camera locations could not be loaded, so the map is not shown. The list is complete.'
     else mapMessage = 'None of these cameras has a known location, so the map is not shown. The list is complete.'
@@ -176,7 +178,7 @@ export function AtlasPage() {
                       <span className="atlas-row-title">
                         {item.kind === 'camera' ? <strong>CAM-{item.id}</strong> : <MapPin size={14} aria-hidden="true" />}
                         <span lang="th">{item.name}</span>
-                        {item.surveyRank != null && <small className="atlas-survey-rank">Survey rank #{item.surveyRank} <DataStatusBadge status="ai" size="small" /></small>}
+                        {item.surveyRank != null && <small className="atlas-survey-rank">Survey rank #{item.surveyRank}{item.surveyRankLabel ? <b>{item.surveyRankLabel.replaceAll('_', ' ')}</b> : null} <DataStatusBadge status="ai" size="small" /></small>}
                       </span>
                       <span className="atlas-chips">{item.reasons.map((reason, index) => <ReasonChip key={`${reason.code}-${index}`} reason={reason} />)}</span>
                     </button>

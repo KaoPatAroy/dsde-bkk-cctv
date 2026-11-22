@@ -30,6 +30,7 @@ import { useCameraFrames } from '../hooks/useCameraFrames'
 import { useCameras } from '../hooks/useCameras'
 import { useDetectorValidation } from '../hooks/useDetectorValidation'
 import { usePopover } from '../hooks/usePopover'
+import { usableText } from '../lib/format'
 import { READINESS_COLORS, READINESS_LABELS, readinessLevel, type StreetTypeDefinition } from '../types'
 
 const qualityLabels = {
@@ -149,7 +150,7 @@ export function CameraRoutePage() {
             <div>
               <span>CAMERA DETAIL · CAM-{cameraId}</span>
               <h1>{camera?.location ?? 'Camera detail'}</h1>
-              {camera && <p className="camera-headline">{camera.aiReadyPercentage}% of planned photo slots gave a usable photo{level ? ` (${READINESS_LABELS[level]})` : ''}{atlasEntries.length ? ` · in the Atlas: ${atlasEntries.map(({ queue }) => queue.title).join(', ')}` : ''}.</p>}
+              {camera && <p className="camera-headline">{usableText(camera.usablePercentage)} of planned photo slots gave a usable photo{level ? ` (${READINESS_LABELS[level]})` : ''}{atlasEntries.length ? ` · in the Atlas: ${atlasEntries.map(({ queue }) => queue.title).join(', ')}` : ''}.</p>}
             </div>
           </div>
           <div className="workspace-view-switch" aria-label="Camera detail view">
@@ -232,7 +233,7 @@ export function CameraRoutePage() {
                 <div><span className="status-dot" style={level ? { background: READINESS_COLORS[level] } : undefined}></span><strong>{level ? READINESS_LABELS[level] : 'No usable-photo data'}</strong></div>
                 <small>Share of planned 10-minute slots that gave a usable photo (passed the quality check).</small>
                 <div className="readiness-meter"><i style={{ width: `${camera.aiReadyPercentage}%` }}></i></div>
-                <b>{camera.aiReadyPercentage}% usable photos</b>
+                <b>{usableText(camera.usablePercentage)} usable photos</b>
               </div>
 
               <section className="inspector-section vehicle-mix-section">

@@ -9,7 +9,7 @@ import { ReadinessLegend } from '../components/ReadinessLegend'
 import { useCameras } from '../hooks/useCameras'
 import { useFindings } from '../hooks/useFindings'
 import { type FrameQualityStatus, useTrustData } from '../hooks/useTrustData'
-import { cameraSetText, fractionToPercent } from '../lib/format'
+import { cameraSetText, fractionToPercent, usableText } from '../lib/format'
 import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../types'
 
 type ReadinessFilter = 'all' | ReadinessLevel
@@ -39,9 +39,10 @@ const statusLabels: Record<FrameQualityStatus, string> = {
 
 const failureOrder: FrameQualityStatus[] = ['missing', 'blank', 'frozen', 'corrupt', 'blur', 'dark', 'glare']
 
+/** 0–1 share → "84.9%" (cut, not rounded, so it never crosses a level threshold). */
 function percent(value: number | null) {
   if (value == null) return '—'
-  return `${(value * 100).toFixed(1)}%`
+  return usableText(value * 100)
 }
 
 function dateSpanDays(start: string | undefined, end: string | undefined) {
@@ -84,6 +85,7 @@ export function TrustPage() {
   const [showAllTimeline, setShowAllTimeline] = useState(false)
   const [filtersOpen, setFiltersOpen] = useState(false)
   const drawerReturnRef = useRef<HTMLElement | null>(null)
+  const drawerCloseRef = useRef<HTMLButtonElement | null>(null)
 
   const { dates, byCell, byCamera, statusTotals } = useMemo(() => {
     const dateSet = new Set<string>()
@@ -180,6 +182,7 @@ export function TrustPage() {
 
   useEffect(() => {
     if (!selectedCoverage) return
+    drawerCloseRef.current?.focus()
     const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setSelectedCoverage(null)
     }
@@ -217,7 +220,7 @@ export function TrustPage() {
           </section>
 
           <section className="coverage-panel goodvision-widget">
-            <header className="widget-chrome"><div><ShieldCheck size={18} aria-hidden="true" /><strong>Usable photos by camera and day</strong></div><span>{cameras.length} CAMERAS · {dataDays || dates.length} DAYS</span></header>
+            <header className="widget-chrome"><div><ShieldCheck size={18} aria-hidden="true" /><strong>Usable photos by camera and day</strong></div><span className="nowrap-pill">{cameras.length} cameras · {dataDays || dates.length} days</span></header>
 
             <div className="coverage-legend"><ReadinessLegend showNoData /><b>{visibleCameras.length} cameras · page {currentPage}/{pageCount} · select a cell for details</b></div>
 
@@ -237,7 +240,7 @@ export function TrustPage() {
                       const failures = cell ? failureOrder.filter((status) => cell.statuses[status]).map((status) => `${statusLabels[status]} ${cell.statuses[status]}`).join(', ') : 'No planned slots'
                       const label = value == null ? `${shortDate(date)} · no observations` : `${shortDate(date)} · ${percent(value)} usable · ${coverageStatus(value)} · ${cell?.ok}/${cell?.total} slots${failures ? ` · ${failures}` : ''}`
                       const isSelected = selectedCoverage?.cameraId === camera.cameraId && selectedCoverage.date === date
-                      return <button type="button" className={`coverage-cell ${coverageClass(value)}${isSelected ? ' selected' : ''}`} key={date} title={label} aria-label={`${label}. Open details.`} aria-pressed={isSelected} onClick={(event) => { drawerReturnRef.current = event.currentTarget; setSelectedCoverage({ cameraId: camera.cameraId, date }) }}><strong>{value == null ? '—' : `${(value * 100).toFixed(1)}%`}</strong></button>
+                      return <button type="button" className={`coverage-cell ${coverageClass(value)}${isSelected ? ' selected' : ''}`} key={date} title={label} aria-label={`${label}. Open details.`} aria-pressed={isSelected} onClick={(event) => { drawerReturnRef.current = event.currentTarget; setSelectedCoverage({ cameraId: camera.cameraId, date }) }}><strong>{percent(value)}</strong></button>
                     })}
                     <div className={`coverage-week ${coverageClass(weekValue)}`} title={`Week · ${coverageStatus(weekValue)}`}><strong>{weekValue == null ? '—' : percent(weekValue)}</strong></div>
                   </div>
@@ -276,7 +279,7 @@ export function TrustPage() {
             </section> : null}
           </section>}
 
-          {selectedCoverage && selectedCamera && <div className="coverage-detail-backdrop" role="presentation" onClick={() => setSelectedCoverage(null)}><aside className="coverage-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="coverage-detail-title" onClick={(event) => event.stopPropagation()}><header><div><span>CAMERA-DAY USABLE PHOTOS</span><h2 id="coverage-detail-title">CAM-{selectedCamera.cameraId}</h2><p>{selectedCamera.location}</p></div><button type="button" aria-label="Close details" autoFocus onClick={() => setSelectedCoverage(null)}><X size={18} /></button></header><div className={`coverage-detail-score ${coverageClass(selectedCoverageValue)}`}><div><span>{shortDate(selectedCoverage.date)}</span><strong>{selectedCoverageValue == null ? '—' : percent(selectedCoverageValue)}</strong></div><div className="coverage-detail-track" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, (selectedCoverageValue ?? 0) * 100))}%` }} /></div><small>{selectedCoverageValue == null ? 'No planned slots' : `${coverageStatus(selectedCoverageValue)} · share of planned slots with a usable photo`}</small></div><div className="coverage-detail-stats"><article><span>USABLE</span><strong>{selectedCell?.ok ?? '—'}</strong></article><article><span>PLANNED</span><strong>{selectedCell?.total ?? '—'}</strong></article><article><span>GAPS</span><strong>{selectedCell ? selectedCell.total - selectedCell.ok : '—'}</strong></article></div><section className="coverage-failure-list"><h3>Gap breakdown</h3>{selectedFailures.length ? selectedFailures.map((failure) => <div key={failure.status}><span><i className={failure.status}></i>{statusLabels[failure.status]}</span><strong>{failure.count}</strong></div>) : <p>{selectedCell ? 'No quality gaps in this camera-day.' : 'No observations are available.'}</p>}</section><Link className="coverage-detail-link" to={`/camera/${selectedCamera.cameraId}`}>Open camera detail <ArrowRight size={16} /></Link></aside></div>}
+          {selectedCoverage && selectedCamera && <div className="coverage-detail-backdrop" role="presentation" onClick={() => setSelectedCoverage(null)}><aside className="coverage-detail-drawer" role="dialog" aria-modal="true" aria-labelledby="coverage-detail-title" onClick={(event) => event.stopPropagation()}><header><div><span>CAMERA-DAY USABLE PHOTOS</span><h2 id="coverage-detail-title">CAM-{selectedCamera.cameraId}</h2><p>{selectedCamera.location}</p></div><button type="button" ref={drawerCloseRef} aria-label="Close details" onClick={() => setSelectedCoverage(null)}><X size={18} /></button></header><div className={`coverage-detail-score ${coverageClass(selectedCoverageValue)}`}><div><span>{shortDate(selectedCoverage.date)}</span><strong>{selectedCoverageValue == null ? '—' : percent(selectedCoverageValue)}</strong></div><div className="coverage-detail-track" aria-hidden="true"><i style={{ width: `${Math.max(0, Math.min(100, (selectedCoverageValue ?? 0) * 100))}%` }} /></div><small>{selectedCoverageValue == null ? 'No planned slots' : `${coverageStatus(selectedCoverageValue)} · share of planned slots with a usable photo`}</small></div><div className="coverage-detail-stats"><article><span>USABLE</span><strong>{selectedCell?.ok ?? '—'}</strong></article><article><span>PLANNED</span><strong>{selectedCell?.total ?? '—'}</strong></article><article><span>GAPS</span><strong>{selectedCell ? selectedCell.total - selectedCell.ok : '—'}</strong></article></div><section className="coverage-failure-list"><h3>Gap breakdown</h3>{selectedFailures.length ? selectedFailures.map((failure) => <div key={failure.status}><span><i className={failure.status}></i>{statusLabels[failure.status]}</span><strong>{failure.count}</strong></div>) : <p>{selectedCell ? 'No quality gaps in this camera-day.' : 'No observations are available.'}</p>}</section><Link className="coverage-detail-link" to={`/camera/${selectedCamera.cameraId}`}>Open camera detail <ArrowRight size={16} /></Link></aside></div>}
         </>}
       </section>
     </AppShell>

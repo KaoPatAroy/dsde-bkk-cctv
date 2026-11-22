@@ -10,7 +10,8 @@ import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
 import { CRASH_NOTE, queueBreakdown, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
-import { MapView, type MapPoint } from '../components/MapView'
+import { MapView, type MapArea, type MapPoint } from '../components/MapView'
+import { useDistrictShapes } from '../data/districts'
 import { GlossaryTip, InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, LoadingBlock } from '../components/ui'
 
@@ -70,6 +71,7 @@ function downloadQueue(queue: AtlasQueue) {
 export function AtlasPage() {
   const atlas = useAtlas()
   const markers = useDistrictMarkers()
+  const shapes = useDistrictShapes()
   const findings = useFindings()
   const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
   const { cameras } = useAppData()
@@ -108,6 +110,18 @@ export function AtlasPage() {
       return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · approximate marker (centre of its crash records)` }] : []
     })
   }, [visible, markers.data])
+
+  // District queue: the real district outline (light for the selected one, strong for the row under the pointer).
+  const areas: MapArea[] = useMemo(() => {
+    if (!shapes || !queue) return []
+    const outline = (id: string | null | undefined, kind: MapArea['kind']): MapArea[] => {
+      const item = id ? queue.items.find((candidate) => candidate.id === id) : undefined
+      const shape = item?.kind === 'district' ? shapes.get(item.name) : undefined
+      return shape ? [{ shape, kind }] : []
+    }
+    if (hovered && hovered === selected?.id) return outline(hovered, 'hover')
+    return [...outline(selected?.id, 'current'), ...outline(hovered, 'hover')]
+  }, [shapes, queue, selected, hovered])
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(params)
@@ -283,6 +297,7 @@ export function AtlasPage() {
               selectedId={selected?.id ?? null}
               hoveredId={hovered}
               focusIds={[]}
+              areas={areas}
               onHover={setHovered}
               onSelect={(id) => select(id)}
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}

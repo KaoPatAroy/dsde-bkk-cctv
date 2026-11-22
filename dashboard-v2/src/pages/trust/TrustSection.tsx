@@ -10,7 +10,8 @@ import { hourParam, usableText, windowText } from '../../lib/format'
 import { windowStats } from '../../data/derived'
 import { cameraLabel, pathParts, trustPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
-import { MapView, type MapPoint } from '../../components/MapView'
+import { MapView, type MapArea, type MapPoint } from '../../components/MapView'
+import { useDistrictShapes } from '../../data/districts'
 import { LoadingBlock, ReadinessLegend } from '../../components/ui'
 import { readWindow, TrustCityHeader, TrustCityPane } from './TrustCity'
 import { TrustDistrictHeader, TrustDistrictPane } from './TrustDistrict'
@@ -38,6 +39,7 @@ export function TrustSection() {
   const navigate = useNavigate()
   const { cameras, camerasStatus } = useAppData()
   const quality = useQuality()
+  const shapes = useDistrictShapes()
   const [hoveredCamera, setHoveredCamera] = useState<string | null>(null)
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
@@ -79,6 +81,12 @@ export function TrustSection() {
       label: `${cameraLabel(item.cameraId)} · ${item.nameTh} · ${usableText(value)} usable${scope}${level && !hourView ? ` (${READINESS_LABELS[level]})` : ''}`,
     }
   }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data])
+
+  // District outline: the row under the pointer at city level; the open district below it.
+  const areas: MapArea[] = useMemo(() => {
+    const shape = shapes?.get(district ?? hoveredDistrict ?? '')
+    return shape ? [{ shape, kind: district ? 'current' : 'hover' }] : []
+  }, [shapes, district, hoveredDistrict])
 
   if (camerasStatus === 'loading') return <LoadingBlock height={480} />
   if (!cameras) return <NotFoundPage message="Camera list not available." />
@@ -129,6 +137,7 @@ export function TrustSection() {
             <MapView
               points={points}
               focusIds={focusIds}
+              areas={areas}
               selectedId={camera?.cameraId ?? null}
               hoveredId={hoveredCamera}
               onHover={setHoveredCamera}

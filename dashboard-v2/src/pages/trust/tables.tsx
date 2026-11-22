@@ -4,7 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
-import type { QualityIndex } from '../../data/quality'
+import type { QualityIndex, SlotCategory } from '../../data/quality'
 import { hourParam, usableText } from '../../lib/format'
 import { windowStats } from '../../data/derived'
 import { cameraLabel, trustPath } from '../../routes'
@@ -58,6 +58,16 @@ function UsableCell({ value, range, slots }: { value: number | null; range?: [nu
       <MiniTrack value={value} range={range} />
       {slots ? <span className="num usable-slots">{slots}</span> : <UsableValue percentage={value} />}
     </div>
+  )
+}
+
+/** Main loss with the same swatch as the slot strip and heatmap, so the type reads at a glance. */
+function LossPill({ category, n }: { category: SlotCategory; n: number }) {
+  return (
+    <span className="loss-pill">
+      <span className={`cat-swatch cat-${category}`} aria-hidden="true" />
+      <span className="num">{n}</span> {CATEGORY_SHORT[category]}
+    </span>
   )
 }
 
@@ -177,7 +187,7 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
               <td className="t-ellipsis thai" title={camera.nameTh}>{camera.nameTh}</td>
               {showDistrict ? <td className="thai t-muted">{camera.district ?? NO_DISTRICT}</td> : null}
               <td className="t-usable" title={slots ? `${slots} slots usable` : undefined}><UsableCell value={value} slots={slots ? `${slots} slots` : null} /></td>
-              <td className="t-muted">{mainLoss ? `${mainLoss.n} ${CATEGORY_SHORT[mainLoss.category]}` : '—'}</td>
+              <td className="t-muted">{mainLoss ? <LossPill category={mainLoss.category} n={mainLoss.n} /> : '—'}</td>
             </tr>
           )
         })}

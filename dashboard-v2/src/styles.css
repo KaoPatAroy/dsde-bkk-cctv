@@ -822,3 +822,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .map-key-item { background: var(--accent); }
 .map-key-selected { background: var(--accent); box-shadow: 0 0 0 2px var(--text); }
 .usable-slots { font-size: 13px; color: var(--text); white-space: nowrap; }
+
+/* Main-loss type pill in the camera tables: slot-strip swatch + count + type. */
+.loss-pill { display: inline-flex; align-items: center; gap: 6px; padding: 1px 9px 1px 4px; border-radius: 999px; background: var(--bg); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; white-space: nowrap; }
+.loss-pill .cat-swatch { width: 12px; height: 12px; border-radius: 999px; }

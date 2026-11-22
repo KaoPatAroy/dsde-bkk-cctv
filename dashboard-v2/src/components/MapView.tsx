@@ -15,7 +15,7 @@ import {
   type StyleSpecification,
 } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import type { FeatureCollection, Point } from 'geojson'
+import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
 
 setWorkerUrl(workerUrl)
@@ -85,8 +85,22 @@ interface MapViewProps {
   onHover?: (id: string | null) => void
   /** Highest zoom a selection flies to (e.g. district markers stay at district level). */
   maxSelectZoom?: number
+  /** Outlines drawn under the dots: 'hover' = the row under the pointer (strong), 'current' = the open district (light). */
+  areas?: MapArea[]
   ariaLabel: string
   height?: number | string
+}
+
+export interface MapArea {
+  shape: Feature<Polygon | MultiPolygon>
+  kind: 'hover' | 'current'
+}
+
+function areasGeoJson(areas: MapArea[] | undefined): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: (areas ?? []).map((area) => ({ ...area.shape, properties: { kind: area.kind } })),
+  }
 }
 
 function toGeoJson(points: MapPoint[]): FeatureCollection {
@@ -130,7 +144,7 @@ export function MapView(props: MapViewProps) {
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -222,6 +236,20 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
       didLoad = true
       callbacks.current.onStyleReady?.()
       map.resize()
+      // District outlines sit under the dots, so a highlighted area never hides a camera.
+      map.addSource('areas', { type: 'geojson', data: areasGeoJson([]) })
+      map.addLayer({
+        id: 'areas-fill',
+        type: 'fill',
+        source: 'areas',
+        paint: { 'fill-color': token('--accent'), 'fill-opacity': ['match', ['get', 'kind'], 'hover', 0.14, 0.05] },
+      })
+      map.addLayer({
+        id: 'areas-line',
+        type: 'line',
+        source: 'areas',
+        paint: { 'line-color': token('--accent'), 'line-width': ['match', ['get', 'kind'], 'hover', 2, 1.25], 'line-opacity': ['match', ['get', 'kind'], 'hover', 0.9, 0.55] },
+      })
       map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
       map.addLayer({
         id: 'points-halo',
@@ -284,6 +312,13 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     ;(map.getSource('points') as GeoJSONSource | undefined)?.setData(toGeoJson(points))
   }, [points, loaded])
 
+  // District outlines
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    ;(map.getSource('areas') as GeoJSONSource | undefined)?.setData(areasGeoJson(areas))
+  }, [areas, loaded])
+
   // Feature state: selected + hovered
   useEffect(() => {
     const map = mapRef.current
@@ -341,7 +376,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
 }
 
 /** No tiles: plain background, dots placed by an equirectangular projection of the points' bounds. */
-function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover, note }: MapViewProps & { note: string }) {
+function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover, areas, note }: MapViewProps & { note: string }) {
   if (points.length === 0) {
     return <div className="map-fallback"><p className="map-fallback-note map-fallback-empty" role="status">{note === 'Loading map…' ? note : 'Basemap unavailable, and no locations to show yet.'}</p></div>
   }
@@ -359,6 +394,12 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
   return (
     <div className="map-fallback">
       <svg viewBox="-4 -4 108 108" preserveAspectRatio="xMidYMid meet" className="map-fallback-svg">
+        {(areas ?? []).map((area) => {
+          const polygons = area.shape.geometry.type === 'Polygon' ? [area.shape.geometry.coordinates] : area.shape.geometry.coordinates
+          const d = polygons.flatMap((rings) => rings.map((ring) => `M${ring.map(([lon, lat]) => `${x(lon).toFixed(2)},${y(lat).toFixed(2)}`).join('L')}Z`)).join('')
+          const strong = area.kind === 'hover'
+          return <path key={`${area.kind}-${String(area.shape.properties?.name ?? '')}`} d={d} fill={token('--accent')} fillOpacity={strong ? 0.14 : 0.05} fillRule="evenodd" stroke={token('--accent')} strokeOpacity={strong ? 0.9 : 0.55} strokeWidth={strong ? 0.5 : 0.35} pointerEvents="none" />
+        })}
         {points.map((point) => {
           const active = point.id === selectedId || point.id === hoveredId
           return (

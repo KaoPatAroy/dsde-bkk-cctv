@@ -42,6 +42,11 @@ contract 0.6.0 (`data/contract/schema.md`). No copy, no contract change.
 | `coverage_points.json` | approximate district markers for the `data_gap` queue, shown as "Districts with crash records far from any camera" (centre of each district's crash records) |
 | `street_types.json`, `rain_effect.json` | exploratory views |
 
+One display asset of v2's own: `dashboard-v2/src/assets/districts.geojson`, 50 district outlines
+(OpenStreetMap, ODbL) simplified from the pipeline's OSM scrape by `scripts/export_v2_districts.py`;
+fetched on first use. The map shades a district when its row is hovered (Trust districts, Atlas district
+queue) and outlines the open district lightly. Not part of the contract.
+
 Not used: `camera_hourly_mix.json` (3 MB; the Overview day x hour grid counts the same planned slots from `frame_quality.json`, already loaded), `survey_priority.json` (the atlas
 carries `survey_rank`), `thumbs/`.
 

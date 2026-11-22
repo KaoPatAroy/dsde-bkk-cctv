@@ -23,6 +23,7 @@ import {
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { DataStatusBadge } from '../components/DataStatusBadge'
+import { MetricClaim } from '../components/MetricClaim'
 import { useAtlas } from '../hooks/useAtlas'
 import { useCameraAnalytics } from '../hooks/useCameraAnalytics'
 import { useCameraFrames } from '../hooks/useCameraFrames'
@@ -245,7 +246,7 @@ export function CameraRoutePage() {
                   <span><i className="mix-bus"></i>Buses <b>{formatValue(camera.busShare)}</b></span>
                   <span><i className="mix-truck"></i>Trucks/vans <b>{formatValue(camera.truckShare)}</b></span>
                 </div>
-                <p className="metric-claim">Share of visible detected vehicles in usable photos.</p>
+                <MetricClaim />
               </section>
 
               <details className="inspector-section camera-context-section ux-details">

@@ -9,7 +9,7 @@ import { ReadinessLegend } from '../components/ReadinessLegend'
 import { useCameras } from '../hooks/useCameras'
 import { useFindings } from '../hooks/useFindings'
 import { type FrameQualityStatus, useTrustData } from '../hooks/useTrustData'
-import { fractionToPercent } from '../lib/format'
+import { cameraSetText, fractionToPercent } from '../lib/format'
 import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../types'
 
 type ReadinessFilter = 'all' | ReadinessLevel
@@ -265,7 +265,7 @@ export function TrustPage() {
             {crashCoverage ? <section className="crash-coverage-summary goodvision-widget">
               <header className="widget-chrome"><div><MapPinned size={18} aria-hidden="true" /><strong>Crash-record coverage</strong></div><span>COUNTS ONLY</span></header>
               <div className="trust-finding-heading"><div><span>WITHIN 500 M</span><h2>Crash records near cameras</h2></div><DataStatusBadge status="records" size="small" /></div>
-              <div className="crash-coverage-kpis"><article><strong>{fractionToPercent(crashCoverage.union500?.share) ?? '—'}</strong><span>{crashCoverage.union500 ? `${crashCoverage.union500.nWithin.toLocaleString()} of ${crashCoverage.union500.n.toLocaleString()} records · ${crashCoverage.nCamerasUnion} cameras (our ${crashCoverage.nCamerasStudy} + BMA list)` : 'Not available'}</span></article><article><strong>{fractionToPercent(crashCoverage.studyOnly500?.share) ?? '—'}</strong><span>Our {crashCoverage.nCamerasStudy} cameras alone</span></article></div>
+              <div className="crash-coverage-kpis"><article><strong>{fractionToPercent(crashCoverage.union500?.share) ?? '—'}</strong><span>{crashCoverage.union500 ? `${crashCoverage.union500.nWithin.toLocaleString()} of ${crashCoverage.union500.n.toLocaleString()} records${cameraSetText(crashCoverage.nCamerasUnion, crashCoverage.nCamerasStudy) ? ` · ${cameraSetText(crashCoverage.nCamerasUnion, crashCoverage.nCamerasStudy)}` : ''}` : 'Not available'}</span></article><article><strong>{fractionToPercent(crashCoverage.studyOnly500?.share) ?? '—'}</strong><span>{crashCoverage.nCamerasStudy != null ? `Our ${crashCoverage.nCamerasStudy} cameras alone` : 'Study cameras alone'}</span></article></div>
               <div className="trust-data-notes"><span>Counts of records, not risk.</span><Link to="/map?layer=crashes">See on the map <ArrowRight size={13} aria-hidden="true" /></Link></div>
             </section> : null}
           </section>}

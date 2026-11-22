@@ -3,6 +3,7 @@ import { ArrowLeft, BarChart3, CalendarDays, ChevronDown, CloudRain, Info, Rotat
 import { AppShell } from '../components/AppShell'
 import { AiOutputBanner } from '../components/AiOutputBanner'
 import { DataStatusBadge } from '../components/DataStatusBadge'
+import { MetricClaim } from '../components/MetricClaim'
 import { PageHeader } from '../components/PageHeader'
 import { useFindings } from '../hooks/useFindings'
 import { oneInN } from '../lib/format'
@@ -540,6 +541,7 @@ export function ComparePage() {
               <div className="widget-context-heading">
                 <div><span>{dateLabel(selectedDate)} · {String(startHour).padStart(2, '0')}:00–{String(endHour).padStart(2, '0')}:00</span><h2>Compare two camera groups</h2><small>{contributingCameras} cameras · {usableHourlyRows.toLocaleString()} usable camera-hours</small><details className="ux-details group-notes"><summary>Group details</summary><p>{groupBasis}</p></details></div>
               </div>
+              <MetricClaim className="compare-claim" />
 
               {groups.length && groupA && groupB ? <>
                 <div className="comparison-selectors">
@@ -572,6 +574,7 @@ export function ComparePage() {
               <div className="widget-context-heading weekly-context-heading">
                 <div><span>CLICK A DAY TO COMPARE GROUPS</span><h2>Weekly pattern</h2></div>
               </div>
+              <MetricClaim className="compare-claim" />
 
               <div className="compare-filter-group overview-class-filter weekly-class-filter">
                 <span>Colour by visible share</span>
@@ -639,6 +642,7 @@ export function ComparePage() {
             {overviewSection === 'rain' && <aside className="rain-comparison-panel">
               <header className="widget-chrome"><div><CloudRain size={18} /><strong>Rain comparison</strong></div><span>RAIN VS DRY</span></header>
               <div className="widget-context-heading rain-comparison-context compact-heading"><div><span>RAIN VS DRY</span><h2>Visible motorcycle share</h2><p>Association in this data week, not a causal effect.</p></div><div className="weather-symbol"><CloudRain size={20} /></div></div>
+              <MetricClaim className="compare-claim" />
               {rainEffects.length ? <div className="rain-effect-list">
                 <div className="rain-effect-table-header" aria-hidden="true"><span>Camera group</span><span>Visible motorcycle share</span><span>Rain − dry</span></div>
                 {rainEffects.map((row) => (
@@ -648,10 +652,10 @@ export function ComparePage() {
                       <div><span><i className="weather-dot dry"></i>Dry</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareDry / rainShareMaximum * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareDry)}</strong></div>
                       <div><span><i className="weather-dot rain"></i>Rain</span><i><b style={{ width: `${Math.min(100, row.motorcycleShareRain / rainShareMaximum * 100)}%` }}></b></i><strong>{percent(row.motorcycleShareRain)}</strong></div>
                     </div>
-                    <div className="rain-change-summary"><b className={row.differencePercentagePoints < 0 ? 'negative' : 'positive'}>{row.differencePercentagePoints > 0 ? '+' : ''}{row.differencePercentagePoints.toFixed(2)} pp</b><span>95% CI {row.confidenceIntervalLow.toFixed(2)} to {row.confidenceIntervalHigh.toFixed(2)} pp</span></div>
+                    <div className="rain-change-summary"><b className={row.differencePercentagePoints < 0 ? 'negative' : 'positive'}>{row.differencePercentagePoints > 0 ? '+' : ''}{row.differencePercentagePoints.toFixed(2)} pp</b><span>95% range {row.confidenceIntervalLow.toFixed(2)} to {row.confidenceIntervalHigh.toFixed(2)} pp</span></div>
                   </article>
                 ))}
-              </div> : <div className="compare-empty compact"><CloudRain size={20} /><strong>Rain analysis pending</strong><span>No rows are available in <code>rain_effect.json</code>.</span></div>}
+              </div> : <div className="compare-empty compact"><CloudRain size={20} /><strong>Rain analysis pending</strong><span>No rain comparison was exported for this data.</span></div>}
             </aside>}
           </div>
         )}

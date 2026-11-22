@@ -5,6 +5,7 @@ import { AiOutputBanner } from '../components/AiOutputBanner'
 import { AppShell, BRAND_NAME } from '../components/AppShell'
 import { BangkokVectorMap, type BangkokMapMode, type CameraColorMode } from '../components/BangkokVectorMap'
 import { DataStatusBadge } from '../components/DataStatusBadge'
+import { MetricClaim } from '../components/MetricClaim'
 import { PageHeader } from '../components/PageHeader'
 import { ReadinessLegend } from '../components/ReadinessLegend'
 import { useCameras } from '../hooks/useCameras'
@@ -178,7 +179,7 @@ export function MapOverviewPage() {
               <div><dt>AI street type <DataStatusBadge status="ai" validated={aiValidated} size="small" /></dt><dd>{displayStreetType(selectedCamera.streetType, streetTypes)}</dd></div>
             </dl>
             <details className="ux-details camera-card-notes"><summary>More details</summary><dl><div><dt>Road class</dt><dd>{selectedCamera.roadClass ?? 'No data'}</dd></div><div><dt>Crash records within 500 m</dt><dd>{selectedCamera.crashes500m == null ? 'No data' : `${selectedCamera.crashes500m} (counts, not risk)`}</dd></div><div><dt>Rainy hours</dt><dd>{selectedCamera.rainyHours == null ? 'No data' : `${selectedCamera.rainyHours} of ${selectedCamera.rainHoursObserved}`}</dd></div></dl></details>
-            <p className="camera-card-disclaimer">Shares are of visible detected vehicles in usable photos.</p>
+            <MetricClaim className="camera-card-disclaimer" />
             <button type="button" className="open-camera" onClick={() => navigate(`/camera/${selectedCamera.cameraId}`)}><Camera size={16} /> Open camera detail</button>
           </aside>
         )}

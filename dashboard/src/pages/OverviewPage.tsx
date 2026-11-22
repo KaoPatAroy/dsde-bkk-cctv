@@ -8,7 +8,8 @@ import { useAtlas } from '../hooks/useAtlas'
 import { useCameras } from '../hooks/useCameras'
 import { parsePassRule, useDetectorValidation } from '../hooks/useDetectorValidation'
 import { useFindings } from '../hooks/useFindings'
-import { fractionToPercent, oneInN, percentText, rangeText } from '../lib/format'
+import { MetricClaim } from '../components/MetricClaim'
+import { cameraSetText, fractionToPercent, oneInN, percentText, rangeText } from '../lib/format'
 
 const NOT_AVAILABLE = 'Not available'
 
@@ -18,18 +19,20 @@ interface TileProps {
   value: ReactNode
   label: ReactNode
   detail?: ReactNode
+  claim?: ReactNode
   badge: ReactNode
   to: string
   linkLabel?: string
 }
 
-function KeyNumberTile({ step, question, value, label, detail, badge, to, linkLabel = 'See evidence' }: TileProps) {
+function KeyNumberTile({ step, question, value, label, detail, claim, badge, to, linkLabel = 'See evidence' }: TileProps) {
   const missing = value === NOT_AVAILABLE
   return (
     <article className={`key-tile${missing ? ' missing' : ''}`}>
       <header><span className="key-tile-step">{step}</span><span className="key-tile-question">{question}</span></header>
       <strong className="key-tile-value">{value}</strong>
       <p className="key-tile-label">{label}</p>
+      {claim}
       {detail && <p className="key-tile-detail">{detail}</p>}
       <footer>{badge}<Link to={to}>{linkLabel} <ArrowRight size={14} aria-hidden="true" /></Link></footer>
     </article>
@@ -56,6 +59,8 @@ export function OverviewPage() {
   const coverage = findings?.coverage ?? null
   const unionShare = fractionToPercent(coverage?.union500?.share)
   const studyShare = fractionToPercent(coverage?.studyOnly500?.share)
+  const cameraSet = cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy)
+  const coverageReady = unionShare != null && cameraSet != null
   const loadingText = findingsLoading ? 'Loading…' : NOT_AVAILABLE
 
   const headlineParts = [
@@ -91,6 +96,7 @@ export function OverviewPage() {
             question="Can the AI count?"
             value={day ? <><span className="ai-number">AI {percentText(day.aiMotorcycleSharePercentage, 0)}</span><span className="vs">vs</span><span className="human-number">people {percentText(day.humanMotorcycleSharePercentage, 0)}</span></> : loadingText}
             label="motorcycle share of visible vehicles in daytime photos, AI vs people counting the same photos"
+            claim={day ? <MetricClaim /> : undefined}
             detail={day ? <>
               {ratio ? <>The AI finds about 1 in {ratio} motorcycles (count ratio). </> : null}
               {day.aiCi95 && day.humanCi95 ? <>95% range: AI {rangeText(day.aiCi95)}, people {rangeText(day.humanCi95)}. </> : null}
@@ -106,16 +112,16 @@ export function OverviewPage() {
             value={verdict ? `${verdict.detectorsPassing} of ${verdict.detectorsTested}` : loadingText}
             label="detectors pass the rule fixed before testing"
             detail={plainRule ? `Rule: on daytime photos, AI share within ${plainRule.maxShareGapPoints} points of the human share and count error at most ${plainRule.maxCountErrorPercent}%.` : rule ?? undefined}
-            badge={<DataStatusBadge status="human" size="small" />}
+            badge={<DataStatusBadge status="ai" validated={selected === true} size="small" />}
             to="/validation"
           />
 
           <KeyNumberTile
             step="Context"
             question="Do cameras sit near crash records?"
-            value={unionShare ?? loadingText}
-            label={coverage ? <>of crash records lie within 500 m of {coverage.nCamerasUnion} cameras (our {coverage.nCamerasStudy} + BMA list); our {coverage.nCamerasStudy} alone {studyShare ?? NOT_AVAILABLE}</> : 'of crash records lie within 500 m of a camera'}
-            detail={coverage ? `${coverage.nRecords.toLocaleString()} crash records (MOT 2025–26). Counts of records, not risk.` : undefined}
+            value={coverageReady ? unionShare : loadingText}
+            label={coverageReady ? <>of crash records lie within 500 m of {cameraSet}{studyShare ? `; our ${coverage?.nCamerasStudy} alone ${studyShare}` : ''}</> : 'crash-record coverage by cameras'}
+            detail={coverageReady ? `${coverage?.nRecords != null ? `${coverage.nRecords.toLocaleString()} crash records (MOT 2025–26). ` : ''}Counts of records, not risk.` : undefined}
             badge={<DataStatusBadge status="records" size="small" />}
             to="/map?layer=crashes"
           />

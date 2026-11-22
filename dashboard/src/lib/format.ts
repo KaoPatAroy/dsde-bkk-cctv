@@ -23,6 +23,12 @@ export function oneInN(found: number | null | undefined, reference: number | nul
   return Math.max(1, Math.round(reference / found))
 }
 
+/** "278 cameras (our 100 + BMA list)"; null when either count is missing (missing is never 0). */
+export function cameraSetText(nUnion: number | null | undefined, nStudy: number | null | undefined): string | null {
+  if (nUnion == null || nStudy == null) return null
+  return `${nUnion} cameras (our ${nStudy} + BMA list)`
+}
+
 export function csvCell(value: string | number | null | undefined) {
   const source = value == null ? '' : String(value)
   const text = /^[=+\-@]/.test(source) ? `'${source}` : source

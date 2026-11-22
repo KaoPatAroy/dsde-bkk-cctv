@@ -55,9 +55,9 @@ interface CoverageCount {
 
 export interface CrashCoverageFinding {
   claim: string
-  nRecords: number
-  nCamerasUnion: number
-  nCamerasStudy: number
+  nRecords: number | null
+  nCamerasUnion: number | null
+  nCamerasStudy: number | null
   union500: CoverageCount | null
   studyOnly500: CoverageCount | null
 }
@@ -163,9 +163,9 @@ export function useFindings(): FindingsState {
       .then((raw) => {
         const coverage = raw.coverage ? {
           claim: raw.coverage.claim ?? 'Counts of crash records near cameras; not risk.',
-          nRecords: raw.coverage.n_records ?? raw.coverage.union?.all?.['500']?.n ?? 0,
-          nCamerasUnion: raw.coverage.n_cameras_union ?? 0,
-          nCamerasStudy: raw.coverage.n_cameras_study ?? 0,
+          nRecords: raw.coverage.n_records ?? raw.coverage.union?.all?.['500']?.n ?? null,
+          nCamerasUnion: raw.coverage.n_cameras_union ?? null,
+          nCamerasStudy: raw.coverage.n_cameras_study ?? null,
           union500: mapCoverageCount(raw.coverage.union?.all?.['500']),
           studyOnly500: mapCoverageCount(raw.coverage.study_only?.all?.['500']),
         } satisfies CrashCoverageFinding : null

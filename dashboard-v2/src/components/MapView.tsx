@@ -90,6 +90,8 @@ function toGeoJson(points: MapPoint[]): FeatureCollection {
 export function MapView(props: MapViewProps) {
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
   const [style, setStyle] = useState<StyleSpecification | null>(null)
+  // The plain dots show from the first frame and fade out once the real map has rendered once.
+  const [ready, setReady] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -101,20 +103,24 @@ export function MapView(props: MapViewProps) {
 
   return (
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
-      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} /> : null}
-      {mode === 'fallback' ? <FallbackDots {...props} /> : null}
-      {mode === 'loading' ? <div className="map-skeleton" role="status">Loading map…</div> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} /> : null}
+      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: showing mapped points only." /> : null}
+      {mode !== 'fallback' ? (
+        <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
+          <FallbackDots {...props} note="Loading map…" />
+        </div>
+      ) : null}
     </div>
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail }: MapViewProps & { style: StyleSpecification; onFail: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail, onReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
   const reduce = useReducedMotion()
-  const callbacks = useRef({ onSelect, onHover })
-  callbacks.current = { onSelect, onHover }
+  const callbacks = useRef({ onSelect, onHover, onReady })
+  callbacks.current = { onSelect, onHover, onReady }
   const indexById = useMemo(() => new Map(points.map((point, index) => [point.id, index])), [points])
   const indexRef = useRef(indexById)
   indexRef.current = indexById
@@ -153,7 +159,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     const fail = (reason: string, detail?: unknown) => {
       if (failed) return
       failed = true
-      console.warn(`Map unavailable (${reason}); showing camera positions only`, detail ?? '')
+      console.warn(`Map unavailable (${reason}); showing mapped points only`, detail ?? '')
       onFail()
     }
     const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
@@ -193,6 +199,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
 
     // style.load fires once the style is parsed, before every tile has arrived, so the camera dots
     // appear immediately instead of waiting for a fully rendered basemap.
+    // 'load' = style and first complete render: hand over from the plain dots to the real map.
+    map.once('load', () => { if (!failed) callbacks.current.onReady?.() })
+
     map.once('style.load', () => {
       didLoad = true
       map.resize()
@@ -306,15 +315,14 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
   return (
     <>
       <div ref={container} className="map-canvas" />
-      {loaded ? null : <div className="map-skeleton" role="status">Loading map…</div>}
     </>
   )
 }
 
 /** No tiles: plain background, dots placed by an equirectangular projection of the points' bounds. */
-function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover }: MapViewProps) {
+function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover, note }: MapViewProps & { note: string }) {
   if (points.length === 0) {
-    return <div className="map-fallback"><p className="map-fallback-note map-fallback-empty">Basemap unavailable, and no locations to show yet.</p></div>
+    return <div className="map-fallback"><p className="map-fallback-note map-fallback-empty" role="status">{note === 'Loading map…' ? note : 'Basemap unavailable, and no locations to show yet.'}</p></div>
   }
   const focus = focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points
   const frame = focus.length > 0 ? focus : points
@@ -351,7 +359,7 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
           )
         })}
       </svg>
-      <p className="map-fallback-note">Basemap unavailable: showing camera positions only.</p>
+      <p className="map-fallback-note" role="status">{note}</p>
     </div>
   )
 }

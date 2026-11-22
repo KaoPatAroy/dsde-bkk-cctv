@@ -161,15 +161,16 @@ export function CountUp({ value, decimals = 1, suffix = '', id, format }: { valu
 }
 
 /**
- * "Detector selected on the tune half from the 6 tested (rtdetr-x-640) · none passed the rule";
- * names and counts read from the JSON (model_eval.config / selection_basis, findings.rq1_verdict).
+ * "rtdetr-x-640, chosen on the tune half from the 6 tested (failed the rule)": the detector behind the
+ * per-class tables. Names and counts read from the JSON (model_eval.config / selection_basis,
+ * findings.rq1_verdict).
  */
 export function evalDetectorText(config: string | null | undefined, nTested: number | null | undefined, selectionBasis: string | null | undefined, nPassing?: number | null): string | null {
   if (!config) return null
   const where = selectionBasis && /tune/i.test(selectionBasis) ? ' on the tune half' : ''
   const from = nTested != null ? ` from the ${nTested} tested` : ''
-  const none = nPassing === 0 ? ' · none passed the rule' : ''
-  return `Detector selected${where}${from} (${config})${none}`
+  const failed = nPassing === 0 ? ' (failed the rule)' : ''
+  return `${config}, chosen${where}${from}${failed}`
 }
 
 /**
@@ -180,13 +181,14 @@ export function DetectorNote({ kind }: { kind: 'dashboard' | 'eval' }) {
   const { meta, modelEval } = useAppData()
   const findings = useFindings()
   const verdict = findings.data?.verdict ?? null
-  if (kind === 'dashboard') {
-    if (!meta?.detectorName) return null
-    const failed = verdict && verdict.detectorsPassing === 0 ? ', which also failed the rule' : ''
-    return <p className="detector-note">AI numbers on this site come from {meta.detectorName}{failed}.</p>
-  }
-  const text = evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis, verdict?.detectorsPassing)
-  return text ? <p className="detector-note">{text}.</p> : null
+  const evalText = evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis, verdict?.detectorsPassing)
+  const failed = verdict && verdict.detectorsPassing === 0
+  // Two detectors, each named with its job: the site's AI numbers (meta.detector) vs the per-class tables (model_eval.config).
+  const site = meta?.detectorName ? `This site's AI shares, photo boxes and exploratory views: ${meta.detectorName}${failed ? (kind === 'eval' ? ' (also failed)' : ' (failed the rule, like every detector tested)') : ''}.` : null
+  const tables = evalText ? `Per-class tables: ${evalText}.` : null
+  const parts = kind === 'eval' ? [tables, site] : [site, tables]
+  const text = parts.filter(Boolean).join(' ')
+  return text ? <p className="detector-note">{text}</p> : null
 }
 
 export function Stat({ label, value, sub }: { label: ReactNode; value: ReactNode; sub?: ReactNode }) {

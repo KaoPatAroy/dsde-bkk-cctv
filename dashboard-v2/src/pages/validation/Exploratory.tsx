@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { median } from 'd3-array'
 import { useAppData } from '../../AppData'
-import { useRainComparison, useStreetTypes } from '../../data/exploratory'
+import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
 import { useFindings } from '../../data/findings'
 import { fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
@@ -34,6 +34,27 @@ export function Exploratory({ tab }: { tab: ExploratoryTab }) {
       </div>
     </div>
   )
+}
+
+const CLASS_NOUNS = { motorcycle: 'motorcycles', car: 'cars', bus: 'buses', truck: 'trucks/vans' } as const
+
+/**
+ * What a street-type name means, relative to the other groups (street_types.json): the class where this
+ * group's share leads the other groups' by the widest margin. null when it leads in no class.
+ */
+function relativeMeaning(name: string, rows: StreetType[]): string | null {
+  const row = rows.find((candidate) => candidate.streetType === name)
+  if (!row || rows.length < 2) return null
+  let best: { key: keyof typeof CLASS_NOUNS; lead: number } | null = null
+  for (const key of Object.keys(CLASS_NOUNS) as Array<keyof typeof CLASS_NOUNS>) {
+    const own = row.shares[key]
+    const others = rows.filter((candidate) => candidate !== row).map((candidate) => candidate.shares[key]).filter((value): value is number => value != null)
+    if (own == null || others.length === 0) continue
+    const maxOther = Math.max(...others)
+    if (maxOther <= 0 || own <= maxOther) continue
+    if (!best || own / maxOther > best.lead) best = { key, lead: own / maxOther }
+  }
+  return best ? `relative: more ${CLASS_NOUNS[best.key]} than the other groups` : null
 }
 
 function segmentsFor(shares: { car: number | null; motorcycle: number | null; bus: number | null; truck: number | null }) {
@@ -68,7 +89,7 @@ function StreetTypesView() {
         {types.data.map((row) => (
           <div key={row.streetType} className="type-row">
             <div className="type-head">
-              <h3>{row.streetType}</h3>
+              <h3>{row.streetType}{relativeMeaning(row.streetType, types.data) ? <span className="type-rel"> ({relativeMeaning(row.streetType, types.data)})</span> : null}</h3>
               <span className="track-n">n = {row.nCameras} cameras</span>
             </div>
             <ShareBar segments={segmentsFor(row.shares)} />
@@ -94,8 +115,11 @@ const RAIN_TICKS = [0, 5, 10, 15, 20]
 
 function RainView() {
   const rain = useRainComparison()
+  const types = useStreetTypes()
   const findings = useFindings()
   const rainUsable = findings.data?.rainUsable ?? null
+  const allRow = rain.data?.find((row) => row.scope === 'all') ?? null
+  const groupSum = (rain.data ?? []).filter((row) => row.scope !== 'all').reduce((sum, row) => sum + row.nCameras, 0)
 
   return (
     <>
@@ -105,7 +129,7 @@ function RainView() {
         <Card>
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
-            sub="Same camera, same time of day; rain = nearest BMA gauge ≥ 0.5 mm in the hour. n = cameras."
+            sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras, as reported in rain_effect.json${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
             aside={<><ExploratoryBadge /><AiTag compact /></>}
           />
           <div className="track-list">
@@ -113,7 +137,8 @@ function RainView() {
             {rain.data.map((row) => (
               <div key={row.scope} className={`track-row${row.scope === 'all' ? ' row-total' : ''}`}>
                 <span className="track-label">
-                  <span>{row.scope === 'all' ? 'All cameras' : row.scope}</span>
+                  <span className="type-name">{row.scope === 'all' ? 'All cameras' : row.scope}</span>
+                  {row.scope !== 'all' && types.data && relativeMeaning(row.scope, types.data) ? <span className="track-n">{relativeMeaning(row.scope, types.data)}</span> : null}
                   <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? <NotAvailable />} · rain {fractionToPercent(row.motoShareRain) ?? <NotAvailable />}</span>
                 </span>
                 {row.motoShareDry != null && row.motoShareRain != null ? (
@@ -144,7 +169,7 @@ function RainView() {
 
       {rainUsable ? (
         <Card>
-          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Same camera and hour, rain minus dry." />
+          <CardHeader title="Usable photos in rain hours" sub={`Not AI output: the photo quality check only. Same camera and hour, rain minus dry. Cameras as reported in findings.json (rain_usable)${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? `: a different camera set from the AI comparison above (${allRow.nCameras} in rain_effect.json)` : ''}.`} />
           <p className="headline-sentence">
             Median {ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}, mean {ppText(rainUsable.meanPercentagePoints) ?? <NotAvailable />}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}. pp = percentage points.
           </p>

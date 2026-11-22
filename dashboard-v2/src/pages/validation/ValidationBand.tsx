@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAppData } from '../../AppData'
 import { BAND_ORDER, useFindings } from '../../data/findings'
-import { countRatioText, oneInN, percentText, rangeText } from '../../lib/format'
+import { countRatioPhrase, countRatioText, oneInN, percentText, rangeText } from '../../lib/format'
 import { BAND_LABELS } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
@@ -41,14 +41,17 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   const ratio = oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
   const ratioText = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
   const camerasText = band.nCameras != null ? <>{band.nCameras} cameras</> : <>cameras: <NotAvailable /></>
+  const phrase = countRatioPhrase(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+  const population = bandName === 'all' ? 'all human-labelled frames, findings.json' : `all human-labelled ${label.toLowerCase()} frames, findings.json`
+  const repeatNote = bandName === 'all' && band.nCameras != null && band.nCameras < band.nFrames ? ' Some cameras have more than one labelled frame (in different light bands).' : ''
 
   return (
     <div className="fit-page">
       <PageHeader
         title={title}
         answer={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
-          ? <>{`People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, `}{camerasText}.</>
-          : `${band.nFrames} frames.`}
+          ? <>{`People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${phrase ? `: it finds ${phrase} (count ratio)` : ''}. ${band.nFrames} frames from `}{camerasText}{` (${population}).${repeatNote}`}</>
+          : `${band.nFrames} frames (${population}).`}
         aside={<>{switcher}<AiTag /></>}
       />
       <div className="fit-grow pane-scroll pane-stack">
@@ -57,14 +60,14 @@ export function ValidationBand({ band: bandName }: { band: string }) {
         <Card>
           <CardHeader title="Motorcycles the AI finds" aside={<AiTag compact />} />
           <div className="big-number">{ratio ? <><span className="big-prefix">1 in </span><CountUp id={`band-${bandName}`} value={ratio} decimals={0} /></> : ratioText === 'none' ? 'None' : <NotAvailable />}</div>
-          <p className="big-number-caption">{ratioText === 'none' ? 'the AI found none of the motorcycles people counted' : 'of the motorcycles people count (count ratio)'}</p>
+          <p className="big-number-caption">{ratioText === 'none' ? 'the AI found none of the motorcycles people counted' : `the AI finds about 1 of every ${ratio ?? '…'} motorcycles people count (count ratio: AI per photo ÷ people per photo). Not the same number as the share on the right.`}</p>
           <div className="stat-row stat-row-tight">
             <Stat label="People, per photo" value={band.humanMotorcyclesPerFrame != null ? <span className="num">{band.humanMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
             <Stat label="AI, per photo" value={band.aiMotorcyclesPerFrame != null ? <span className="num">{band.aiMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
           </div>
         </Card>
         <Card>
-          <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `n = ${band.nCameras} cameras` : <>n cameras: <NotAvailable /></>} aside={<AiTag compact />} />
+          <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `People vs AI · n = ${band.nCameras} cameras, ${band.nFrames} frames` : <>n cameras: <NotAvailable /></>} aside={<AiTag compact />} />
           <div className="dumbbell-big">
             <AxisTicks domain={SHARE_DOMAIN} ticks={SHARE_TICKS} format={(value) => `${value}%`} />
             <BandTrack band={band} height={40} />
@@ -82,7 +85,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
       {lighting.length > 0 ? (
         <Card>
-          <CardHeader title={`Per class · ${label.toLowerCase()} test frames`} sub="Frames held out for testing, split by light; small numbers, read as a direction only. The pass rule is judged on day frames only." aside={<AiTag compact />} />
+          <CardHeader title={`Per class · ${label.toLowerCase()} frames in the test half`} sub={`Population: only the test half (blind human boxes, model_eval.json), split by light${bandName === 'day' && modelEval?.testDayFrames != null ? `: n = ${modelEval.testDayFrames} day frames` : '; frame count per light band as reported in model_eval.json (not given)'}. Not the same frames as the ${band.nFrames} above, so the numbers differ. Small numbers: read as a direction only. The pass rule is judged on day frames only.`} aside={<AiTag compact />} />
           <ClassTable rows={lighting} withRule={false} countLabel="% of people's count" />
           <ClassTableNotes />
           <MetricClaim />

@@ -344,6 +344,9 @@ p { margin: 0; }
 .type-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; }
 .type-head h3 { font-size: 15px; }
 .type-head h3::first-letter { text-transform: uppercase; }
+.type-rel { font-size: 13px; font-weight: 400; color: var(--text-3); }
+.type-name::first-letter { text-transform: uppercase; }
+.type-name { display: inline-block; }
 .type-desc { font-size: var(--fs-xs); color: var(--text-3); margin-top: 6px; }
 .share-bar { display: flex; height: 28px; border-radius: 6px; overflow: hidden; background: var(--bg); }
 .share-seg { display: flex; align-items: center; padding: 0 8px; font-size: 12px; white-space: nowrap; overflow: hidden; }
@@ -723,8 +726,8 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .chart-tip { position: fixed; z-index: 60; pointer-events: none; max-width: 280px; background: var(--text); color: var(--card); font-size: var(--fs-xs); line-height: 1.45; padding: 6px 9px; border-radius: 8px; box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2); transform: translate(-50%, calc(-100% - 10px)); white-space: pre-line; }
 .track-dot:focus-visible, .mark-focus:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* Fade non-hovered marks without opacity: desaturate + lighten the other rows' marks */
-.track-list:has(.track-row:hover) .track-row:not(:hover) .track-dot,
-.track-list:has(.track-row:hover) .track-row:not(:hover) .track-range { filter: grayscale(0.7) brightness(1.35); }
+.track-list:not(.is-static):has(.track-row:hover) .track-row:not(:hover) .track-dot,
+.track-list:not(.is-static):has(.track-row:hover) .track-row:not(:hover) .track-range { filter: grayscale(0.7) brightness(1.35); }
 /* Segmented sub-view control (one selected look) */
 .subnav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 /* Motion guard: every CSS transition and animation stops with reduced motion */

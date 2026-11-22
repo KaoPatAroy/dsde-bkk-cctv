@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useFindings, type AiMissGroup } from '../../data/findings'
 import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
@@ -19,15 +20,16 @@ function groupLabel(row: AiMissGroup) {
   return row.group
 }
 
-export function MissRows({ rows }: { rows: AiMissGroup[] }) {
+/** Rows are links only when `linkTo` names a detail page; otherwise they carry no hover affordance. */
+export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: string }) {
   const sorted = [...rows].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))
   return (
-    <div className="track-list">
+    <div className={`track-list${linkTo ? '' : ' is-static'}`}>
       <TrackHeader label="Group" domain={DOMAIN} ticks={TICKS} format={(value) => String(value)} valueLabel="Of every 10" />
       {sorted.map((row) => (
         <div key={`${row.groupType}-${row.group}`} className="track-row">
           <span className="track-label">
-            <span>{groupLabel(row)}</span>
+            {linkTo ? <Link to={linkTo}>{groupLabel(row)}</Link> : <span>{groupLabel(row)}</span>}
             <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}</span>
           </span>
           {row.ratio != null ? (

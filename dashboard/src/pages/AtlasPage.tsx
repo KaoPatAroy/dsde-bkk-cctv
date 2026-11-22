@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowRight, ClipboardList, Download, Info, ListOrdered, MapPin } from 'lucide-react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AppShell } from '../components/AppShell'
 import { BangkokVectorMap } from '../components/BangkokVectorMap'
 import { DataStatusBadge } from '../components/DataStatusBadge'
@@ -70,6 +70,7 @@ export function AtlasPage() {
   const { cameras, meta, loading: camerasLoading, error: camerasError } = useCameras({ withRain: false })
   const { atlas, loading, absent } = useAtlas()
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
   const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [focusRequest, setFocusRequest] = useState(0)
   const rowRefs = useRef(new Map<string, HTMLButtonElement>())
@@ -95,6 +96,26 @@ export function AtlasPage() {
     if (!activeQueue) return
     setParams({ queue: activeQueue.id, item: itemId }, { replace: true })
     setFocusRequest((request) => request + 1)
+  }
+
+  // Roving tabindex over the rows: one Tab stop; Up/Down move the selection; Enter on a
+  // selected camera row opens the camera.
+  const onRowKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    if (!activeQueue) return
+    const items = activeQueue.items
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+      event.preventDefault()
+      const nextIndex = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : Math.min(items.length - 1, Math.max(0, index + (event.key === 'ArrowDown' ? 1 : -1)))
+      const next = items[nextIndex]
+      selectItem(next.id)
+      rowRefs.current.get(next.id)?.focus()
+      return
+    }
+    const item = items[index]
+    if (event.key === 'Enter' && item.id === selectedItem?.id && item.kind === 'camera' && camerasById.has(item.id)) {
+      event.preventDefault()
+      navigate(`/camera/${encodeURIComponent(item.id)}`)
+    }
   }
 
   const onTabKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -167,14 +188,15 @@ export function AtlasPage() {
                 <button type="button" className="atlas-download" onClick={() => downloadQueue(activeQueue)}><Download size={15} aria-hidden="true" />Download CSV ({activeQueue.items.length} rows)</button>
               </div>
 
-              {activeQueue.items.length ? <p className="atlas-row-hint">Select a row to read each reason in full, with its source.</p> : <p className="atlas-empty">This list has no items for this data week.</p>}
+              {activeQueue.items.length ? <p className="atlas-row-hint">Select a row to read each reason in full, with its source. Keys: ↑ ↓ move, Enter on a selected camera opens it.</p> : <p className="atlas-empty">This list has no items for this data week.</p>}
 
               <ol className="atlas-list">
-                {activeQueue.items.map((item) => {
+                {activeQueue.items.map((item, index) => {
                   const selected = item.id === selectedItem?.id
+                  const tabStop = selectedItem ? selected : index === 0
                   const hovered = item.id === hoveredId
                   return <li key={`${item.kind}:${item.id}`} className={`atlas-row${selected ? ' selected' : ''}${hovered ? ' hovered' : ''}`} onMouseEnter={() => setHoveredId(item.id)} onMouseLeave={() => setHoveredId((current) => current === item.id ? null : current)}>
-                    <button type="button" className="atlas-row-main" aria-pressed={selected} ref={(node) => { if (node) rowRefs.current.set(item.id, node); else rowRefs.current.delete(item.id) }} onClick={() => selectItem(item.id)} onFocus={() => setHoveredId(item.id)} onBlur={() => setHoveredId((current) => current === item.id ? null : current)}>
+                    <button type="button" className="atlas-row-main" aria-pressed={selected} tabIndex={tabStop ? 0 : -1} onKeyDown={(event) => onRowKey(event, index)} ref={(node) => { if (node) rowRefs.current.set(item.id, node); else rowRefs.current.delete(item.id) }} onClick={() => selectItem(item.id)} onFocus={() => setHoveredId(item.id)} onBlur={() => setHoveredId((current) => current === item.id ? null : current)}>
                       <span className="atlas-row-title">
                         {item.kind === 'camera' ? <strong>CAM-{item.id}</strong> : <MapPin size={14} aria-hidden="true" />}
                         <span lang="th">{item.name}</span>

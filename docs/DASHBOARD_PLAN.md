@@ -9,9 +9,25 @@ slides**; the dashboard shows **real data only**. It reflects the new topic by p
 ## Page map with chart details
 
 ```
-NAV:  Atlas ★ │ Map │ Camera │ Compare │ Validation ★ │ Trust │ Survey next
-GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
-                     + banner on AI-derived views: "Detector output — not validated (see Validation)"  [#46]
+NAV (story order, built in #82):  Overview │ Trust │ Validation │ Atlas ★ │ Map │ Compare
+      each item = short label + 3–6 word subtitle ("Are the photos usable?", "Can the AI count?",
+      "What to check next", "Where the cameras are", "Exploratory · AI output"). Camera detail is reached
+      from Map / Atlas / the camera-number search. Atlas is hidden when atlas.json is absent.
+      Old links: "/survey" → "/atlas?queue=count_by_hand"; "/data-sources", "/storage" → "/".
+GLOBAL (every page): one PageHeader = title · subtitle · status badges, then a one-line headline computed
+                     from the JSON. One <DataStatusBadge> (photo quality check · people vs AI ·
+                     AI output — not validated · crash-record counts · exploratory · mock data).
+                     One banner on AI views: "AI output — not validated … See evidence" → /validation  [#46]
+                     Plain terms: "usable photo" = passed the quality check; "AI output — not validated".
+                     One set of usable-photo levels (types.ts): 95%+ · 85–95% · under 85% (check camera).
+
+══════════════════════════════════════════════════════════════════════════════════════════════
+00. OVERVIEW  (route "/")  — key numbers index, no narrative                       [#82]
+══════════════════════════════════════════════════════════════════════════════════════════════
+ Tiles (number + plain label + 95% range if any + "See evidence →"; missing → "Not available"):
+   usable slots (findings.rq0) → Trust · AI vs people day motorcycle share + "about 1 in N" (rq1_by_band)
+   → Validation · detectors passing + plain pass rule (rq1_verdict, model_eval decision_detail.rule)
+   → Validation · crash-record coverage (findings.coverage) → Map crash layer · Atlas queue sizes → Atlas
 
 ══════════════════════════════════════════════════════════════════════════════════════════════
 0. EVIDENCE-GAP ATLAS  (route "/atlas")  ★ NEW — the action page              [#82]
@@ -35,7 +51,7 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
      ("exploratory · AI counts not validated, no item depends on them · counts, not risk")
 
 ══════════════════════════════════════════════════════════════════════════════════════════════
-1. MAP  (route "/")                                                         [built + #67 layer]
+1. MAP  (route "/map"; was "/")                                             [built + #67 layer]
 ══════════════════════════════════════════════════════════════════════════════════════════════
  ┌ Chart 1.1  Bangkok camera map (MapLibre)
  │   marks   : 100 camera dots
@@ -116,13 +132,13 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
  │   x = time (10-min slots, 7 days, 06–21h) · y = camera (worst first)
  │   colour  : ok · frozen · missing · blank · other   (missing ≠ 0)
  │   stands out: 150, 206 frozen ~14 h · 938, 939, 395 long freezes
- ├ List 5.3  Fix first                                       ← findings.json camera_health
+ ├ List 5.3  Camera health scores (action list = Atlas "Check this camera")                                       ← findings.json camera_health
  │   rows: camera · score 0–1 bar · reasons ("frozen 20% of slots, longest 13.8 h", "clock +328 s")
  │   split: "Fix first (frozen)" · "Clock settings to check"
- └ Panel 5.4  Model evaluation verdict (built) → link to Validation
+ └ Panel 5.4  (moved) per-class metrics now live on Validation; Trust links there ("Next: can the AI count?")
 
 ══════════════════════════════════════════════════════════════════════════════════════════════
-6. SURVEY NEXT  (route "/survey")                                                    [built]
+6. SURVEY NEXT  — REPLACED by Atlas "Count here by hand" (#82); "/survey" redirects there
 ══════════════════════════════════════════════════════════════════════════════════════════════
  ┌ List 6.1  Ranked sites for manual counts                  ← survey_priority.json
  │   rows: rank · camera · reasons · confidence (= rank stability, explained)

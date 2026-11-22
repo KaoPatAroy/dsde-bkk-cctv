@@ -1,15 +1,10 @@
 import { useRef, type ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
-
-const variants = {
-  enter: (direction: number) => ({ opacity: 0, x: direction * 16 }),
-  center: { opacity: 1, x: 0 },
-  exit: (direction: number) => ({ opacity: 0, x: direction * -16 }),
-}
+import { motion } from 'motion/react'
 
 /**
- * Drill in = content slides in from the right; drill out = from the left (220 ms).
- * MotionConfig reducedMotion="user" turns the slide off; the fade is short.
+ * Drill in = the new level slides in from the right; drill out = from the left (220 ms). The old level
+ * leaves at once (no exit wait), and the new one starts partly visible, so a throttled or background tab
+ * never shows a blank or stale level. MotionConfig reducedMotion="user" turns the slide off.
  */
 export function DrillTransition({ routeKey, depth, children }: { routeKey: string; depth: number; children: ReactNode }) {
   const previous = useRef({ key: routeKey, depth, direction: 0 })
@@ -18,19 +13,14 @@ export function DrillTransition({ routeKey, depth, children }: { routeKey: strin
   }
   const direction = previous.current.direction
   return (
-    <AnimatePresence mode="wait" initial={false} custom={direction}>
-      <motion.div
-        key={routeKey}
-        custom={direction}
-        variants={variants}
-        initial="enter"
-        animate="center"
-        exit="exit"
-        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-        className="drill-pane"
-      >
-        {children}
-      </motion.div>
-    </AnimatePresence>
+    <motion.div
+      key={routeKey}
+      initial={direction === 0 ? { opacity: 0.6 } : { opacity: 0.6, x: direction * 16 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
+      className="drill-pane"
+    >
+      {children}
+    </motion.div>
   )
 }

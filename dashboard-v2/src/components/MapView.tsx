@@ -103,7 +103,7 @@ export function MapView(props: MapViewProps) {
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
       {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} /> : null}
       {mode === 'fallback' ? <FallbackDots {...props} /> : null}
-      {mode === 'loading' ? <div className="map-loading">Loading map…</div> : null}
+      {mode === 'loading' ? <div className="map-skeleton" role="status">Loading map…</div> : null}
     </div>
   )
 }
@@ -138,18 +138,41 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     map.touchZoomRotate.disableRotation()
     mapRef.current = map
     let didLoad = false
+    let tileLoaded = false
+    let tileErrors = 0
     const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
 
+    // Keep the canvas sized to its box (sticky side panels, layout shifts, window resizes).
+    const resizeObserver = new ResizeObserver(() => map.resize())
+    resizeObserver.observe(container.current)
+
+    // Not ready within 8 s → plain background with dots.
+    const giveUp = window.setTimeout(() => {
+      if (!didLoad || !tileLoaded) {
+        console.warn('Map took too long; showing camera positions only')
+        onFail()
+      }
+    }, 8000)
+
+    map.on('data', (event) => {
+      if (event.dataType === 'source' && 'tile' in event && event.tile) tileLoaded = true
+    })
+    map.once('idle', () => { tileLoaded = true })
+
     map.on('error', (event: ErrorEvent) => {
-      // Tile errors after load keep the background; only a failed style falls back.
-      if (!didLoad && !map.isStyleLoaded()) {
-        console.warn('Map style failed, using plain background', event.error?.message)
+      // A failed style, or tiles that keep failing before any arrives, fall back to plain dots.
+      tileErrors += 1
+      if ((!didLoad && !map.isStyleLoaded()) || (!tileLoaded && tileErrors >= 6)) {
+        console.warn('Map failed, using plain background', event.error?.message)
         onFail()
       }
     })
 
-    map.on('load', () => {
+    // style.load fires once the style is parsed, before every tile has arrived, so the camera dots
+    // appear immediately instead of waiting for a fully rendered basemap.
+    map.once('style.load', () => {
       didLoad = true
+      map.resize()
       map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
       map.addLayer({
         id: 'points-halo',
@@ -194,6 +217,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     })
 
     return () => {
+      window.clearTimeout(giveUp)
+      resizeObserver.disconnect()
       popup.remove()
       map.remove()
       mapRef.current = null
@@ -249,7 +274,12 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, loaded])
 
-  return <div ref={container} className="map-canvas" />
+  return (
+    <>
+      <div ref={container} className="map-canvas" />
+      {loaded ? null : <div className="map-skeleton" role="status">Loading map…</div>}
+    </>
+  )
 }
 
 /** No tiles: plain background, dots placed by an equirectangular projection of the points' bounds. */

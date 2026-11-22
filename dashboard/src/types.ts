@@ -59,7 +59,10 @@ export interface Camera {
   imageCount: number
   status: CameraStatus
   streetType: string | null
+  /** Rounded to 0.1 for display. */
   aiReadyPercentage: number
+  /** Unrounded 0-100; classify usable-photo levels on this. */
+  usablePercentage: number
   carShare: number | null
   motorcycleShare: number | null
   busShare: number | null

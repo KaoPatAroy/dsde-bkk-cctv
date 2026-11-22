@@ -117,6 +117,7 @@ export function useCameras({ withRain = true }: { withRain?: boolean } = {}): Ca
             status: camera.ai_ready_pct * 100 >= AI_READY_HIGH_THRESHOLD ? 'active' : 'review',
             streetType: camera.street_type,
             aiReadyPercentage: Math.round(camera.ai_ready_pct * 1000) / 10,
+            usablePercentage: camera.ai_ready_pct * 100,
             carShare: camera.share_car == null ? null : Math.round(camera.share_car * 1000) / 10,
             motorcycleShare: camera.share_motorcycle == null ? null : Math.round(camera.share_motorcycle * 1000) / 10,
             busShare: camera.share_bus == null ? null : Math.round(camera.share_bus * 1000) / 10,

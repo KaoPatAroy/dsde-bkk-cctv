@@ -52,7 +52,7 @@ export function MapOverviewPage() {
   const filteredCameras = useMemo(() => {
     const normalized = query.trim().toLocaleLowerCase('th')
     return cameras.filter((camera) => {
-      const matchesReadiness = readiness === 'all' || readinessLevel(camera.aiReadyPercentage) === readiness
+      const matchesReadiness = readiness === 'all' || readinessLevel(camera.usablePercentage) === readiness
       const matchesQuery = !normalized || [camera.cameraId, camera.location, camera.locationEn, camera.locationDetail]
         .join(' ')
         .toLocaleLowerCase('th')
@@ -62,7 +62,7 @@ export function MapOverviewPage() {
   }, [cameras, query, readiness])
 
   const levelCounts = useMemo(() => cameras.reduce<Record<ReadinessLevel, number>>((counts, camera) => {
-    const level = readinessLevel(camera.aiReadyPercentage)
+    const level = readinessLevel(camera.usablePercentage)
     if (level) counts[level] += 1
     return counts
   }, { high: 0, medium: 0, low: 0 }), [cameras])

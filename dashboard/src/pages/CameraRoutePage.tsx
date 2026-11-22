@@ -107,7 +107,7 @@ export function CameraRoutePage() {
     const observed = hourly.filter((row) => row.isRain != null)
     return { rainy: observed.filter((row) => row.isRain).length, observed: observed.length }
   }, [hourly])
-  const level = camera ? readinessLevel(camera.aiReadyPercentage) : null
+  const level = camera ? readinessLevel(camera.usablePercentage) : null
   const atlasEntries = useMemo(() => (atlas?.queues ?? []).flatMap((queue) => queue.items
     .filter((item) => item.kind === 'camera' && item.id === cameraId)
     .map((item) => ({ queue, item }))), [atlas, cameraId])

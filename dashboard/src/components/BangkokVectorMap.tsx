@@ -116,7 +116,7 @@ function toCameraGeoJson(cameras: Camera[]): FeatureCollection<Point, CameraProp
         status: camera.status,
         imageCount: camera.imageCount,
         streetType: camera.streetType,
-        aiReadyPercentage: camera.aiReadyPercentage,
+        aiReadyPercentage: camera.usablePercentage,
         motorcycleShare: camera.motorcycleShare,
       },
     })),

@@ -120,7 +120,7 @@ export function MapView(props: MapViewProps) {
   return (
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
       {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
-      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: dots show camera positions only, without streets or place names." /> : null}
+      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
           <FallbackDots {...props} note={styleReady || ready ? '' : 'Loading map…'} />
@@ -306,14 +306,15 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     map.resize()
     const duration = reduce ? 0 : 700
     if (focus.length === 1) {
-      map.flyTo({ center: [focus[0].longitude, focus[0].latitude], zoom: 14.5, duration, essential: true })
+      map.flyTo({ center: [focus[0].longitude, focus[0].latitude], zoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration, essential: true })
       return
     }
     const bounds = new LngLatBounds()
     focus.forEach((point) => bounds.extend([point.longitude, point.latitude]))
     const { clientWidth, clientHeight } = map.getContainer()
     const padding = Math.max(0, Math.min(48, Math.floor(Math.min(clientWidth, clientHeight) / 4)))
-    map.fitBounds(bounds, { padding, maxZoom: 14.5, duration })
+    // A tiny or still-sizing container makes fitBounds hit maxZoom; never frame closer than a selection may fly.
+    map.fitBounds(bounds, { padding, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
     if (!Number.isFinite(map.getZoom())) map.jumpTo({ center: BANGKOK, zoom: 10.5 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, loaded])
@@ -325,7 +326,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     if (!point) return
     const inView = map.getBounds().contains([point.longitude, point.latitude])
     const target = Math.min(maxSelectZoom ?? 13.5, Math.max(map.getZoom(), 13.5))
-    if (inView && map.getZoom() >= Math.min(12, target)) return
+    // Already framed: in view and close enough. With a maxSelectZoom cap, closer than the cap also re-flies (out to it).
+    const tooClose = maxSelectZoom != null && map.getZoom() > maxSelectZoom + 0.05
+    if (inView && map.getZoom() >= Math.min(12, target) && !tooClose) return
     map.flyTo({ center: [point.longitude, point.latitude], zoom: target, duration: reduce ? 0 : 700, essential: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, loaded])

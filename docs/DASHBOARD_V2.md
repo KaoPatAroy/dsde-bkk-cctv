@@ -39,7 +39,7 @@ contract 0.6.0 (`data/contract/schema.md`). No copy, no contract change.
 | `model_eval.json` | pass rule, per-class and per-lighting metrics, `selected` (drives the not-validated tags) |
 | `camera_frames.json` + `frames/` | 28 Aug hourly photos with AI boxes |
 | `atlas.json` | the three work queues and caveats (optional: absent → nav item hidden, "not computed") |
-| `coverage_points.json` | approximate district markers for the data-gap queue (centre of each district's crash records) |
+| `coverage_points.json` | approximate district markers for the `data_gap` queue, shown as "Districts with crash records far from any camera" (centre of each district's crash records) |
 | `street_types.json`, `rain_effect.json` | exploratory views |
 
 Not used: `camera_hourly_mix.json` (3 MB; the Overview day x hour grid counts the same planned slots from `frame_quality.json`, already loaded), `survey_priority.json` (the atlas
@@ -71,12 +71,19 @@ tiles (each a drill link), one primary chart, secondary cards, and technical det
                                       source URL, limit, link to the result)
 ```
 
-At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation four (Verdict, By time of day, By road type, Technical), kept in `?view=`; lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
+At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation four (Verdict, By time of day, By road class, Technical), kept in `?view=`; lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects
-to its canonical URL. Camera search strips leading zeros (`0150` → `150`); unknown numbers get a friendly
-message. The example-photo level with human vs AI boxes is not in the data, so it is not shown.
+to its canonical URL. Camera search strips leading zeros (`0150` → `150`), suggests up to 8 matches while
+typing (number prefix, Thai name or district; arrows/Enter/Escape), and unknown numbers get a friendly
+message.
+
+**Clicks land on exactly what was clicked.** A heatmap cell opens Trust with `?day=&hour=` (hour runs as
+`?hour=9-11`); the header, tiles, list and map all follow that window, and `?level=` scopes them the same
+way. In hour view a camera is "n of 6 slots" (all usable / some lost / none usable), not the 95/85 levels,
+which would turn one lost slot into "under 85%". Camera rows, map dots and camera heat cells carry the hour
+to the day page, which outlines it. Queue links carry `&reason=` where the label names one reason. The example-photo level with human vs AI boxes is not in the data, so it is not shown.
 
 ## Chart per data job
 
@@ -122,7 +129,13 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
   top bar shows the same status; AI shares carry "Share of visible detected vehicles in usable frames."
 - **Slots**: `frame_quality.ts` is the capture time, so a slot is the 10-minute bucket holding it
   (no collisions in this data). Buckets with no row are "no planned slot", never "missing".
-- **District markers** (data-gap queue) are the centre of that district's crash records, labelled approximate.
+- **District markers** (`data_gap` queue) are the centre of that district's crash records, labelled approximate.
+  The queue ranks districts by MOT crash records more than 500 m from any of 278 cameras (our 100 + BMA list);
+  it is not missing camera data, so v2 shows it as "Districts with crash records far from any camera"
+  (display mapping only; `atlas.json` is unchanged). Selecting one flies no closer than zoom 10.5.
+- **Small n**: one constant flags any group of 10 or fewer cameras or frames with a "small n" pill.
+- **Shared outage note**: computed from `frame_quality` (every camera with no usable slot in the same hours),
+  never hardcoded; worded "a shared outage, not zero traffic".
 - **Map**: OpenFreeMap positron (`https://tiles.openfreemap.org/styles/positron`, no key, attribution shown);
   if the style cannot load, a plain background with camera dots is shown instead.
 - **Libraries**: as pinned in the task, except d3-hierarchy, d3-selection, d3-transition, d3-shape and

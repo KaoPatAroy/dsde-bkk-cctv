@@ -285,7 +285,7 @@ export function AtlasPage() {
               focusIds={[]}
               onHover={setHovered}
               onSelect={(id) => select(id)}
-              maxSelectZoom={queue.id === 'data_gap' ? 11.5 : undefined}
+              maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               height="100%"
             />

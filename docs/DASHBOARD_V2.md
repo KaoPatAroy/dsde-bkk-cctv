@@ -115,6 +115,15 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
   (a rate is not an area). `@types/geojson` is pinned for the map types.
 - **Rain wording**: the meta note for rain is not shown verbatim (it uses the word "effect"); the page states
   the comparison as a computed sentence plus "Association in this data week, not a causal effect."
+- **Two detectors, named where their numbers appear**: AI shares, photo counts and exploratory views come
+  from the dashboard detector (`meta.detector`, yolo26m-640); the per-class tables come from the detector
+  tested in `model_eval.config` (rtdetr-x-640, day test frames, n = 24). `fix_attempts` is shown as an
+  exploratory table on Validation.
+- **Robustness**: malformed URLs decode safely; an error boundary keeps the shell alive; unknown atlas
+  queues/items and `CAM-150`-style camera ids redirect to canonical URLs. Maps add dots on `style.load`,
+  resize with their box, and fall back to plain dots on failure or after 8 s. Drill transitions do not wait
+  for an exit animation. Heat and slot strips are one tab stop each with arrow-key roving focus and a live
+  detail line.
 - **Desktop first** (≥1280, checked at 1440×900 and 1024×768). Phone/tablet layouts stack but are not polished.
 
 ## Known gaps

@@ -146,7 +146,7 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
     if (sort.key === 'camera') return compare(Number(a.camera.cameraId), Number(b.camera.cameraId), sort.dir)
     if (sort.key === 'name') return compare(a.camera.nameTh, b.camera.nameTh, sort.dir)
     if (sort.key === 'district') return compare(a.camera.district, b.camera.district, sort.dir)
-    if (sort.key === 'loss') return compare(a.mainLoss?.n ?? 0, b.mainLoss?.n ?? 0, sort.dir)
+    if (sort.key === 'loss') return compare(a.mainLoss?.n ?? null, b.mainLoss?.n ?? null, sort.dir)
     return compare(a.value, b.value, sort.dir)
   })
   return (

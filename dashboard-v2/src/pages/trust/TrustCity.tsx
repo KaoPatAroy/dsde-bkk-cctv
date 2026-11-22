@@ -39,7 +39,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   const usable = findings.data?.usable ?? null
   const levels = levelCounts(cameras.list)
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
-  const clock = findings.data ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
+  const clock = findings.data?.cameraHealth ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
   const lost = quality.data ? lostStatusCounts(quality.data.totals) : []
   return (
     <div className="fit-head">

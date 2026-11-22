@@ -91,7 +91,8 @@ export interface FindingsData {
   bands: FindingBand[]
   verdict: FindingVerdict | null
   fixAttempts: FixAttempt[]
-  cameraHealth: CameraHealthFinding[]
+  /** null = camera_health missing (not checked), never an empty list. */
+  cameraHealth: CameraHealthFinding[] | null
   coverage: CrashCoverageFinding | null
   pending: string[]
 }
@@ -190,7 +191,7 @@ function mapFindings(raw: RawFindings): FindingsData {
       passesMoto: row.passes_moto ?? null,
       validClasses: row.valid_classes ?? [],
     })),
-    cameraHealth: (raw.camera_health ?? []).map((row) => ({ cameraId: String(row.camera_id), score: row.score, reasons: row.reasons ?? [] })),
+    cameraHealth: raw.camera_health == null ? null : raw.camera_health.map((row) => ({ cameraId: String(row.camera_id), score: row.score, reasons: row.reasons ?? [] })),
     coverage: raw.coverage ? {
       claim: raw.coverage.claim ?? 'Counts of crash records near cameras; not risk.',
       nRecords: raw.coverage.n_records ?? raw.coverage.union?.all?.['500']?.n ?? null,

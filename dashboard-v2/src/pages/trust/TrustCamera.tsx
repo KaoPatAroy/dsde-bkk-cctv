@@ -18,7 +18,7 @@ import { AbsentBlock, AiTag, LoadingBlock, NotAvailable } from '../../components
 function useCameraFacts(camera: Camera) {
   const findings = useFindings()
   const atlas = useAtlas()
-  const health = findings.data?.cameraHealth.find((row) => row.cameraId === camera.cameraId) ?? null
+  const health = findings.data?.cameraHealth?.find((row) => row.cameraId === camera.cameraId) ?? null
   const atlasHits = (atlas.data?.queues ?? []).flatMap((queue) => {
     const item = queue.items.find((candidate) => candidate.kind === 'camera' && candidate.id === camera.cameraId)
     return item ? [{ queue, item }] : []

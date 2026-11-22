@@ -624,7 +624,7 @@ a.kpi-open:hover { text-decoration: none; }
 .hub-overview .kpi-value { font-size: 22px; }
 .kpi-sub .kpi-claim { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; font-style: italic; line-height: 1.3; }
 .kpi-sub:has(.kpi-claim) { white-space: normal; }
-.pipe-detail { position: sticky; top: 76px; }
+.pipe-detail { position: sticky; top: 76px; scroll-margin-top: 76px; }
 .pipe-does { font-size: 13.5px; color: var(--text); }
 .pipe-numbers { margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .pipe-numbers div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--bg); padding-bottom: 3px; }
@@ -799,6 +799,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .att-note { font-size: var(--fs-xs); color: var(--text-3); margin: 4px 0 0; }
 .filter-note { font-size: var(--fs-xs); margin: 0 0 6px; }
 .caveat-note { font-size: var(--fs-xs); margin-top: 6px; }
+.pipe-terms, .pipe-internal { font-size: var(--fs-xs); margin-top: 8px; }
 .map-key-item { background: var(--accent); }
 .map-key-selected { background: var(--accent); box-shadow: 0 0 0 2px var(--text); }
 .usable-slots { font-size: 13px; color: var(--text); white-space: nowrap; }

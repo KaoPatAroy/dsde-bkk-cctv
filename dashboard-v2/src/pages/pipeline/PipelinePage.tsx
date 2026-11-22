@@ -13,11 +13,11 @@ import { useFindings } from '../../data/findings'
 import { useQuality } from '../../data/quality'
 import { parsePassRule } from '../../data/modelEval'
 import { dayText, fractionToPercent, intText, usableText } from '../../lib/format'
-import { roadClassLabel } from '../../lib/wording'
+import { GLOSSARY, roadClassLabel } from '../../lib/wording'
 import { cameraSetText } from '../../lib/format'
 import { pathParts } from '../../routes'
 import { PageHeader, Panel } from '../../components/hub'
-import { AiTag, MetricClaim } from '../../components/ui'
+import { AiTag, evalDetectorText, MetricClaim } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
 import { CANVAS, EDGES, NODE_BY_ID, NODES, type PipeNode } from './model'
 
@@ -53,7 +53,8 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
       ['Corrupt', intText(totals?.corrupt ?? null)], ['Blur', intText(totals?.blur ?? null)],
     ])
     set('detect', meta?.detectorName ?? '…', [
-      ['Detector behind the site’s AI numbers', meta?.detectorName ?? 'Not available'],
+      ['Detector behind the site’s AI shares and photo boxes', meta?.detectorName ?? 'Not available'],
+      ['Detector in the per-class tables (Validation)', evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis, verdict?.detectorsPassing) ?? 'Not available'],
       ['Usable frames counted', intText(usable?.nUsable ?? null)],
     ])
     const withRoad = list.filter((camera) => camera.roadClass).length
@@ -101,7 +102,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
       ['Crash records (MOT 2025–26)', intText(coverage?.nRecords ?? null)],
       ['Within 500 m of the 278-camera set', fractionToPercent(coverage?.union500?.share ?? null) ?? 'Not available'],
       ['Within 500 m of our 100 alone', fractionToPercent(coverage?.studyOnly500?.share ?? null) ?? 'Not available'],
-      ['Districts in the data-gap queue', intText(queue('data_gap')?.items.length ?? null)],
+      ['Districts with crash records far from any camera (Atlas)', intText(queue('data_gap')?.items.length ?? null)],
     ])
     const countByHand = queue('count_by_hand')
     const qualify = countByHand?.summary.match(/of (\d+) that qualify, cap (\d+)/)
@@ -114,7 +115,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     ])
     set('src_districts', cameras ? `${cameras.byDistrict.size} districts used` : '…', [
       ['Districts with study cameras', intText(cameras?.byDistrict.size ?? null)],
-      ['Districts in the data-gap queue', intText(queue('data_gap')?.items.length ?? null)],
+      ['Districts with crash records far from any camera (Atlas)', intText(queue('data_gap')?.items.length ?? null)],
     ])
 
     set('overview', 'hub', [])
@@ -229,6 +230,15 @@ export function PipelinePage() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [navigate])
+  // When the detail opens below the diagram (narrow layout), bring it into view.
+  useEffect(() => {
+    if (!selected) return
+    const element = document.getElementById('pipe-detail')
+    if (!element) return
+    const rect = element.getBoundingClientRect()
+    const below = wrapRef.current ? rect.top >= wrapRef.current.getBoundingClientRect().bottom : false
+    if (below && rect.top > window.innerHeight * 0.5) element.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+  }, [selected, reduce])
   useEffect(() => {
     if (!returnFocus || selected) return
     document.getElementById(`pipe-${returnFocus}`)?.focus()
@@ -236,6 +246,9 @@ export function PipelinePage() {
   }, [returnFocus, selected])
 
   if (nodeId && !selected) return <NotFoundPage message={`No pipeline step “${nodeId}”.`} />
+
+  // Boxes that feed this one's output (for steps with no dashboard view of their own).
+  const nextTitles = selected ? EDGES.filter(([from]) => from === selected.id).map(([, to]) => NODE_BY_ID.get(to)?.title).filter(Boolean) : []
 
   const active = hovered ?? selected?.id ?? null
   const lit = new Set<string>(active ? [active, ...(NODE_BY_ID.get(active)?.links ?? [])] : [])
@@ -307,12 +320,14 @@ export function PipelinePage() {
 
         {selected ? (
           <Panel
+            id="pipe-detail"
             className="pipe-detail"
             title={selected.title}
             sub={selected.tag ?? (selected.lane === 'source' ? 'Outside source' : selected.lane === 'output' ? 'Dashboard view' : undefined)}
             tools={<Link to="/pipeline" className="panel-go" aria-label="Close details"><X size={15} aria-hidden="true" /></Link>}
           >
             <p className="pipe-does">{selected.does}</p>
+            {selected.terms?.length ? <p className="pipe-terms muted">{selected.terms.map((term) => <span key={term}><strong>{term}</strong>: {GLOSSARY[term]}. </span>)}</p> : null}
             {(numbers.get(selected.id)?.numbers.length ?? 0) > 0 ? (
               <dl className="pipe-numbers">
                 {numbers.get(selected.id)!.numbers.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}
@@ -329,7 +344,9 @@ export function PipelinePage() {
             ) : null}
             {selected.limit ? <p className="note"><span>{selected.limit}</span></p> : null}
             {selected.ai ? <div className="pipe-ai"><AiTag compact /><MetricClaim /></div> : null}
-            {selected.go ? <Link className="explore-link" to={selected.go.to}>{selected.go.label} <ArrowRight size={15} aria-hidden="true" /></Link> : null}
+            {selected.go ? <Link className="explore-link" to={selected.go.to}>{selected.go.label} <ArrowRight size={15} aria-hidden="true" /></Link> : (
+              <p className="muted pipe-internal">Internal step: no dashboard view shows this output directly; it is used by {nextTitles.join(', ') || 'the next step'}.</p>
+            )}
           </Panel>
         ) : null}
       </div>

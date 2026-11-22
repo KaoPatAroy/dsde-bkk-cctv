@@ -1,7 +1,7 @@
 // Evidence-Gap Atlas (#82): three work queues built from non-detector facts. List primary, synced map
 // secondary; URL state ?queue=&item=; Up/Down/Enter on the list. Reason texts are shown verbatim.
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { ArrowRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
@@ -10,7 +10,7 @@ import { downloadCsv } from '../lib/format'
 import { AI_NOT_VALIDATED, CRASH_NOTE, queueCountText, REASON_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
-import { Card, LoadingBlock, PageTitle } from '../components/ui'
+import { AiTag, Card, LoadingBlock, PageTitle } from '../components/ui'
 
 function reasonLabel(code: string) {
   return REASON_LABELS[code] ?? code
@@ -35,6 +35,12 @@ function downloadQueue(queue: AtlasQueue) {
       item.surveyRankLabel,
     ]),
   )
+}
+
+/** survey_rank_label "NOT_VALIDATED" → the plain tag text. */
+function surveyLabelText(label: string | null) {
+  if (label === 'NOT_VALIDATED' || label == null) return AI_NOT_VALIDATED
+  return label
 }
 
 function itemTitle(item: AtlasItem) {
@@ -93,6 +99,12 @@ export function AtlasPage() {
     )
   }
 
+  // Unknown queue or item in the URL → canonical URL (default queue, bad item dropped).
+  const queueParam = params.get('queue')
+  if ((queueParam && queueParam !== queue.id) || (itemId && !selected)) {
+    return <Navigate to={atlasPath(queue.id, selected?.id)} replace />
+  }
+
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const items = queue.items
     if (items.length === 0) return
@@ -101,22 +113,25 @@ export function AtlasPage() {
       event.preventDefault()
       const nextIndex = event.key === 'ArrowDown' ? Math.min(items.length - 1, index + 1) : Math.max(0, index < 0 ? 0 : index - 1)
       select(items[nextIndex].id, true)
-    } else if (event.key === 'Enter' && selected) {
+    } else if (event.key === 'Enter') {
       event.preventDefault()
-      if (selected.kind === 'camera' && cameras?.byId.has(selected.id)) navigate(cameraPath(cameras, selected.id))
+      // Camera → open it in Trust. District (no deeper level) → select it so its reasons show.
+      if (!selected) select(items[0].id, true)
+      else if (selected.kind === 'camera' && cameras?.byId.has(selected.id)) navigate(cameraPath(cameras, selected.id))
+      else document.getElementById(`atlas-item-${selected.id}`)?.scrollIntoView({ block: 'nearest' })
     } else if (event.key === 'Escape') {
       select(null, true)
     }
   }
 
-  const stat = queue.id === 'data_gap' ? queue.outsideScheduleShare : null
+  // The data-gap summary already contains the outside-schedule sentence verbatim; show it once.
+  const stat = queue.id === 'data_gap' && queue.outsideScheduleShare && !queue.summary.includes(queue.outsideScheduleShare.text) ? queue.outsideScheduleShare : null
 
   return (
     <div className="stack">
       <PageTitle
         title="What should be checked next?"
         sentence={queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}
-        aside={<span className="tag tag-exploratory">{atlas.data.status === 'exploratory' ? 'Exploratory' : atlas.data.status}</span>}
       />
 
       <nav className="tabs" aria-label="Work queues">
@@ -177,10 +192,10 @@ export function AtlasPage() {
                           <span key={reason.code} className="chip" title={`${reason.text} · source: ${reason.source}`}>{reasonLabel(reason.code)}</span>
                         ))}
                       </span>
-                      {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an unvalidated AI-based list (${item.surveyRankLabel ?? 'label not available'})`}>survey rank {item.surveyRank} · AI</span> : null}
+                      {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an AI-based list: ${surveyLabelText(item.surveyRankLabel)}`}>survey rank {item.surveyRank} <AiTag compact /></span> : null}
                     </div>
                     {isSelected ? (
-                      <motion.div className="atlas-detail" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} transition={{ duration: 0.2 }}>
+                      <motion.div className="atlas-detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
                         <ul className="reason-detail">
                           {item.reasons.map((reason) => (
                             <li key={reason.code}>
@@ -192,7 +207,7 @@ export function AtlasPage() {
                         </ul>
                         {item.surveyRank != null ? (
                           <p className="survey-detail">
-                            Survey rank {item.surveyRank} <span className="tag tag-ai tag-compact">{AI_NOT_VALIDATED}</span> <span className="muted">label: {item.surveyRankLabel ?? 'not available'} · context only, never a reason</span>
+                            Survey rank {item.surveyRank} <span className="tag tag-ai tag-compact">{surveyLabelText(item.surveyRankLabel)}</span> <span className="muted">context only, never a reason</span>
                           </p>
                         ) : null}
                         {item.kind === 'camera' && cameras?.byId.has(item.id) ? (

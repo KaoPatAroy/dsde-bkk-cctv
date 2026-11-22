@@ -146,7 +146,7 @@ function CityHeatTable({ grid }: { grid: GridRow[] }) {
           {grid.map((row) => (
             <tr key={row.date}>
               <th scope="row">{dayText(row.date)}</th>
-              {row.cells.map((cell) => <td key={cell.hour} className="t-num">{cell.planned ? percentText(cell.pct) : '—'}</td>)}
+              {row.cells.map((cell) => <td key={cell.hour} className="t-num">{cell.planned ? usableText(cell.pct) : '—'}</td>)}
             </tr>
           ))}
         </tbody>
@@ -391,7 +391,7 @@ export function OverviewPage() {
             {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
             {lost.length ? (
               <>
-                <MiniStack height={14} parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
+                <MiniStack height={14} interactive parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
                 <table className="tbl tbl-compact lost-table">
                   <thead><tr><th scope="col">Reason</th><th scope="col" className="t-num">Slots</th></tr></thead>
                   <tbody>

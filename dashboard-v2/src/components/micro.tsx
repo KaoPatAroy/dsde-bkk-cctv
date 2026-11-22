@@ -1,6 +1,8 @@
 // Micro charts for KPI tiles and small widgets (≈ 84 × 34). Decorative copies of numbers already shown
 // as text in the tile, so they are aria-hidden by the tile; titles still help mouse users.
 
+import { useChartTip } from './ChartTip'
+
 const W = 84
 const H = 34
 
@@ -32,13 +34,17 @@ export interface StackPart {
   label?: string
 }
 
-/** One horizontal 100% bar. */
-export function MiniStack({ parts, height = 10 }: { parts: StackPart[]; height?: number }) {
+/**
+ * One horizontal 100% bar. Segment labels use the shared chart tooltip; `interactive` also makes each
+ * segment focusable (only where the bar is not inside a link, e.g. not in a KPI tile).
+ */
+export function MiniStack({ parts, height = 10, interactive = false }: { parts: StackPart[]; height?: number; interactive?: boolean }) {
+  const tipProps = useChartTip()
   const total = parts.reduce((sum, part) => sum + part.value, 0) || 1
   return (
     <span className="mini-stack" style={{ height }}>
       {parts.filter((part) => part.value > 0).map((part) => (
-        <span key={part.key} className={`mini-seg ${part.className}`} style={{ width: `${(part.value / total) * 100}%` }} title={part.label} />
+        <span key={part.key} className={`mini-seg ${part.className}${interactive ? ' mark-focus' : ''}`} style={{ width: `${(part.value / total) * 100}%` }} role={part.label ? 'img' : undefined} {...(part.label ? tipProps(part.label, interactive) : {})} />
       ))}
     </span>
   )

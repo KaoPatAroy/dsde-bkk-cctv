@@ -17,6 +17,7 @@ import { roadClassLabel } from '../../lib/wording'
 import { cameraSetText } from '../../lib/format'
 import { pathParts } from '../../routes'
 import { PageHeader, Panel } from '../../components/hub'
+import { AiTag, MetricClaim } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
 import { CANVAS, EDGES, NODE_BY_ID, NODES, type PipeNode } from './model'
 
@@ -103,8 +104,9 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
       ['Districts in the data-gap queue', intText(queue('data_gap')?.items.length ?? null)],
     ])
     const countByHand = queue('count_by_hand')
+    const qualify = countByHand?.summary.match(/of (\d+) that qualify, cap (\d+)/)
     set('src_otp', countByHand ? `${countByHand.items.length} count sites` : '…', [
-      ['Cameras in the count-by-hand queue', intText(countByHand?.items.length ?? null)],
+      ['Cameras in the count-by-hand queue', countByHand ? `${countByHand.items.length} listed${qualify ? ` (${qualify[1]} qualify, cap ${qualify[2]})` : ''}` : 'Not available'],
       ['…with no OTP sensor within 150 m', intText(countByHand ? countByHand.items.filter((item) => item.reasons.some((reason) => reason.code === 'no_otp_sensor')).length : null)],
     ])
     set('src_registry', coverage?.nCamerasUnion != null ? `${coverage.nCamerasUnion} cameras` : '…', [
@@ -125,6 +127,8 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
 }
 
 const { boxW, boxH } = CANVAS
+/** Horizontal bus the outside sources share on their way up into Enrich (below the accuracy row). */
+const BUS_Y = 292
 
 function edgePath(from: PipeNode, to: PipeNode): string {
   const dx = to.x - from.x
@@ -152,6 +156,11 @@ function edgePath(from: PipeNode, to: PipeNode): string {
     const y2 = to.y + boxH
     return `M ${x1} ${y1} C ${x2} ${y1}, ${x2} ${y1}, ${x2} ${y2}`
   }
+  if (from.lane === 'source') {
+    const x1 = from.x + boxW / 2
+    const x2 = to.x + boxW / 2
+    return `M ${x1} ${from.y} V ${BUS_Y + 8} Q ${x1} ${BUS_Y} ${x1 + Math.sign(x2 - x1) * 8} ${BUS_Y} H ${x2 - Math.sign(x2 - x1) * 8} Q ${x2} ${BUS_Y} ${x2} ${BUS_Y - 8} V ${to.y + boxH}`
+  }
   const up = dy < 0
   const x1 = from.x + boxW / 2
   const y1 = up ? from.y : from.y + boxH
@@ -164,7 +173,7 @@ function edgePath(from: PipeNode, to: PipeNode): string {
 const LANES = [
   { label: 'Image pipeline (medallion: raw → bronze → silver → gold)', y: 8 },
   { label: 'Accuracy check', y: 148 },
-  { label: 'Outside sources (7 scrapers, cached, at most 1 request per second)', y: 308 },
+  { label: 'Outside sources (7 scrapers, cached, at most 1 request per second)', y: 428 },
 ]
 
 export function PipelinePage() {
@@ -188,17 +197,24 @@ export function PipelinePage() {
     return () => observer.disconnect()
   }, [selected != null])
 
+  // Escape closes the detail and returns focus to the box of the node in the route at that moment.
+  const nodeRef = useRef<string | null>(null)
+  nodeRef.current = selected?.id ?? null
+  const [returnFocus, setReturnFocus] = useState<string | null>(null)
   useEffect(() => {
-    if (!selected) return
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        navigate('/pipeline')
-        window.setTimeout(() => document.getElementById(`pipe-${selected.id}`)?.focus(), 0)
-      }
+      if (event.key !== 'Escape' || !nodeRef.current) return
+      setReturnFocus(nodeRef.current)
+      navigate('/pipeline')
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selected, navigate])
+  }, [navigate])
+  useEffect(() => {
+    if (!returnFocus || selected) return
+    document.getElementById(`pipe-${returnFocus}`)?.focus()
+    setReturnFocus(null)
+  }, [returnFocus, selected])
 
   if (nodeId && !selected) return <NotFoundPage message={`No pipeline step “${nodeId}”.`} />
 
@@ -215,7 +231,7 @@ export function PipelinePage() {
         answer={`From ${images?.numbers[2]?.[1] ?? '…'} planned snapshots of ${images?.short ?? '…'} and ${sources} outside sources to ${outputs} dashboard views. Click any box.`}
       />
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
-        <Panel title="Pipeline" sub="Boxes are steps (pipeline/flows.py) or outside sources; arrows show where data goes. Hover or select a box to light its path.">
+        <Panel title="Pipeline" sub="Boxes are processing steps or outside sources; click one for details.">
           <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale }}>
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
               {LANES.map((lane) => <span key={lane.label} className="pipe-lane" style={{ top: lane.y }}>{lane.label}</span>)}
@@ -224,7 +240,7 @@ export function PipelinePage() {
                 <defs>
                   <marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="pipe-arrow" /></marker>
                 </defs>
-                {EDGES.map(([fromId, toId]) => {
+                {[...EDGES].sort((a, b) => Number(lit.has(a[0]) && lit.has(a[1])) - Number(lit.has(b[0]) && lit.has(b[1]))).map(([fromId, toId]) => {
                   const from = NODE_BY_ID.get(fromId)!
                   const to = NODE_BY_ID.get(toId)!
                   const d = edgePath(from, to)
@@ -292,6 +308,7 @@ export function PipelinePage() {
               </div>
             ) : null}
             {selected.limit ? <p className="note"><span>{selected.limit}</span></p> : null}
+            {selected.ai ? <div className="pipe-ai"><AiTag compact /><MetricClaim /></div> : null}
             {selected.go ? <Link className="explore-link" to={selected.go.to}>{selected.go.label} <ArrowRight size={15} aria-hidden="true" /></Link> : null}
           </Panel>
         ) : null}

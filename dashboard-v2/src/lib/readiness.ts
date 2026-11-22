@@ -12,10 +12,14 @@ export const READINESS_LABELS: Record<ReadinessLevel, string> = {
   low: `Under ${AI_READY_REVIEW_THRESHOLD}% usable · check camera`,
 }
 
-/** Round half-up to `digits` decimals; the epsilon absorbs float error (0.9595 * 100 = 95.94999…). */
+/**
+ * Round half-up to `digits` decimals on the magnitude, then reapply the sign (−1.45 → −1.5). The epsilon
+ * absorbs float error (0.9595 * 100 = 95.94999…).
+ */
 export function roundHalfUp(value: number, digits = 1): number {
   const factor = 10 ** digits
-  return Math.round(value * factor + 1e-9) / factor
+  const magnitude = Math.round(Math.abs(value) * factor + 1e-9) / factor
+  return value < 0 ? -magnitude : magnitude
 }
 
 /**

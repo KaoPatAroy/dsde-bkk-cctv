@@ -48,13 +48,28 @@ export interface Crumb {
   to: string
 }
 
+/** "150" or "CAM-150" → "CAM-150". */
 export function cameraLabel(cameraId: string): string {
-  return `CAM-${cameraId}`
+  return `CAM-${cameraId.replace(/^cam[-\s]?/i, '')}`
+}
+
+/** decodeURIComponent that never throws on a malformed URL (returns the raw text instead). */
+export function safeDecode(part: string): string {
+  try {
+    return decodeURIComponent(part)
+  } catch {
+    return part
+  }
+}
+
+/** URL path → decoded segments, safely. */
+export function pathParts(pathname: string): string[] {
+  return pathname.split('/').filter(Boolean).map(safeDecode)
 }
 
 /** Breadcrumb from the URL alone (plus camera names), so it is identical on reload and back/forward. */
 export function crumbsFor(pathname: string, search: string, queueTitles: Map<string, string>): Crumb[] {
-  const parts = pathname.split('/').filter(Boolean).map((part) => decodeURIComponent(part))
+  const parts = pathParts(pathname)
   const [section, ...rest] = parts
   if (!section) return [{ label: 'Overview', to: '/' }]
   if (section === 'trust') {
@@ -84,8 +99,10 @@ export function crumbsFor(pathname: string, search: string, queueTitles: Map<str
     const queue = params.get('queue')
     const item = params.get('item')
     const crumbs: Crumb[] = [{ label: 'Atlas', to: '/atlas' }]
-    if (queue) crumbs.push({ label: queueTitles.get(queue) ?? queue, to: atlasPath(queue) })
-    if (queue && item) crumbs.push({ label: /^\d+$/.test(item) ? cameraLabel(item) : item, to: atlasPath(queue, item) })
+    // Unknown queues are redirected by the page; never echo them in the breadcrumb.
+    if (!queue || !queueTitles.has(queue)) return crumbs
+    crumbs.push({ label: queueTitles.get(queue) ?? queue, to: atlasPath(queue) })
+    if (item) crumbs.push({ label: /^\d+$/.test(item) ? cameraLabel(item) : item, to: atlasPath(queue, item) })
     return crumbs
   }
   return [{ label: 'Not found', to: pathname }]

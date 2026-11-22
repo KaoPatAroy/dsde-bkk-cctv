@@ -25,7 +25,7 @@ export const CLASS_LABELS: Record<string, string> = {
   motorcycle: 'Motorcycles',
   bus: 'Buses',
   truck: 'Trucks / vans',
-  person: 'People on foot',
+  person: 'Person (includes riders)',
   bicycle: 'Bicycles',
 }
 

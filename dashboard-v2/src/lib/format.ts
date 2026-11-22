@@ -49,6 +49,17 @@ export function oneInN(found: number | null | undefined, reference: number | nul
   return Math.max(1, Math.round(reference / found))
 }
 
+/**
+ * The count ratio as words: "about 1 in 4"; "none" when the AI found nothing that people counted;
+ * null when either count is missing (never shown as 0).
+ */
+export function countRatioText(found: number | null | undefined, reference: number | null | undefined): string | null {
+  if (found == null || reference == null || reference <= 0) return null
+  if (found <= 0) return 'none'
+  const n = oneInN(found, reference)
+  return n == null ? null : `about 1 in ${n}`
+}
+
 /** "278 cameras (our 100 + BMA list)"; null when either count is missing (missing is never 0). */
 export function cameraSetText(nUnion: number | null | undefined, nStudy: number | null | undefined): string | null {
   if (nUnion == null || nStudy == null) return null
@@ -81,10 +92,11 @@ export function hourText(hour: number): string {
   return `${String(hour).padStart(2, '0')}:00`
 }
 
+/** Quoted CSV cell; the formula guard applies to text only (numbers such as -1.5 stay numbers). */
 export function csvCell(value: string | number | null | undefined) {
   const source = value == null ? '' : String(value)
-  const text = /^[=+\-@\t\r]/.test(source) ? `'${source}` : source
-  return /[",\r\n]/.test(text) ? `"${text.replaceAll('"', '""')}"` : `"${text}"`
+  const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(source) ? `'${source}` : source
+  return `"${text.replaceAll('"', '""')}"`
 }
 
 export function downloadCsv(filename: string, header: string[], rows: Array<Array<string | number | null | undefined>>) {
@@ -97,5 +109,7 @@ export function downloadCsv(filename: string, header: string[], rows: Array<Arra
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
-  URL.revokeObjectURL(url)
+  // Some browsers start the download after click() returns; revoke later.
+  window.setTimeout(() => URL.revokeObjectURL(url), 10_000)
 }
+

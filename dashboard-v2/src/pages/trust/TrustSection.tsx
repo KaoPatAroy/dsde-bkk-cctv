@@ -3,11 +3,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAppData } from '../../AppData'
-import { NO_DISTRICT } from '../../data/cameras'
+import { NO_DISTRICT, normaliseCameraQuery } from '../../data/cameras'
 import { useQuality } from '../../data/quality'
 import { readinessLevel, READINESS_LABELS } from '../../lib/readiness'
 import { usableText } from '../../lib/format'
-import { cameraLabel, trustPath } from '../../routes'
+import { cameraLabel, pathParts, trustPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
 import { MapView, type MapPoint } from '../../components/MapView'
 import { LoadingBlock, ReadinessLegend } from '../../components/ui'
@@ -32,8 +32,10 @@ export function TrustSection() {
     window.scrollTo({ top: 0 })
   }, [location.pathname])
 
-  const parts = location.pathname.split('/').filter(Boolean).slice(1).map((part) => decodeURIComponent(part))
-  const [district, cameraId, date] = parts
+  const parts = pathParts(location.pathname).slice(1)
+  const [district, rawCameraId, date] = parts
+  // Accept "CAM-150" / "0150" in the URL; the canonical form is the bare number.
+  const cameraId = rawCameraId ? normaliseCameraQuery(rawCameraId) ?? rawCameraId : undefined
   const camera = cameraId ? cameras?.byId.get(cameraId) ?? null : null
   const districtCameras = district ? cameras?.byDistrict.get(district) ?? null : null
 
@@ -53,8 +55,8 @@ export function TrustSection() {
   if (!cameras) return <NotFoundPage message="Camera list not available." />
 
   // Unknown district / camera → friendly not found; camera under the wrong district → canonical URL.
-  if (cameraId && !camera) return <NotFoundPage message={`No camera ${cameraId} in this data.`} />
-  if (camera && (camera.district ?? NO_DISTRICT) !== district) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date)} replace />
+  if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (100 cameras).`} />
+  if (camera && ((camera.district ?? NO_DISTRICT) !== district || rawCameraId !== camera.cameraId)) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date)} replace />
   if (district && !districtCameras) return <NotFoundPage message={`No district “${district}” in this data.`} />
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return <NotFoundPage message={`“${date}” is not a date in this data.`} />
 

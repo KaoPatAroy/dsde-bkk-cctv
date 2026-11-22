@@ -71,7 +71,6 @@ export function ValidationRoad() {
           <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<AiTag compact />} />
           <MissRows rows={road} />
           <MetricClaim />
-          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
       {rain.length > 0 ? (
@@ -79,9 +78,9 @@ export function ValidationRoad() {
           <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<AiTag compact />} />
           <MissRows rows={rain} />
           <MetricClaim />
-          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
+      {rows.length > 0 ? <DetectorNote kind="dashboard" /> : null}
     </div>
   )
 }

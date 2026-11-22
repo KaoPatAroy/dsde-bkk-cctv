@@ -4,7 +4,7 @@ import { useAtlas } from '../data/atlas'
 import { useFindings } from '../data/findings'
 import { cameraSetText, countRatioText, fractionToPercent, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { atlasPath, validationPath } from '../routes'
-import { AbsentBlock, AiTag, Card, CountUp, DetectorNote, ExploreLink, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+import { AbsentBlock, AiTag, Card, CountUp, ExploreLink, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
 
 export function OverviewPage() {
   const findings = useFindings()
@@ -65,7 +65,6 @@ export function OverviewPage() {
               {verdict ? <p className="question-detail strong">{verdict.detectorsPassing} of {verdict.detectorsTested} detectors pass.</p> : null}
               <div className="question-tags"><AiTag compact /></div>
               <MetricClaim />
-              <DetectorNote kind="dashboard" />
               <ExploreLink to={validationPath()}>Explore validation</ExploreLink>
             </Card>
           </li>

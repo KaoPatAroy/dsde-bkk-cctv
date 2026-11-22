@@ -60,7 +60,6 @@ export function ValidationBand({ band: bandName }: { band: string }) {
             <Stat label="People, per photo" value={band.humanMotorcyclesPerFrame != null ? <span className="num">{band.humanMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
             <Stat label="AI, per photo" value={band.aiMotorcyclesPerFrame != null ? <span className="num">{band.aiMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
           </div>
-          <DetectorNote kind="dashboard" />
         </Card>
         <Card>
           <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `n = ${band.nCameras} cameras` : <>n cameras: <NotAvailable /></>} aside={<AiTag compact />} />

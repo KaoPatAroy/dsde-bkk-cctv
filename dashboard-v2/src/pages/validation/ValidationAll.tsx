@@ -36,6 +36,7 @@ export function ValidationAll() {
           {modelEval?.framesLabelled != null ? `Checked against ${modelEval.framesLabelled} human-labelled frames` : null}
           {verdict ? ` · An AI labeller was also tested and ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}.` : null}
         </p>
+        <DetectorNote kind="dashboard" />
       </Card>
 
       {ordered.length > 0 ? (
@@ -63,14 +64,13 @@ export function ValidationAll() {
           </div>
           <PeopleAiLegend />
           <MetricClaim />
-          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
 
       {modelEval && modelEval.classes.length > 0 ? (
         <Card>
           <CardHeader
-            title={`${evalDetectorText(modelEval.config, verdict?.detectorsTested, modelEval.selectionBasis) ?? 'Per class'} · day test frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}`}
+            title={`${evalDetectorText(modelEval.config, verdict?.detectorsTested, modelEval.selectionBasis, verdict?.detectorsPassing) ?? 'Per class'} · day test frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}`}
             sub="The verdict is read on day frames held out for testing. The first two columns are the rule tests."
             aside={<AiTag compact />}
           />

@@ -153,11 +153,16 @@ export function CountUp({ value, decimals = 1, suffix = '', id, format }: { valu
   )
 }
 
-/** "Best of 6 detectors tested (rtdetr-x-640, chosen on the tune half)"; names read from the JSON. */
-export function evalDetectorText(config: string | null | undefined, nTested: number | null | undefined, selectionBasis: string | null | undefined): string | null {
+/**
+ * "Detector selected on the tune half from the 6 tested (rtdetr-x-640) · none passed the rule";
+ * names and counts read from the JSON (model_eval.config / selection_basis, findings.rq1_verdict).
+ */
+export function evalDetectorText(config: string | null | undefined, nTested: number | null | undefined, selectionBasis: string | null | undefined, nPassing?: number | null): string | null {
   if (!config) return null
-  const tune = selectionBasis && /tune/i.test(selectionBasis) ? ', chosen on the tune half' : ''
-  return nTested != null ? `Best of ${nTested} detectors tested (${config}${tune})` : `Detector tested: ${config}${tune}`
+  const where = selectionBasis && /tune/i.test(selectionBasis) ? ' on the tune half' : ''
+  const from = nTested != null ? ` from the ${nTested} tested` : ''
+  const none = nPassing === 0 ? ' · none passed the rule' : ''
+  return `Detector selected${where}${from} (${config})${none}`
 }
 
 /**
@@ -170,10 +175,10 @@ export function DetectorNote({ kind }: { kind: 'dashboard' | 'eval' }) {
   const verdict = findings.data?.verdict ?? null
   if (kind === 'dashboard') {
     if (!meta?.detectorName) return null
-    const failed = verdict && verdict.detectorsPassing === 0 ? ' (also failed the rule)' : ''
+    const failed = verdict && verdict.detectorsPassing === 0 ? ', which also failed the rule' : ''
     return <p className="detector-note">AI numbers on this site come from {meta.detectorName}{failed}.</p>
   }
-  const text = evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis)
+  const text = evalDetectorText(modelEval?.config, verdict?.detectorsTested, modelEval?.selectionBasis, verdict?.detectorsPassing)
   return text ? <p className="detector-note">{text}.</p> : null
 }
 

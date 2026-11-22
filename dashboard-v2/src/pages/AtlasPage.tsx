@@ -195,7 +195,26 @@ export function AtlasPage() {
                       {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an AI-based list: ${surveyLabelText(item.surveyRankLabel)}`}>survey rank {item.surveyRank} <AiTag compact /></span> : null}
                     </div>
                     {isSelected ? (
-                      <motion.div id={`atlas-detail-${item.id}`} tabIndex={-1} role="region" aria-label={`${itemTitle(item)}: reasons`} className="atlas-detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                      <motion.div
+                        id={`atlas-detail-${item.id}`}
+                        tabIndex={-1}
+                        role="region"
+                        aria-label={`${itemTitle(item)}: reasons`}
+                        className="atlas-detail"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.2 }}
+                        // Keys and clicks inside the detail stay here: the list must not change selection or
+                        // lose focus. Escape / Up / Down hand focus back to the list on this row.
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => {
+                          event.stopPropagation()
+                          if (event.key === 'Escape' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+                            event.preventDefault()
+                            listRef.current?.focus({ preventScroll: true })
+                          }
+                        }}
+                      >
                         <ul className="reason-detail">
                           {item.reasons.map((reason) => (
                             <li key={reason.code}>

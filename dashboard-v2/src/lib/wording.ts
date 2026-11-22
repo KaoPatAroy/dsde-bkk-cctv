@@ -49,7 +49,7 @@ export const REASON_LABELS: Record<string, string> = {
   camera_specific_loss: 'Camera-specific loss',
   night_visibility: 'Dark night view (screening)',
   usable_share: 'Usable photos',
-  no_otp_sensor: 'No OTP sensor nearby',
+  no_otp_sensor: 'No OTP traffic sensor nearby',
   primary_road: 'Primary road',
   uncovered_records: 'Records > 500 m from cameras',
   district_total_records: 'District record total',
@@ -58,7 +58,48 @@ export const REASON_LABELS: Record<string, string> = {
 export const QUEUE_NOUNS: Record<string, [string, string]> = {
   check_camera: ['camera to check', 'cameras to check'],
   count_by_hand: ['camera to count by hand', 'cameras to count by hand'],
-  data_gap: ['district with a data gap', 'districts with a data gap'],
+  data_gap: ['district with crash records far from cameras', 'districts with crash records far from cameras'],
+}
+
+/**
+ * Display titles that replace an atlas.json queue title in this site (the file is not edited). data_gap
+ * ranks districts by crash records more than 500 m from any camera; it is not missing camera data.
+ */
+export const QUEUE_TITLES: Record<string, string> = {
+  data_gap: 'Crash records far from any camera',
+}
+
+/** Short queue names for compact lists ("check · count by hand · far from cameras"). */
+export const QUEUE_SHORT: Record<string, string> = {
+  check_camera: 'check',
+  count_by_hand: 'count by hand',
+  data_gap: 'crash records far from cameras',
+}
+
+export function queueTitle(queue: { id: string; title: string }): string {
+  return QUEUE_TITLES[queue.id] ?? queue.title
+}
+
+/** Atlas reason source codes → readable names (the code stays in the hover title). */
+export const SOURCE_LABELS: Record<string, string> = {
+  RQ0: 'Photo quality check',
+  A3b: 'Camera health check',
+  A3c: 'Night visibility screening',
+  A3d: 'Camera-specific loss check',
+  A4: 'OTP 2022 sensor match',
+  A4b: 'Crash-record coverage',
+  A4c: 'Crash records vs snapshot hours',
+  A9: 'People vs AI check by road type',
+}
+
+/** Abbreviations and terms, expanded on first use or in a glossary tip. */
+export const GLOSSARY: Record<string, string> = {
+  BMA: 'Bangkok Metropolitan Administration (city government; cameras, rain gauges)',
+  OTP: 'Office of Transport and Traffic Policy and Planning (traffic sensors, 2022)',
+  MOT: 'Ministry of Transport (crash records)',
+  LDD: 'Land Development Department (land use)',
+  'pp / points': 'percentage points: the gap between two percentages (e.g. 30% vs 10% is 20 points)',
+  'count ratio': "AI motorcycles per photo ÷ people's motorcycles per photo; \"1 in 4\" means the AI finds about one of every four motorcycles people count",
 }
 
 export function queueCountText(queueId: string, n: number, fallback: string): string {

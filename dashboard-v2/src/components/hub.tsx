@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
+import { GLOSSARY } from '../lib/wording'
 
 export function InfoTip({ text, label = 'More information' }: { text: ReactNode; label?: string }) {
   const id = useId()
@@ -23,6 +24,21 @@ export function InfoTip({ text, label = 'More information' }: { text: ReactNode;
         <Info size={13} aria-hidden="true" />
       </button>
       {open ? <span role="tooltip" id={id} className="info-tip-pop">{text}</span> : null}
+    </span>
+  )
+}
+
+/** The page's abbreviations and terms in one tip (expands BMA, OTP, MOT, LDD, pp, count ratio). */
+export function GlossaryTip({ terms }: { terms: string[] }) {
+  const known = terms.filter((term) => GLOSSARY[term])
+  if (!known.length) return null
+  return (
+    <span className="glossary-tip">
+      <span className="glossary-label">Terms</span>
+      <InfoTip
+        label={`Terms used on this page: ${known.join(', ')}`}
+        text={<dl className="glossary-list">{known.map((term) => <div key={term}><dt>{term}</dt><dd>{GLOSSARY[term]}</dd></div>)}</dl>}
+      />
     </span>
   )
 }

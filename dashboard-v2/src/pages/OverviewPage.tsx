@@ -6,20 +6,20 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
-import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, type GridRow } from '../data/derived'
+import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, outageText, sharedOutage, type GridRow } from '../data/derived'
 import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
-import { cameraSetText, countRatioText, dayText, fractionToPercent, hourParam, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
+import { cameraSetText, countRatioPhrase, countRatioText, dayText, fractionToPercent, hourParam, hourText, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
-import { BAND_LABELS, METRIC_CLAIM, queueCountText } from '../lib/wording'
+import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_SHORT, queueCountText, queueTitle } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
-import { KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
+import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
 import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
 import { useChartTipApi } from '../components/ChartTip'
 import { BandTrack } from './validation/shared'
-import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, ReadinessLegend, UsableValue } from '../components/ui'
 
 const VIEWS = [{ id: 'glance', label: 'At a glance' }, { id: 'breakdowns', label: 'Breakdowns' }] as const
 type ViewId = (typeof VIEWS)[number]['id']
@@ -36,6 +36,9 @@ const FLOW_STEPS = [
 
 type Severity = 'high' | 'medium' | 'info'
 
+/** Level words for the map's table twin (same cut-offs as the map key). */
+const LEVEL_TEXT = { high: '95%+', medium: '85–95%', low: 'Under 85%' } as const
+
 interface AttentionItem {
   key: string
   severity: Severity
@@ -43,6 +46,8 @@ interface AttentionItem {
   count: number
   to: string
   chips: Array<{ label: string; to: string }>
+  /** One plain line under the chips (e.g. why the slots were lost). */
+  note?: string
 }
 
 const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, info: 2 }
@@ -206,12 +211,16 @@ export function OverviewPage() {
   }
   const heatTable = tables.has('heat')
   const bandTable = tables.has('bands')
+  const mapTable = tables.has('map')
+  const setMapTable = (on: boolean) => setTable('map', on)
   const setHeatTable = (on: boolean) => setTable('heat', on)
   const setBandTable = (on: boolean) => setTable('bands', on)
 
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
   const grid = useMemo(() => (quality.data ? cityHourGrid(quality.data) : []), [quality.data])
   const runs = useMemo(() => lowRuns(grid), [grid])
+  // Inside each low run: the hours in which (almost) every camera lost its photos at once (a shared outage).
+  const outages = useMemo(() => (quality.data ? runs.map((run) => sharedOutage(quality.data, run.date, run.firstHour, run.lastHour)) : []), [quality.data, runs])
   const worstDay = daily.reduce<typeof daily[number] | null>((worst, item) => (item.pct != null && (worst?.pct == null || item.pct < worst.pct) ? item : worst), null)
   const lost = quality.data ? lostStatusCounts(quality.data.totals) : []
 
@@ -231,19 +240,21 @@ export function OverviewPage() {
       const low = cameras.list.filter((camera) => readinessLevel(camera.usablePercentage) === 'low').sort((a, b) => a.usablePercentage - b.usablePercentage)
       if (low.length) items.push({ key: 'low', severity: 'high', title: 'Cameras under 85% usable', count: low.length, to: '/trust?view=cameras&level=low', chips: low.map((camera) => ({ label: `${cameraLabel(camera.cameraId)} ${usableText(camera.usablePercentage)}`, to: cameraPath(cameras, camera.cameraId) })) })
     }
-    // Frozen for hours = the atlas check_camera items with reason code 'frozen'.
+    // Frozen for a long run = the atlas check_camera items with reason code 'frozen'.
     const frozen = (queues.find((queue) => queue.id === 'check_camera')?.items ?? []).filter((item) => item.reasons.some((reason) => reason.code === 'frozen'))
-    if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: `Frozen image for hours (${frozen.length} camera${frozen.length === 1 ? '' : 's'})`, count: frozen.length, to: `${atlasPath('check_camera')}&reason=frozen`, chips: frozen.map((item) => ({ label: cameraLabel(item.id), to: atlasPath('check_camera', item.id) })) })
+    if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: `Frozen image for long runs (${frozen.length} camera${frozen.length === 1 ? '' : 's'})`, count: frozen.length, to: `${atlasPath('check_camera')}&reason=frozen`, chips: frozen.map((item) => ({ label: cameraLabel(item.id), to: atlasPath('check_camera', item.id) })) })
     if (worstDay?.pct != null) {
-      const run = runs.find((item) => item.date === worstDay.date)
-      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }] })
+      const runIndex = runs.findIndex((item) => item.date === worstDay.date)
+      const run = runIndex >= 0 ? runs[runIndex] : null
+      const outage = runIndex >= 0 ? outages[runIndex] : null
+      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)} under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }], note: outage ? outageText(outage, false) : undefined })
     }
     const clock = data?.cameraHealth ? healthMatches(data.cameraHealth, /clock off/i) : []
     if (clock.length) items.push({ key: 'clock', severity: 'medium', title: 'Camera clock setting differs', count: clock.length, to: `${atlasPath('check_camera')}&reason=clock_setting`, chips: clock.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
     const gap = queues.find((queue) => queue.id === 'data_gap')
-    if (gap?.items.length) items.push({ key: 'gap', severity: 'info', title: 'Districts with a data gap', count: gap.items.length, to: atlasPath('data_gap'), chips: gap.items.map((item) => ({ label: item.name, to: atlasPath('data_gap', item.id) })) })
+    if (gap?.items.length) items.push({ key: 'gap', severity: 'info', title: 'Districts with crash records far from any camera', count: gap.items.length, to: atlasPath('data_gap'), chips: gap.items.map((item) => ({ label: item.name, to: atlasPath('data_gap', item.id) })) })
     return items.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.count - a.count)
-  }, [cameras, data, worstDay, runs, queues])
+  }, [cameras, data, worstDay, runs, outages, queues])
 
   const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => {
     const level = readinessLevel(camera.usablePercentage)
@@ -260,10 +271,10 @@ export function OverviewPage() {
           title="Can Bangkok’s free CCTV snapshots count who uses the streets?"
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
-            verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${ratioText && ratioText !== 'none' ? `, finds ${ratioText} motorcycles` : ''}` : null,
+            verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${day && ratioText && ratioText !== 'none' ? `, finds ${countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame)} (day)` : ''}` : null,
             queues.length ? `Next: ${queues.map((queue) => queueCountText(queue.id, queue.items.length, queue.title)).join(', ')}` : null,
           ].filter(Boolean).join(' · ') || ' '}
-          aside={<AiTag />}
+          aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />
         <div className="subnav">
           <SubNav views={VIEWS} current={view} onChange={setView} label="Overview view" />
@@ -298,8 +309,9 @@ export function OverviewPage() {
             <KpiTile
               label="AI finds (day)"
               value={ratio ? `1 in ${ratio}` : ratioText === 'none' ? 'None' : findings.status === 'loading' ? '…' : <NotAvailable />}
-              meta={day ? `motorcycles · people ${percentText(day.humanMotorcycleSharePercentage)} vs AI ${percentText(day.aiMotorcycleSharePercentage)}` : undefined}
-              sub={day ? <span className="kpi-claim">{METRIC_CLAIM}</span> : undefined}
+              meta={day ? countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) ?? undefined : undefined}
+              sub={day ? <>Motorcycle share of visible vehicles: people {percentText(day.humanMotorcycleSharePercentage)}, AI {percentText(day.aiMotorcycleSharePercentage)}. <span className="kpi-claim">{METRIC_CLAIM}</span></> : undefined}
+              tip={day && day.aiMotorcyclesPerFrame != null && day.humanMotorcyclesPerFrame != null ? `Two different measures. Count ratio: the AI found ${day.aiMotorcyclesPerFrame.toFixed(2)} motorcycles per photo where people counted ${day.humanMotorcyclesPerFrame.toFixed(2)}${ratio ? ` (about 1 in ${ratio})` : ''}. Share: motorcycles as a part of all visible vehicles, so it also depends on the cars, buses and trucks found; it is a different number from the count ratio.` : undefined}
               spark={day ? <MiniDumbbell people={day.humanMotorcycleSharePercentage} ai={day.aiMotorcycleSharePercentage} /> : null}
               to={validationPath('day')}
               flag={<AiTag compact />}
@@ -315,16 +327,16 @@ export function OverviewPage() {
             <KpiTile
               label="Crash-record coverage"
               value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : findings.status === 'loading' ? '…' : <NotAvailable />}
-              meta={coverage?.studyOnly500 ? `within 500 m · ours ${fractionToPercent(coverage.studyOnly500.share)}` : undefined}
+              meta={coverage?.studyOnly500 ? `within 500 m · ours ${fractionToPercent(coverage.studyOnly500.share)} · counts, not risk` : 'counts, not risk'}
               sub={cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? undefined}
               spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
               to="/atlas?queue=data_gap"
-              tip={`${intText(coverage?.nRecords ?? null)} crash records (MOT 2025–26) within 500 m of the camera set. Counts, not risk.`}
+              tip={`Share of the ${intText(coverage?.nRecords ?? null)} crash records (MOT: Ministry of Transport, 2025–26) that lie within 500 m of a camera in the set (our study cameras plus the BMA, Bangkok Metropolitan Administration, camera list). ${CRASH_NOTE}`}
             />
             <KpiTile
               label="Atlas actions"
               value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}{queue.items.length}</span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
-              meta="check · count by hand · data gap"
+              meta={queues.length ? queues.map((queue) => QUEUE_SHORT[queue.id] ?? queueTitle(queue)).join(' · ') : undefined}
               to={atlas.status === 'ready' ? '/atlas' : undefined}
             />
           </KpiStrip>
@@ -341,7 +353,7 @@ export function OverviewPage() {
               {grid.length ? (heatTable ? <CityHeatTable grid={grid} /> : <><CityHeat grid={grid} /><HeatLegend grid={grid} /></>) : null}
               {runs.length ? (
                 <p className="panel-foot">
-                  {runs.map((run) => `${dayText(run.date)} ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h: ${usableText(run.pct)} usable`).join(' · ')} (under half of all planned slots)
+                  {runs.map((run, index) => `${dayText(run.date)} ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)}: ${usableText(run.pct)} usable (under half of all planned slots).${outages[index] ? ` ${outageText(outages[index]!, false)}` : ''}`).join(' ')}
                 </p>
               ) : null}
             </Panel>
@@ -366,6 +378,7 @@ export function OverviewPage() {
                             {item.chips.slice(0, 4).map((chip) => <Link key={chip.label} to={chip.to} className="chip chip-link">{chip.label}</Link>)}
                             {item.chips.length > 4 ? <Link to={item.to} className="chip chip-more" aria-label={`${item.chips.length - 4} more: open the full list`}>+{item.chips.length - 4} more</Link> : null}
                           </div>
+                          {item.note ? <p className="att-note">{item.note}</p> : null}
                         </li>
                       )
                     })}
@@ -429,10 +442,34 @@ export function OverviewPage() {
             ) : quality.status === 'loading' ? <LoadingBlock height={120} /> : null}
           </Panel>
 
-          <Panel className="c-4 pane-card" title="Cameras by usable level" sub="Click a dot for its camera" tools={<Link to="/trust?view=cameras" className="clear-chip">Table</Link>} to="/trust" toLabel="Open Trust">
-            <div className="fit-map">
-              <MapView points={points} focusIds={[]} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
-            </div>
+          <Panel className="c-4 pane-card" title="Cameras by usable level" sub={mapTable ? 'Whole week, lowest first. Click a row for its camera.' : 'Whole week. Click a dot for its camera.'} tools={<TableToggle table={mapTable} onChange={setMapTable} />} to="/trust" toLabel="Open Trust">
+            {mapTable ? (
+              <div className="pane-scroll">
+                <table className="tbl tbl-compact">
+                  <thead><tr><th scope="col">Camera</th><th scope="col">District</th><th scope="col" className="t-num">Usable</th><th scope="col">Level</th></tr></thead>
+                  <tbody>
+                    {[...(cameras?.list ?? [])].sort((a, b) => a.usablePercentage - b.usablePercentage).map((camera) => {
+                      const level = readinessLevel(camera.usablePercentage)
+                      return (
+                        <tr key={camera.cameraId} onClick={() => navigate(cameraPath(cameras, camera.cameraId))}>
+                          <th scope="row"><Link to={cameraPath(cameras, camera.cameraId)}>{cameraLabel(camera.cameraId)}</Link></th>
+                          <td className="thai t-muted">{camera.district ?? <NotAvailable />}</td>
+                          <td className="t-num"><UsableValue percentage={camera.usablePercentage} /></td>
+                          <td>{level ? LEVEL_TEXT[level] : <NotAvailable />}</td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <>
+                <div className="fit-map">
+                  <MapView points={points} focusIds={[]} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
+                </div>
+                <ReadinessLegend compact />
+              </>
+            )}
           </Panel>
 
           <Panel className="c-12" title="Data flow" sub="From the camera images and 7 outside datasets. Click a step." to="/pipeline" toLabel="Open the pipeline">

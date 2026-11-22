@@ -60,6 +60,17 @@ export function countRatioText(found: number | null | undefined, reference: numb
   return n == null ? null : `about 1 in ${n}`
 }
 
+/**
+ * The count ratio as a full phrase that cannot be read as a share: "about 1 of every 4 motorcycles people
+ * count"; "none of the motorcycles people count"; null when either count is missing.
+ */
+export function countRatioPhrase(found: number | null | undefined, reference: number | null | undefined): string | null {
+  if (found == null || reference == null || reference <= 0) return null
+  if (found <= 0) return 'none of the motorcycles people count'
+  const n = oneInN(found, reference)
+  return n == null ? null : `about 1 of every ${n} motorcycles people count`
+}
+
 /** "278 cameras (our 100 + BMA list)"; null when either count is missing (missing is never 0). */
 export function cameraSetText(nUnion: number | null | undefined, nStudy: number | null | undefined): string | null {
   if (nUnion == null || nStudy == null) return null

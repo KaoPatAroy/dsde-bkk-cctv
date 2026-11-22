@@ -1,0 +1,115 @@
+// Hub primitives (pattern borrowed from the user's admin hub, not its code): one KPI tile, one panel
+// header, an info tip, a details disclosure and the page header. Every page uses these.
+import { useId, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, ChevronDown, Info } from 'lucide-react'
+
+export function InfoTip({ text, label = 'More information' }: { text: ReactNode; label?: string }) {
+  const id = useId()
+  const [open, setOpen] = useState(false)
+  return (
+    <span className="info-tip" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button
+        type="button"
+        className="info-tip-btn"
+        aria-label={label}
+        aria-describedby={open ? id : undefined}
+        aria-expanded={open}
+        onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setOpen(false)}
+        onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}
+      >
+        <Info size={13} aria-hidden="true" />
+      </button>
+      {open ? <span role="tooltip" id={id} className="info-tip-pop">{text}</span> : null}
+    </span>
+  )
+}
+
+export interface KpiTileProps {
+  label: ReactNode
+  value: ReactNode
+  /** One muted context line under the value. */
+  meta?: ReactNode
+  sub?: ReactNode
+  /** Micro chart, top right (≈ 84 × 34). */
+  spark?: ReactNode
+  /** Whole tile opens this drill URL. */
+  to?: string
+  tone?: 'good' | 'warn' | 'bad'
+  tip?: ReactNode
+  /** Small chip in the label row (e.g. the AI tag). */
+  flag?: ReactNode
+  active?: boolean
+  onClick?: () => void
+  ariaLabel?: string
+}
+
+/** The one metric tile. With `to` (or `onClick`) the whole tile is the click target. */
+export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, flag, active, onClick, ariaLabel }: KpiTileProps) {
+  const body = (
+    <>
+      <span className="kpi-label"><span className="kpi-name">{label}</span>{to || onClick ? <ArrowRight size={13} className="kpi-arrow" aria-hidden="true" /> : null}</span>
+      <span className="kpi-value num">{value}</span>
+      {meta ? <span className="kpi-meta">{meta}</span> : null}
+      {sub ? <span className="kpi-sub">{sub}</span> : null}
+    </>
+  )
+  const className = `kpi${spark ? ' has-spark' : ''}${tone ? ` is-${tone}` : ''}${to || onClick ? ' is-link' : ''}${active ? ' is-active' : ''}`
+  return (
+    <div className={className}>
+      {to ? <Link to={to} className="kpi-open" aria-label={ariaLabel}>{body}</Link> : onClick ? (
+        <button type="button" className="kpi-open" onClick={onClick} aria-pressed={active} aria-label={ariaLabel}>{body}</button>
+      ) : <div className="kpi-open">{body}</div>}
+      {spark ? <span className="kpi-spark" aria-hidden="true">{spark}</span> : null}
+      {flag || tip ? <span className="kpi-flag">{flag}{tip ? <InfoTip text={tip} /> : null}</span> : null}
+    </div>
+  )
+}
+
+export function KpiStrip({ children, cols }: { children: ReactNode; cols: 3 | 4 | 5 | 6 }) {
+  return <div className={`kpis k${cols}`}>{children}</div>
+}
+
+/** One card-header pattern: title, muted sub-line, right-aligned tools; optional "→" drill link. */
+export function Panel({ title, sub, tools, to, toLabel, children, className = '', bodyClassName = '', id }: { title: ReactNode; sub?: ReactNode; tools?: ReactNode; to?: string; toLabel?: string; children: ReactNode; className?: string; bodyClassName?: string; id?: string }) {
+  return (
+    <section className={`panel ${className}`} id={id}>
+      <header className="panel-head">
+        <div className="panel-titles">
+          <h2 className="panel-title">{title}</h2>
+          {sub ? <p className="panel-sub">{sub}</p> : null}
+        </div>
+        <div className="panel-tools">
+          {tools}
+          {to ? <Link to={to} className="panel-go" aria-label={toLabel ?? 'Open'}><ArrowRight size={15} aria-hidden="true" /></Link> : null}
+        </div>
+      </header>
+      <div className={`panel-body ${bodyClassName}`}>{children}</div>
+    </section>
+  )
+}
+
+/** Page header: the page's question, ONE computed answer line, optional right-side chips. */
+export function PageHeader({ title, answer, aside }: { title: ReactNode; answer?: ReactNode; aside?: ReactNode }) {
+  return (
+    <header className="page-head">
+      <div className="page-head-text">
+        <h1>{title}</h1>
+        {answer ? <p className="page-answer">{answer}</p> : null}
+      </div>
+      {aside ? <div className="page-head-aside">{aside}</div> : null}
+    </header>
+  )
+}
+
+/** Technical detail kept out of the way: closed by default. */
+export function Details({ summary, children }: { summary: ReactNode; children: ReactNode }) {
+  return (
+    <details className="details">
+      <summary><ChevronDown size={15} aria-hidden="true" className="details-chevron" />{summary}</summary>
+      <div className="details-body">{children}</div>
+    </details>
+  )
+}

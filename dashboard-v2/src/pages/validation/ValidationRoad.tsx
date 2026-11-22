@@ -3,7 +3,7 @@ import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
 import { roadClassLabel } from '../../lib/wording'
 import { Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, LoadingBlock, PageTitle } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, PageTitle } from '../../components/ui'
 
 const DOMAIN: [number, number] = [0, 10]
 const TICKS = [0, 2, 4, 6, 8, 10]
@@ -27,7 +27,7 @@ function MissRows({ rows }: { rows: AiMissGroup[] }) {
         <div key={`${row.groupType}-${row.group}`} className="track-row">
           <span className="track-label">
             <span>{groupLabel(row)}</span>
-            <span className="track-n">n = {row.nCameras ?? 'n/a'} cameras</span>
+            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : 'cameras: not available'}</span>
           </span>
           {row.ratio != null ? (
             <Track
@@ -36,12 +36,12 @@ function MissRows({ rows }: { rows: AiMissGroup[] }) {
               marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true }]}
             />
           ) : <span className="muted">Not available</span>}
-          <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)}` : 'n/a'}</span>
+          <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)}` : <NotAvailable />}</span>
           <p className="track-caption">
             {row.ratio != null ? `AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count` : 'Not available'}
             {row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}
-            {row.differencePercentagePoints != null ? `; share gap ${ppText(row.differencePercentagePoints)}` : ''}
-            {row.differenceCi95 ? ` (${rangeText(row.differenceCi95, ' pp')})` : ''}.
+            {row.differencePercentagePoints != null ? `; AI minus people, motorcycle share: ${ppText(row.differencePercentagePoints)?.replace(' pp', ' points')}` : ''}
+            {row.differenceCi95 ? ` (${rangeText(row.differenceCi95, ' points')})` : ''}.
           </p>
         </div>
       ))}
@@ -70,12 +70,16 @@ export function ValidationRoad() {
         <Card>
           <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<AiTag compact />} />
           <MissRows rows={road} />
+          <MetricClaim />
+          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
       {rain.length > 0 ? (
         <Card>
           <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<AiTag compact />} />
           <MissRows rows={rain} />
+          <MetricClaim />
+          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
     </div>

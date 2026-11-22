@@ -2,12 +2,12 @@ import { Link } from 'react-router-dom'
 import { ArrowRight } from 'lucide-react'
 import { useAppData } from '../../AppData'
 import { BAND_ORDER, useFindings } from '../../data/findings'
-import { oneInN, percentText, rangeText } from '../../lib/format'
+import { countRatioText, oneInN, percentText, rangeText } from '../../lib/format'
 import { BAND_LABELS } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, CountUp, LoadingBlock, MetricClaim, Note, PageTitle, Stat } from '../../components/ui'
-import { BandTrack, ClassTable, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
+import { AbsentBlock, AiTag, Card, CardHeader, CountUp, DetectorNote, LoadingBlock, MetricClaim, NotAvailable, Note, PageTitle, Stat } from '../../components/ui'
+import { BandTrack, ClassTable, ClassTableNotes, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 
 export function ValidationBand({ band: bandName }: { band: string }) {
   const findings = useFindings()
@@ -18,7 +18,8 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   const label = BAND_LABELS[bandName] ?? bandName
   const title = bandName === 'all' ? 'All frames' : `${label} frames`
   const siblings = [...BAND_ORDER, 'all' as const].filter((name) => findings.data.bands.some((row) => row.band === name))
-  const lighting = bandName === 'all' ? modelEval?.classes ?? [] : (modelEval?.byLighting ?? []).filter((row) => row.lighting === bandName)
+  // model_eval.by_class is day test frames only, so the 'all' band shows no per-class table.
+  const lighting = bandName === 'all' ? [] : (modelEval?.byLighting ?? []).filter((row) => row.lighting === bandName)
 
   const switcher = (
     <nav className="segmented" aria-label="Light band">
@@ -37,13 +38,15 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   }
 
   const ratio = oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+  const ratioText = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+  const camerasText = band.nCameras != null ? `${band.nCameras} cameras` : 'cameras: not available'
 
   return (
     <div className="stack">
       <PageTitle
         title={title}
         sentence={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
-          ? `People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratio ? `: it finds about 1 in ${ratio} (count ratio)` : ''}. ${band.nFrames} frames, ${band.nCameras ?? 'n/a'} cameras.`
+          ? `People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, ${camerasText}.`
           : `${band.nFrames} frames.`}
         aside={switcher}
       />
@@ -51,15 +54,16 @@ export function ValidationBand({ band: bandName }: { band: string }) {
       <div className="grid-1-2">
         <Card>
           <CardHeader title="Motorcycles the AI finds" aside={<AiTag compact />} />
-          <div className="big-number">{ratio ? <><span className="big-prefix">1 in </span><CountUp id={`band-${bandName}`} value={ratio} decimals={0} /></> : 'Not available'}</div>
-          <p className="big-number-caption">count ratio, AI vs people</p>
+          <div className="big-number">{ratio ? <><span className="big-prefix">1 in </span><CountUp id={`band-${bandName}`} value={ratio} decimals={0} /></> : ratioText === 'none' ? 'None' : <NotAvailable />}</div>
+          <p className="big-number-caption">{ratioText === 'none' ? 'the AI found none of the motorcycles people counted' : 'of the motorcycles people count (count ratio)'}</p>
           <div className="stat-row stat-row-tight">
-            <Stat label="People, per photo" value={<span className="num">{band.humanMotorcyclesPerFrame?.toFixed(2) ?? 'Not available'}</span>} />
-            <Stat label="AI, per photo" value={<span className="num">{band.aiMotorcyclesPerFrame?.toFixed(2) ?? 'Not available'}</span>} />
+            <Stat label="People, per photo" value={band.humanMotorcyclesPerFrame != null ? <span className="num">{band.humanMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
+            <Stat label="AI, per photo" value={band.aiMotorcyclesPerFrame != null ? <span className="num">{band.aiMotorcyclesPerFrame.toFixed(2)}</span> : <NotAvailable />} />
           </div>
+          <DetectorNote kind="dashboard" />
         </Card>
         <Card>
-          <CardHeader title="Motorcycle share of visible vehicles" sub={`n = ${band.nCameras ?? band.nFrames} cameras`} aside={<AiTag compact />} />
+          <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `n = ${band.nCameras} cameras` : 'n cameras: not available'} aside={<AiTag compact />} />
           <div className="dumbbell-big">
             <AxisTicks domain={SHARE_DOMAIN} ticks={SHARE_TICKS} format={(value) => `${value}%`} />
             <BandTrack band={band} height={40} />
@@ -67,19 +71,24 @@ export function ValidationBand({ band: bandName }: { band: string }) {
           <dl className="pair-values">
             <div><dt><span className="legend-mark mark-people" aria-hidden="true" />People</dt><dd><span className="num">{percentText(band.humanMotorcycleSharePercentage)}</span>{band.humanCi95 ? <span className="muted"> 95% range {rangeText(band.humanCi95)}</span> : null}</dd></div>
             <div><dt><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI</dt><dd><span className="num">{percentText(band.aiMotorcycleSharePercentage)}</span>{band.aiCi95 ? <span className="muted"> 95% range {rangeText(band.aiCi95)}</span> : null}</dd></div>
-            {band.differenceCi95 ? <div><dt>Gap, AI − people</dt><dd><span className="muted">95% range {rangeText(band.differenceCi95, ' pp')}</span></dd></div> : null}
+            {band.differenceCi95 ? <div><dt>AI minus people</dt><dd><span className="muted">95% range {rangeText(band.differenceCi95, ' points')}</span></dd></div> : null}
           </dl>
           <PeopleAiLegend />
           <MetricClaim />
+          <DetectorNote kind="dashboard" />
         </Card>
       </div>
 
       {lighting.length > 0 ? (
         <Card>
-          <CardHeader title={`Per class, ${title.toLowerCase()}`} sub={`Detector ${modelEval?.config ?? 'n/a'}; small numbers of frames, read as a direction only.`} aside={<AiTag compact />} />
-          <ClassTable rows={lighting} withRule={bandName === 'all'} countLabel={bandName === 'all' ? '% of human count, day' : '% of human count'} />
+          <CardHeader title={`Per class · ${label.toLowerCase()} test frames`} sub="Frames held out for testing, split by light; small numbers, read as a direction only. The pass rule is judged on day frames only." aside={<AiTag compact />} />
+          <ClassTable rows={lighting} withRule={false} countLabel="% of people's count" />
+          <ClassTableNotes />
+          <MetricClaim />
+          <DetectorNote kind="eval" />
         </Card>
       ) : null}
+      {bandName === 'all' ? <Note>Per-class results are shown per light band; the rule verdict uses day test frames (see <Link to={validationPath()}>Validation</Link>).</Note> : null}
 
       {bandName === 'day' ? (
         <Card className="exploratory-entry">

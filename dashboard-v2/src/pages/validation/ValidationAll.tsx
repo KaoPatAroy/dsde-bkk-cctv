@@ -2,46 +2,40 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, XCircle } from 'lucide-react'
 import { useAppData } from '../../AppData'
 import { BAND_ORDER, useFindings } from '../../data/findings'
-import { parsePassRule } from '../../data/modelEval'
-import { oneInN, percentText } from '../../lib/format'
-import { BAND_LABELS } from '../../lib/wording'
+import { countRatioText, percentText, ppText } from '../../lib/format'
+import { BAND_LABELS, CLASS_LABELS } from '../../lib/wording'
 import { EXPLORATORY_TABS, exploratoryPath, validationPath, type ExploratoryTab } from '../../routes'
 import { TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, LoadingBlock, MetricClaim, PageTitle } from '../../components/ui'
-import { BandTrack, ClassTable, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable } from '../../components/ui'
+import { BandTrack, ClassTable, ClassTableNotes, PassRuleCaption, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 
 export function ValidationAll() {
   const findings = useFindings()
   const { modelEval } = useAppData()
   const verdict = findings.data?.verdict ?? null
-  const rule = parsePassRule(modelEval?.rule ?? null)
   const bands = findings.data?.bands ?? []
   const ordered = [...BAND_ORDER.map((name) => bands.find((band) => band.band === name)), bands.find((band) => band.band === 'all')].filter((band) => band != null)
+  const fixes = findings.data?.fixAttempts ?? []
 
   return (
     <div className="stack">
-      <PageTitle
-        title="Can the AI count?"
-        sentence={verdict ? `${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass the pre-set rule.` : 'Verdict not available.'}
-      />
-
       {findings.status === 'loading' ? <LoadingBlock height={300} /> : null}
       {findings.status === 'absent' ? <AbsentBlock what="Validation findings" /> : null}
 
-      <Card className="verdict-card">
-        <XCircle size={22} className="verdict-icon" aria-hidden="true" />
-        <div>
-          <p className="verdict-line">
-            {rule
-              ? `Pass rule, written down before the human check: on day frames, the AI's share may differ from people's by at most ${rule.maxShareGapPoints.toFixed(1)} pp and its count error may be at most ${rule.maxCountErrorPercent.toFixed(1)}% of the human count.`
-              : modelEval?.rule ? `Pass rule: ${modelEval.rule}` : 'Pass rule not available.'}
-          </p>
-          <p className="verdict-sub">
-            {modelEval?.framesLabelled != null ? `${modelEval.framesLabelled} human-labelled frames` : null}
-            {modelEval?.testDayFrames != null ? ` · verdict on ${modelEval.testDayFrames} day frames held out for testing` : null}
-            {verdict ? ` · AI labeller ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted as a substitute'}` : null}
-          </p>
+      <Card className="verdict-hero">
+        <p className="question-step">Can the AI count?</p>
+        <div className="verdict-hero-row">
+          <XCircle size={30} className="verdict-icon" aria-hidden="true" />
+          <h1 className="verdict-number">
+            {verdict ? `${verdict.detectorsPassing} of ${verdict.detectorsTested}` : <NotAvailable />}
+            <span className="verdict-number-label"> detectors pass the pre-set rule</span>
+          </h1>
         </div>
+        <PassRuleCaption rule={modelEval?.rule ?? null} />
+        <p className="verdict-sub">
+          {modelEval?.framesLabelled != null ? `Checked against ${modelEval.framesLabelled} human-labelled frames` : null}
+          {verdict ? ` · AI labeller ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted as a substitute for people'}` : null}
+        </p>
       </Card>
 
       {ordered.length > 0 ? (
@@ -54,12 +48,12 @@ export function ValidationAll() {
           <div className="track-list">
             <TrackHeader label="Band" domain={SHARE_DOMAIN} ticks={SHARE_TICKS} format={(value) => `${value}%`} valueLabel="People · AI" />
             {ordered.map((band) => {
-              const ratio = oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+              const ratio = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
               return (
                 <Link key={band.band} to={validationPath(band.band)} className={`track-row track-link${band.band === 'all' ? ' row-total' : ''}`}>
                   <span className="track-label">
                     <span>{BAND_LABELS[band.band]}</span>
-                    <span className="track-n">n = {band.nCameras ?? band.nFrames}{ratio ? ` · finds about 1 in ${ratio}` : ''}</span>
+                    <span className="track-n">n = {band.nCameras ?? 'not available'}{ratio ? ` · AI finds ${ratio}` : ''}</span>
                   </span>
                   <BandTrack band={band} />
                   <span className="track-value num">{percentText(band.humanMotorcycleSharePercentage)} · {percentText(band.aiMotorcycleSharePercentage)}</span>
@@ -69,17 +63,56 @@ export function ValidationAll() {
           </div>
           <PeopleAiLegend />
           <MetricClaim />
+          <DetectorNote kind="dashboard" />
         </Card>
       ) : null}
 
       {modelEval && modelEval.classes.length > 0 ? (
         <Card>
           <CardHeader
-            title="Per class, against the pre-set rule"
-            sub={`Day frames held out for testing${modelEval.config ? ` · detector ${modelEval.config}` : ''}. Share gap and count error are the two rule tests.`}
+            title={`Per class · day test frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}`}
+            sub="The verdict is read on day frames held out for testing. The first two columns are the rule tests."
             aside={<AiTag compact />}
           />
-          <ClassTable rows={modelEval.classes} withRule countLabel="% of human count, day" />
+          <ClassTable rows={modelEval.classes} withRule countLabel="% of people's count" />
+          <ClassTableNotes />
+          <MetricClaim />
+          <DetectorNote kind="eval" />
+        </Card>
+      ) : null}
+
+      {fixes.length > 0 ? (
+        <Card>
+          <CardHeader
+            title="Fixes tried afterwards (motorcycles, day test frames)"
+            sub="Not pre-registered. Calibration, tiling, upscaling and open-vocabulary setups."
+            aside={<><ExploratoryBadge /><AiTag compact /></>}
+          />
+          <div className="table-wrap">
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Setup</th>
+                  <th scope="col" className="num-col">AI minus people<br /><span className="th-sub">motorcycle share, points</span></th>
+                  <th scope="col" className="num-col">Count error<br /><span className="th-sub">% of people's count</span></th>
+                  <th scope="col">Motorcycle rule</th>
+                  <th scope="col">Classes passing</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fixes.map((fix) => (
+                  <tr key={fix.id}>
+                    <th scope="row" className="setup-cell">{fix.label.replace(/ \(exploratory\)$/, '')}</th>
+                    <td className="num-col">{ppText(fix.motoShareBiasPp)?.replace(' pp', '') ?? <NotAvailable />}</td>
+                    <td className="num-col">{percentText(fix.motoCountErrorPct, 0) ?? <NotAvailable />}</td>
+                    <td>{fix.passesMoto == null ? <NotAvailable /> : fix.passesMoto ? <span className="rule-cell pass">Passes</span> : <span className="rule-cell fail"><XCircle size={14} aria-hidden="true" /> Fails</span>}</td>
+                    <td>{fix.validClasses.length ? fix.validClasses.map((name) => CLASS_LABELS[name] ?? name).join(', ') : 'None'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="table-notes">{fixes.filter((fix) => fix.passesMoto === false).length} of {fixes.length} setups fail the motorcycle rule.</p>
         </Card>
       ) : null}
 

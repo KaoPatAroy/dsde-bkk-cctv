@@ -10,7 +10,7 @@ import { fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, LoadingBlock, MetricClaim, Note, PageTitle } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, PageTitle } from '../../components/ui'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
@@ -68,12 +68,16 @@ function StreetTypesView() {
               <span className="track-n">n = {row.nCameras} cameras</span>
             </div>
             <ShareBar segments={segmentsFor(row.shares)} />
+            <p className="type-values">
+              {segmentsFor(row.shares).map((segment) => `${segment.label} ${fractionToPercent(segment.value) ?? 'not available'}`).join(' · ')}
+            </p>
             <p className="type-desc">{row.description}</p>
           </div>
         ))}
       </div>
       <ShareLegend />
       <MetricClaim />
+      <DetectorNote kind="dashboard" />
       {meta?.analysisNotes.streetTypes ? <Note>{meta.analysisNotes.streetTypes}</Note> : null}
     </Card>
   )
@@ -85,9 +89,6 @@ const RAIN_TICKS = [0, 5, 10, 15, 20]
 function RainView() {
   const rain = useRainComparison()
   const findings = useFindings()
-  const { modelEval } = useAppData()
-  const motoGap = modelEval?.classes.find((row) => row.className === 'motorcycle')?.shareBiasPercentagePoints ?? null
-  const all = rain.data?.find((row) => row.scope === 'all') ?? null
   const rainUsable = findings.data?.rainUsable ?? null
 
   return (
@@ -107,7 +108,7 @@ function RainView() {
               <div key={row.scope} className={`track-row${row.scope === 'all' ? ' row-total' : ''}`}>
                 <span className="track-label">
                   <span>{row.scope === 'all' ? 'All cameras' : row.scope}</span>
-                  <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? 'n/a'} · rain {fractionToPercent(row.motoShareRain) ?? 'n/a'}</span>
+                  <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? 'not available'} · rain {fractionToPercent(row.motoShareRain) ?? 'not available'}</span>
                 </span>
                 {row.motoShareDry != null && row.motoShareRain != null ? (
                   <Track
@@ -120,7 +121,7 @@ function RainView() {
                     ]}
                   />
                 ) : <span className="muted">Not available</span>}
-                <span className="track-value num" title={row.ci ? `95% range ${rangeText(row.ci, ' pp')}` : undefined}>{ppText(row.differencePp) ?? 'n/a'}</span>
+                <span className="track-value num" title={row.ci ? `95% range ${rangeText(row.ci, ' pp')}` : undefined}>{ppText(row.differencePp) ?? <NotAvailable />}</span>
                 {row.ci ? <p className="track-caption">95% range {rangeText(row.ci, ' pp')}</p> : null}
               </div>
             ))}
@@ -130,10 +131,8 @@ function RainView() {
             <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />Rain hours</li>
           </ul>
           <MetricClaim />
+          <DetectorNote kind="dashboard" />
           <Note>{RAIN_NOTE}</Note>
-          {all?.differencePp != null && motoGap != null ? (
-            <Note tone="warn">The rain-hour difference ({ppText(all.differencePp)}) is smaller than the AI's own daytime motorcycle share gap against people ({ppText(motoGap)}).</Note>
-          ) : null}
         </Card>
       ) : null}
 
@@ -141,7 +140,7 @@ function RainView() {
         <Card>
           <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Same camera and hour, rain minus dry." />
           <p className="headline-sentence">
-            Median {ppText(rainUsable.medianPercentagePoints) ?? 'n/a'}, mean {ppText(rainUsable.meanPercentagePoints) ?? 'n/a'}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras ?? 'n/a'} cameras.
+            Median {ppText(rainUsable.medianPercentagePoints) ?? 'not available'}, mean {ppText(rainUsable.meanPercentagePoints) ?? 'not available'}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras: not available'}. pp = percentage points.
           </p>
           <Note>{RAIN_NOTE}</Note>
         </Card>
@@ -208,12 +207,13 @@ function RoadClassView() {
                 />
               ))}
             </div>
-            <span className="track-value num">{row.median != null ? fractionToPercent(row.median / 100) : 'n/a'}</span>
+            <span className="track-value num">{row.median != null ? fractionToPercent(row.median / 100) : <NotAvailable />}</span>
           </div>
         ))}
       </div>
       {groups.missing > 0 ? <p className="muted">{groups.missing} cameras without an AI share are not shown (not available, not zero).</p> : null}
       <MetricClaim />
+      <DetectorNote kind="dashboard" />
     </Card>
   )
 }

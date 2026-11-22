@@ -1,6 +1,6 @@
 import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react'
 import type { FindingBand } from '../../data/findings'
-import type { DetectorMetrics } from '../../data/modelEval'
+import { parsePassRule, type DetectorMetrics } from '../../data/modelEval'
 import { fractionToPercent, percentText, ppText } from '../../lib/format'
 import { CLASS_LABELS } from '../../lib/wording'
 import { Track } from '../../components/charts'
@@ -16,6 +16,19 @@ export function PeopleAiLegend() {
       <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI detector</li>
       <li><span className="legend-range" aria-hidden="true" />95% range (camera-level)</li>
     </ul>
+  )
+}
+
+/** The pre-registered rule in one plain line, numbers parsed from model_eval.decision_detail.rule. */
+export function PassRuleCaption({ rule }: { rule: string | null }) {
+  const parsed = parsePassRule(rule)
+  if (!parsed && !rule) return <p className="rule-caption">Pass rule not available.</p>
+  return (
+    <p className="rule-caption">
+      {parsed
+        ? `Rule, written down before the check: on day frames, the AI's share within ${parsed.maxShareGapPoints} points of people's, and its count error within ${parsed.maxCountErrorPercent}%.`
+        : `Rule: ${rule}`}
+    </p>
   )
 }
 
@@ -53,10 +66,10 @@ export function ClassTable({ rows, withRule, countLabel }: { rows: DetectorMetri
         <thead>
           <tr>
             <th scope="col">Class</th>
-            <th scope="col" className="num-col">Share gap<br /><span className="th-sub">AI − people, pp</span></th>
+            <th scope="col" className="num-col">AI minus people<br /><span className="th-sub">share, points</span></th>
             <th scope="col" className="num-col">Count error<br /><span className="th-sub">{countLabel}</span></th>
-            <th scope="col" className="num-col">Found<br /><span className="th-sub">of human boxes</span></th>
-            <th scope="col" className="num-col">Correct<br /><span className="th-sub">of AI boxes</span></th>
+            <th scope="col" className="num-col">Found</th>
+            <th scope="col" className="num-col">Correct</th>
             {withRule ? <th scope="col" className="num-col">Human boxes</th> : null}
             {withRule ? <th scope="col">Pre-set rule</th> : null}
           </tr>
@@ -65,8 +78,8 @@ export function ClassTable({ rows, withRule, countLabel }: { rows: DetectorMetri
           {rows.map((row) => (
             <tr key={row.className}>
               <th scope="row">{CLASS_LABELS[row.className] ?? row.className}</th>
-              <td className="num-col">{cell(ppText(row.shareBiasPercentagePoints))}</td>
-              <td className="num-col">{cell(percentText(row.countErrorPercentage))}</td>
+              <td className="num-col">{cell(ppText(row.shareBiasPercentagePoints)?.replace(' pp', '') ?? null)}</td>
+              <td className="num-col">{cell(percentText(row.countErrorPercentage, 0))}</td>
               <td className="num-col">{cell(fractionToPercent(row.recall))}</td>
               <td className="num-col">{cell(fractionToPercent(row.precision))}</td>
               {withRule ? <td className="num-col">{row.support == null ? <NotAvailable /> : row.support}</td> : null}
@@ -76,5 +89,16 @@ export function ClassTable({ rows, withRule, countLabel }: { rows: DetectorMetri
         </tbody>
       </table>
     </div>
+  )
+}
+
+export function ClassTableNotes() {
+  return (
+    <dl className="table-notes table-defs">
+      <div><dt>AI minus people</dt><dd>the AI's share of visible vehicles minus people's, in percentage points (points).</dd></div>
+      <div><dt>Count error</dt><dd>average miss in the count per photo, as a % of people's average count.</dd></div>
+      <div><dt>Found</dt><dd>of the boxes people drew, the share the AI also found.</dd></div>
+      <div><dt>Correct</dt><dd>of the boxes the AI drew, the share that match a person's box.</dd></div>
+    </dl>
   )
 }

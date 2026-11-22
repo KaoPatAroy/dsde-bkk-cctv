@@ -116,27 +116,32 @@ export function ExploreLink({ to, children = 'Explore' }: { to: string; children
 
 const counted = new Set<string>()
 
-/** One-time count-up per headline (per page load); instant with prefers-reduced-motion. */
+/**
+ * One-time count-up per headline (first mount per page load), 600 ms ease-out, always ending exactly on
+ * the formatted value; instant with prefers-reduced-motion or in a hidden tab.
+ */
 export function CountUp({ value, decimals = 1, suffix = '', id, format }: { value: number; decimals?: number; suffix?: string; id: string; format?: (value: number) => string }) {
   const reduce = useReducedMotion()
   const render = (current: number) => (format ? format(current) : `${roundHalfUp(current, decimals).toFixed(decimals)}${suffix}`)
-  const skip = reduce || counted.has(id) || (typeof document !== 'undefined' && document.hidden)
+  const [skip] = useState(() => reduce === true || counted.has(id) || (typeof document !== 'undefined' && document.hidden))
   const [shown, setShown] = useState(() => (skip ? value : 0))
   const frame = useRef(0)
 
   useEffect(() => {
-    if (skip) { setShown(value); return }
-    // Time-based steps on a timer (not animation frames), so a throttled background page still ends
-    // on the final number.
+    if (skip || reduce) { setShown(value); return }
+    counted.add(id)
     const start = performance.now()
-    const duration = 700
-    frame.current = window.setInterval(() => {
-      const t = Math.min(1, (performance.now() - start) / duration)
-      setShown(value * (1 - (1 - t) ** 3))
-      if (t >= 1) { window.clearInterval(frame.current); counted.add(id) }
-    }, 16)
-    return () => window.clearInterval(frame.current)
-  }, [value, skip, id])
+    const duration = 600
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / duration)
+      setShown(t >= 1 ? value : value * (1 - (1 - t) ** 3))
+      if (t < 1) frame.current = requestAnimationFrame(tick)
+    }
+    frame.current = requestAnimationFrame(tick)
+    // Frames can be throttled (background tab): land on the exact value regardless.
+    const stop = window.setTimeout(() => { cancelAnimationFrame(frame.current); setShown(value) }, duration + 50)
+    return () => { cancelAnimationFrame(frame.current); window.clearTimeout(stop); setShown(value) }
+  }, [value, skip, reduce, id])
 
   // Screen readers get the final number at once.
   return (
@@ -145,6 +150,14 @@ export function CountUp({ value, decimals = 1, suffix = '', id, format }: { valu
       <span className="sr-only">{render(value)}</span>
     </>
   )
+}
+
+/** Which detector produced the numbers next to it (small, grey). */
+export function DetectorNote({ kind }: { kind: 'dashboard' | 'eval' }) {
+  const { meta, modelEval } = useAppData()
+  const name = kind === 'dashboard' ? meta?.detectorName : modelEval?.config
+  if (!name) return null
+  return <p className="detector-note">{kind === 'dashboard' ? 'Dashboard detector' : 'Detector tested'}: {name}</p>
 }
 
 export function Stat({ label, value, sub }: { label: ReactNode; value: ReactNode; sub?: ReactNode }) {

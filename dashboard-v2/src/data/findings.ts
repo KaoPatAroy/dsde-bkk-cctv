@@ -32,6 +32,17 @@ export interface FindingVerdict {
   aiLabellerAccepted: boolean
 }
 
+/** Exploratory fixes tried after the verdict (not pre-registered). */
+export interface FixAttempt {
+  id: string
+  label: string
+  exploratory: boolean
+  motoShareBiasPp: number | null
+  motoCountErrorPct: number | null
+  passesMoto: boolean | null
+  validClasses: string[]
+}
+
 export interface CameraHealthFinding {
   cameraId: string
   score: number
@@ -79,6 +90,7 @@ export interface FindingsData {
   rainUsable: RainUsableFinding | null
   bands: FindingBand[]
   verdict: FindingVerdict | null
+  fixAttempts: FixAttempt[]
   cameraHealth: CameraHealthFinding[]
   coverage: CrashCoverageFinding | null
   pending: string[]
@@ -109,6 +121,7 @@ interface RawFindings {
   rain_usable?: { n_cameras?: number | null; median_pp?: number | null; mean_pp?: number | null; mean_ci95?: Interval | null } | null
   rq1_by_band?: RawFindingBand[]
   rq1_verdict?: { detectors_tested: number; detectors_passing: number; decision: string; ai_labeller_accepted: boolean } | null
+  fix_attempts?: Array<{ id: string; label: string; exploratory?: boolean; moto_share_bias_pp?: number | null; moto_mae_pct?: number | null; passes_moto?: boolean | null; valid_classes?: string[] }> | null
   camera_health?: Array<{ camera_id: string; score: number; reasons?: string[] }> | null
   coverage?: {
     claim?: string
@@ -168,6 +181,15 @@ function mapFindings(raw: RawFindings): FindingsData {
       decision: raw.rq1_verdict.decision,
       aiLabellerAccepted: raw.rq1_verdict.ai_labeller_accepted,
     } : null,
+    fixAttempts: (raw.fix_attempts ?? []).map((row) => ({
+      id: row.id,
+      label: row.label,
+      exploratory: row.exploratory ?? true,
+      motoShareBiasPp: row.moto_share_bias_pp ?? null,
+      motoCountErrorPct: row.moto_mae_pct ?? null,
+      passesMoto: row.passes_moto ?? null,
+      validClasses: row.valid_classes ?? [],
+    })),
     cameraHealth: (raw.camera_health ?? []).map((row) => ({ cameraId: String(row.camera_id), score: row.score, reasons: row.reasons ?? [] })),
     coverage: raw.coverage ? {
       claim: raw.coverage.claim ?? 'Counts of crash records near cameras; not risk.',

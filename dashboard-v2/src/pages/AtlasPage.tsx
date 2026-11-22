@@ -7,7 +7,7 @@ import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas, useDistrictMarkers, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { downloadCsv, fractionToPercent, rangeText } from '../lib/format'
-import { AI_NOT_VALIDATED, CRASH_NOTE, queueCountText, REASON_LABELS } from '../lib/wording'
+import { CRASH_NOTE, queueCountText, REASON_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
 import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
@@ -18,12 +18,6 @@ const MAX_CHIPS = 2
 
 function reasonLabel(code: string) {
   return REASON_LABELS[code] ?? code
-}
-
-/** survey_rank_label "NOT_VALIDATED" → the plain tag text. */
-function surveyLabelText(label: string | null) {
-  if (label === 'NOT_VALIDATED' || label == null) return AI_NOT_VALIDATED
-  return label
 }
 
 function itemTitle(item: AtlasItem) {
@@ -57,7 +51,6 @@ export function AtlasPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const [hovered, setHovered] = useState<string | null>(null)
-  const [reasonFilter, setReasonFilter] = useState<string | null>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const detailRef = useRef<HTMLDivElement>(null)
 
@@ -66,9 +59,17 @@ export function AtlasPage() {
   const itemId = params.get('item')
   const selected = queue?.items.find((item) => item.id === itemId) ?? null
   const frequency = useMemo(() => (queue ? reasonFrequency(queue) : []), [queue])
+  // Reason filter lives in the URL (?reason=); a code this queue does not use is ignored.
+  const reasonParam = params.get('reason')
+  const reasonFilter = reasonParam && frequency.some((part) => part.code === reasonParam) ? reasonParam : null
+  const setReasonFilter = (code: string | null) => {
+    const next = new URLSearchParams(params)
+    if (code) next.set('reason', code)
+    else next.delete('reason')
+    if (code && selected && !selected.reasons.some((reason) => reason.code === code)) next.delete('item')
+    setParams(next, { replace: true })
+  }
   const visible = useMemo(() => (queue ? queue.items.filter((item) => !reasonFilter || item.reasons.some((reason) => reason.code === reasonFilter)) : []), [queue, reasonFilter])
-
-  useEffect(() => { setReasonFilter(null) }, [queue?.id])
 
   const points: MapPoint[] = useMemo(() => {
     return visible.flatMap((item): MapPoint[] => {
@@ -83,6 +84,7 @@ export function AtlasPage() {
   const select = (id: string | null) => {
     const next = new URLSearchParams(params)
     if (queue) next.set('queue', queue.id)
+    if (!reasonFilter) next.delete('reason')
     if (id) next.set('item', id)
     else next.delete('item')
     setParams(next, { replace: true })
@@ -107,7 +109,7 @@ export function AtlasPage() {
 
   // Unknown queue or item in the URL → canonical URL (default queue, bad item dropped).
   const queueParam = params.get('queue')
-  if ((queueParam && queueParam !== queue.id) || (itemId && !selected)) {
+  if ((queueParam && queueParam !== queue.id) || (itemId && !selected) || (reasonParam && !reasonFilter)) {
     return <Navigate to={atlasPath(queue.id, selected?.id)} replace />
   }
 
@@ -216,7 +218,6 @@ export function AtlasPage() {
                     <span className="atlas-chips">
                       {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
                       {item.reasons.length > MAX_CHIPS ? <span className="chip chip-more">+{item.reasons.length - MAX_CHIPS}</span> : null}
-                      {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an AI-based list: ${surveyLabelText(item.surveyRankLabel)}`}>rank {item.surveyRank} · AI, not validated</span> : null}
                     </span>
                     <ChevronRight size={15} className="atlas-chevron" aria-hidden="true" />
                   </div>

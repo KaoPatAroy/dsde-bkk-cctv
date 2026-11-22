@@ -59,7 +59,7 @@ export function TrustSection() {
   if (!cameras) return <NotFoundPage message="Camera list not available." />
 
   // Unknown district / camera → friendly not found; camera under the wrong district → canonical URL.
-  if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (100 cameras).`} />
+  if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (${cameras.list.length} cameras).`} />
   if (camera && ((camera.district ?? NO_DISTRICT) !== district || rawCameraId !== camera.cameraId)) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date)} replace />
   if (district && !districtCameras) return <NotFoundPage message={`No district “${district}” in this data.`} />
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return <NotFoundPage message={`“${date}” is not a date in this data.`} />
@@ -93,7 +93,7 @@ export function TrustSection() {
           <DrillTransition routeKey={location.pathname} depth={depth}>{pane}</DrillTransition>
         </div>
         <aside className="fit-right" aria-label="Camera map">
-          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? 'All 100 cameras'} tools={<ReadinessLegend compact />}>
+          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? `All ${cameras.list.length} cameras`} tools={<ReadinessLegend compact />}>
             <MapView
               points={points}
               focusIds={focusIds}

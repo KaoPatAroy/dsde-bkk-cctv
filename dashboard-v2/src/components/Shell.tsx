@@ -58,7 +58,7 @@ function CameraSearch() {
       navigate(cameraPath(cameras, id))
       return
     }
-    setMessage(id ? `No camera ${id} in this data (100 cameras).` : 'Type a camera number, e.g. 150.')
+    setMessage(id ? `No camera ${id} in this data (${cameras.list.length} cameras).` : 'Type a camera number, e.g. 150.')
   }
 
   return (

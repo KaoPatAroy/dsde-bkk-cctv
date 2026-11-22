@@ -92,6 +92,8 @@ export function MapView(props: MapViewProps) {
   const [style, setStyle] = useState<StyleSpecification | null>(null)
   // The plain dots show from the first frame and fade out once the real map has rendered once.
   const [ready, setReady] = useState(false)
+  // Once the style has loaded the map is healthy: drop the 'Loading map…' label, keep the dots until tiles render.
+  const [styleReady, setStyleReady] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -103,24 +105,24 @@ export function MapView(props: MapViewProps) {
 
   return (
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
-      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} /> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
       {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: showing mapped points only." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
-          <FallbackDots {...props} note="Loading map…" />
+          <FallbackDots {...props} note={styleReady ? '' : 'Loading map…'} />
         </div>
       ) : null}
     </div>
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail, onReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
   const reduce = useReducedMotion()
-  const callbacks = useRef({ onSelect, onHover, onReady })
-  callbacks.current = { onSelect, onHover, onReady }
+  const callbacks = useRef({ onSelect, onHover, onReady, onStyleReady })
+  callbacks.current = { onSelect, onHover, onReady, onStyleReady }
   const indexById = useMemo(() => new Map(points.map((point, index) => [point.id, index])), [points])
   const indexRef = useRef(indexById)
   indexRef.current = indexById
@@ -204,6 +206,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
 
     map.once('style.load', () => {
       didLoad = true
+      callbacks.current.onStyleReady?.()
       map.resize()
       map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
       map.addLayer({
@@ -359,7 +362,7 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
           )
         })}
       </svg>
-      <p className="map-fallback-note" role="status">{note}</p>
+      {note ? <p className="map-fallback-note" role="status">{note}</p> : null}
     </div>
   )
 }

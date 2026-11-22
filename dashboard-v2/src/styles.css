@@ -601,7 +601,18 @@ a.kpi-open:hover { text-decoration: none; }
 .pipe-box.lane-check { background: #fffbeb; border-color: #fde68a; }
 .pipe-tag { font-size: 10.5px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.03em; }
 .pipe-title { font-size: 13px; font-weight: 600; line-height: 1.2; }
-.pipe-metric { font-size: 11.5px; color: var(--accent-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pipe-metric { font-size: 11.5px; line-height: 1.25; color: var(--accent-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pipe-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.pipe-ai { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-top: 8px; }
+.pipe-ai .metric-claim { margin-top: 2px; }
+/* Overview: the KPI row is the primary layer; widgets below are quieter. */
+.hub-overview .page-head h1 { font-size: 20px; }
+.hub-overview .panel { padding: 10px 12px; }
+.hub-overview .panel-title { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.hub-overview .panel-sub { font-size: 11.5px; }
+.hub-overview .kpi-value { font-size: 22px; }
+.kpi-sub .kpi-claim { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 11px; font-style: italic; line-height: 1.3; }
+.kpi-sub:has(.kpi-claim) { white-space: normal; }
 .pipe-detail { position: sticky; top: 76px; }
 .pipe-does { font-size: 13.5px; color: var(--text); }
 .pipe-numbers { margin: 10px 0 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }

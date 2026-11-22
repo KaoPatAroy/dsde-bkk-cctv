@@ -10,9 +10,9 @@ import { BAND_ORDER, useFindings } from '../data/findings'
 import { useQuality } from '../data/quality'
 import { cameraSetText, countRatioText, dayText, fractionToPercent, intText, oneInN, percentText, usableText } from '../lib/format'
 import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
-import { BAND_LABELS } from '../lib/wording'
+import { BAND_LABELS, METRIC_CLAIM, queueCountText } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
-import { KpiStrip, KpiTile, Panel } from '../components/hub'
+import { KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
 import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
@@ -112,8 +112,9 @@ export function OverviewPage() {
       if (low.length) items.push({ key: 'low', severity: 'high', title: 'Cameras under 85% usable', count: low.length, to: '/trust?view=cameras&level=low', chips: low.map((camera) => ({ label: `${cameraLabel(camera.cameraId)} ${usableText(camera.usablePercentage)}`, to: cameraPath(cameras, camera.cameraId) })) })
     }
     const health = data?.cameraHealth ?? []
-    const frozen = healthMatches(health, /frozen/i)
-    if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: 'Frozen-image cameras', count: frozen.length, to: atlasPath('check_camera'), chips: frozen.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
+    // Frozen for hours = the atlas check_camera items with reason code 'frozen' (not every camera with a few frozen slots).
+    const frozen = (queues.find((queue) => queue.id === 'check_camera')?.items ?? []).filter((item) => item.reasons.some((reason) => reason.code === 'frozen'))
+    if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: `Frozen image for hours (${frozen.length} camera${frozen.length === 1 ? '' : 's'})`, count: frozen.length, to: `${atlasPath('check_camera')}&reason=frozen`, chips: frozen.map((item) => ({ label: cameraLabel(item.id), to: atlasPath('check_camera', item.id) })) })
     if (worstDay?.pct != null) {
       const run = runs.find((item) => item.date === worstDay.date)
       items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}` }] })
@@ -134,8 +135,15 @@ export function OverviewPage() {
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
 
   return (
-    <div className="hub">
-      <h1 className="sr-only">Overview: can Bangkok’s free CCTV snapshots count who uses the streets?</h1>
+    <div className="hub hub-overview">
+      <PageHeader
+        title="Can Bangkok’s free CCTV snapshots count who uses the streets?"
+        answer={[
+          usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
+          verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${ratioText && ratioText !== 'none' ? `, finds ${ratioText} motorcycles` : ''}` : null,
+          queues.length ? `Next: ${queues.map((queue) => queueCountText(queue.id, queue.items.length, queue.title)).join(', ')}` : null,
+        ].filter(Boolean).join(' · ')}
+      />
       <p className="status-line">
         {meta ? <>Data week {dayText(meta.dateStart)}–{dayText(meta.dateEnd)} {meta.dateStart.slice(0, 4)}</> : null}
         <span>· {cameras?.list.length ?? '…'} cameras</span>
@@ -171,6 +179,7 @@ export function OverviewPage() {
           to={validationPath('day')}
           flag={<AiTag compact />}
           tone="bad"
+          sub={<span className="kpi-claim">{METRIC_CLAIM}</span>}
         />
         <KpiTile
           label="Detectors passing"
@@ -260,10 +269,10 @@ export function OverviewPage() {
         </Panel>
 
         <Panel className="c-4" title="Cameras by usable level" sub="Click a dot for its camera" to="/trust" toLabel="Open Trust">
-          <MapView points={points} focusIds={[]} onSelect={(id) => window.location.assign(`#${cameraPath(cameras, id)}`)} ariaLabel="Map of the 100 cameras by usable level" height={210} />
+          <MapView points={points} focusIds={[]} onSelect={(id) => window.location.assign(`#${cameraPath(cameras, id)}`)} ariaLabel={`Map of the ${cameras?.list.length ?? ""} cameras by usable level`} height={210} />
         </Panel>
 
-        <Panel className="c-12" title="Data flow" sub="From the CCTV images and 7 outside sources to these views. Click a step." to="/pipeline" toLabel="Open the pipeline">
+        <Panel className="c-12" title="Data flow" sub="From the camera images and 7 outside datasets. Click a step." to="/pipeline" toLabel="Open the pipeline">
           <nav className="flow-strip" aria-label="Pipeline steps">
             {FLOW_STEPS.map((step, index) => (
               <span key={step.id} className="flow-step">

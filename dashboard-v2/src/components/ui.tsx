@@ -96,11 +96,13 @@ export function UsableValue({ percentage, showLabel = false }: { percentage: num
   )
 }
 
-export function ReadinessLegend() {
+const COMPACT_LEVEL_LABELS: Record<ReadinessLevel, string> = { high: '95%+', medium: '85–95%', low: '<85%' }
+
+export function ReadinessLegend({ compact = false }: { compact?: boolean }) {
   return (
-    <ul className="legend" aria-label="Usable-photo levels">
+    <ul className={`legend${compact ? ' legend-compact' : ''}`} aria-label="Usable-photo levels">
       {(['high', 'medium', 'low'] as ReadinessLevel[]).map((level) => (
-        <li key={level}><span className={`legend-dot level-bg-${level}`} aria-hidden="true" /><ReadinessIcon level={level} size={12} />{READINESS_LABELS[level]}</li>
+        <li key={level} title={READINESS_LABELS[level]}><span className={`legend-dot level-bg-${level}`} aria-hidden="true" /><ReadinessIcon level={level} size={12} />{compact ? <><span aria-hidden="true">{COMPACT_LEVEL_LABELS[level]}</span><span className="sr-only">{READINESS_LABELS[level]}</span></> : READINESS_LABELS[level]}</li>
       ))}
     </ul>
   )

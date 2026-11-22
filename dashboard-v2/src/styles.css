@@ -569,10 +569,18 @@ a.kpi-open:hover { text-decoration: none; }
 .fit-map { flex: 1; min-height: 0; }
 .fit-map .map-frame { height: 100% !important; min-height: 240px; }
 @media (min-width: 1024px) {
-  .fit-page { height: calc(100vh - 60px - 46px - 28px); }
+  /* top bar 60 + breadcrumb 46 + page padding 16 top / 12 bottom */
+  .page:has(.fit-page) { padding-bottom: 12px; }
+  .fit-page { height: calc(100vh - 60px - 46px - 30px); }
   .fit-split { flex: 1; min-height: 0; }
   .fit-split > * { min-height: 0; }
 }
+.fit-head { display: flex; flex-direction: column; gap: 10px; }
+.fit-left > .drill-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pane-stack { display: flex; flex-direction: column; gap: 12px; padding-right: 2px; }
+.pane-stack > * { flex-shrink: 0; }
+.legend-compact { margin: 0; gap: 4px 10px; font-size: 11.5px; }
+.sort-select select { font: inherit; font-size: 12.5px; border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; background: #fff; color: var(--text-2); }
 .tbl { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 13px; }
 .tbl thead th { position: sticky; top: 0; z-index: 1; background: #fff; font-size: 12px; font-weight: 500; color: var(--text-3); text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
 .tbl tbody td, .tbl tbody th { padding: 0 8px; height: 34px; border-bottom: 1px solid #f3f4f6; white-space: nowrap; font-weight: 400; text-align: left; }

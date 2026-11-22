@@ -1,97 +1,97 @@
-import { Link } from 'react-router-dom'
-import { ClipboardList } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useAtlas } from '../../data/atlas'
 import { useCameraFrames } from '../../data/exploratory'
 import { useFindings } from '../../data/findings'
-import type { QualityIndex } from '../../data/quality'
+import { categoryOf, type QualityIndex } from '../../data/quality'
+import { lostStatusCounts } from '../../data/derived'
 import { dayText, intText, usableText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
-import { CLOCK_NOTE, MISSING_NOTE, REASON_LABELS, roadClassLabel } from '../../lib/wording'
+import { CLOCK_NOTE, REASON_LABELS, roadClassLabel } from '../../lib/wording'
 import { atlasPath, cameraLabel, trustPath } from '../../routes'
-import { CategoryLegend, HeatStrip, LossList } from '../../components/quality'
+import { CategoryLegend, HeatStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
-import { AbsentBlock, Card, CardHeader, CountUp, LoadingBlock, Note, PageTitle, ReadinessIcon } from '../../components/ui'
+import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
+import { MiniStack } from '../../components/micro'
+import { AbsentBlock, LoadingBlock, NotAvailable } from '../../components/ui'
 
-export function TrustCamera({ camera, quality }: { camera: Camera; quality: Resource<QualityIndex> }) {
+function useCameraFacts(camera: Camera) {
   const findings = useFindings()
-  const frames = useCameraFrames()
   const atlas = useAtlas()
-  const stats = quality.data?.byCamera.get(camera.cameraId)
   const health = findings.data?.cameraHealth.find((row) => row.cameraId === camera.cameraId) ?? null
-  const cameraFrames = frames.data?.get(camera.cameraId) ?? []
-  const photoDate = cameraFrames[0]?.date ?? null
-  const level = readinessLevel(camera.usablePercentage)
-  const district = camera.district ?? 'District not available'
   const atlasHits = (atlas.data?.queues ?? []).flatMap((queue) => {
     const item = queue.items.find((candidate) => candidate.kind === 'camera' && candidate.id === camera.cameraId)
     return item ? [{ queue, item }] : []
   })
-  const clockMentioned = Boolean(health?.reasons.some((reason) => /clock/i.test(reason)) || atlasHits.some(({ item }) => item.reasons.some((reason) => reason.code === 'clock_setting')))
+  const clock = Boolean(health?.reasons.some((reason) => /clock/i.test(reason)) || atlasHits.some(({ item }) => item.reasons.some((reason) => reason.code === 'clock_setting')))
+  return { health, atlasHits, clock }
+}
 
+export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality: Resource<QualityIndex> }) {
+  const stats = quality.data?.byCamera.get(camera.cameraId)
+  const level = readinessLevel(camera.usablePercentage)
+  const lost = stats ? lostStatusCounts(stats.counts) : []
+  const { health, atlasHits, clock } = useCameraFacts(camera)
   return (
-    <div className="stack">
-      <PageTitle
+    <div className="fit-head">
+      <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="thai">{camera.nameTh}</span></>}
-        sentence={stats
-          ? `${usableText(camera.usablePercentage)} of ${intText(stats.planned)} planned slots gave a usable photo (${intText(stats.counts.ok)} slots).`
-          : `${usableText(camera.usablePercentage)} of planned slots gave a usable photo.`}
-        aside={<p className="meta-line"><span className="thai">{district}</span> · {roadClassLabel(camera.roadClass)}{camera.nameEn ? ` · ${camera.nameEn}` : ''}</p>}
+        answer={stats ? `${usableText(camera.usablePercentage)} of ${intText(stats.planned)} planned slots gave a usable photo.` : `${usableText(camera.usablePercentage)} of planned slots gave a usable photo.`}
+        aside={<p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>}
       />
-
-      <div className="grid-2-1">
-        <Card>
-          <CardHeader title="Usable photos by day and hour" sub="Each cell is one hour (up to 6 planned slots), shaded by its main status; a number shows usable/planned when only some slots were lost. Click a day for its 10-minute slots." />
-          {quality.status === 'loading' ? <LoadingBlock height={260} label="Loading slot data…" /> : null}
-          {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
-          {quality.data ? (
-            <>
-              <HeatStrip quality={stats} dates={quality.data.dates} dayHref={(date) => trustPath(district, camera.cameraId, date)} />
-              <CategoryLegend />
-            </>
-          ) : null}
-        </Card>
-        <Card>
-          <CardHeader title="Usable share" />
-          <div className="big-number big-number-sm"><CountUp id={`cam-${camera.cameraId}`} value={camera.usablePercentage} suffix="%" /></div>
-          {level ? <p className={`level-line level-${level}`}><ReadinessIcon level={level} /> {READINESS_LABELS[level]}</p> : null}
-          <h3 className="mini-title">Why slots were lost</h3>
-          {stats ? <LossList counts={stats.counts} planned={stats.planned} /> : <p className="muted">Not available</p>}
-          {health && health.reasons.length > 0 ? (
-            <>
-              <h3 className="mini-title">Camera health notes</h3>
-              <ul className="reason-list">{health.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul>
-            </>
-          ) : null}
-          {clockMentioned ? <Note>{CLOCK_NOTE}</Note> : null}
-          <Note>{MISSING_NOTE}</Note>
-        </Card>
-      </div>
-
-      {atlasHits.length > 0 ? (
-        <Card className="atlas-callout">
-          <ClipboardList size={18} aria-hidden="true" />
-          <div>
-            {atlasHits.map(({ queue, item }) => (
-              <p key={queue.id}>
-                In the atlas queue <Link to={atlasPath(queue.id, item.id)}>{queue.title}</Link>: {item.reasons.map((reason) => REASON_LABELS[reason.code] ?? reason.code).join(', ')}.
-              </p>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-
-      <Card>
-        <CardHeader
-          title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'}
-          sub={photoDate ? `Photos exist only for ${dayText(photoDate)}: the usable frame closest to half past each hour, with the AI's boxes drawn.` : undefined}
+      <KpiStrip cols={4}>
+        <KpiTile label="Usable slots" value={usableText(camera.usablePercentage)} meta={level ? READINESS_LABELS[level] : undefined} tone={level === 'low' ? 'bad' : level === 'medium' ? 'warn' : undefined} />
+        <KpiTile
+          label="Lost slots"
+          value={stats ? intText(stats.planned - stats.counts.ok) : '…'}
+          meta={lost.slice(0, 3).map((item) => `${item.n} ${item.status}`).join(' · ') || 'none'}
+          spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
         />
-        {frames.status === 'loading' ? <LoadingBlock height={240} label="Loading photos…" /> : null}
+        <KpiTile
+          label="Camera health"
+          value={health ? `${health.reasons.length} note${health.reasons.length === 1 ? '' : 's'}` : 'No notes'}
+          meta={clock ? 'clock setting differs' : health?.reasons[0] ?? undefined}
+          tip={health?.reasons.length ? health.reasons.join(' · ') : undefined}
+        />
+        <KpiTile
+          label="Atlas"
+          value={atlasHits.length ? atlasHits.map(({ queue }) => queue.title).join(', ') : 'Not listed'}
+          meta={atlasHits.length ? atlasHits[0].item.reasons.map((reason) => REASON_LABELS[reason.code] ?? reason.code).join(', ') : undefined}
+          to={atlasHits.length ? atlasPath(atlasHits[0].queue.id, camera.cameraId) : undefined}
+        />
+      </KpiStrip>
+    </div>
+  )
+}
+
+export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: Resource<QualityIndex> }) {
+  const frames = useCameraFrames()
+  const stats = quality.data?.byCamera.get(camera.cameraId)
+  const cameraFrames = frames.data?.get(camera.cameraId) ?? []
+  const photoDate = cameraFrames[0]?.date ?? null
+  const district = camera.district ?? 'District not available'
+  const { health, clock } = useCameraFacts(camera)
+  return (
+    <div className="pane-scroll pane-stack">
+      <Panel title="Usable photos by day and hour" sub="Each cell is one hour; a number shows usable/planned when only some slots were lost. Enter or click opens a day.">
+        {quality.status === 'loading' ? <LoadingBlock height={240} label="Loading slot data…" /> : null}
+        {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
+        {quality.data ? (
+          <>
+            <HeatStrip quality={stats} dates={quality.data.dates} dayHref={(date) => trustPath(district, camera.cameraId, date)} />
+            <CategoryLegend />
+          </>
+        ) : null}
+        {health?.reasons.length || clock ? (
+          <p className="panel-foot">{health?.reasons.join(' · ')}{clock ? ` · ${CLOCK_NOTE}` : ''}</p>
+        ) : null}
+      </Panel>
+      <Panel title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'} sub={photoDate ? `Photos exist only for ${dayText(photoDate)}, with the AI's boxes drawn.` : undefined}>
+        {frames.status === 'loading' ? <LoadingBlock height={200} label="Loading photos…" /> : null}
         {frames.status === 'absent' ? <AbsentBlock what="Hourly photos" /> : null}
-        {frames.status === 'ready' && cameraFrames.length === 0 ? <p className="muted">Not available for this camera.</p> : null}
+        {frames.status === 'ready' && cameraFrames.length === 0 ? <NotAvailable /> : null}
         {cameraFrames.length > 0 ? <PhotoStrip frames={cameraFrames} /> : null}
-      </Card>
+      </Panel>
     </div>
   )
 }

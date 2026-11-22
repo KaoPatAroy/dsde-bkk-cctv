@@ -3,13 +3,16 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
+import { lostStatusCounts } from '../../data/derived'
 import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
-import { dayText, intText, usableText } from '../../lib/format'
+import { dayText, usableText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
-import { CATEGORY_LABELS, CategoryLegend, LossList, SlotStrip } from '../../components/quality'
+import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
-import { AbsentBlock, Card, CardHeader, LoadingBlock, Note, PageTitle } from '../../components/ui'
+import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
+import { MiniStack } from '../../components/micro'
+import { AbsentBlock, LoadingBlock } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
 
 interface LostRun {
@@ -39,28 +42,25 @@ function lostSlotRuns(slots: Array<Slot | null>): LostRun[] {
   return runs
 }
 
-export function TrustDay({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
-  const frames = useCameraFrames()
-  if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
-  if (quality.status === 'absent') return <AbsentBlock what="Slot quality" />
+function useDay(camera: Camera, date: string, quality: Resource<QualityIndex>) {
   const index = quality.data
-  if (!index.dates.includes(date)) return <NotFoundPage message={`${date} is outside this data week (${index.dates[0]} to ${index.dates[index.dates.length - 1]}).`} />
+  const valid = Boolean(index && index.dates.includes(date))
+  const day = index?.byCamera.get(camera.cameraId)?.days.get(date)
+  const position = index ? index.dates.indexOf(date) : -1
+  return { index, valid, day, previous: index?.dates[position - 1], next: index?.dates[position + 1] }
+}
 
+export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
+  const { valid, day, previous, next } = useDay(camera, date, quality)
   const district = camera.district ?? 'District not available'
-  const day = index.byCamera.get(camera.cameraId)?.days.get(date)
-  const position = index.dates.indexOf(date)
-  const previous = index.dates[position - 1]
-  const next = index.dates[position + 1]
-  const lostRuns = day ? lostSlotRuns(day.slots) : []
-  const dayFrames = (frames.data?.get(camera.cameraId) ?? []).filter((frame) => frame.date === date)
-
+  const runs = day ? lostSlotRuns(day.slots) : []
+  const longest = runs.reduce<LostRun | null>((best, run) => (!best || run.n > best.n ? run : best), null)
+  const lost = day ? lostStatusCounts(day.counts) : []
   return (
-    <div className="stack">
-      <PageTitle
+    <div className="fit-head">
+      <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}</span></>}
-        sentence={day
-          ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)}); ${day.planned - day.counts.ok} lost.`
-          : 'No planned slots for this camera on this day: not available.'}
+        answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)}).` : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
             {previous ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, previous)}><ChevronLeft size={16} aria-hidden="true" />{dayText(previous)}</Link> : <span className="button-ghost is-disabled"><ChevronLeft size={16} aria-hidden="true" />First day</span>}
@@ -68,46 +68,59 @@ export function TrustDay({ camera, date, quality }: { camera: Camera; date: stri
           </div>
         )}
       />
-
       {day ? (
-        <Card>
-          <CardHeader title="10-minute slots" sub="One block per planned slot, 06:00–21:59. Hover a block for its status and file-name time." />
+        <KpiStrip cols={3}>
+          <KpiTile label="Usable slots" value={usableText((day.counts.ok / day.planned) * 100)} meta={`${day.counts.ok} of ${day.planned}`} />
+          <KpiTile
+            label="Lost slots"
+            value={day.planned - day.counts.ok}
+            meta={lost.map((item) => `${item.n} ${item.status}`).join(' · ') || 'none'}
+            spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
+            tip={MISSING_NOTE}
+          />
+          <KpiTile label="Longest lost run" value={longest ? `${longest.n} slot${longest.n === 1 ? '' : 's'}` : 'None'} meta={longest ? `${longest.first}${longest.last !== longest.first ? `–${longest.last}` : ''} · ${CATEGORY_LABELS[longest.category]}` : undefined} />
+        </KpiStrip>
+      ) : null}
+    </div>
+  )
+}
+
+export function TrustDayPane({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
+  const frames = useCameraFrames()
+  const { index, valid, day } = useDay(camera, date, quality)
+  if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
+  if (quality.status === 'absent') return <AbsentBlock what="Slot quality" />
+  if (!valid || !index) return <NotFoundPage message={`${date} is outside this data week.`} />
+  const runs = day ? lostSlotRuns(day.slots) : []
+  const dayFrames = (frames.data?.get(camera.cameraId) ?? []).filter((frame) => frame.date === date)
+  return (
+    <div className="pane-scroll pane-stack">
+      {day ? (
+        <Panel title="10-minute slots" sub="One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.">
           <SlotStrip day={day} />
           <CategoryLegend />
-          <Note>{MISSING_NOTE}</Note>
-        </Card>
+        </Panel>
       ) : null}
-
-      {day ? (
-        <div className="grid-1-1">
-          <Card>
-            <CardHeader title="Lost slots this day" sub={`${intText(day.planned - day.counts.ok)} of ${intText(day.planned)}`} />
-            <LossList counts={day.counts} planned={day.planned} />
-          </Card>
-          <Card>
-            <CardHeader title="Lost slot times" sub="File-name times; back-to-back slots with the same status are grouped." />
-            {lostRuns.length === 0 ? <p className="muted">No lost slots.</p> : (
-              <ul className="slot-times">
-                {lostRuns.map((run) => (
-                  <li key={run.first}>
-                    <span className={`cat-swatch cat-${run.category}`} aria-hidden="true" />
-                    <span className="num">{run.first}{run.last !== run.first ? `–${run.last}` : ''}</span>
-                    <span>{CATEGORY_LABELS[run.category]}{run.n > 1 ? ` · ${run.n} slots` : ''}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            <Note>{CLOCK_NOTE}</Note>
-          </Card>
-        </div>
-      ) : null}
-
-      {dayFrames.length > 0 ? (
-        <Card>
-          <CardHeader title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn." />
-          <PhotoStrip frames={dayFrames} />
-        </Card>
-      ) : null}
+      <div className="grid12">
+        <Panel className={dayFrames.length ? 'c-4' : 'c-12'} title="Lost slot times" sub="Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
+          {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
+            <ul className="slot-times">
+              {runs.map((run) => (
+                <li key={run.first}>
+                  <span className={`cat-swatch cat-${run.category}`} aria-hidden="true" />
+                  <span className="num">{run.first}{run.last !== run.first ? `–${run.last}` : ''}</span>
+                  <span>{CATEGORY_LABELS[run.category]}{run.n > 1 ? ` · ${run.n} slots` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Panel>
+        {dayFrames.length > 0 ? (
+          <Panel className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
+            <PhotoStrip frames={dayFrames} />
+          </Panel>
+        ) : null}
+      </div>
     </div>
   )
 }

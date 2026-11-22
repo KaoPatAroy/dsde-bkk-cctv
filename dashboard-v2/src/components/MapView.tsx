@@ -121,7 +121,7 @@ export function MapView(props: MapViewProps) {
       {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: showing mapped points only." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
-          <FallbackDots {...props} note={styleReady ? '' : 'Loading map…'} />
+          <FallbackDots {...props} note={styleReady || ready ? '' : 'Loading map…'} />
         </div>
       ) : null}
     </div>

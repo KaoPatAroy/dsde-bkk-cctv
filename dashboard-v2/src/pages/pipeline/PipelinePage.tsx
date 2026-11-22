@@ -13,7 +13,7 @@ import { useFindings } from '../../data/findings'
 import { useQuality } from '../../data/quality'
 import { parsePassRule } from '../../data/modelEval'
 import { dayText, fractionToPercent, intText, usableText } from '../../lib/format'
-import { GLOSSARY, roadClassLabel } from '../../lib/wording'
+import { GLOSSARY, queueTitle, roadClassLabel } from '../../lib/wording'
 import { cameraSetText } from '../../lib/format'
 import { pathParts } from '../../routes'
 import { PageHeader, Panel } from '../../components/hub'
@@ -121,7 +121,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     set('overview', 'hub', [])
     set('trust', usable ? `${usableText(usable.usablePercentage)} usable` : '…', [['Usable slots', usableText(usable?.usablePercentage ?? null)]])
     set('validation', verdict ? `${verdict.detectorsPassing} of ${verdict.detectorsTested} pass` : '…', [['Detectors passing', verdict ? `${verdict.detectorsPassing} of ${verdict.detectorsTested}` : '…']])
-    set('atlas', atlas.data ? atlas.data.queues.map((item) => item.items.length).join(' · ') : '…', (atlas.data?.queues ?? []).map((item): [string, ReactNode] => [item.title, intText(item.items.length)]))
+    set('atlas', atlas.data ? atlas.data.queues.map((item) => item.items.length).join(' · ') : '…', (atlas.data?.queues ?? []).map((item): [string, ReactNode] => [queueTitle(item), intText(item.items.length)]))
     set('exploratory', 'AI output', [])
     return out
   }, [meta, cameras, modelEval, findings.data, quality.data, atlas.data])

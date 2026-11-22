@@ -12,7 +12,7 @@ import { CRASH_NOTE, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } 
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
 import { GlossaryTip, InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
-import { AiTag, Card, LoadingBlock, NotAvailable } from '../components/ui'
+import { AiTag, Card, LoadingBlock } from '../components/ui'
 
 const MAX_CHIPS = 2
 
@@ -29,6 +29,22 @@ function reasonLabel(code: string) {
 
 function itemTitle(item: AtlasItem) {
   return item.kind === 'camera' ? cameraLabel(item.id) : item.name
+}
+
+/** One compact line for a district row: "582 of 912 records" (both values from the item's reasons). */
+function districtLine(item: AtlasItem) {
+  const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
+  const total = item.reasons.find((reason) => reason.code === 'district_total_records')?.value
+  if (uncovered == null) return item.name
+  return total != null ? `${uncovered} of ${total} records` : `${uncovered} records`
+}
+
+/** "Survey ranks (queue 2)" → "Survey ranks (Count here by hand)": queue numbers read as queue names. */
+function caveatText(caveat: string, queues: AtlasQueue[]) {
+  return caveat.replace(/\(queue (\d+)\)/gi, (match, n: string) => {
+    const queue = queues[Number(n) - 1]
+    return queue ? `(${queueTitle(queue)})` : match
+  })
 }
 
 function reasonFrequency(queue: AtlasQueue) {
@@ -78,6 +94,8 @@ export function AtlasPage() {
     if (code && selected && !selected.reasons.some((reason) => reason.code === code)) next.delete('item')
     setParams(next, { replace: true })
   }
+  // Some reason is not shared by every item: only then do the filter chips and per-row chips say anything.
+  const narrows = frequency.some((part) => part.n < (queue?.items.length ?? 0))
   const visible = useMemo(() => (queue ? queue.items.filter((item) => !reasonFilter || item.reasons.some((reason) => reason.code === reasonFilter)) : []), [queue, reasonFilter])
 
   const points: MapPoint[] = useMemo(() => {
@@ -176,26 +194,23 @@ export function AtlasPage() {
 
       <div className="fit-split atlas-split">
         <div className="fit-left">
-          {stat ? (
-            <KpiStrip cols={3}>
-              <KpiTile
-                label="Records outside snapshot hours"
-                value={stat.value != null ? fractionToPercent(stat.value) : <NotAvailable />}
-                meta={stat.ci95 ? `95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])} · ${stat.nCameras ?? '…'} cameras` : undefined}
-                tip={`Share of MOT (Ministry of Transport) crash records near study cameras whose recorded time is outside the planned snapshot schedule, so no snapshot was planned at that time. From atlas.json: ${stat.text}`}
-              />
-            </KpiStrip>
-          ) : null}
           <Panel
             className="pane-card"
             title={`${queueTitle(queue)} (${visible.length}${reasonFilter ? ` of ${queue.items.length}` : ''})`}
             sub={queue.id === 'data_gap'
-              ? `Districts ranked by MOT crash records more than 500 m from any of the ${cameraSet ?? 'cameras in the coverage set'}. Not missing camera data: a listed district's study cameras can still give usable photos.`
+              ? (
+                <>
+                  Districts ranked by MOT crash records more than 500 m from any of the {cameraSet ?? 'cameras in the coverage set'}. Not missing camera data: a listed district's study cameras can still give usable photos.
+                  {stat?.value != null ? (
+                    <span className="queue-stat"> Records outside snapshot hours: <strong className="num">{fractionToPercent(stat.value)}</strong> of crash records near study cameras have a recorded time outside the planned snapshot schedule{stat.ci95 ? ` (95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras)` : ''}.</span>
+                  ) : null}
+                </>
+              )
               : 'Up/Down to move · Enter opens · one line per item'}
             tools={<button type="button" className="button-ghost" onClick={() => downloadQueue(queue)}><Download size={14} aria-hidden="true" /> CSV</button>}
           >
             {/* The reason filter only shows when some chip narrows the list (not every item has every reason). */}
-            {frequency.some((part) => part.n < queue.items.length) ? (
+            {narrows ? (
               <div className="filter-row" role="group" aria-label="Filter by reason">
                 <button type="button" className="filter-chip" aria-pressed={!reasonFilter} onClick={() => setReasonFilter(null)}>All <span className="num">{queue.items.length}</span></button>
                 {frequency.map((part) => (
@@ -207,15 +222,15 @@ export function AtlasPage() {
             ) : (
               <p className="muted filter-note">All {queue.items.length} share the same reasons ({frequency.map((part) => reasonLabel(part.code)).join(', ')}); the list is in work order.</p>
             )}
-            <div className="atlas-table-head" aria-hidden="true">
-              <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>Name</span><span>Reasons</span><span />
+            <div className={`atlas-table-head${narrows ? '' : ' no-chips'}`} aria-hidden="true">
+              <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>{queue.items[0]?.kind === 'district' ? 'Crash records > 500 m from any camera' : 'Name'}</span>{narrows ? <span>Reasons</span> : null}<span />
             </div>
             <div
               ref={listRef}
               className="pane-scroll atlas-rows"
               role="listbox"
               tabIndex={0}
-              aria-label={`${queue.title}: Up and Down move, Enter opens`}
+              aria-label={`${queueTitle(queue)}: Up and Down move, Enter opens`}
               aria-activedescendant={selected && visible.includes(selected) ? `atlas-row-${selected.id}` : undefined}
               onKeyDown={onKeyDown}
               onMouseLeave={() => setHovered(null)}
@@ -230,17 +245,19 @@ export function AtlasPage() {
                     role="option"
                     aria-selected={isSelected}
                     aria-label={`${position}. ${itemTitle(item)} ${item.name}: ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}`}
-                    className={`atlas-row${isSelected ? ' is-selected' : ''}${hovered === item.id ? ' is-hovered' : ''}`}
+                    className={`atlas-row${narrows ? '' : ' no-chips'}${isSelected ? ' is-selected' : ''}${hovered === item.id ? ' is-hovered' : ''}`}
                     onMouseEnter={() => setHovered(item.id)}
                     onClick={() => { select(item.id); listRef.current?.focus({ preventScroll: true }) }}
                   >
                     <span className="atlas-pos num">{position}</span>
                     <span className="atlas-id">{itemTitle(item)}</span>
-                    <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : `${item.reasons.find((reason) => reason.code === 'uncovered_records')?.value ?? ''} records > 500 m`}</span>
-                    <span className="atlas-chips">
-                      {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
-                      {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" aria-label={`${item.reasons.length - MAX_CHIPS} more reasons`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
-                    </span>
+                    <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : districtLine(item)}</span>
+                    {narrows ? (
+                      <span className="atlas-chips">
+                        {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
+                        {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" aria-label={`${item.reasons.length - MAX_CHIPS} more reasons`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
+                      </span>
+                    ) : null}
                     <ChevronRight size={15} className="atlas-chevron" aria-hidden="true" />
                   </div>
                 )
@@ -268,7 +285,7 @@ export function AtlasPage() {
               focusIds={[]}
               onHover={setHovered}
               onSelect={(id) => select(id)}
-              ariaLabel={`Map of the ${queue.title} queue`}
+              ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               height="100%"
             />
           </Panel>
@@ -309,8 +326,8 @@ export function AtlasPage() {
             ) : <p className="muted detail-empty">Select a row (or a map dot) to see its reasons and sources.</p>}
           </section>
           <section className="panel caveats-slim" aria-label="Caveats">
-            <h2 className="panel-title">Caveats <InfoTip text="Shown verbatim from atlas.json." label="About caveats" /></h2>
-            <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}</ul>
+            <h2 className="panel-title">Caveats <InfoTip text="From atlas.json, word for word, except that queue numbers are shown as queue names." label="About caveats" /></h2>
+            <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveatText(caveat, queues)}</li>)}</ul>
             <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many hand-counted motorcycles the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only.</p>
           </section>
         </aside>

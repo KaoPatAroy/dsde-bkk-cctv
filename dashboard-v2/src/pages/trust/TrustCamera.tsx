@@ -7,7 +7,7 @@ import { categoryOf, type QualityIndex } from '../../data/quality'
 import { lostMetaText, lostStatusCounts } from '../../data/derived'
 import { dayText, intText, usableText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
-import { CLOCK_NOTE, REASON_LABELS, roadClassLabel } from '../../lib/wording'
+import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel } from '../../lib/wording'
 import { atlasPath, cameraLabel, trustPath } from '../../routes'
 import { CategoryLegend, HeatStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
@@ -55,7 +55,7 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
         />
         <KpiTile
           label="Atlas"
-          value={atlasHits.length ? atlasHits.map(({ queue }) => queue.title).join(', ') : 'Not listed'}
+          value={atlasHits.length ? atlasHits.map(({ queue }) => queueTitle(queue)).join(', ') : 'Not listed'}
           meta={atlasHits.length ? atlasHits[0].item.reasons.map((reason) => REASON_LABELS[reason.code] ?? reason.code).join(', ') : undefined}
           to={atlasHits.length ? atlasPath(atlasHits[0].queue.id, camera.cameraId) : undefined}
         />

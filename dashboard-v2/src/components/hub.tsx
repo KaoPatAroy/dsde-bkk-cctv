@@ -5,22 +5,32 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
 import { GLOSSARY } from '../lib/wording'
 
-export function InfoTip({ text, label = 'More information' }: { text: ReactNode; label?: string }) {
+/**
+ * Small "i" tip: opens on hover, focus and click. A click pins it open (a real mouse click comes after the
+ * hover that already opened it, so a plain toggle would close it again); a second click, Escape or
+ * leaving focus closes it. `children` adds visible text inside the button (e.g. "Terms").
+ */
+export function InfoTip({ text, label = 'More information', children }: { text: ReactNode; label?: string; children?: ReactNode }) {
   const id = useId()
-  const [open, setOpen] = useState(false)
+  const [hover, setHover] = useState(false)
+  const [focus, setFocus] = useState(false)
+  const [pinned, setPinned] = useState(false)
+  const open = hover || focus || pinned
+  const close = () => { setHover(false); setFocus(false); setPinned(false) }
   return (
-    <span className="info-tip" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span className="info-tip" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
       <button
         type="button"
-        className="info-tip-btn"
+        className={`info-tip-btn${children ? ' has-text' : ''}`}
         aria-label={label}
         aria-describedby={open ? id : undefined}
         aria-expanded={open}
-        onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpen((value) => !value) }}
-        onFocus={() => setOpen(true)}
-        onBlur={() => setOpen(false)}
-        onKeyDown={(event) => { if (event.key === 'Escape') setOpen(false) }}
+        onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (pinned) close(); else setPinned(true) }}
+        onFocus={() => setFocus(true)}
+        onBlur={() => { setFocus(false); setPinned(false) }}
+        onKeyDown={(event) => { if (event.key === 'Escape') close() }}
       >
+        {children}
         <Info size={13} aria-hidden="true" />
       </button>
       {open ? <span role="tooltip" id={id} className="info-tip-pop">{text}</span> : null}
@@ -34,11 +44,12 @@ export function GlossaryTip({ terms }: { terms: string[] }) {
   if (!known.length) return null
   return (
     <span className="glossary-tip">
-      <span className="glossary-label">Terms</span>
       <InfoTip
         label={`Terms used on this page: ${known.join(', ')}`}
         text={<dl className="glossary-list">{known.map((term) => <div key={term}><dt>{term}</dt><dd>{GLOSSARY[term]}</dd></div>)}</dl>}
-      />
+      >
+        <span className="glossary-label">Terms</span>
+      </InfoTip>
     </span>
   )
 }

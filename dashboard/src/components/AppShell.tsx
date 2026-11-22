@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   BadgeCheck,
   CircleHelp,
@@ -9,6 +9,7 @@ import {
   Radar,
   Search,
   ShieldCheck,
+  X,
 } from 'lucide-react'
 import { NavLink, useNavigate } from 'react-router-dom'
 import { useAtlas } from '../hooks/useAtlas'
@@ -42,10 +43,23 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
   const [searchQuery, setSearchQuery] = useState('')
   const [searchHint, setSearchHint] = useState<string | null>(null)
   const [helpOpen, setHelpOpen] = useState(false)
+  // Phones: the search collapses to an icon that expands into the input.
+  const [searchOpen, setSearchOpen] = useState(false)
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchToggleRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (searchOpen) searchInputRef.current?.focus()
+  }, [searchOpen])
   const showAtlas = atlasLoading || atlas != null
   const help = usePopover(helpOpen, () => setHelpOpen(false))
 
   const submitSearch = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === 'Escape' && searchOpen) {
+      setSearchOpen(false)
+      searchToggleRef.current?.focus()
+      return
+    }
     if (event.key !== 'Enter') return
     const normalized = searchQuery.trim().replace(/^CAM-/i, '').replace(/^0+(?=\d)/, '')
     if (/^\d+$/.test(normalized)) {
@@ -76,16 +90,17 @@ export function AppShell({ children, cameraCount, dataStart, dataEnd, isMock = f
         </nav>
       </aside>
 
-      <header className="topbar">
+      <header className={`topbar${searchOpen ? ' search-open' : ''}`}>
         <div className="topbar-project">
           <span>Can Bangkok&apos;s free CCTV snapshots count who uses the streets?</span>
           <strong>{BRAND_NAME} · trust and validation</strong>
         </div>
         <div className="topbar-actions">
           {isMock && <DataStatusBadge status="mock" />}
-          <label className="top-search" title={searchHint ?? 'Open a camera by its number'}>
+          <button type="button" ref={searchToggleRef} className="top-search-toggle" aria-label={searchOpen ? 'Close camera search' : 'Search a camera by number'} aria-expanded={searchOpen} aria-controls="camera-search" onClick={() => setSearchOpen((open) => !open)}>{searchOpen ? <X size={17} /> : <Search size={17} />}</button>
+          <label className="top-search" id="camera-search" title={searchHint ?? 'Open a camera by its number'}>
             <Search size={16} aria-hidden="true" />
-            <input aria-label="Open camera by number" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchHint(null) }} onKeyDown={submitSearch} placeholder={searchHint ?? 'Camera number…'} />
+            <input ref={searchInputRef} aria-label="Open camera by number" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); setSearchHint(null) }} onKeyDown={submitSearch} placeholder={searchHint ?? 'Camera number…'} />
             <kbd>↵</kbd>
           </label>
           <button type="button" ref={help.triggerRef} className={helpOpen ? 'active' : ''} aria-label="Help" aria-expanded={helpOpen} onClick={() => setHelpOpen((open) => !open)}><CircleHelp size={17} /></button>

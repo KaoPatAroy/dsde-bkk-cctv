@@ -31,14 +31,26 @@ export interface MapPoint {
   label: string
 }
 
-export const TONE_COLORS: Record<MapTone, string> = {
-  high: '#15803D',
-  medium: '#B45309',
-  low: '#B91C1C',
-  neutral: '#4B5563',
-  accent: '#2563EB',
-  muted: '#9CA3AF',
+/** Map tones read the :root tokens (MapLibre needs concrete colours). Medium is neutral grey, never amber. */
+const TONE_TOKENS: Record<MapTone, string> = {
+  high: '--ok',
+  medium: '--neutral',
+  low: '--bad',
+  neutral: '--slate-600',
+  accent: '--accent',
+  muted: '--text-4',
 }
+
+function token(name: string): string {
+  if (typeof document === 'undefined') return '#6b7280'
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#6b7280'
+}
+
+export const TONE_COLORS: Record<MapTone, string> = new Proxy({} as Record<MapTone, string>, {
+  get: (_target, key: string) => token(TONE_TOKENS[key as MapTone] ?? '--neutral'),
+  ownKeys: () => Object.keys(TONE_TOKENS),
+  getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
+})
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron'
 const ATTRIBUTION = '<a href="https://openfreemap.org" target="_blank" rel="noreferrer">OpenFreeMap</a> © <a href="https://www.openmaptiles.org/" target="_blank" rel="noreferrer">OpenMapTiles</a> Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>'
@@ -215,7 +227,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         source: 'points',
         paint: {
           'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 13, ['boolean', ['feature-state', 'hover'], false], 10, 0],
-          'circle-color': '#2563EB',
+          'circle-color': token('--accent'),
           'circle-opacity': 0.18,
           'circle-radius-transition': { duration: reduce ? 0 : 200 },
         },
@@ -226,8 +238,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         source: 'points',
         paint: {
           'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 7.5, ['boolean', ['feature-state', 'hover'], false], 7, 5],
-          'circle-color': ['match', ['get', 'tone'], ...Object.entries(TONE_COLORS).flat(), '#4B5563'] as unknown as ExpressionSpecification,
-          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], '#111827', '#FFFFFF'],
+          'circle-color': ['match', ['get', 'tone'], ...(Object.keys(TONE_TOKENS) as MapTone[]).flatMap((tone) => [tone, TONE_COLORS[tone]]), token('--neutral')] as unknown as ExpressionSpecification,
+          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], token('--text'), token('--card')],
           'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5],
           'circle-radius-transition': { duration: reduce ? 0 : 200 },
         },
@@ -350,7 +362,7 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
               cy={y(point.latitude)}
               r={active ? 1.8 : 1.2}
               fill={TONE_COLORS[point.tone]}
-              stroke={point.id === selectedId ? '#111827' : '#fff'}
+              stroke={point.id === selectedId ? token('--text') : token('--card')}
               strokeWidth={0.4}
               onMouseEnter={() => onHover?.(point.id)}
               onMouseLeave={() => onHover?.(null)}

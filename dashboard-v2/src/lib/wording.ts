@@ -5,7 +5,7 @@
 export const METRIC_CLAIM = 'Share of visible detected vehicles in usable frames.'
 
 export const AI_NOT_VALIDATED = 'AI output — not validated'
-export const EXPLORATORY_BADGE = 'Exploratory · AI output, not validated'
+export const EXPLORATORY_BADGE = 'Exploratory'
 
 export const CLOCK_NOTE = 'Camera clock setting differs; the file-name time is the reference.'
 export const RAIN_NOTE = 'Association in this data week, not a causal effect.'

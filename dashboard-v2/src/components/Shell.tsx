@@ -10,7 +10,7 @@ import { AI_NOT_VALIDATED, CLOCK_NOTE, METRIC_CLAIM, MISSING_NOTE, RAIN_NOTE } f
 import { cameraPath, crumbsFor } from '../routes'
 
 export function TopBar({ onHelp }: { onHelp: () => void }) {
-  const { meta, aiValidated } = useAppData()
+  const { meta } = useAppData()
   const atlas = useAtlas()
   return (
     <header className="topbar">
@@ -28,8 +28,7 @@ export function TopBar({ onHelp }: { onHelp: () => void }) {
           <NavLink to="/pipeline" title="How the data flows">Pipeline</NavLink>
         </nav>
         <div className="topbar-right">
-          {meta?.isMock ? <span className="tag tag-mock">MOCK DATA</span> : null}
-          {!aiValidated ? <span className="tag tag-ai-status" title="No detector meets the pre-registered rule (model_eval.selected is not true)">{AI_NOT_VALIDATED}</span> : null}
+          {meta?.isMock ? <span className="tag tag-neutral">Mock data</span> : null}
           <CameraSearch />
           <button type="button" className="icon-button" onClick={onHelp} aria-label="How to read this dashboard">
             <CircleHelp size={18} aria-hidden="true" />
@@ -159,7 +158,7 @@ export function HelpDialog({ open, onClose }: { open: boolean; onClose: () => vo
               <dt>Usable levels</dt>
               <dd>Green tick = 95% or more usable; amber triangle = 85–95%; red octagon = under 85%, check the camera. The level uses the shown, rounded value.</dd>
               <dt>AI numbers</dt>
-              <dd>Every AI count or share carries the tag “{AI_NOT_VALIDATED}”, because no tested detector met the accuracy rule written down before the human check. AI shares mean: {METRIC_CLAIM}</dd>
+              <dd>Pages with AI numbers show “{AI_NOT_VALIDATED}” once in their header; each card with AI numbers carries a small “AI” pill. No tested detector met the accuracy rule written down before the human check. AI shares mean: {METRIC_CLAIM}</dd>
               <dt>Ranges</dt>
               <dd>“95% range” is a camera-level bootstrap interval from the source file. n is the number of cameras (the unit of analysis) or slots, as labelled.</dd>
               <dt>Times</dt>

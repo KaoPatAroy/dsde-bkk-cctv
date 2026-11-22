@@ -25,13 +25,17 @@ export function CardHeader({ title, aside, sub }: { title: ReactNode; aside?: Re
 }
 
 /** Shown next to every AI number while no detector passes the pre-registered rule. */
+/**
+ * The one AI tag. Full ("AI output — not validated") appears once per page, in the page header; inside
+ * cards, widgets and tables use `compact`: a short "AI" pill with the full text in its tooltip and name.
+ */
 export function AiTag({ compact = false }: { compact?: boolean }) {
   const { aiValidated } = useAppData()
   if (aiValidated) return null
   return (
-    <span className={`tag tag-ai${compact ? ' tag-compact' : ''}`} title={AI_NOT_VALIDATED}>
+    <span className={`tag tag-ai${compact ? ' tag-compact' : ''}`} title={AI_NOT_VALIDATED} aria-label={compact ? AI_NOT_VALIDATED : undefined} role={compact ? 'img' : undefined}>
       <Sparkles size={12} aria-hidden="true" />
-      {AI_NOT_VALIDATED}
+      {compact ? <span aria-hidden="true">AI</span> : AI_NOT_VALIDATED}
     </span>
   )
 }

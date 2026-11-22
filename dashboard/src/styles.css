@@ -2222,3 +2222,9 @@ a.provisional-panel:hover { border-color: rgba(230,201,133,.55); }
 .nowrap-pill { white-space: nowrap; }
 .trust-page .coverage-panel .widget-chrome > div { min-width: 0; }
 .trust-page .coverage-panel .widget-chrome strong { overflow-wrap: anywhere; }
+.misses-table .validation-table-head, .misses-table .validation-table-row { grid-template-columns: minmax(160px, 1.4fr) repeat(3, minmax(110px, .8fr)); min-width: 560px; }
+.validation-misses-panel { margin-top: 16px; }
+.validation-misses-panel .widget-chrome > .status-badge { padding: 4px 8px; }
+.trust-rain-line { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 14px; padding: 10px 14px; color: #dbe3e0; background: #2c363b; border: 1px solid #4a575c; border-left: 3px solid var(--human); border-radius: 5px; font-size: 13px; line-height: 1.5; }
+.trust-rain-line svg { flex: 0 0 auto; margin-top: 3px; color: var(--human); }
+.key-tile-sublink { display: block; margin-top: 6px; color: #b9ef88; text-decoration: underline; text-underline-offset: 3px; }

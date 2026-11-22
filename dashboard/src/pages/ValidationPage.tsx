@@ -33,6 +33,12 @@ function Term({ label, term, detail }: { label: string; term: string; detail?: s
   return <span title={detail}>{label}<small className="term-gloss">({term})</small></span>
 }
 
+function missGroupLabel(groupType: string, group: string) {
+  if (groupType === 'road_class') return `Road type: ${group}`
+  if (groupType === 'rain') return group === 'rain' ? 'Rain hours' : group === 'dry' ? 'Dry hours' : `Rain: ${group}`
+  return `${groupType}: ${group}`
+}
+
 function ScrollHint() {
   return <p className="table-scroll-hint" aria-hidden="true">Scroll sideways for more columns →</p>
 }
@@ -157,6 +163,22 @@ export function ValidationPage() {
               {findings.fixAttempts.map((attempt) => <div className="validation-table-row" key={attempt.id}><div className="validation-attempt-name"><strong>{attempt.label}</strong></div><span>{formatSigned(attempt.motorcycleShareBiasPercentagePoints, ' pts')}</span><span>{formatNumber(attempt.motorcycleCountErrorPercentage, '%')}</span><span className={attempt.passesMotorcycle ? 'pass' : 'fail'}>{attempt.passesMotorcycle ? <><CheckCircle2 size={14} aria-hidden="true" /> Yes</> : <><XCircle size={14} aria-hidden="true" /> No</>}</span></div>)}
             </div>
           </section>
+
+          {findings.whereAiMisses.length > 0 && <section className="validation-misses-panel goodvision-widget">
+            <header className="widget-chrome"><div><FlaskConical size={18} aria-hidden="true" /><strong>Where the AI misses most</strong></div><DataStatusBadge status="exploratory" size="small" /></header>
+            <div className="validation-panel-heading compact-heading"><div><span>DAYTIME PHOTOS · A LEAD, NOT A FINDING</span><h2>Motorcycles the AI finds, per 10 that people count</h2></div></div>
+            <ScrollHint />
+            <div className="validation-data-table misses-table">
+              <div className="validation-table-head"><span>Group</span><span>AI finds, of every 10</span><span>95% range</span><span>Cameras</span></div>
+              {findings.whereAiMisses.map((row) => <div className="validation-table-row" key={`${row.groupType}:${row.group}`}>
+                <strong>{missGroupLabel(row.groupType, row.group)}</strong>
+                <span>{row.ratio == null ? '—' : `about ${(row.ratio * 10).toFixed(1)}`}</span>
+                <span>{row.ratioCi95 ? `${(row.ratioCi95[0] * 10).toFixed(1)}–${(row.ratioCi95[1] * 10).toFixed(1)}` : '—'}</span>
+                <span>{row.nCameras ?? '—'}</span>
+              </div>)}
+            </div>
+            <p className="validation-sample-note">Few cameras per group. Road type goes together with view distance and traffic, so this does not say why the AI misses. Rain rows: an association in this data week, not a causal effect.</p>
+          </section>}
 
           <Link className="next-step-link" to="/atlas"><ClipboardList size={18} aria-hidden="true" /><span><b>Next: what to check, count or audit</b>The Atlas lists cameras to check or count by hand, and districts to audit.</span><ArrowRight size={16} aria-hidden="true" /></Link>
         </>}

@@ -62,8 +62,30 @@ export interface CrashCoverageFinding {
   studyOnly500: CoverageCount | null
 }
 
+export interface AiMissGroup {
+  groupType: string
+  group: string
+  nCameras: number | null
+  /** AI motorcycle count / human motorcycle count (0–1+). */
+  ratio: number | null
+  ratioCi95: [number, number] | null
+  differencePercentagePoints: number | null
+  differenceCi95: [number, number] | null
+}
+
+export interface RainUsableFinding {
+  nCameras: number | null
+  medianPercentagePoints: number | null
+  meanPercentagePoints: number | null
+  meanCi95: [number, number] | null
+}
+
 export interface FindingsData {
   usable: UsableFinding | null
+  /** Exploratory lead (A15): where the AI misses most. [] = not computed. */
+  whereAiMisses: AiMissGroup[]
+  /** Usable-photo share, rain minus dry hours (association only). null = not computed. */
+  rainUsable: RainUsableFinding | null
   bands: FindingBand[]
   verdict: FindingVerdict | null
   fixAttempts: FindingFixAttempt[]
@@ -131,8 +153,27 @@ interface RawCoverage {
   study_only?: { all?: Record<string, RawCoverageCount> }
 }
 
+interface RawAiMiss {
+  group_type: string
+  group: string
+  n_cameras?: number | null
+  ai_over_human_moto_count?: number | null
+  ratio_ci95?: [number, number] | null
+  diff_pp?: number | null
+  diff_ci95?: [number, number] | null
+}
+
+interface RawRainUsable {
+  n_cameras?: number | null
+  median_pp?: number | null
+  mean_pp?: number | null
+  mean_ci95?: [number, number] | null
+}
+
 interface RawFindings {
   rq0?: RawUsable | null
+  where_ai_misses?: RawAiMiss[] | null
+  rain_usable?: RawRainUsable | null
   rq1_by_band?: RawFindingBand[]
   rq1_verdict?: RawFindingVerdict | null
   fix_attempts?: RawFixAttempt[]
@@ -177,6 +218,21 @@ export function useFindings(): FindingsState {
             nUsable: raw.rq0.n_usable ?? null,
             worstCamera: raw.rq0.worst_camera ?? null,
             worstUsablePercentage: raw.rq0.worst_usable_pct ?? null,
+          } : null,
+          whereAiMisses: (raw.where_ai_misses ?? []).map((row) => ({
+            groupType: row.group_type,
+            group: row.group,
+            nCameras: row.n_cameras ?? null,
+            ratio: row.ai_over_human_moto_count ?? null,
+            ratioCi95: row.ratio_ci95 ?? null,
+            differencePercentagePoints: row.diff_pp ?? null,
+            differenceCi95: row.diff_ci95 ?? null,
+          })),
+          rainUsable: raw.rain_usable ? {
+            nCameras: raw.rain_usable.n_cameras ?? null,
+            medianPercentagePoints: raw.rain_usable.median_pp ?? null,
+            meanPercentagePoints: raw.rain_usable.mean_pp ?? null,
+            meanCi95: raw.rain_usable.mean_ci95 ?? null,
           } : null,
           bands: (raw.rq1_by_band ?? []).map((row) => ({
             band: row.band,

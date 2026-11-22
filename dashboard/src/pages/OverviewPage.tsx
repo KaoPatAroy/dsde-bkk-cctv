@@ -61,6 +61,7 @@ export function OverviewPage() {
   const studyShare = fractionToPercent(coverage?.studyOnly500?.share)
   const cameraSet = cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy)
   const coverageReady = unionShare != null && cameraSet != null
+  const outsideSchedule = atlas?.queues.find((queue) => queue.id === 'data_gap')?.outsideScheduleShare ?? null
   const loadingText = findingsLoading ? 'Loading…' : NOT_AVAILABLE
 
   const headlineParts = [
@@ -131,7 +132,10 @@ export function OverviewPage() {
             question="What should be checked next?"
             value={atlas ? <span className="atlas-counts">{atlas.queues.map((queue) => <span key={queue.id}>{queue.items.length}</span>)}</span> : atlasLoading ? 'Loading…' : NOT_AVAILABLE}
             label={atlas ? <span className="atlas-count-labels">{atlas.queues.map((queue) => <Link key={queue.id} to={`/atlas?queue=${encodeURIComponent(queue.id)}`}>{queue.items.length} {queueNouns[queue.id] ?? queue.title}</Link>)}</span> : 'work lists in the Atlas'}
-            detail={atlas ? `For: ${atlas.queues.map((queue) => queue.user).join(' · ')}` : undefined}
+            detail={atlas ? <>
+              For: {atlas.queues.map((queue) => queue.user).join(' · ')}
+              {outsideSchedule?.value != null && <Link className="key-tile-sublink" to="/atlas?queue=data_gap">{outsideSchedule.text} →</Link>}
+            </> : undefined}
             badge={<DataStatusBadge status="exploratory" size="small" />}
             to="/atlas"
             linkLabel="Open Atlas"

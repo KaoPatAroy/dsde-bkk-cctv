@@ -7,7 +7,7 @@ import { DataStatusBadge } from '../components/DataStatusBadge'
 import { PageHeader } from '../components/PageHeader'
 import { ReadinessLegend } from '../components/ReadinessLegend'
 import { useCameras } from '../hooks/useCameras'
-import { useFindings } from '../hooks/useFindings'
+import { type RainUsableFinding, useFindings } from '../hooks/useFindings'
 import { type FrameQualityStatus, useTrustData } from '../hooks/useTrustData'
 import { cameraSetText, fractionToPercent, usableText } from '../lib/format'
 import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../types'
@@ -64,6 +64,19 @@ function coverageClass(value: number | null) {
 function coverageStatus(value: number | null) {
   const level = value == null ? null : readinessLevel(value * 100)
   return level ? READINESS_LABELS[level] : 'No data'
+}
+
+function signedPoints(value: number) {
+  return `${value > 0 ? '+' : ''}${value.toFixed(1)}`
+}
+
+/** One line on rain and usable photos. Association wording only. */
+function rainUsableText(rain: RainUsableFinding) {
+  const mean = rain.meanPercentagePoints ?? 0
+  const ci = rain.meanCi95
+  const spansZero = ci != null && ci[0] <= 0 && ci[1] >= 0
+  const verdict = ci == null ? 'Rain hours and usable photos' : spansZero ? 'Rain hours were not clearly linked to fewer usable photos' : mean < 0 ? 'Rain hours were associated with fewer usable photos' : 'Rain hours were associated with more usable photos'
+  return `${verdict}: rain minus dry, same camera and hour, ${signedPoints(mean)} points on average${ci ? ` (95% range ${signedPoints(ci[0])} to ${signedPoints(ci[1])})` : ''}${rain.medianPercentagePoints != null ? `, median ${signedPoints(rain.medianPercentagePoints)}` : ''}${rain.nCameras != null ? `, ${rain.nCameras} cameras` : ''}. An association in this data week, not a causal effect.`
 }
 
 const filterLabels: Record<ReadinessLevel, string> = {
@@ -206,6 +219,8 @@ export function TrustPage() {
         />
 
         {loading ? <div className="compare-state trust-state">Loading trust data…</div> : error ? <div className="compare-state trust-state error">{error}</div> : <>
+          {findings?.rainUsable && findings.rainUsable.meanPercentagePoints != null && <p className="trust-rain-line"><Info size={14} aria-hidden="true" />{rainUsableText(findings.rainUsable)}</p>}
+
           <section className="trust-status-overview" aria-label="Trust status">
             <article className="usable"><ShieldCheck size={22} aria-hidden="true" /><div><strong>{percent(overallCoverage)} usable</strong><span>{usableSlots.toLocaleString()} of {totalSlots.toLocaleString()} planned slots</span></div></article>
             <button type="button" className="review" onClick={() => { setReadiness('low'); setPage(1) }}><AlertTriangle size={22} aria-hidden="true" /><div><strong>{levelCounts.low} under {AI_READY_REVIEW_THRESHOLD}% usable</strong><span>Show these cameras</span></div><ArrowRight size={16} aria-hidden="true" /></button>

@@ -10,25 +10,28 @@ import { fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
+import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, } from '../../components/ui'
 import { PageHeader } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
-    <div className="stack">
+    <div className="fit-page">
       <PageHeader
         title="Exploratory views"
         answer="What the AI says about street types, rain hours and road classes. The AI failed the human check: not measured fact."
-        aside={<ExploratoryBadge />}
+        aside={<><ExploratoryBadge /><AiTag /></>}
       />
       <nav className="tabs" aria-label="Exploratory views">
         {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
           <Link key={key} to={exploratoryPath(key)} className={key === tab ? 'is-active' : ''} aria-current={key === tab ? 'page' : undefined}>{EXPLORATORY_TABS[key]}</Link>
         ))}
       </nav>
+      <div className="fit-grow pane-scroll pane-stack">
       {tab === 'street-types' ? <StreetTypesView /> : null}
       {tab === 'rain' ? <RainView /> : null}
       {tab === 'road-class' ? <RoadClassView /> : null}
+      </div>
     </div>
   )
 }
@@ -119,12 +122,12 @@ function RainView() {
                     ticks={RAIN_TICKS}
                     connect={[row.motoShareDry * 100, row.motoShareRain * 100]}
                     marks={[
-                      { key: 'dry', value: row.motoShareDry * 100, className: 'mark-people' },
-                      { key: 'rain', value: row.motoShareRain * 100, className: 'mark-ai', hollow: true },
+                      { key: 'dry', value: row.motoShareDry * 100, className: 'mark-people', tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · dry hours: ${fractionToPercent(row.motoShareDry)}` },
+                      { key: 'rain', value: row.motoShareRain * 100, className: 'mark-ai', hollow: true, tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · rain hours: ${fractionToPercent(row.motoShareRain)}` },
                     ]}
                   />
                 ) : <span className="muted">Not available</span>}
-                <span className="track-value num" title={row.ci ? `95% range ${rangeText(row.ci, ' pp')}` : undefined}>{ppText(row.differencePp) ?? <NotAvailable />}</span>
+                <span className="track-value num">{ppText(row.differencePp) ?? <NotAvailable />}</span>
                 {row.ci ? <p className="track-caption">95% range {rangeText(row.ci, ' pp')}</p> : null}
               </div>
             ))}
@@ -157,6 +160,7 @@ const STRIP_DOMAIN: [number, number] = [0, 40]
 const STRIP_TICKS = [0, 10, 20, 30, 40]
 
 function RoadClassView() {
+  const tipProps = useChartTip()
   const { cameras } = useAppData()
   const navigate = useNavigate()
   const [hovered, setHovered] = useState<string | null>(null)
@@ -202,11 +206,10 @@ function RoadClassView() {
                   type="button"
                   className={`strip-dot${hovered === item.id ? ' is-hovered' : ''}`}
                   style={{ left: `${Math.min(100, (item.share / STRIP_DOMAIN[1]) * 100)}%` }}
-                  onMouseEnter={() => setHovered(item.id)}
-                  onMouseLeave={() => setHovered(null)}
+                  {...tipProps(`${cameraLabel(item.id)} · ${item.name} · AI motorcycle share ${fractionToPercent(item.share / 100)}`)}
+                  onMouseOver={() => setHovered(item.id)}
+                  onMouseOut={() => setHovered(null)}
                   onClick={() => navigate(cameraPath(cameras, item.id))}
-                  aria-label={`${cameraLabel(item.id)} ${item.name}: AI motorcycle share ${fractionToPercent(item.share / 100)}`}
-                  title={`${cameraLabel(item.id)} · ${item.name} · ${fractionToPercent(item.share / 100)}`}
                 />
               ))}
             </div>

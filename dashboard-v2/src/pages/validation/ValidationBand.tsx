@@ -43,14 +43,15 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   const camerasText = band.nCameras != null ? <>{band.nCameras} cameras</> : <>cameras: <NotAvailable /></>
 
   return (
-    <div className="stack">
+    <div className="fit-page">
       <PageHeader
         title={title}
         answer={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
           ? <>{`People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, `}{camerasText}.</>
           : `${band.nFrames} frames.`}
-        aside={switcher}
+        aside={<>{switcher}<AiTag /></>}
       />
+      <div className="fit-grow pane-scroll pane-stack">
 
       <div className="grid-1-2">
         <Card>
@@ -97,6 +98,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
       ) : (
         <Note>The road-type breakdown is computed for day frames only.</Note>
       )}
+      </div>
     </div>
   )
 }

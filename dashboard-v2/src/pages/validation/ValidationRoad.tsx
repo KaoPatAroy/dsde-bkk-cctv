@@ -34,7 +34,7 @@ export function MissRows({ rows }: { rows: AiMissGroup[] }) {
             <Track
               domain={DOMAIN}
               ticks={TICKS}
-              marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true }]}
+              marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true, tip: `${groupLabel(row)}: AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count${row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}` }]}
             />
           ) : <span className="muted">Not available</span>}
           <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)}` : <NotAvailable />}</span>
@@ -60,12 +60,13 @@ export function ValidationRoad() {
   const worst = [...road].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))[0]
 
   return (
-    <div className="stack">
+    <div className="fit-page">
       <PageHeader
         title="Where does the AI miss? (day frames)"
         answer={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras).` : 'Not computed in this data.'}
-        aside={<ExploratoryBadge />}
+        aside={<><ExploratoryBadge /><AiTag /></>}
       />
+      <div className="fit-grow pane-scroll pane-stack">
       {rows.length === 0 ? <Card><p className="muted">Not available: this breakdown was not computed.</p></Card> : null}
       {road.length > 0 ? (
         <Card>
@@ -82,6 +83,7 @@ export function ValidationRoad() {
         </Card>
       ) : null}
       {rows.length > 0 ? <DetectorNote kind="dashboard" /> : null}
+      </div>
     </div>
   )
 }

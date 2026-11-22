@@ -4,11 +4,11 @@ import { ImageOff } from 'lucide-react'
 import type { CameraFrame } from '../data/exploratory'
 import { dataUrl } from '../data/client'
 import { dayText, hourText } from '../lib/format'
-import { AiTag } from './ui'
+import { AiTag, DetectorNote } from './ui'
 
 function aiCountText(frame: CameraFrame) {
   if (frame.aiVehicles == null) return 'AI count not available'
-  return `AI: ${frame.aiVehicles} vehicle${frame.aiVehicles === 1 ? '' : 's'} · ${frame.aiMotorcycles ?? 'n/a'} motorcycle${frame.aiMotorcycles === 1 ? '' : 's'}`
+  return `AI: ${frame.aiVehicles} vehicle${frame.aiVehicles === 1 ? '' : 's'} · ${frame.aiMotorcycles == null ? 'motorcycles: not available' : `${frame.aiMotorcycles} motorcycle${frame.aiMotorcycles === 1 ? '' : 's'}`}`
 }
 
 /** Hourly photos for one day (camera_frames.json), with the detector's boxes drawn on each photo. */
@@ -35,13 +35,14 @@ export function PhotoStrip({ frames, initialHour }: { frames: CameraFrame[]; ini
           </motion.figure>
         </AnimatePresence>
       </div>
-      <div className="photo-thumbs" role="listbox" aria-label="Hour">
+      <div>
+      <p className="thumbs-caption">Number under each photo: motorcycles the AI found <AiTag compact /></p>
+      <div className="photo-thumbs" role="group" aria-label="Choose an hour">
         {frames.map((frame) => (
           <button
             key={frame.hour}
             type="button"
-            role="option"
-            aria-selected={frame.hour === selected.hour}
+            aria-pressed={frame.hour === selected.hour}
             className={`photo-thumb${frame.hour === selected.hour ? ' is-selected' : ''}${frame.path ? '' : ' is-missing'}`}
             onClick={() => setHour(frame.hour)}
             title={frame.path ? `${hourText(frame.hour)} · ${aiCountText(frame)}` : `${hourText(frame.hour)} · no usable photo`}
@@ -51,6 +52,8 @@ export function PhotoStrip({ frames, initialHour }: { frames: CameraFrame[]; ini
             <span className="thumb-count num">{frame.path && frame.aiMotorcycles != null ? `${frame.aiMotorcycles} moto` : '—'}</span>
           </button>
         ))}
+      </div>
+      <DetectorNote kind="dashboard" />
       </div>
     </div>
   )

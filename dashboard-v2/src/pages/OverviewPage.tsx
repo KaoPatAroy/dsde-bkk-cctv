@@ -2,10 +2,9 @@ import { Camera, ClipboardList, ScanSearch } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
 import { useFindings } from '../data/findings'
-import { cameraSetText, fractionToPercent, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
-import { CRASH_NOTE } from '../lib/wording'
+import { cameraSetText, countRatioText, fractionToPercent, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { atlasPath, validationPath } from '../routes'
-import { AbsentBlock, AiTag, Card, CountUp, ExploreLink, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+import { AbsentBlock, AiTag, Card, CountUp, DetectorNote, ExploreLink, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
 
 export function OverviewPage() {
   const findings = useFindings()
@@ -16,6 +15,7 @@ export function OverviewPage() {
   const day = data?.bands.find((band) => band.band === 'day') ?? null
   const verdict = data?.verdict ?? null
   const ratio = day ? oneInN(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) : null
+  const ratioText = day ? countRatioText(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) : null
   const checkQueue = atlas.data?.queues.find((queue) => queue.id === 'check_camera') ?? null
   const otherQueues = atlas.data?.queues.filter((queue) => queue.id !== 'check_camera') ?? []
   const coverage = data?.coverage ?? null
@@ -54,17 +54,18 @@ export function OverviewPage() {
               <div className="question-step"><span className="step-num">2</span><ScanSearch size={16} aria-hidden="true" /> Validation</div>
               <h2 className="question">Can the AI count?</h2>
               <div className="big-number">
-                {ratio ? <><span className="big-prefix">1 in </span><CountUp id="overview-ratio" value={ratio} decimals={0} /></> : <NotAvailable />}
+                {ratio ? <><span className="big-prefix">1 in </span><CountUp id="overview-ratio" value={ratio} decimals={0} /></> : ratioText === 'none' ? 'None' : <NotAvailable />}
               </div>
-              <p className="big-number-caption">motorcycles found by the AI, daytime count ratio vs a careful human count</p>
+              <p className="big-number-caption">{ratioText === 'none' ? 'The AI found none of the motorcycles people counted (daytime)' : `AI finds ${ratioText ?? 'an unknown share'} motorcycles that people count (daytime)`}</p>
               {day ? (
                 <p className="question-detail">
-                  Motorcycle share: AI {percentText(day.aiMotorcycleSharePercentage)}{day.aiCi95 ? ` (95% range ${rangeText(day.aiCi95)})` : ''} vs people {percentText(day.humanMotorcycleSharePercentage)}{day.humanCi95 ? ` (${rangeText(day.humanCi95)})` : ''}, {day.nCameras ?? day.nFrames} cameras.
+                  Motorcycle share: AI {percentText(day.aiMotorcycleSharePercentage)}{day.aiCi95 ? ` (95% range ${rangeText(day.aiCi95)})` : ''} vs people {percentText(day.humanMotorcycleSharePercentage)}{day.humanCi95 ? ` (${rangeText(day.humanCi95)})` : ''}{day.nCameras != null ? `, ${day.nCameras} cameras` : ''}.
                 </p>
               ) : null}
               {verdict ? <p className="question-detail strong">{verdict.detectorsPassing} of {verdict.detectorsTested} detectors pass the pre-set rule.</p> : null}
               <div className="question-tags"><AiTag compact /></div>
               <MetricClaim />
+              <DetectorNote kind="dashboard" />
               <ExploreLink to={validationPath()}>Explore validation</ExploreLink>
             </Card>
           </li>
@@ -94,7 +95,7 @@ export function OverviewPage() {
 
       {coverage?.union500 && coverage.studyOnly500 ? (
         <p className="context-line">
-          Crash-record coverage: {fractionToPercent(coverage.union500.share)} of {intText(coverage.nRecords)} crash records (MOT 2025–26) lie within 500 m of {cameraSetText(coverage.nCamerasUnion, coverage.nCamerasStudy)}; our {coverage.nCamerasStudy} alone {fractionToPercent(coverage.studyOnly500.share)}. {CRASH_NOTE}
+          Crash-record coverage: {fractionToPercent(coverage.union500.share)} of {intText(coverage.nRecords)} records within 500 m of {cameraSetText(coverage.nCamerasUnion, coverage.nCamerasStudy)}; our {coverage.nCamerasStudy} alone {fractionToPercent(coverage.studyOnly500.share)}. Counts, not risk.
         </p>
       ) : null}
     </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Info } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { CameraIndex } from '../../data/cameras'
 import type { Resource } from '../../data/client'
@@ -29,6 +30,8 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
   const findings = useFindings()
   const [sort, setSort] = useState<SortKey>('usable')
   const usable = findings.data?.usable ?? null
+  // Data-driven: cameras whose health notes report a clock offset.
+  const clockCameras = (findings.data?.cameraHealth ?? []).filter((row) => row.reasons.some((reason) => /clock off/i.test(reason))).length
   const levels = useMemo(() => {
     const counts = { high: 0, medium: 0, low: 0 }
     cameras.list.forEach((camera) => { const level = readinessLevel(camera.usablePercentage); if (level) counts[level] += 1 })
@@ -67,22 +70,25 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
     <div className="stack">
       <PageTitle
         title="Are the photos usable?"
-        sentence={usable ? `${usableText(usable.usablePercentage)} of ${intText(usable.nSlots)} planned 10-minute slots gave a usable photo (${intText(usable.nUsable)} slots), across ${cameras.list.length} cameras.` : 'Usable share not available.'}
+        sentence={`Share of planned photo slots that gave a usable photo, ${cameras.list.length} cameras. A photo slot is one planned 10-minute snapshot.`}
       />
 
       <Card>
         <div className="stat-row">
-          <Stat label="Usable slots, all cameras" value={usable ? <span className="stat-big"><CountUp id="trust-usable" value={usable.usablePercentage} suffix="%" /></span> : 'Not available'} sub={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} slots` : undefined} />
+          <Stat label="Usable photo slots, all cameras" value={usable ? <span className="stat-big"><CountUp id="trust-usable" value={usable.usablePercentage} suffix="%" /></span> : 'Not available'} sub={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} slots` : undefined} />
           <Stat label={<><ReadinessIcon level="high" size={13} /> 95%+ usable</>} value={<span className="num">{levels.high}</span>} sub="cameras" />
           <Stat label={<><ReadinessIcon level="medium" size={13} /> 85–95%</>} value={<span className="num">{levels.medium}</span>} sub="cameras" />
           <Stat label={<><ReadinessIcon level="low" size={13} /> Under 85%</>} value={<span className="num">{levels.low}</span>} sub="cameras · check camera" />
         </div>
+        {clockCameras > 0 ? (
+          <p className="trust-context note"><Info size={14} aria-hidden="true" /><span>{clockCameras} camera{clockCameras === 1 ? '' : 's'}: camera clock setting differs from the file-name time (the reference); see the camera pages.</span></p>
+        ) : null}
       </Card>
 
       <Card>
         <CardHeader
           title="Usable share by district"
-          sub="Dot = pooled usable share of the district's planned slots; bar = range of its cameras. n = cameras."
+          sub="Dot = usable share combined over all the district's planned photo slots; bar = range of its cameras. n = cameras."
           aside={(
             <div className="segmented" role="group" aria-label="Sort districts">
               {(['usable', 'name', 'cameras'] as SortKey[]).map((key) => (
@@ -112,7 +118,7 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
                   <span className="thai">{row.district}</span>
                   <span className="track-n">n = {row.nCameras}</span>
                 </span>
-                <Track domain={DOMAIN} ticks={TICKS} marks={[{ key: 'usable', value: row.usablePercentage ?? 0, range: row.cameraRange, className: 'mark-accent' }]} />
+                <Track domain={DOMAIN} ticks={TICKS} marks={row.usablePercentage == null ? [] : [{ key: 'usable', value: row.usablePercentage, range: row.cameraRange, className: 'mark-accent' }]} />
                 <span className="track-value"><UsableValue percentage={row.usablePercentage} /></span>
               </Link>
             ))}
@@ -122,7 +128,7 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
 
       {quality.data ? (
         <Card>
-          <CardHeader title="Why slots were lost" sub={`All cameras, ${intText(quality.data.planned)} planned slots.`} />
+          <CardHeader title="Why photo slots were lost" sub={`All cameras, ${intText(quality.data.planned)} planned photo slots.`} />
           <LossList counts={quality.data.totals} planned={quality.data.planned} />
           <Note>{MISSING_NOTE}</Note>
         </Card>

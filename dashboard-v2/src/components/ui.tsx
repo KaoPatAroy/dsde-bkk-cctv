@@ -71,11 +71,12 @@ export function LoadingBlock({ label = 'Loading data…', height = 160 }: { labe
   return <div className="loading-block" style={{ minHeight: height }} role="status">{label}</div>
 }
 
-export function AbsentBlock({ what }: { what: string }) {
+export function AbsentBlock({ what, onRetry }: { what: string; onRetry?: () => void }) {
   return (
     <div className="absent-block" role="status">
       <Info size={16} aria-hidden="true" />
-      <span>{what} not computed: the data file is not available.</span>
+      <span>{what}: not available (the data file could not be loaded).</span>
+      {onRetry ? <button type="button" className="clear-chip" onClick={onRetry}>Retry</button> : null}
     </div>
   )
 }

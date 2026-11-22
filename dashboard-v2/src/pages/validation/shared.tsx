@@ -1,8 +1,8 @@
 import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react'
 import type { FindingBand } from '../../data/findings'
 import { parsePassRule, type DetectorMetrics } from '../../data/modelEval'
-import { fractionToPercent, percentText, ppText } from '../../lib/format'
-import { CLASS_LABELS } from '../../lib/wording'
+import { fractionToPercent, percentText, ppText, rangeText } from '../../lib/format'
+import { BAND_LABELS, CLASS_LABELS } from '../../lib/wording'
 import { Track } from '../../components/charts'
 import { NotAvailable } from '../../components/ui'
 
@@ -41,8 +41,8 @@ export function BandTrack({ band, height = 26 }: { band: FindingBand; height?: n
       height={height}
       connect={[band.aiMotorcycleSharePercentage, band.humanMotorcycleSharePercentage]}
       marks={[
-        { key: 'people', value: band.humanMotorcycleSharePercentage, range: band.humanCi95, className: 'mark-people' },
-        { key: 'ai', value: band.aiMotorcycleSharePercentage, range: band.aiCi95, className: 'mark-ai', hollow: true },
+        { key: 'people', value: band.humanMotorcycleSharePercentage, range: band.humanCi95, className: 'mark-people', tip: `${BAND_LABELS[band.band] ?? band.band} · people: ${percentText(band.humanMotorcycleSharePercentage)}${band.humanCi95 ? ` (95% range ${rangeText(band.humanCi95)})` : ''}` },
+        { key: 'ai', value: band.aiMotorcycleSharePercentage, range: band.aiCi95, className: 'mark-ai', hollow: true, tip: `${BAND_LABELS[band.band] ?? band.band} · AI: ${percentText(band.aiMotorcycleSharePercentage)}${band.aiCi95 ? ` (95% range ${rangeText(band.aiCi95)})` : ''}` },
       ]}
     />
   )

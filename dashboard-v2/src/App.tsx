@@ -5,6 +5,7 @@ import { AppDataProvider } from './AppData'
 import { Breadcrumb, HelpDialog, TopBar } from './components/Shell'
 import { DrillTransition } from './components/DrillTransition'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { ChartTipProvider } from './components/ChartTip'
 import { OverviewPage } from './pages/OverviewPage'
 import { TrustSection } from './pages/trust/TrustSection'
 import { ValidationSection } from './pages/validation/ValidationSection'
@@ -34,6 +35,7 @@ export function App() {
   return (
     <MotionConfig reducedMotion="user">
       <AppDataProvider>
+        <ChartTipProvider>
         <a href="#main" className="skip-link" onClick={skipToMain}>Skip to content</a>
         <TopBar onHelp={() => setHelpOpen(true)} />
         <div className="crumb-bar">
@@ -56,6 +58,7 @@ export function App() {
           </ErrorBoundary>
         </main>
         <HelpDialog open={helpOpen} onClose={closeHelp} />
+        </ChartTipProvider>
       </AppDataProvider>
     </MotionConfig>
   )

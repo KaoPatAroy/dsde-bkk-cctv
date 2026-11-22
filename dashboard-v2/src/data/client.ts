@@ -38,7 +38,10 @@ const mapped = new Map<string, unknown>()
  * Load a JSON file once and map it Raw → camel once; remounts get the mapped value synchronously, so
  * drilling back up never flashes a loading state.
  */
-export function useResource<Raw, T>(path: string, mapper: (raw: Raw) => T): Resource<T> {
+export type RetryableResource<T> = Resource<T> & { retry: () => void }
+
+export function useResource<Raw, T>(path: string, mapper: (raw: Raw) => T): RetryableResource<T> {
+  const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<Resource<T>>(() =>
     mapped.has(path) ? { status: 'ready', data: mapped.get(path) as T, error: null } : { status: 'loading', data: null, error: null },
   )
@@ -61,9 +64,14 @@ export function useResource<Raw, T>(path: string, mapper: (raw: Raw) => T): Reso
     return () => { cancelled = true }
     // The mapper is a module-level function per file; the path identifies the resource.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [path])
+  }, [path, attempt])
 
-  return state
+  // A failed fetch is not cached (fetchJsonCached drops it), so a retry asks the server again.
+  const retry = () => {
+    setState({ status: 'loading', data: null, error: null })
+    setAttempt((value) => value + 1)
+  }
+  return { ...state, retry } as RetryableResource<T>
 }
 
 export function finiteOrNull(value: number | null | undefined): number | null {

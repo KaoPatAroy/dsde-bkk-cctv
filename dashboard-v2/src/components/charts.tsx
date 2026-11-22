@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { scaleLinear } from 'd3-scale'
 import { formatPercent } from '../lib/format'
+import { useChartTip } from './ChartTip'
 
 const TWEEN = { type: 'tween', duration: 0.28, ease: [0.2, 0, 0, 1] } as const
 
@@ -39,10 +40,13 @@ export interface TrackMark {
   className: string
   /** Hollow marks (AI) vs filled (people); shape differs as well as colour. */
   hollow?: boolean
+  /** Tooltip + accessible name; makes the mark focusable (shared chart tooltip). */
+  tip?: string
 }
 
 /** One horizontal track with dots and optional 95% whiskers on a fixed domain. */
 export function Track({ domain, ticks, marks, connect, height = 22 }: { domain: [number, number]; ticks: number[]; marks: TrackMark[]; connect?: [number, number]; height?: number }) {
+  const tipProps = useChartTip()
   const pos = useAxis(domain)
   const scale = (value: number) => parseFloat(pos(value))
   return (
@@ -59,7 +63,7 @@ export function Track({ domain, ticks, marks, connect, height = 22 }: { domain: 
         />
       ) : null}
       {marks.map((mark) => (
-        <span key={mark.key} className={`track-mark ${mark.className}`} aria-hidden="true">
+        <span key={mark.key} className={`track-mark ${mark.className}`} aria-hidden={mark.tip ? undefined : true}>
           {mark.range ? (
             <motion.span
               className="track-range"
@@ -73,6 +77,8 @@ export function Track({ domain, ticks, marks, connect, height = 22 }: { domain: 
             initial={false}
             animate={{ left: `${scale(mark.value)}%` }}
             transition={TWEEN}
+            role={mark.tip ? 'img' : undefined}
+            {...(mark.tip ? tipProps(mark.tip) : {})}
           />
         </span>
       ))}

@@ -1,7 +1,7 @@
 // Hub primitives (pattern borrowed from the user's admin hub, not its code): one KPI tile, one panel
 // header, an info tip, a details disclosure and the page header. Every page uses these.
 import { useId, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
 
 export function InfoTip({ text, label = 'More information' }: { text: ReactNode; label?: string }) {
@@ -101,6 +101,40 @@ export function PageHeader({ title, answer, aside }: { title: ReactNode; answer?
       </div>
       {aside ? <div className="page-head-aside">{aside}</div> : null}
     </header>
+  )
+}
+
+/** Sub-view in the URL (?view=): one job per view. Unknown values fall back to the first view. */
+export function useSubView<T extends string>(ids: readonly T[]): [T, (id: T) => void] {
+  const [params, setParams] = useSearchParams()
+  const raw = params.get('view')
+  const current = (ids as readonly string[]).includes(raw ?? '') ? (raw as T) : ids[0]
+  const set = (id: T) => {
+    const next = new URLSearchParams(params)
+    if (id === ids[0]) next.delete('view')
+    else next.set('view', id)
+    setParams(next)
+  }
+  return [current, set]
+}
+
+export function SubNav<T extends string>({ views, current, onChange, label }: { views: ReadonlyArray<{ id: T; label: string }>; current: T; onChange: (id: T) => void; label: string }) {
+  return (
+    <div className="segmented subnav-seg" role="group" aria-label={label}>
+      {views.map((view) => (
+        <button key={view.id} type="button" aria-pressed={view.id === current} onClick={() => onChange(view.id)}>{view.label}</button>
+      ))}
+    </div>
+  )
+}
+
+/** Chart ⇄ table toggle for a card's tools (every chart has a table twin). */
+export function TableToggle({ table, onChange }: { table: boolean; onChange: (table: boolean) => void }) {
+  return (
+    <div className="segmented" role="group" aria-label="Show as">
+      <button type="button" aria-pressed={!table} onClick={() => onChange(false)}>Chart</button>
+      <button type="button" aria-pressed={table} onClick={() => onChange(true)}>Table</button>
+    </div>
   )
 }
 

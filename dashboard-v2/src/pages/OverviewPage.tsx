@@ -1,32 +1,36 @@
-// Overview = quick-view hub: status line, 6 KPI tiles (each a drill link), main day × hour chart with a
-// "Needs attention" list, then three small widgets. No paragraphs; every number comes from the JSON.
-import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+// Overview = quick-view hub in two sub-views (?view=), each one screen at 1440×900:
+//  • At a glance: answer, 6 KPI tiles (each a drill link), usable day × hour grid + "Needs attention".
+//  • Breakdowns: people vs AI by time of day, why slots failed, camera map, data flow.
+import { useMemo, useState, type KeyboardEvent } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
 import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, type GridRow } from '../data/derived'
 import { BAND_ORDER, useFindings } from '../data/findings'
-import { useQuality } from '../data/quality'
-import { cameraSetText, countRatioText, dayText, fractionToPercent, intText, oneInN, percentText, usableText } from '../lib/format'
+import { categoryOf, useQuality } from '../data/quality'
+import { cameraSetText, countRatioText, dayText, fractionToPercent, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
 import { BAND_LABELS, METRIC_CLAIM, queueCountText } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
-import { KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
+import { KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
 import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
-import { categoryOf } from '../data/quality'
+import { useChartTipApi } from '../components/ChartTip'
 import { BandTrack } from './validation/shared'
-import { AiTag, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable } from '../components/ui'
+
+const VIEWS = [{ id: 'glance', label: 'At a glance' }, { id: 'breakdowns', label: 'Breakdowns' }] as const
+type ViewId = (typeof VIEWS)[number]['id']
 
 const FLOW_STEPS = [
-  { id: 'images', label: 'CCTV snapshots' },
-  { id: 'quality', label: 'Quality gate' },
-  { id: 'detect', label: 'Detect' },
-  { id: 'enrich', label: 'Enrich + 7 outside sources' },
-  { id: 'aggregate', label: 'Aggregate' },
-  { id: 'export', label: 'Export (contract JSON)' },
+  { id: 'images', label: 'Camera images' },
+  { id: 'quality', label: 'Quality check' },
+  { id: 'detect', label: 'AI detection' },
+  { id: 'enrich', label: 'Outside datasets joined' },
+  { id: 'aggregate', label: 'Hourly shares' },
+  { id: 'export', label: 'Files for this site' },
   { id: 'overview', label: 'Dashboard views' },
 ]
 
@@ -45,46 +49,114 @@ const SEVERITY_ORDER: Record<Severity, number> = { high: 0, medium: 1, info: 2 }
 const SEVERITY_ICON = { high: OctagonAlert, medium: AlertTriangle, info: Info }
 const SEVERITY_TEXT: Record<Severity, string> = { high: 'High', medium: 'Medium', info: 'Info' }
 
-function heatFill(pct: number | null): string | undefined {
-  if (pct == null || pct < 50) return undefined
-  const t = Math.max(0, Math.min(1, (pct - 50) / 50))
-  return `rgba(37, 99, 235, ${(0.1 + 0.8 * t ** 2).toFixed(3)})`
+/** One measure across ordered steps → one hue (accent) in tonal steps; under half usable = grey hatch. */
+function heatClass(pct: number | null): string {
+  if (pct == null) return 'heat-none'
+  if (pct < 50) return 'heat-low'
+  if (pct < 85) return 'heat-1'
+  if (pct < 95) return 'heat-2'
+  if (pct < 99) return 'heat-3'
+  return 'heat-4'
 }
 
+function cellText(date: string, hour: number, ok: number, planned: number, pct: number | null) {
+  return `${dayText(date, true)} ${String(hour).padStart(2, '0')}:00 · ${planned ? `${usableText(pct)} usable (${ok} of ${planned} slots)` : 'no planned slots'}`
+}
+
+/** Day × hour grid: one tab stop, arrow keys move, Enter opens that day's cameras; the shared tooltip follows. */
 function CityHeat({ grid }: { grid: GridRow[] }) {
+  const navigate = useNavigate()
+  const tip = useChartTipApi()
+  const [active, setActive] = useState<{ row: number; col: number } | null>(null)
+  const cols = grid[0]?.cells.length ?? 0
+  const activate = (row: number, col: number) => {
+    setActive({ row, col })
+    const element = document.getElementById(`city-heat-${row}-${col}`)
+    const cell = grid[row]?.cells[col]
+    if (element && cell) tip.show(cellText(grid[row].date, cell.hour, cell.ok, cell.planned, cell.pct), element)
+  }
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const position = active ?? { row: 0, col: 0 }
+    const moves: Record<string, [number, number]> = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }
+    if (moves[event.key]) {
+      event.preventDefault()
+      const [dr, dc] = active ? moves[event.key] : [0, 0]
+      activate(Math.max(0, Math.min(grid.length - 1, position.row + dr)), Math.max(0, Math.min(cols - 1, position.col + dc)))
+    } else if (event.key === 'Enter' && active) {
+      event.preventDefault()
+      navigate(`/trust?view=cameras&day=${grid[active.row].date}`)
+    }
+  }
   return (
     <div className="city-heat">
       <div className="city-heat-row city-heat-head" aria-hidden="true">
         <span />
         {grid[0]?.cells.map((cell) => <span key={cell.hour} className="city-heat-hour">{String(cell.hour).padStart(2, '0')}</span>)}
       </div>
-      {grid.map((row) => {
-        const ok = row.cells.reduce((sum, cell) => sum + cell.ok, 0)
-        const planned = row.cells.reduce((sum, cell) => sum + cell.planned, 0)
-        return (
-          <div key={row.date} className="city-heat-row">
-            <Link to={`/trust?view=cameras&day=${row.date}`} className="city-heat-day" aria-label={`${dayText(row.date, true)}: ${usableText(planned ? (ok / planned) * 100 : null)} usable. Show cameras for this day`}>
-              {dayText(row.date, true)}
-            </Link>
-            {row.cells.map((cell) => (
-              <Link
-                key={cell.hour}
-                to={`/trust?view=cameras&day=${row.date}`}
-                tabIndex={-1}
-                aria-hidden="true"
-                className={`city-heat-cell${cell.pct != null && cell.pct < 50 ? ' is-low' : ''}${cell.planned === 0 ? ' is-none' : ''}`}
-                style={{ background: heatFill(cell.pct) }}
-                title={`${dayText(row.date)} ${String(cell.hour).padStart(2, '0')}:00 · ${cell.planned ? `${usableText(cell.pct)} usable (${cell.ok} of ${cell.planned} slots)` : 'no planned slots'}`}
-              />
-            ))}
-          </div>
-        )
-      })}
+      <div className="city-heat-body">
+        <div className="city-heat-days">
+          {grid.map((row) => {
+            const ok = row.cells.reduce((sum, cell) => sum + cell.ok, 0)
+            const planned = row.cells.reduce((sum, cell) => sum + cell.planned, 0)
+            return (
+              <Link key={row.date} to={`/trust?view=cameras&day=${row.date}`} className="city-heat-day" aria-label={`${dayText(row.date, true)}: ${usableText(planned ? (ok / planned) * 100 : null)} usable. Show cameras for this day`}>
+                {dayText(row.date, true)}
+              </Link>
+            )
+          })}
+        </div>
+        <div
+          className="city-heat-grid heat-grid"
+          role="grid"
+          tabIndex={0}
+          aria-label="Usable share by day and hour. Arrow keys move, Enter shows that day's cameras."
+          aria-activedescendant={active ? `city-heat-${active.row}-${active.col}` : undefined}
+          onKeyDown={onKeyDown}
+          onFocus={() => { if (!active) activate(0, 0) }}
+          onBlur={() => tip.hide()}
+          onMouseLeave={() => { setActive(null); tip.hide() }}
+        >
+          {grid.map((row, rowIndex) => (
+            <div key={row.date} role="row" className="city-heat-cells">
+              {row.cells.map((cell, colIndex) => (
+                <span
+                  key={cell.hour}
+                  id={`city-heat-${rowIndex}-${colIndex}`}
+                  role="gridcell"
+                  aria-label={cellText(row.date, cell.hour, cell.ok, cell.planned, cell.pct)}
+                  className={`city-heat-cell ${heatClass(cell.planned ? cell.pct : null)}${active && (active.row !== rowIndex || active.col !== colIndex) ? ' is-faded' : ''}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
+                  onMouseEnter={() => activate(rowIndex, colIndex)}
+                  onClick={() => navigate(`/trust?view=cameras&day=${row.date}`)}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function CityHeatTable({ grid }: { grid: GridRow[] }) {
+  return (
+    <div className="pane-scroll">
+      <table className="tbl tbl-compact">
+        <thead><tr><th scope="col">Day</th>{grid[0]?.cells.map((cell) => <th key={cell.hour} scope="col" className="t-num">{String(cell.hour).padStart(2, '0')}</th>)}</tr></thead>
+        <tbody>
+          {grid.map((row) => (
+            <tr key={row.date}>
+              <th scope="row">{dayText(row.date)}</th>
+              {row.cells.map((cell) => <td key={cell.hour} className="t-num">{cell.planned ? percentText(cell.pct, 0) : '—'}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   )
 }
 
 export function OverviewPage() {
+  const [view, setView] = useSubView<ViewId>(VIEWS.map((item) => item.id))
   const findings = useFindings()
   const atlas = useAtlas()
   const quality = useQuality()
@@ -98,6 +170,8 @@ export function OverviewPage() {
   const coverage = data?.coverage ?? null
   const queues = atlas.data?.queues ?? []
   const levels = cameras ? levelCounts(cameras.list) : null
+  const [heatTable, setHeatTable] = useState(false)
+  const [bandTable, setBandTable] = useState(false)
 
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
   const grid = useMemo(() => (quality.data ? cityHourGrid(quality.data) : []), [quality.data])
@@ -105,21 +179,30 @@ export function OverviewPage() {
   const worstDay = daily.reduce<typeof daily[number] | null>((worst, item) => (item.pct != null && (worst?.pct == null || item.pct < worst.pct) ? item : worst), null)
   const lost = quality.data ? lostStatusCounts(quality.data.totals) : []
 
+  // "Needs attention" only says all clear when every input it checks has loaded (missing is never calm).
+  const inputs = [
+    { name: 'cameras.json', status: cameras ? 'ready' : 'loading' },
+    { name: 'findings.json', status: findings.status },
+    { name: 'frame_quality.json', status: quality.status },
+    { name: 'atlas.json', status: atlas.status },
+  ]
+  const inputsLoading = inputs.some((input) => input.status === 'loading')
+  const inputsMissing = inputs.filter((input) => input.status === 'absent').map((input) => input.name)
+
   const attention: AttentionItem[] = useMemo(() => {
     const items: AttentionItem[] = []
     if (cameras) {
       const low = cameras.list.filter((camera) => readinessLevel(camera.usablePercentage) === 'low').sort((a, b) => a.usablePercentage - b.usablePercentage)
       if (low.length) items.push({ key: 'low', severity: 'high', title: 'Cameras under 85% usable', count: low.length, to: '/trust?view=cameras&level=low', chips: low.map((camera) => ({ label: `${cameraLabel(camera.cameraId)} ${usableText(camera.usablePercentage)}`, to: cameraPath(cameras, camera.cameraId) })) })
     }
-    const health = data?.cameraHealth ?? []
-    // Frozen for hours = the atlas check_camera items with reason code 'frozen' (not every camera with a few frozen slots).
+    // Frozen for hours = the atlas check_camera items with reason code 'frozen'.
     const frozen = (queues.find((queue) => queue.id === 'check_camera')?.items ?? []).filter((item) => item.reasons.some((reason) => reason.code === 'frozen'))
     if (frozen.length) items.push({ key: 'frozen', severity: 'high', title: `Frozen image for hours (${frozen.length} camera${frozen.length === 1 ? '' : 's'})`, count: frozen.length, to: `${atlasPath('check_camera')}&reason=frozen`, chips: frozen.map((item) => ({ label: cameraLabel(item.id), to: atlasPath('check_camera', item.id) })) })
     if (worstDay?.pct != null) {
       const run = runs.find((item) => item.date === worstDay.date)
       items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}` }] })
     }
-    const clock = healthMatches(health, /clock off/i)
+    const clock = healthMatches(data?.cameraHealth ?? [], /clock off/i)
     if (clock.length) items.push({ key: 'clock', severity: 'medium', title: 'Camera clock setting differs', count: clock.length, to: atlasPath('check_camera'), chips: clock.map((row) => ({ label: cameraLabel(row.cameraId), to: cameraPath(cameras, row.cameraId) })) })
     const gap = queues.find((queue) => queue.id === 'data_gap')
     if (gap?.items.length) items.push({ key: 'gap', severity: 'info', title: 'Districts with a data gap', count: gap.items.length, to: atlasPath('data_gap'), chips: gap.items.map((item) => ({ label: item.name, to: atlasPath('data_gap', item.id) })) })
@@ -131,158 +214,203 @@ export function OverviewPage() {
     return { id: camera.cameraId, latitude: camera.latitude, longitude: camera.longitude, tone: level ?? 'neutral', label: `${cameraLabel(camera.cameraId)} · ${usableText(camera.usablePercentage)} usable${level ? ` (${READINESS_LABELS[level]})` : ''}` }
   }), [cameras])
 
-  const queueParts = queues.map((queue, index) => ({ key: queue.id, value: queue.items.length, className: `q-${index}`, label: `${queue.title}: ${queue.items.length}` }))
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
+  const navigate = useNavigate()
 
   return (
-    <div className="hub hub-overview">
-      <PageHeader
-        title="Can Bangkok’s free CCTV snapshots count who uses the streets?"
-        answer={[
-          usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
-          verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${ratioText && ratioText !== 'none' ? `, finds ${ratioText} motorcycles` : ''}` : null,
-          queues.length ? `Next: ${queues.map((queue) => queueCountText(queue.id, queue.items.length, queue.title)).join(', ')}` : null,
-        ].filter(Boolean).join(' · ')}
-      />
-      <p className="status-line">
-        {meta ? <>Data week {dayText(meta.dateStart)}–{dayText(meta.dateEnd)} {meta.dateStart.slice(0, 4)}</> : null}
-        <span>· {cameras?.list.length ?? '…'} cameras</span>
-        <span>· static snapshot</span>
-        {meta ? <span>· contract {meta.contractVersion}</span> : null}
-        <AiTag compact />
-      </p>
-
-      {findings.status === 'loading' ? <LoadingBlock height={90} /> : null}
-
-      <KpiStrip cols={6}>
-        <KpiTile
-          label="Usable slots"
-          value={usable ? usableText(usable.usablePercentage) : <NotAvailable />}
-          meta={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} planned` : undefined}
-          spark={daily.length ? <Spark values={daily.map((item) => item.pct)} domain={[80, 100]} labels={daily.map((item) => `${dayText(item.date)} ${usableText(item.pct)}`)} highlight={worstDay ? daily.indexOf(worstDay) : undefined} /> : null}
-          to="/trust"
-          tip="Share of planned 10-minute snapshots that gave a usable photo. Bars: each day of the week."
+    <div className="fit-page hub-overview">
+      <div className="fit-head">
+        <PageHeader
+          title="Can Bangkok’s free CCTV snapshots count who uses the streets?"
+          answer={[
+            usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
+            verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${ratioText && ratioText !== 'none' ? `, finds ${ratioText} motorcycles` : ''}` : null,
+            queues.length ? `Next: ${queues.map((queue) => queueCountText(queue.id, queue.items.length, queue.title)).join(', ')}` : null,
+          ].filter(Boolean).join(' · ') || ' '}
+          aside={<AiTag />}
         />
-        <KpiTile
-          label="Cameras by level"
-          value={levels ? <>{levels.high}<span className="kpi-slash"> / </span>{levels.medium}<span className="kpi-slash"> / </span>{levels.low}</> : <NotAvailable />}
-          meta="95%+ · 85–95% · under 85%"
-          spark={levels ? <MiniStack height={12} parts={[{ key: 'h', value: levels.high, className: 'level-bg-high' }, { key: 'm', value: levels.medium, className: 'level-bg-medium' }, { key: 'l', value: levels.low, className: 'level-bg-low' }]} /> : null}
-          to="/trust?view=cameras&level=low"
-          ariaLabel="Cameras by usable level; open the cameras under 85%"
-        />
-        <KpiTile
-          label="AI finds (day)"
-          value={ratio ? `1 in ${ratio}` : ratioText === 'none' ? 'None' : <NotAvailable />}
-          meta={day ? `motorcycles · people ${percentText(day.humanMotorcycleSharePercentage)} vs AI ${percentText(day.aiMotorcycleSharePercentage)}` : undefined}
-          spark={day ? <MiniDumbbell people={day.humanMotorcycleSharePercentage} ai={day.aiMotorcycleSharePercentage} /> : null}
-          to={validationPath('day')}
-          flag={<AiTag compact />}
-          tone="bad"
-          sub={<span className="kpi-claim">{METRIC_CLAIM}</span>}
-        />
-        <KpiTile
-          label="Detectors passing"
-          value={verdict ? <>{verdict.detectorsPassing}<span className="kpi-slash"> of </span>{verdict.detectorsTested}</> : <NotAvailable />}
-          meta="pre-set accuracy rule"
-          spark={verdict ? <DotRow n={verdict.detectorsTested} filled={verdict.detectorsPassing} /> : null}
-          to={validationPath()}
-          tone={verdict && verdict.detectorsPassing === 0 ? 'bad' : undefined}
-        />
-        <KpiTile
-          label="Crash-record coverage"
-          value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : <NotAvailable />}
-          meta={coverage?.studyOnly500 ? `within 500 m · ours ${fractionToPercent(coverage.studyOnly500.share)}` : undefined}
-          sub={cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? undefined}
-          spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
-          to="/trust"
-          tip={`${intText(coverage?.nRecords ?? null)} crash records (MOT 2025–26). Counts, not risk.`}
-        />
-        <KpiTile
-          label="Atlas actions"
-          value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}{queue.items.length}</span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
-          meta="check · count by hand · data gap"
-          spark={queues.length ? <MiniStack height={12} parts={queueParts} /> : null}
-          to={atlas.status === 'ready' ? '/atlas' : undefined}
-        />
-      </KpiStrip>
-
-      <div className="grid12">
-        <Panel className="c-8" title="Usable share by day and hour, all cameras" sub="Darker = more slots usable; hatched = under half usable. Click a day for its cameras." to="/trust" toLabel="Open Trust">
-          {quality.status === 'loading' ? <LoadingBlock height={220} label="Loading slot data…" /> : null}
-          {grid.length ? <CityHeat grid={grid} /> : null}
-          {runs.length ? (
-            <p className="panel-foot">
-              {runs.map((run) => `${dayText(run.date)} ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h: ${usableText(run.pct)} usable`).join(' · ')} (under half of all planned slots)
-            </p>
-          ) : null}
-        </Panel>
-
-        <Panel className="c-4" title="Needs attention" sub="Most severe first">
-          {attention.length === 0 ? <p className="all-clear">All clear: nothing flagged in this data.</p> : (
-            <ul className="attention">
-              {attention.map((item) => {
-                const Icon = SEVERITY_ICON[item.severity]
-                return (
-                  <li key={item.key} className={`att att-${item.severity}`}>
-                    <div className="att-head">
-                      <Icon size={14} className="att-icon" aria-label={SEVERITY_TEXT[item.severity]} />
-                      <Link to={item.to} className="att-title">{item.title}</Link>
-                      <span className="att-count num">{intText(item.count)}</span>
-                    </div>
-                    <div className="att-chips">
-                      {item.chips.slice(0, 4).map((chip) => <Link key={chip.label} to={chip.to} className="chip chip-link">{chip.label}</Link>)}
-                      {item.chips.length > 4 ? <Link to={item.to} className="chip chip-more">+{item.chips.length - 4}</Link> : null}
-                    </div>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </Panel>
-
-        <Panel className="c-5" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles" to={validationPath()} toLabel="Open Validation" tools={<AiTag compact />}>
-          <div className="mini-bands">
-            {bands.map((band) => (
-              <Link key={band.band} to={validationPath(band.band)} className="mini-band">
-                <span className="mini-band-label">{BAND_LABELS[band.band]}</span>
-                <BandTrack band={band} height={20} />
-                <span className="mini-band-value num">{percentText(band.humanMotorcycleSharePercentage)} · {percentText(band.aiMotorcycleSharePercentage)}</span>
-              </Link>
-            ))}
-          </div>
-          <p className="panel-foot"><span className="legend-mark mark-people" aria-hidden="true" /> people · <span className="legend-mark mark-ai hollow" aria-hidden="true" /> AI</p>
-          <MetricClaim />
-        </Panel>
-
-        <Panel className="c-3" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} to="/trust" toLabel="Open Trust">
-          {lost.length ? (
-            <>
-              <MiniStack height={14} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
-              <ul className="lost-legend">
-                {lost.map((item) => (
-                  <li key={item.status}><span className={`cat-swatch cat-${categoryOf(item.status)}`} aria-hidden="true" /><span>{item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</span><span className="num">{intText(item.n)}</span></li>
-                ))}
-              </ul>
-            </>
-          ) : quality.status === 'loading' ? <LoadingBlock height={120} /> : <NotAvailable />}
-        </Panel>
-
-        <Panel className="c-4" title="Cameras by usable level" sub="Click a dot for its camera" to="/trust" toLabel="Open Trust">
-          <MapView points={points} focusIds={[]} onSelect={(id) => window.location.assign(`#${cameraPath(cameras, id)}`)} ariaLabel={`Map of the ${cameras?.list.length ?? ""} cameras by usable level`} height={210} />
-        </Panel>
-
-        <Panel className="c-12" title="Data flow" sub="From the camera images and 7 outside datasets. Click a step." to="/pipeline" toLabel="Open the pipeline">
-          <nav className="flow-strip" aria-label="Pipeline steps">
-            {FLOW_STEPS.map((step, index) => (
-              <span key={step.id} className="flow-step">
-                {index > 0 ? <ChevronRight size={14} className="flow-sep" aria-hidden="true" /> : null}
-                <Link to={`/pipeline/${step.id}`} className="flow-chip">{step.label}</Link>
-              </span>
-            ))}
-          </nav>
-        </Panel>
+        <div className="subnav">
+          <SubNav views={VIEWS} current={view} onChange={setView} label="Overview view" />
+          <p className="status-line">
+            {meta ? <>Data week {dayText(meta.dateStart)}–{dayText(meta.dateEnd)} {meta.dateStart.slice(0, 4)}</> : null}
+            {cameras ? <span>· {cameras.list.length} cameras</span> : null}
+            <span>· fixed snapshot, not live</span>
+          </p>
+        </div>
       </div>
+
+      {view === 'glance' ? (
+        <>
+          {findings.status === 'absent' ? <AbsentBlock what="Headline numbers (findings.json)" onRetry={findings.retry} /> : null}
+          <KpiStrip cols={6}>
+            <KpiTile
+              label="Usable slots"
+              value={usable ? usableText(usable.usablePercentage) : findings.status === 'loading' ? '…' : <NotAvailable />}
+              meta={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} planned` : undefined}
+              spark={daily.length ? <Spark values={daily.map((item) => item.pct)} domain={[80, 100]} labels={daily.map((item) => `${dayText(item.date)} ${usableText(item.pct)}`)} highlight={worstDay ? daily.indexOf(worstDay) : undefined} /> : null}
+              to="/trust"
+              tip="Share of planned 10-minute snapshots that gave a usable photo. Bars: each day of the week."
+            />
+            <KpiTile
+              label="Cameras by level"
+              value={levels ? <>{levels.high}<span className="kpi-slash"> / </span>{levels.medium}<span className="kpi-slash"> / </span>{levels.low}</> : '…'}
+              meta="95%+ · 85–95% · under 85%"
+              spark={levels ? <MiniStack height={12} parts={[{ key: 'h', value: levels.high, className: 'level-bg-high' }, { key: 'm', value: levels.medium, className: 'level-bg-medium' }, { key: 'l', value: levels.low, className: 'level-bg-low' }]} /> : null}
+              to="/trust?view=cameras&level=low"
+              ariaLabel="Cameras by usable level; open the cameras under 85%"
+            />
+            <KpiTile
+              label="AI finds (day)"
+              value={ratio ? `1 in ${ratio}` : ratioText === 'none' ? 'None' : findings.status === 'loading' ? '…' : <NotAvailable />}
+              meta={day ? `motorcycles · people ${percentText(day.humanMotorcycleSharePercentage)} vs AI ${percentText(day.aiMotorcycleSharePercentage)}` : undefined}
+              sub={day ? <span className="kpi-claim">{METRIC_CLAIM}</span> : undefined}
+              spark={day ? <MiniDumbbell people={day.humanMotorcycleSharePercentage} ai={day.aiMotorcycleSharePercentage} /> : null}
+              to={validationPath('day')}
+              flag={<AiTag compact />}
+            />
+            <KpiTile
+              label="Detectors passing"
+              value={verdict ? <>{verdict.detectorsPassing}<span className="kpi-slash"> of </span>{verdict.detectorsTested}</> : findings.status === 'loading' ? '…' : <NotAvailable />}
+              meta="pre-set accuracy rule"
+              spark={verdict ? <DotRow n={verdict.detectorsTested} filled={verdict.detectorsPassing} /> : null}
+              to={validationPath()}
+              tone={verdict && verdict.detectorsPassing === 0 ? 'bad' : undefined}
+            />
+            <KpiTile
+              label="Crash-record coverage"
+              value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : findings.status === 'loading' ? '…' : <NotAvailable />}
+              meta={coverage?.studyOnly500 ? `within 500 m · ours ${fractionToPercent(coverage.studyOnly500.share)}` : undefined}
+              sub={cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? undefined}
+              spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
+              to="/atlas?queue=data_gap"
+              tip={`${intText(coverage?.nRecords ?? null)} crash records (MOT 2025–26) within 500 m of the camera set. Counts, not risk.`}
+            />
+            <KpiTile
+              label="Atlas actions"
+              value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}{queue.items.length}</span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
+              meta="check · count by hand · data gap"
+              to={atlas.status === 'ready' ? '/atlas' : undefined}
+            />
+          </KpiStrip>
+
+          <div className="grid12 fit-grow">
+            <Panel
+              className="c-8 pane-card"
+              title="Usable share by day and hour, all cameras"
+              sub="Darker = more slots usable; hatched = under half usable. Arrow keys or hover for values; click a day for its cameras."
+              tools={<TableToggle table={heatTable} onChange={setHeatTable} />}
+            >
+              {quality.status === 'loading' ? <LoadingBlock height={200} label="Loading slot data…" /> : null}
+              {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
+              {grid.length ? (heatTable ? <CityHeatTable grid={grid} /> : <CityHeat grid={grid} />) : null}
+              {runs.length ? (
+                <p className="panel-foot">
+                  {runs.map((run) => `${dayText(run.date)} ${String(run.firstHour).padStart(2, '0')}–${String(run.lastHour + 1).padStart(2, '0')}h: ${usableText(run.pct)} usable`).join(' · ')} (under half of all planned slots)
+                </p>
+              ) : null}
+            </Panel>
+
+            <Panel className="c-4 pane-card" title="Needs attention" sub="Most severe first">
+              <div className="pane-scroll">
+                {inputsLoading ? <LoadingBlock height={120} label="Checking…" /> : null}
+                {!inputsLoading && attention.length === 0 && inputsMissing.length === 0 ? <p className="all-clear">All clear: nothing flagged in this data.</p> : null}
+                {!inputsLoading && attention.length > 0 ? (
+                  <ul className="attention">
+                    {attention.map((item) => {
+                      const Icon = SEVERITY_ICON[item.severity]
+                      return (
+                        <li key={item.key} className={`att att-${item.severity}`}>
+                          <div className="att-head">
+                            <Icon size={14} className="att-icon" aria-hidden="true" />
+                            <span className="att-sev">{SEVERITY_TEXT[item.severity]}</span>
+                            <Link to={item.to} className="att-title">{item.title}</Link>
+                            <span className="att-count num">{intText(item.count)}</span>
+                          </div>
+                          <div className="att-chips">
+                            {item.chips.slice(0, 4).map((chip) => <Link key={chip.label} to={chip.to} className="chip chip-link">{chip.label}</Link>)}
+                            {item.chips.length > 4 ? <Link to={item.to} className="chip chip-more" aria-label={`${item.chips.length - 4} more: open the full list`}>+{item.chips.length - 4} more</Link> : null}
+                          </div>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : null}
+                {!inputsLoading && inputsMissing.length > 0 ? <p className="note"><Info size={14} aria-hidden="true" /><span>Not checked: {inputsMissing.join(', ')} could not be loaded.</span></p> : null}
+              </div>
+            </Panel>
+          </div>
+        </>
+      ) : (
+        <div className="grid12 fit-grow breakdowns">
+          <Panel className="c-5 pane-card" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles · click a band" to={validationPath()} toLabel="Open Validation" tools={<><AiTag compact /><TableToggle table={bandTable} onChange={setBandTable} /></>}>
+            {findings.status === 'absent' ? <AbsentBlock what="People vs AI (findings.json)" onRetry={findings.retry} /> : null}
+            {bandTable ? (
+              <table className="tbl tbl-compact">
+                <thead><tr><th scope="col">Band</th><th scope="col" className="t-num">People</th><th scope="col" className="t-num">AI</th><th scope="col" className="t-num">Cameras</th></tr></thead>
+                <tbody>
+                  {bands.map((band) => (
+                    <tr key={band.band} onClick={() => navigate(validationPath(band.band))}>
+                      <th scope="row"><Link to={validationPath(band.band)}>{BAND_LABELS[band.band]}</Link></th>
+                      <td className="t-num">{percentText(band.humanMotorcycleSharePercentage)}{band.humanCi95 ? ` (${rangeText(band.humanCi95)})` : ''}</td>
+                      <td className="t-num">{percentText(band.aiMotorcycleSharePercentage)}{band.aiCi95 ? ` (${rangeText(band.aiCi95)})` : ''}</td>
+                      <td className="t-num">{band.nCameras ?? <NotAvailable />}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : (
+              <div className="mini-bands track-list">
+                {bands.map((band) => (
+                  <div key={band.band} className="mini-band track-row">
+                    <Link to={validationPath(band.band)} className="mini-band-label">{BAND_LABELS[band.band]}</Link>
+                    <BandTrack band={band} height={20} />
+                    <span className="mini-band-value num">{percentText(band.humanMotorcycleSharePercentage)} · {percentText(band.aiMotorcycleSharePercentage)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="panel-foot"><span className="legend-mark mark-people" aria-hidden="true" /> people · <span className="legend-mark mark-ai hollow" aria-hidden="true" /> AI · bars = 95% range</p>
+            <MetricClaim />
+          </Panel>
+
+          <Panel className="c-3 pane-card" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} to="/trust" toLabel="Open Trust">
+            {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
+            {lost.length ? (
+              <>
+                <MiniStack height={14} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
+                <table className="tbl tbl-compact lost-table">
+                  <thead><tr><th scope="col">Reason</th><th scope="col" className="t-num">Slots</th></tr></thead>
+                  <tbody>
+                    {lost.map((item) => (
+                      <tr key={item.status}>
+                        <th scope="row"><span className={`cat-swatch cat-${categoryOf(item.status)}`} aria-hidden="true" /> {item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</th>
+                        <td className="t-num">{intText(item.n)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
+            ) : quality.status === 'loading' ? <LoadingBlock height={120} /> : null}
+          </Panel>
+
+          <Panel className="c-4 pane-card" title="Cameras by usable level" sub="Click a dot for its camera" tools={<Link to="/trust?view=cameras" className="clear-chip">Table</Link>} to="/trust" toLabel="Open Trust">
+            <div className="fit-map">
+              <MapView points={points} focusIds={[]} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
+            </div>
+          </Panel>
+
+          <Panel className="c-12" title="Data flow" sub="From the camera images and 7 outside datasets. Click a step." to="/pipeline" toLabel="Open the pipeline">
+            <nav className="flow-strip" aria-label="Pipeline steps">
+              {FLOW_STEPS.map((step, index) => (
+                <span key={step.id} className="flow-step">
+                  {index > 0 ? <ChevronRight size={14} className="flow-sep" aria-hidden="true" /> : null}
+                  <Link to={`/pipeline/${step.id}`} className="flow-chip">{step.label}</Link>
+                </span>
+              ))}
+            </nav>
+          </Panel>
+        </div>
+      )}
     </div>
   )
 }

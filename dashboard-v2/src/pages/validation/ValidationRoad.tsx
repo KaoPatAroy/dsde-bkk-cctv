@@ -3,12 +3,13 @@ import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
 import { roadClassLabel } from '../../lib/wording'
 import { Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, PageTitle } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, } from '../../components/ui'
+import { PageHeader } from '../../components/hub'
 
 const DOMAIN: [number, number] = [0, 10]
 const TICKS = [0, 2, 4, 6, 8, 10]
 
-function ofTen(ratio: number) {
+export function ofTen(ratio: number) {
   return Math.round(ratio * 10)
 }
 
@@ -18,7 +19,7 @@ function groupLabel(row: AiMissGroup) {
   return row.group
 }
 
-function MissRows({ rows }: { rows: AiMissGroup[] }) {
+export function MissRows({ rows }: { rows: AiMissGroup[] }) {
   const sorted = [...rows].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))
   return (
     <div className="track-list">
@@ -60,9 +61,9 @@ export function ValidationRoad() {
 
   return (
     <div className="stack">
-      <PageTitle
+      <PageHeader
         title="Where does the AI miss? (day frames)"
-        sentence={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras).` : 'Not computed in this data.'}
+        answer={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras).` : 'Not computed in this data.'}
         aside={<ExploratoryBadge />}
       />
       {rows.length === 0 ? <Card><p className="muted">Not available: this breakdown was not computed.</p></Card> : null}

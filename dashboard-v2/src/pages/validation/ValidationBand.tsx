@@ -6,7 +6,8 @@ import { countRatioText, oneInN, percentText, rangeText } from '../../lib/format
 import { BAND_LABELS } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, CountUp, DetectorNote, LoadingBlock, MetricClaim, NotAvailable, Note, PageTitle, Stat } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, CountUp, DetectorNote, LoadingBlock, MetricClaim, NotAvailable, Note, Stat } from '../../components/ui'
+import { PageHeader } from '../../components/hub'
 import { BandTrack, ClassTable, ClassTableNotes, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 
 export function ValidationBand({ band: bandName }: { band: string }) {
@@ -32,7 +33,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
   if (!band) {
     return (
       <div className="stack">
-        <PageTitle title={title} sentence="Not available in this data." aside={switcher} />
+        <PageHeader title={title} answer="Not available in this data." aside={switcher} />
       </div>
     )
   }
@@ -43,9 +44,9 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
   return (
     <div className="stack">
-      <PageTitle
+      <PageHeader
         title={title}
-        sentence={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
+        answer={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
           ? <>{`People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, `}{camerasText}.</>
           : `${band.nFrames} frames.`}
         aside={switcher}

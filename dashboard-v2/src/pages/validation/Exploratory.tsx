@@ -10,14 +10,15 @@ import { fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, PageTitle } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, } from '../../components/ui'
+import { PageHeader } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
     <div className="stack">
-      <PageTitle
+      <PageHeader
         title="Exploratory views"
-        sentence="What the AI's counts would suggest. The AI failed the human check, so read these as AI output, not measured fact."
+        answer="What the AI says about street types, rain hours and road classes. The AI failed the human check: not measured fact."
         aside={<ExploratoryBadge />}
       />
       <nav className="tabs" aria-label="Exploratory views">

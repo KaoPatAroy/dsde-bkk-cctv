@@ -576,6 +576,8 @@ a.kpi-open:hover { text-decoration: none; }
   .fit-split > * { min-height: 0; }
 }
 .fit-head { display: flex; flex-direction: column; gap: 10px; }
+.stack-tight { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.details-body h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* Atlas */
 .atlas-split { grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); }
 .atlas-right { gap: 10px; }

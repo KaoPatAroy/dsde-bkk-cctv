@@ -1,7 +1,27 @@
 export type CameraStatus = 'active' | 'review'
 
+// One set of usable-photo levels for every page (Map, Trust, Camera). Values are % of planned 10-min slots
+// that gave a usable photo (passed the quality check).
 export const AI_READY_REVIEW_THRESHOLD = 85
 export const AI_READY_HIGH_THRESHOLD = 95
+
+export type ReadinessLevel = 'high' | 'medium' | 'low'
+
+export const READINESS_COLORS: Record<ReadinessLevel, string> = { high: '#8bd936', medium: '#f1b84b', low: '#ef6548' }
+
+export const READINESS_LABELS: Record<ReadinessLevel, string> = {
+  high: `${AI_READY_HIGH_THRESHOLD}%+ usable`,
+  medium: `${AI_READY_REVIEW_THRESHOLD}–${AI_READY_HIGH_THRESHOLD}% usable`,
+  low: `Under ${AI_READY_REVIEW_THRESHOLD}% usable · check camera`,
+}
+
+/** `percentage` is 0–100. null = no data (never treated as 0). */
+export function readinessLevel(percentage: number | null | undefined): ReadinessLevel | null {
+  if (percentage == null || !Number.isFinite(percentage)) return null
+  if (percentage >= AI_READY_HIGH_THRESHOLD) return 'high'
+  if (percentage >= AI_READY_REVIEW_THRESHOLD) return 'medium'
+  return 'low'
+}
 
 export interface StreetTypeDefinition {
   streetType: string

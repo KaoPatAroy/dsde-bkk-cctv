@@ -11,12 +11,13 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { FeatureCollection, Point } from 'geojson'
 import type { CoveragePoints } from '../hooks/useCoveragePoints'
 import { bkkVisionStyle } from '../map/bkkVisionStyle'
-import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, type Camera, type StreetTypeDefinition } from '../types'
+import { AI_READY_HIGH_THRESHOLD, AI_READY_REVIEW_THRESHOLD, READINESS_COLORS, type Camera, type StreetTypeDefinition } from '../types'
 
 setWorkerUrl(workerUrl)
 
 export type BangkokMapMode = 'network' | 'coverage' | 'districts'
-export type CameraColorMode = 'status' | 'streetType' | 'aiReady' | 'motorcycle'
+/** 'status' and 'aiReady' both colour by the shared usable-photo levels (types.ts); 'neutral' = one colour, no meaning. */
+export type CameraColorMode = 'status' | 'streetType' | 'aiReady' | 'motorcycle' | 'neutral'
 
 interface BangkokVectorMapProps {
   cameras: Camera[]
@@ -27,6 +28,8 @@ interface BangkokVectorMapProps {
   coveragePoints?: CoveragePoints | null
   streetTypes: StreetTypeDefinition[]
   selectedCameraId: string | null
+  /** Extra camera drawn with the selection ring (e.g. a hovered list row); never moves the map. */
+  highlightCameraId?: string | null
   onSelectCamera: (camera: Camera) => void
   focusOnSelection?: boolean
   focusRequest?: number
@@ -47,13 +50,14 @@ function cameraColorExpression(mode: CameraColorMode, streetTypes: StreetTypeDef
     if (!streetTypes.length) return '#899795'
     return ['match', ['get', 'streetType'], ...streetTypes.flatMap((item) => [item.streetType, item.color]), '#899795']
   }
-  if (mode === 'aiReady') {
-    return ['step', ['get', 'aiReadyPercentage'], '#ef6548', AI_READY_REVIEW_THRESHOLD, '#f1b84b', AI_READY_HIGH_THRESHOLD, '#8bd936']
+  if (mode === 'neutral') return '#8fb8d8'
+  if (mode === 'aiReady' || mode === 'status') {
+    return ['step', ['get', 'aiReadyPercentage'], READINESS_COLORS.low, AI_READY_REVIEW_THRESHOLD, READINESS_COLORS.medium, AI_READY_HIGH_THRESHOLD, READINESS_COLORS.high]
   }
   if (mode === 'motorcycle') {
     return ['case', ['==', ['get', 'motorcycleShare'], null], '#899795', ['interpolate', ['linear'], ['get', 'motorcycleShare'], 0, '#57c7ef', 20, '#f5c451', 45, '#ef6548']]
   }
-  return ['match', ['get', 'status'], 'review', '#f1a93b', '#8bd936']
+  return '#8fb8d8'
 }
 
 function toRainGeoJson(cameras: Camera[]): FeatureCollection<Point, { intensity: number; rainyHours: number }> {
@@ -119,8 +123,8 @@ function toCameraGeoJson(cameras: Camera[]): FeatureCollection<Point, CameraProp
   }
 }
 
-function toSelectedCameraGeoJson(cameras: Camera[], selectedCameraId: string | null): FeatureCollection<Point, CameraProperties> {
-  return toCameraGeoJson(cameras.filter((camera) => camera.cameraId === selectedCameraId))
+function toSelectedCameraGeoJson(cameras: Camera[], selectedCameraId: string | null, highlightCameraId: string | null = null): FeatureCollection<Point, CameraProperties> {
+  return toCameraGeoJson(cameras.filter((camera) => camera.cameraId === selectedCameraId || camera.cameraId === highlightCameraId))
 }
 
 function readCameraId(feature: MapGeoJSONFeature | undefined) {
@@ -199,7 +203,7 @@ function createClusterCameraIcon() {
   return context.getImageData(0, 0, canvas.width, canvas.height)
 }
 
-export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, coveragePoints = null, streetTypes, selectedCameraId, onSelectCamera, focusOnSelection = false, focusRequest = 0 }: BangkokVectorMapProps) {
+export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccidents, coveragePoints = null, streetTypes, selectedCameraId, highlightCameraId = null, onSelectCamera, focusOnSelection = false, focusRequest = 0 }: BangkokVectorMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const camerasRef = useRef(cameras)
@@ -506,7 +510,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
       const metrics = document.createElement('small')
       title.textContent = `CAM-${camera.cameraId}`
       location.textContent = camera.location
-      metrics.textContent = `AI-ready slots ${camera.aiReadyPercentage}% · Visible motorcycle share ${camera.motorcycleShare == null ? 'No data' : `${camera.motorcycleShare}%`}`
+      metrics.textContent = `Usable photos ${camera.aiReadyPercentage}% of planned slots · AI motorcycle share ${camera.motorcycleShare == null ? 'not available' : `${camera.motorcycleShare}% (AI output, not validated)`}`
       content.append(title, location, metrics)
       hoverPopup.setLngLat([coordinates[0], coordinates[1]]).setDOMContent(content).addTo(map)
     })
@@ -557,8 +561,8 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
     const map = mapRef.current
     if (!map || !map.isStyleLoaded()) return
     const selectedSource = map.getSource('selected-camera-point') as GeoJSONSource | undefined
-    selectedSource?.setData(toSelectedCameraGeoJson(cameras, selectedCameraId))
-  }, [cameras, selectedCameraId])
+    selectedSource?.setData(toSelectedCameraGeoJson(cameras, selectedCameraId, highlightCameraId))
+  }, [cameras, selectedCameraId, highlightCameraId])
 
   useEffect(() => {
     const map = mapRef.current
@@ -621,7 +625,7 @@ export function BangkokVectorMap({ cameras, mode, colorMode, showRain, showAccid
   return (
     <div className="bangkok-vector-map-wrap">
       <div ref={containerRef} className="bangkok-vector-map" aria-label="Custom Bangkok street map with CCTV camera locations" />
-      <div className="map-data-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a><span>Styled by BKK Vision</span></div>
+      <div className="map-data-attribution"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></div>
     </div>
   )
 }

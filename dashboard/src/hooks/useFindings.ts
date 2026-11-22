@@ -12,6 +12,16 @@ export interface FindingBand {
   differenceCi95: [number, number] | null
   humanMotorcycleSharePercentage: number
   aiMotorcycleSharePercentage: number
+  humanMotorcyclesPerFrame: number | null
+  aiMotorcyclesPerFrame: number | null
+}
+
+export interface UsableFinding {
+  usablePercentage: number
+  nSlots: number | null
+  nUsable: number | null
+  worstCamera: string | null
+  worstUsablePercentage: number | null
 }
 
 export interface FindingVerdict {
@@ -53,6 +63,7 @@ export interface CrashCoverageFinding {
 }
 
 export interface FindingsData {
+  usable: UsableFinding | null
   bands: FindingBand[]
   verdict: FindingVerdict | null
   fixAttempts: FindingFixAttempt[]
@@ -70,6 +81,16 @@ interface RawFindingBand {
   diff_ci95?: [number, number] | null
   human_moto_share_pct: number
   ai_moto_share_pct: number
+  human_moto_per_frame?: number | null
+  ai_moto_per_frame?: number | null
+}
+
+interface RawUsable {
+  usable_pct?: number | null
+  n_slots?: number | null
+  n_usable?: number | null
+  worst_camera?: string | null
+  worst_usable_pct?: number | null
 }
 
 interface RawFindingVerdict {
@@ -111,6 +132,7 @@ interface RawCoverage {
 }
 
 interface RawFindings {
+  rq0?: RawUsable | null
   rq1_by_band?: RawFindingBand[]
   rq1_verdict?: RawFindingVerdict | null
   fix_attempts?: RawFixAttempt[]
@@ -149,6 +171,13 @@ export function useFindings(): FindingsState {
         } satisfies CrashCoverageFinding : null
 
         const findings: FindingsData = {
+          usable: raw.rq0 && typeof raw.rq0.usable_pct === 'number' ? {
+            usablePercentage: raw.rq0.usable_pct,
+            nSlots: raw.rq0.n_slots ?? null,
+            nUsable: raw.rq0.n_usable ?? null,
+            worstCamera: raw.rq0.worst_camera ?? null,
+            worstUsablePercentage: raw.rq0.worst_usable_pct ?? null,
+          } : null,
           bands: (raw.rq1_by_band ?? []).map((row) => ({
             band: row.band,
             nFrames: row.n_frames,
@@ -158,6 +187,8 @@ export function useFindings(): FindingsState {
             differenceCi95: row.diff_ci95 ?? null,
             humanMotorcycleSharePercentage: row.human_moto_share_pct,
             aiMotorcycleSharePercentage: row.ai_moto_share_pct,
+            humanMotorcyclesPerFrame: row.human_moto_per_frame ?? null,
+            aiMotorcyclesPerFrame: row.ai_moto_per_frame ?? null,
           })),
           verdict: raw.rq1_verdict ? {
             detectorsTested: raw.rq1_verdict.detectors_tested,

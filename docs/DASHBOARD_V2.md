@@ -66,6 +66,8 @@ carries `survey_rank`), `thumbs/`.
 
 Every page follows one header pattern: the page's question, ONE computed answer line, a KPI strip of 3-6
 tiles (each a drill link), one primary chart, secondary cards, and technical detail in a closed disclosure.
+Validation replaces the KPI strip with a tab bar and two labelled measure cards: its four headline numbers
+used four different measures, which a tile row made look comparable.
 
 ```
 /                                     Overview hub: status line; 6 KPI tiles; day x hour usable grid (all cameras)
@@ -76,10 +78,18 @@ tiles (each a drill link), one primary chart, secondary cards, and technical det
 /trust/:district                      District: KPIs; camera table; map zoomed to its cameras
 /trust/:district/:camera              Camera: KPIs; heat strip + 28 Aug photos in the left pane; map on the camera
 /trust/:district/:camera/:date        Day (full width): KPIs; 10-minute slot strip; lost-slot runs; photos (28 Aug)
-/validation                           Answer + 4 KPIs; people vs AI by band (primary); where the AI misses;
-                                      Technical details (per-class, fixes tried); exploratory links
-/validation/band/:band                Band (dawn/day/dusk/night/all): "1 in N", dumbbell with ranges, per-class by light
-/validation/band/day/road             Road type: AI finds about X of every 10 (dot + 95% range, n cameras); rain/dry
+/validation                           One frame on every Validation URL: the question, one computed answer line, and
+                                      a tab bar (The answer | By time of day | By road and rain | By vehicle type |
+                                      Exploratory). The answer: people vs AI on the day photos as two labelled
+                                      measures (count ratio, share, bars + 95% whiskers); the rule with the verdict
+                                      and the picked detector's motorcycle result; "How we checked" in 4 steps;
+                                      link cards that land on each detail. Every block names its photos + detector.
+/validation?view=time                 By time of day: band rows (share dumbbell + count-ratio column); row → band
+/validation/band/:band                Band (dawn/day/dusk/night/all): same two measures; per-type table by light
+/validation/band/day/road             By road and rain (day photos): of every 10 (dot + 95% range), share gap;
+                                      ?view=road redirects here
+/validation?view=classes              By vehicle type vs the rule (limits in the headers); fixes tried in a closed
+                                      disclosure; ?view=technical redirects here
 /validation/exploratory/:tab          street-types | rain | road-class (all AI output, not validated)
 /atlas?queue=&item=                   Atlas (viewport-fit): 3 queue tiles; compact list with reason filter;
                                       map + selected-item reasons + caveats on the right; CSV
@@ -88,7 +98,7 @@ tiles (each a drill link), one primary chart, secondary cards, and technical det
                                       source URL, limit, link to the result)
 ```
 
-At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation four (Verdict, By time of day, By road class, Technical), kept in `?view=`; lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
+At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation has one tab bar over its views (the answer page scrolls inside its pane below 1440x900); lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects

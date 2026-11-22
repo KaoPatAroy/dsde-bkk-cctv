@@ -156,13 +156,29 @@ def lookup_one(name: str, lat: float, lon: float) -> dict | None:
         if not same_place(name, hit.get("display_name", "").split(",")[0]):
             continue  # Nominatim's nearest guess under another name (e.g. a different junction)
         d = dist_m(lat, lon, float(hit["lat"]), float(hit["lon"]))
-        if MIN_DIST_M <= d <= MAX_DIST_M:
+        if d < MIN_DIST_M:
+            TOO_CLOSE.add(name)  # found, but it is the camera's own junction
+        elif d <= MAX_DIST_M:
             hits.append((d, hit))
     if not hits:
         return None
     d, hit = min(hits, key=lambda pair: pair[0])
     return {"name": name, "osm_name": hit.get("display_name", "").split(",")[0], "lat": float(hit["lat"]),
             "lon": float(hit["lon"]), "dist_m": round(d)}
+
+
+TOO_CLOSE: set[str] = set()
+# A note that names only a road or a soi has no single point to aim at.
+ROAD_ONLY = re.compile(r"\b(road|soi)\b|^lat phrao( \d+)?$", re.IGNORECASE)
+
+
+def no_arrow_reason(names: list[str], tried: set[str]) -> str:
+    """Why a camera with direction text still has no arrow (shown on the map card)."""
+    if names and all(ROAD_ONLY.search(name) for name in names):
+        return "road_only"
+    if any(query in TOO_CLOSE for query in tried):
+        return "own_junction"
+    return "not_on_osm"
 
 
 def angle_diff(a: float, b: float) -> float:
@@ -184,6 +200,7 @@ def main() -> None:
         x_name, y_name = override[:2] if override else parse(cam.get("detail_en") or "")
         if not x_name and not y_name:
             counts["no_text"] += 1
+            out[str(cam["camera_id"])] = {"text_en": cam.get("detail_en"), "bearing": None, "basis": "no_text", "reason": "no_text"}
             continue
         lat, lon = cam["lat"], cam["lon"]
         x = lookup(x_name, lat, lon) if x_name else None
@@ -206,7 +223,9 @@ def main() -> None:
             entry |= {"bearing": round(b_to), "basis": "towards"}
         else:
             counts["not_found"] += 1
-            out[str(cam["camera_id"])] = {**entry, "bearing": None, "basis": "not_found"}
+            names = [name for name in (x_name, y_name) if name]
+            tried = {query for name in names for query in [name, *NAME_ALIASES.get(name, [])]}
+            out[str(cam["camera_id"])] = {**entry, "bearing": None, "basis": "not_found", "reason": no_arrow_reason(names, tried)}
             continue
         counts["arrow"] += 1
         out[str(cam["camera_id"])] = entry

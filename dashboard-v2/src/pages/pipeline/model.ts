@@ -5,6 +5,7 @@
 import { atlasPath, exploratoryPath, PIPELINE_TITLES, validationPath } from '../../routes'
 
 export type Lane = 'pipeline' | 'check' | 'source' | 'output'
+export type Layer = 'raw' | 'bronze' | 'silver' | 'gold' | 'files'
 
 export interface PipeNode {
   id: string
@@ -12,6 +13,8 @@ export interface PipeNode {
   title: string
   /** Short layer tag shown on the box (raw / bronze / silver / gold / contract). */
   tag?: string
+  /** Medallion layer the step writes to: colours the box (tint, top edge, tag); the tag text says it too. */
+  layer?: Layer
   x: number
   y: number
   /** What it does, 1–2 lines. */
@@ -29,35 +32,55 @@ export interface PipeNode {
   links: string[]
   /** Abbreviations on the box, expanded in its detail (keys of GLOSSARY). */
   terms?: string[]
+  /** Short name on the "Data from" line of the dashboard views (outside sources only). */
+  short?: string
 }
 
-// 7 columns of 150 px boxes with 44 px gaps, then the dashboard-view column after a wider gap.
-export const CANVAS = { width: 1500, height: 520, boxW: 150, boxH: 64 }
-const COL = 194
+/**
+ * Which dashboard view shows data from which outside source (checked against the v2 pages, 23 Nov 2026):
+ * rain -> Exploratory (rain hours); OSM road class -> Trust camera page, Validation by road class,
+ * Exploratory, Atlas "primary road" reason; MOT -> Overview coverage, Atlas crash-record districts;
+ * OTP -> Atlas "no OTP sensor" reason; registry -> Overview 278-camera coverage, Atlas; districts -> Trust
+ * districts and outlines, Overview district column, Atlas. LDD land use is used in the analysis only.
+ */
+export const SOURCE_VIEWS: Record<string, string[]> = {
+  src_rain: ['exploratory'],
+  src_osm: ['trust', 'validation', 'exploratory', 'atlas'],
+  src_ldd: [],
+  src_mot: ['overview', 'atlas'],
+  src_otp: ['atlas'],
+  src_registry: ['overview', 'atlas'],
+  src_districts: ['trust', 'overview', 'atlas'],
+}
+
+// 7 columns of 150 px boxes with 36 px gaps, then the dashboard-view column after a ~115 px gap so the
+// five Export -> view arrows have room to fan out.
+export const CANVAS = { width: 1550, height: 580, boxW: 150, boxH: 64 }
+const COL = 186
 const colX = (index: number) => 10 + index * COL
 
-export const OUT_X = 1340
-const outY = (index: number) => 30 + index * 94
+export const OUT_X = 1390
+const outY = (index: number) => 54 + index * 102
 
 export const NODES: PipeNode[] = [
-  { id: 'images', lane: 'pipeline', title: 'CCTV snapshots', tag: 'input', x: colX(0), y: 54, does: 'BMA CCTV still images, one about every 10 minutes per camera, 06–21 h.', inputs: ['cctv_images/ (read-only)'], outputs: ['file list → ingest'], go: { label: 'Go to the result: the cameras in Trust', to: '/trust' }, links: ['ingest'], terms: ['BMA'] },
-  { id: 'ingest', lane: 'pipeline', title: 'Ingest + inventory', tag: 'raw → bronze', x: colX(1), y: 54, does: 'Reads camera and time from each file name, finds the real file type, and lists every expected 10-minute slot (missing ones included).', inputs: ['CCTV image files'], outputs: ['bronze inventory'], go: { label: 'Go to the result: planned slots per camera and day (Trust)', to: '/trust' }, links: ['images', 'quality', 'trust'] },
-  { id: 'quality', lane: 'pipeline', title: 'Repair + quality gate', tag: 'bronze', x: colX(2), y: 54, does: 'Repairs files without overwriting raw data and labels every slot: usable, missing, blank, frozen, corrupt or blur. Only usable frames go on.', inputs: ['bronze inventory'], outputs: ['frame_quality.json', 'cameras.json (usable share)'], go: { label: 'Go to the result: Trust', to: '/trust' }, links: ['ingest', 'detect', 'export', 'trust'] },
-  { id: 'detect', lane: 'pipeline', title: 'Detect', tag: 'silver', x: colX(3), y: 54, does: 'A pre-trained detector draws boxes around cars, motorcycles, buses, trucks and people on usable frames; the active detector setting feeds the counts.', inputs: ['usable frames'], outputs: ['detections → frame counts', 'camera_frames.json (boxes on photos)'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['quality', 'aggregate', 'validate', 'validation'] },
-  { id: 'enrich', lane: 'pipeline', title: 'Enrich', tag: 'silver → gold', x: colX(4), y: 54, does: 'Joins the scraped context onto every study camera: road, land use, nearest rain gauge, crash records within 500 m, OTP match.', inputs: ['scraped tables (silver)'], outputs: ['camera_context', 'camera_hourly_rain'], go: { label: 'Go to the result: rain hours (exploratory)', to: exploratoryPath('rain') }, links: ['aggregate', 'export'], terms: ['OTP'] },
-  { id: 'aggregate', lane: 'pipeline', title: 'Aggregate + analysis', tag: 'gold', x: colX(5), y: 54, does: 'Turns counts into hourly shares per camera and runs the analysis (street types, rain, count-next list). Detector output, not validated.', inputs: ['frame counts', 'camera context'], outputs: ['camera_hourly_mix', 'street types, rain, survey list'], go: { label: 'Go to the result: street types (exploratory)', to: exploratoryPath('street-types') }, ai: true, links: ['detect', 'enrich', 'export', 'exploratory'] },
-  { id: 'export', lane: 'pipeline', title: 'Export', tag: 'output files', x: colX(6), y: 54, does: 'Writes the files the dashboard reads, then checks the files match the agreed format.', inputs: ['gold tables', 'findings'], outputs: ['dashboard/public/data/*.json'], go: { label: 'Go to the result: Overview', to: '/' }, links: ['overview', 'trust', 'validation', 'atlas', 'exploratory'] },
+  { id: 'images', lane: 'pipeline', layer: 'raw', title: 'CCTV snapshots', tag: 'input', x: colX(0), y: 78, does: 'BMA CCTV still images, one about every 10 minutes per camera, 06–21 h.', inputs: ['cctv_images/ (read-only)'], outputs: ['file list → ingest'], go: { label: 'Go to the result: the cameras in Trust', to: '/trust' }, links: ['ingest'], terms: ['BMA'] },
+  { id: 'ingest', lane: 'pipeline', layer: 'bronze', title: 'Ingest + inventory', tag: 'raw → bronze', x: colX(1), y: 78, does: 'Reads camera and time from each file name, finds the real file type, and lists every expected 10-minute slot (missing ones included).', inputs: ['CCTV image files'], outputs: ['bronze inventory'], go: { label: 'Go to the result: planned slots per camera and day (Trust)', to: '/trust' }, links: ['images', 'quality', 'trust'] },
+  { id: 'quality', lane: 'pipeline', layer: 'bronze', title: 'Repair + quality gate', tag: 'bronze', x: colX(2), y: 78, does: 'Repairs files without overwriting raw data and labels every slot: usable, missing, blank, frozen, corrupt or blur. Only usable frames go on.', inputs: ['bronze inventory'], outputs: ['frame_quality.json', 'cameras.json (usable share)'], go: { label: 'Go to the result: Trust', to: '/trust' }, links: ['ingest', 'detect', 'export', 'trust'] },
+  { id: 'detect', lane: 'pipeline', layer: 'silver', title: 'Detect', tag: 'silver', x: colX(3), y: 78, does: 'A pre-trained detector draws boxes around cars, motorcycles, buses, trucks and people on usable frames; the active detector setting feeds the counts.', inputs: ['usable frames'], outputs: ['detections → frame counts', 'camera_frames.json (boxes on photos)'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['quality', 'aggregate', 'validate', 'validation'] },
+  { id: 'enrich', lane: 'pipeline', layer: 'gold', title: 'Enrich', tag: 'silver → gold', x: colX(4), y: 78, does: 'Joins the scraped context onto every study camera: road, land use, nearest rain gauge, crash records within 500 m, OTP match.', inputs: ['scraped tables (silver)'], outputs: ['camera_context', 'camera_hourly_rain'], go: { label: 'Go to the result: rain hours (exploratory)', to: exploratoryPath('rain') }, links: ['aggregate', 'export'], terms: ['OTP'] },
+  { id: 'aggregate', lane: 'pipeline', layer: 'gold', title: 'Aggregate + analysis', tag: 'gold', x: colX(5), y: 78, does: 'Turns counts into hourly shares per camera and runs the analysis (street types, rain, count-next list). Detector output, not validated.', inputs: ['frame counts', 'camera context'], outputs: ['camera_hourly_mix', 'street types, rain, survey list'], go: { label: 'Go to the result: street types (exploratory)', to: exploratoryPath('street-types') }, ai: true, links: ['detect', 'enrich', 'export', 'exploratory'] },
+  { id: 'export', lane: 'pipeline', layer: 'files', title: 'Export', tag: 'output files', x: colX(6), y: 78, does: 'Writes the files the dashboard reads, then checks the files match the agreed format.', inputs: ['gold tables', 'findings'], outputs: ['dashboard/public/data/*.json'], go: { label: 'Go to the result: Overview', to: '/' }, links: ['overview', 'trust', 'validation', 'atlas', 'exploratory'] },
 
-  { id: 'labels', lane: 'check', title: 'Human labels', tag: 'check', x: colX(2), y: 196, does: 'A person counted vehicles on frames blind (an AI labeller was tested too and not accepted).', inputs: ['sampled usable frames'], outputs: ['reference counts'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['validate', 'validation'] },
-  { id: 'validate', lane: 'check', title: 'Validation', tag: 'check', x: colX(3), y: 196, does: 'Compares every detector with the human counts under a pass rule written down before the check.', inputs: ['detections', 'human labels'], outputs: ['model_eval.json', 'findings.json (rq1)'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['detect', 'labels', 'export', 'validation'] },
+  { id: 'labels', lane: 'check', title: 'Human labels', tag: 'check', x: colX(2), y: 220, does: 'A person counted vehicles on frames blind (an AI labeller was tested too and not accepted).', inputs: ['sampled usable frames'], outputs: ['reference counts'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['validate', 'validation'] },
+  { id: 'validate', lane: 'check', title: 'Validation', tag: 'check', x: colX(3), y: 220, does: 'Compares every detector with the human counts under a pass rule written down before the check.', inputs: ['detections', 'human labels'], outputs: ['model_eval.json', 'findings.json (rq1)'], go: { label: 'Go to the result: Validation', to: validationPath() }, links: ['detect', 'labels', 'export', 'validation'] },
 
-  { id: 'src_rain', lane: 'source', title: 'BMA rain gauges', x: colX(0), y: 380, does: 'Rain every 5 minutes per gauge for the data week; gauge locations from each station page.', inputs: [], outputs: ['bma_rain_5min / hourly / stations'], sourceUrl: 'https://weather.bangkok.go.th/rain/RainHistory', how: 'Submits the site’s history search form, one station-day per request; the page shows Buddhist-era years.', limit: 'Rain is from the nearest gauge, not measured at the camera.', go: { label: 'Go to the result: rain hours', to: exploratoryPath('rain') }, links: ['enrich', 'aggregate', 'export', 'exploratory', 'validation'], terms: ['BMA'] },
-  { id: 'src_osm', lane: 'source', title: 'OpenStreetMap roads', x: colX(1), y: 380, does: 'Road name, road class, lanes and nearby stops around each camera.', inputs: [], outputs: ['osm_camera'], sourceUrl: 'https://overpass-api.de/api/interpreter', how: 'One Overpass query around each camera.', limit: 'Describes the area today, not exactly August 2026.', go: { label: 'Go to the result: where the AI misses', to: validationPath('day', true) }, links: ['enrich', 'aggregate', 'export', 'validation'] },
-  { id: 'src_ldd', lane: 'source', title: 'LDD land use', x: colX(2), y: 380, does: 'Land-use type at the camera and the mix within 200 m.', inputs: [], outputs: ['ldd_landuse'], sourceUrl: 'https://mapportal.ldd.go.th/arcgis/rest/services/Hosted/BKK_gdb/FeatureServer/0/query', how: 'ArcGIS REST API: the Bangkok layer once, then a 200 m circle per camera.', limit: 'A stated limit: most study cameras sit in commercial areas, so the set does not represent residential Bangkok.', links: ['enrich', 'aggregate', 'export'], terms: ['LDD'] },
-  { id: 'src_mot', lane: 'source', title: 'MOT road crashes', x: colX(3), y: 380, does: 'Crash records 2025–26 with location, time and vehicles involved.', inputs: [], outputs: ['mot_trams'], sourceUrl: 'https://datagov.mot.go.th/api/3/action/package_show?id=roadaccident', how: 'Open-data API → yearly CSV files.', limit: 'Crash records are counts, not risk; no rates are computed from them.', go: { label: 'Go to the result: crash records far from any camera (Atlas)', to: atlasPath('data_gap') }, links: ['enrich', 'aggregate', 'export', 'atlas', 'overview'], terms: ['MOT'] },
-  { id: 'src_otp', lane: 'source', title: 'OTP CCTV 2022', x: colX(4), y: 380, does: 'OTP’s own hourly CCTV measurements from a 2022 study week.', inputs: [], outputs: ['otp_traffic', 'otp_traffic_cameras'], sourceUrl: 'https://data.go.th/api/3/action/package_show?id=otp_66_05', how: 'Open-data API → CSV.', limit: 'From 2022: context and a weak benchmark, not ground truth for 2026.', go: { label: 'Go to the result: count-by-hand queue', to: atlasPath('count_by_hand') }, links: ['enrich', 'aggregate', 'export', 'atlas'], terms: ['OTP'] },
-  { id: 'src_registry', lane: 'source', title: 'BMA CCTV registry', x: colX(5), y: 380, does: 'The BMA list of cameras with district and coordinates.', inputs: [], outputs: ['bma_cctv_registry'], sourceUrl: 'https://data.go.th/api/3/action/package_show?id=bma-cctv', how: 'Open-data API → CSV.', limit: 'Used for coverage and representativeness only.', go: { label: 'Go to the result: coverage on Overview', to: '/' }, links: ['enrich', 'aggregate', 'export', 'overview', 'atlas'], terms: ['BMA'] },
-  { id: 'src_districts', lane: 'source', title: 'District boundaries', x: colX(6), y: 380, does: 'Outline and name of each Bangkok district (khet).', inputs: [], outputs: ['bma_districts'], sourceUrl: 'https://overpass-api.de/api/interpreter', how: 'One Overpass query for the district outlines; not an official BMA file.', limit: 'OpenStreetMap outlines.', go: { label: 'Go to the result: districts in Trust', to: '/trust' }, links: ['enrich', 'aggregate', 'export', 'trust', 'overview', 'atlas'] },
+  { id: 'src_rain', lane: 'source', short: 'Rain', title: 'BMA rain gauges', x: colX(0), y: 404, does: 'Rain every 5 minutes per gauge for the data week; gauge locations from each station page.', inputs: [], outputs: ['bma_rain_5min / hourly / stations'], sourceUrl: 'https://weather.bangkok.go.th/rain/RainHistory', how: 'Submits the site’s history search form, one station-day per request; the page shows Buddhist-era years.', limit: 'Rain is from the nearest gauge, not measured at the camera.', go: { label: 'Go to the result: rain hours', to: exploratoryPath('rain') }, links: ['enrich', 'aggregate', 'export', 'exploratory', 'validation'], terms: ['BMA'] },
+  { id: 'src_osm', lane: 'source', short: 'OSM', title: 'OpenStreetMap roads', x: colX(1), y: 404, does: 'Road name, road class, lanes and nearby stops around each camera.', inputs: [], outputs: ['osm_camera'], sourceUrl: 'https://overpass-api.de/api/interpreter', how: 'One Overpass query around each camera.', limit: 'Describes the area today, not exactly August 2026.', go: { label: 'Go to the result: where the AI misses', to: validationPath('day', true) }, links: ['enrich', 'aggregate', 'export', 'validation'] },
+  { id: 'src_ldd', lane: 'source', short: 'LDD', title: 'LDD land use', x: colX(2), y: 404, does: 'Land-use type at the camera and the mix within 200 m.', inputs: [], outputs: ['ldd_landuse'], sourceUrl: 'https://mapportal.ldd.go.th/arcgis/rest/services/Hosted/BKK_gdb/FeatureServer/0/query', how: 'ArcGIS REST API: the Bangkok layer once, then a 200 m circle per camera.', limit: 'A stated limit: most study cameras sit in commercial areas, so the set does not represent residential Bangkok.', links: ['enrich', 'aggregate', 'export'], terms: ['LDD'] },
+  { id: 'src_mot', lane: 'source', short: 'MOT', title: 'MOT road crashes', x: colX(3), y: 404, does: 'Crash records 2025–26 with location, time and vehicles involved.', inputs: [], outputs: ['mot_trams'], sourceUrl: 'https://datagov.mot.go.th/api/3/action/package_show?id=roadaccident', how: 'Open-data API → yearly CSV files.', limit: 'Crash records are counts, not risk; no rates are computed from them.', go: { label: 'Go to the result: crash records far from any camera (Atlas)', to: atlasPath('data_gap') }, links: ['enrich', 'aggregate', 'export', 'atlas', 'overview'], terms: ['MOT'] },
+  { id: 'src_otp', lane: 'source', short: 'OTP', title: 'OTP CCTV 2022', x: colX(4), y: 404, does: 'OTP’s own hourly CCTV measurements from a 2022 study week.', inputs: [], outputs: ['otp_traffic', 'otp_traffic_cameras'], sourceUrl: 'https://data.go.th/api/3/action/package_show?id=otp_66_05', how: 'Open-data API → CSV.', limit: 'From 2022: context and a weak benchmark, not ground truth for 2026.', go: { label: 'Go to the result: count-by-hand queue', to: atlasPath('count_by_hand') }, links: ['enrich', 'aggregate', 'export', 'atlas'], terms: ['OTP'] },
+  { id: 'src_registry', lane: 'source', short: 'Registry', title: 'BMA CCTV registry', x: colX(5), y: 404, does: 'The BMA list of cameras with district and coordinates.', inputs: [], outputs: ['bma_cctv_registry'], sourceUrl: 'https://data.go.th/api/3/action/package_show?id=bma-cctv', how: 'Open-data API → CSV.', limit: 'Used for coverage and representativeness only.', go: { label: 'Go to the result: coverage on Overview', to: '/' }, links: ['enrich', 'aggregate', 'export', 'overview', 'atlas'], terms: ['BMA'] },
+  { id: 'src_districts', lane: 'source', short: 'Districts', title: 'District boundaries', x: colX(6), y: 404, does: 'Outline and name of each Bangkok district (khet).', inputs: [], outputs: ['bma_districts'], sourceUrl: 'https://overpass-api.de/api/interpreter', how: 'One Overpass query for the district outlines; not an official BMA file.', limit: 'OpenStreetMap outlines.', go: { label: 'Go to the result: districts in Trust', to: '/trust' }, links: ['enrich', 'aggregate', 'export', 'trust', 'overview', 'atlas'] },
 
   { id: 'overview', lane: 'output', title: 'Overview', x: OUT_X, y: outY(0), does: 'The quick-view hub: headline numbers and what needs attention.', inputs: ['findings.json', 'frame_quality.json', 'atlas.json', 'cameras.json'], outputs: [], go: { label: 'Open Overview', to: '/' }, links: ['export'] },
   { id: 'trust', lane: 'output', title: 'Trust', x: OUT_X, y: outY(1), does: 'Are the photos usable? City → district → camera → day.', inputs: ['frame_quality.json', 'cameras.json', 'camera_frames.json'], outputs: [], go: { label: 'Open Trust', to: '/trust' }, links: ['export', 'quality'] },
@@ -80,3 +103,18 @@ NODES.forEach((node) => PIPELINE_TITLES.set(node.id, node.title))
 // Enrich's input count follows the source list above (no hard-coded "7").
 const SOURCE_COUNT = NODES.filter((node) => node.lane === 'source').length
 NODE_BY_ID.get('enrich')!.inputs = [`${SOURCE_COUNT} scraped tables (silver)`]
+
+// Hover/selection lights a source's views and a view's sources (the dashed "used in" lines follow the same map).
+for (const [sourceId, views] of Object.entries(SOURCE_VIEWS)) {
+  const source = NODE_BY_ID.get(sourceId)!
+  source.links = [...new Set([...source.links.filter((id) => NODE_BY_ID.get(id)?.lane !== 'output'), ...views])]
+  for (const viewId of views) {
+    const view = NODE_BY_ID.get(viewId)!
+    view.links = [...new Set([...view.links, sourceId])]
+  }
+}
+
+/** Outside sources whose data a dashboard view shows. */
+export function viewSources(viewId: string): PipeNode[] {
+  return Object.entries(SOURCE_VIEWS).filter(([, views]) => views.includes(viewId)).map(([id]) => NODE_BY_ID.get(id)!)
+}

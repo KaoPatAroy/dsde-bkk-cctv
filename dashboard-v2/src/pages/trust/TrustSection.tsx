@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppData } from '../../AppData'
 import { NO_DISTRICT, normaliseCameraQuery, trafficText } from '../../data/cameras'
-import { useCameraDirections } from '../../data/directions'
+import { NO_ARROW_TEXT, useCameraDirections } from '../../data/directions'
 import { useQuality } from '../../data/quality'
 import { readinessLevel, READINESS_LABELS } from '../../lib/readiness'
 import { hourParam, usableText, windowText } from '../../lib/format'
@@ -80,7 +80,25 @@ export function TrustSection() {
       latitude: item.latitude,
       longitude: item.longitude,
       tone: dimmed ? 'muted' : level ?? 'neutral',
-      bearing: directions?.get(item.cameraId),
+      bearing: directions?.get(item.cameraId)?.bearing ?? undefined,
+      card: {
+        id: cameraLabel(item.cameraId),
+        name: item.nameTh,
+        status: {
+          value: hourView && stats ? `${stats.ok} of ${stats.planned} slots usable` : `${usableText(value)} usable`,
+          detail: level && !hourView ? READINESS_LABELS[level] : undefined,
+          tone: level ?? 'neutral',
+        },
+        scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : 'Whole data week',
+        traffic: trafficText(item) ?? undefined,
+        arrow: (() => {
+          const direction = directions?.get(item.cameraId)
+          if (!direction) return undefined
+          return direction.bearing != null
+            ? { on: true, text: 'Arrow: approximate traffic direction (note + OpenStreetMap), not where the lens points' }
+            : { on: false, text: `No arrow: ${NO_ARROW_TEXT[direction.reason ?? 'not_on_osm']}` }
+        })(),
+      },
       label: `${cameraLabel(item.cameraId)} · ${item.nameTh} · ${usableText(value)} usable${scope}${level && !hourView ? ` (${READINESS_LABELS[level]})` : ''}${trafficText(item) ? ` · Traffic: ${trafficText(item)}` : ''}`,
     }
   }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data, directions])

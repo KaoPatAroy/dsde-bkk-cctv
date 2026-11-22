@@ -54,6 +54,16 @@ function clamp(value: number, low: number, high: number) {
  * 7 days × 16 hours. The cell grid is one tab stop: arrow keys move the active cell, Enter opens that day,
  * and the line under the grid states the active cell (keyboard and hover alike, not title-only).
  */
+/** The three parts of one day row (label, hour cells, total), for the row-expands-into-the-day transition. */
+function rowParts(element: Element, rowIndex: number): Array<Element | undefined> {
+  const body = element.closest('.heat-body')
+  return [
+    body?.querySelectorAll('.heat-labels .heat-day')[rowIndex],
+    body?.querySelectorAll('.heat-grid .heat-cells')[rowIndex],
+    body?.querySelectorAll('.heat-totals .heat-total')[rowIndex],
+  ]
+}
+
 export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string, hour?: number) => string }) {
   const navigate = useNavigate()
   const id = useId()
@@ -69,6 +79,9 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
     else tip.hide()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.row, active?.col])
+  // Leaving the page (e.g. a cell click opens the day) must not leave the tooltip behind.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => () => tip.hide(), [])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const position = active ?? { row: 0, col: 0 }
@@ -83,7 +96,8 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
       setActive({ row: position.row, col: event.key === 'Home' ? 0 : HOURS.length - 1 })
     } else if (event.key === 'Enter' && active) {
       event.preventDefault()
-      markDrillOrigin(document.getElementById(`${id}-${active.row}-${active.col}`))
+      const cell = document.getElementById(`${id}-${active.row}-${active.col}`)
+      if (cell) markDrillOrigin(rowParts(cell, active.row), cell)
       navigate(dayHref(rows[active.row].date, rows[active.row].cells[active.col].hour))
     }
   }
@@ -100,7 +114,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
       <div className="heat-body">
         <div className="heat-labels">
           {rows.map(({ date, day }) => (
-            <Link key={date} to={dayHref(date)} onClick={(event) => markDrillOrigin(event.currentTarget.closest('.heat-body')?.querySelectorAll('.heat-grid .heat-cells')[dates.indexOf(date)] ?? event.currentTarget)} className="heat-day heat-day-link" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
+            <Link key={date} to={dayHref(date)} onClick={(event) => markDrillOrigin(rowParts(event.currentTarget, dates.indexOf(date)))} className="heat-day heat-day-link" aria-label={`${dayText(date, true)}: ${day ? `${day.counts.ok} of ${day.planned} slots usable` : 'no slots'}. Open the day`}>
               {dayText(date, true)}
             </Link>
           ))}
@@ -126,7 +140,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
                   aria-label={hourTitle(date, cell)}
                   className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
                   onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
-                  onClick={(event) => { markDrillOrigin(event.currentTarget); navigate(dayHref(date, cell.hour)) }}
+                  onClick={(event) => { markDrillOrigin(rowParts(event.currentTarget, rowIndex), event.currentTarget); navigate(dayHref(date, cell.hour)) }}
                 >
                   {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count" aria-hidden="true">{cell.usable}/{cell.planned}</span> : null}
                 </span>

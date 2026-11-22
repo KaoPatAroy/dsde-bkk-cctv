@@ -88,7 +88,7 @@ export function crumbsFor(pathname: string, search: string, queueTitles: Map<str
     const [kind, value, deeper] = rest
     if (kind === 'band' && value) {
       crumbs.push({ label: BAND_LABELS[value] ?? value, to: validationPath(value) })
-      if (deeper === 'road') crumbs.push({ label: 'Road class', to: validationPath(value, true) })
+      if (deeper === 'road') crumbs.push({ label: 'By road and rain', to: validationPath(value, true) })
     }
     if (kind === 'exploratory') {
       crumbs.push({ label: 'Exploratory', to: exploratoryPath() })

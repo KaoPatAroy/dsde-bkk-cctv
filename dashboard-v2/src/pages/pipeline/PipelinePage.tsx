@@ -19,7 +19,7 @@ import { pathParts } from '../../routes'
 import { PageHeader, Panel } from '../../components/hub'
 import { AiTag, evalDetectorText, MetricClaim } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
-import { CANVAS, EDGES, NODE_BY_ID, NODES, OUT_X, type PipeNode } from './model'
+import { CANVAS, EDGES, NODE_BY_ID, NODES, OUT_X, SOURCE_VIEWS, viewSources, type PipeNode } from './model'
 
 type Numbers = Array<[string, ReactNode]>
 
@@ -129,7 +129,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
 
 const { boxW } = CANVAS
 /** Horizontal bus the outside sources share on their way up into Enrich (below the accuracy row). */
-const BUS_Y = 322
+const BUS_Y = 346
 
 /** Box heights are measured after render (boxes grow with their text); edges use them. */
 type Heights = Map<string, number>
@@ -140,13 +140,27 @@ function edgePath(from: PipeNode, to: PipeNode, heights: Heights): string {
   const dx = to.x - from.x
   const dy = to.y - from.y
   if (Math.abs(dy) < 20 && dx > boxW * 2) {
-    // Same row, skipping boxes: arc above the row.
+    // Same row, skipping boxes: a curve above the row. A longer skip curves higher (its peak is 3/4 of the
+    // control height), so the nested skips (quality -> export around detect -> aggregate) never touch.
     const x1 = from.x + boxW / 2
     const x2 = to.x + boxW / 2
-    const top = from.y - 26
+    const span = Math.round(dx / (boxW + 36))
+    const top = from.y - 30 - Math.max(0, span - 2) * 17
     return `M ${x1} ${from.y} C ${x1} ${top}, ${x2} ${top}, ${x2} ${to.y}`
   }
-  if (Math.abs(dy) < 20 || (from.lane === 'pipeline' && to.lane === 'output')) {
+  if (from.lane === 'pipeline' && to.lane === 'output') {
+    // Export -> views: a smooth curve into each view box. Start points are spread down Export's right edge
+    // (top view leaves highest), so the five curves never sit on top of each other.
+    const outputs = NODES.filter((node) => node.lane === 'output')
+    const order = outputs.indexOf(to)
+    const x1 = from.x + boxW
+    const y1 = from.y + boxH * (0.1 + (0.8 * order) / Math.max(1, outputs.length - 1))
+    const x2 = to.x
+    const y2 = to.y + toH / 2 - Math.min(10, toH / 2 - 8)
+    const mid = (x1 + x2) / 2
+    return `M ${x1} ${y1} C ${mid} ${y1}, ${mid} ${y2}, ${x2} ${y2}`
+  }
+  if (Math.abs(dy) < 20) {
     const x1 = from.x + boxW
     const y1 = from.y + boxH / 2
     const x2 = to.x
@@ -176,21 +190,85 @@ function edgePath(from: PipeNode, to: PipeNode, heights: Heights): string {
   return `M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}`
 }
 
+/** The outside-sources label sits at the bottom; the dashed lines dip just above it. */
+const SOURCES_LABEL_Y = CANVAS.height - 26
+
+/** Dashed "used in" line: from under a source box, sweeping below the source row, up into a view's left side. */
+function usesPath(source: PipeNode, view: PipeNode, heights: Heights): string {
+  const sH = heights.get(source.id) ?? CANVAS.boxH
+  const vH = heights.get(view.id) ?? CANVAS.boxH
+  const x1 = source.x + boxW / 2
+  const y1 = source.y + sH
+  const x2 = view.x
+  const y2 = view.y + vH / 2
+  // Route: down to a lane under the source row, right to a channel just left of the views, up, then into the
+  // view. Corners are smooth curves (r = 22); nothing crosses a box, and lines to the same view share the channel.
+  // Each source has its own lane height and each view its own riser, so bundled lines stay 5-7 px apart;
+  // the dashed line enters the view below its middle, away from the solid Export curve (which enters above).
+  const sources = NODES.filter((node) => node.lane === 'source')
+  const views = NODES.filter((node) => node.lane === 'output')
+  const bus = SOURCES_LABEL_Y - 12 - sources.indexOf(source) * 5
+  const trunk = OUT_X - 14 - views.indexOf(view) * 7
+  const yIn = y2 + Math.min(14, vH / 2 - 8)
+  const r = 16
+  return `M ${x1} ${y1} V ${bus - r} Q ${x1} ${bus} ${x1 + r} ${bus} H ${trunk - r} Q ${trunk} ${bus} ${trunk} ${bus - r} V ${yIn + r} Q ${trunk} ${yIn} ${trunk + 8} ${yIn} H ${x2}`
+}
+
+const DOWN = new Map<string, string[]>()
+const UP = new Map<string, string[]>()
+EDGES.forEach(([from, to]) => {
+  DOWN.set(from, [...(DOWN.get(from) ?? []), to])
+  UP.set(to, [...(UP.get(to) ?? []), from])
+})
+function reach(start: string, graph: Map<string, string[]>): Set<string> {
+  const seen = new Set<string>([start])
+  const queue = [start]
+  while (queue.length) for (const next of graph.get(queue.shift()!) ?? []) if (!seen.has(next)) { seen.add(next); queue.push(next) }
+  return seen
+}
+/**
+ * Boxes lit for the active box: its anchors (itself, its links, and for a source or view the partners in
+ * SOURCE_VIEWS) plus every box on a directed path from one anchor to another, so a lit path never breaks.
+ */
+function litNodes(active: string | null): Set<string> {
+  if (!active) return new Set()
+  const node = NODE_BY_ID.get(active)
+  if (!node) return new Set()
+  const anchors = new Set<string>([active, ...node.links])
+  if (node.lane === 'source') (SOURCE_VIEWS[active] ?? []).forEach((id) => anchors.add(id))
+  if (node.lane === 'output') viewSources(active).forEach((source) => anchors.add(source.id))
+  const views = [...anchors].filter((id) => NODE_BY_ID.get(id)?.lane === 'output')
+  const fromAnchors = new Set<string>()
+  const toAnchors = new Set<string>()
+  anchors.forEach((id) => {
+    reach(id, DOWN).forEach((n) => fromAnchors.add(n))
+    reach(id, UP).forEach((n) => toAnchors.add(n))
+  })
+  const lit = new Set<string>(anchors)
+  NODES.forEach((n) => {
+    // A view is only lit when it is an anchor (otherwise Export would light all five).
+    if (n.lane === 'output' && !views.includes(n.id)) return
+    if (fromAnchors.has(n.id) && toAnchors.has(n.id)) lit.add(n.id)
+  })
+  return lit
+}
+
 const LANES = [
   { label: 'Image pipeline (medallion: raw → bronze → silver → gold)', y: 8 },
-  { label: 'Accuracy check', y: 170 },
-  { label: `Outside sources (${NODES.filter((node) => node.lane === 'source').length} scrapers, cached, at most 1 request per second)`, y: 486 },
+  { label: 'Accuracy check', y: 194 },
+  { label: `Outside sources (${NODES.filter((node) => node.lane === 'source').length} scrapers, cached, at most 1 request per second)`, y: SOURCES_LABEL_Y },
 ]
 
 /** Key for the four box styles and the lines (the boxes differ by fill and border, never colour alone). */
 function PipeLegend() {
   return (
     <ul className="legend legend-compact pipe-legend" aria-label="Pipeline key">
-      <li><span className="pipe-swatch lane-pipeline" aria-hidden="true" />Processing step</li>
+      <li><span className="pipe-swatch lane-pipeline is-layers" aria-hidden="true" />Processing step (colour = data layer)</li>
       <li><span className="pipe-swatch lane-check" aria-hidden="true" />Accuracy check</li>
       <li><span className="pipe-swatch lane-source" aria-hidden="true" />Outside source (dashed)</li>
       <li><span className="pipe-swatch lane-output" aria-hidden="true" />Dashboard view</li>
       <li><span className="pipe-swatch-line" aria-hidden="true" />Data flows (arrow)</li>
+      <li><span className="pipe-swatch-uses" aria-hidden="true" />Hover a source or view: which view uses which source</li>
     </ul>
   )
 }
@@ -210,12 +288,23 @@ export function PipelinePage() {
   useLayoutEffect(() => {
     const element = wrapRef.current
     if (!element) return
-    const update = () => setScale(Math.min(1.2, element.clientWidth / CANVAS.width))
+    // Fill the panel on wide screens. With a box open the details take the right column, so the whole flow
+    // zooms out to fit beside them (down to 0.55x); otherwise below 0.85x narrow windows scroll sideways.
+    const minScale = selected ? 0.55 : 0.85
+    const update = () => setScale(Math.max(minScale, Math.min(1.2, element.clientWidth / CANVAS.width)))
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
     return () => observer.disconnect()
   }, [selected != null])
+
+  // If the flow still does not fit (very narrow window), scroll it so the opened box sits in view, without dragging.
+  useEffect(() => {
+    const element = wrapRef.current
+    if (!element || !selected || element.scrollWidth <= element.clientWidth + 1) return
+    const centre = (selected.x + boxW / 2) * scale
+    element.scrollTo({ left: Math.max(0, centre - element.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' })
+  }, [selected, scale, reduce])
 
   // Measure each box (unscaled layout size) whenever its text can change.
   useLayoutEffect(() => {
@@ -264,7 +353,7 @@ export function PipelinePage() {
   const nextTitles = selected ? EDGES.filter(([from]) => from === selected.id).map(([, to]) => NODE_BY_ID.get(to)?.title).filter(Boolean) : []
 
   const active = hovered ?? selected?.id ?? null
-  const lit = new Set<string>(active ? [active, ...(NODE_BY_ID.get(active)?.links ?? [])] : [])
+  const lit = litNodes(active)
   const sources = NODES.filter((node) => node.lane === 'source').length
   const outputs = NODES.filter((node) => node.lane === 'output').length
   const images = numbers.get('images')
@@ -277,15 +366,28 @@ export function PipelinePage() {
         aside={selected?.ai ? <AiTag /> : undefined}
       />
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
-        <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views." tools={<PipeLegend />}>
-          <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale }}>
+        <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views.">
+          <PipeLegend />
+          <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale + 12 }}>
+            <div className="pipe-sizer" style={{ width: CANVAS.width * scale, height: CANVAS.height * scale }} aria-hidden="true" />
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
-              {LANES.map((lane) => <span key={lane.label} className="pipe-lane" style={{ top: lane.y }}>{lane.label}</span>)}
+              <span className="pipe-lane pipe-lane-layers" style={{ top: 8 }}>
+                Image pipeline: <span className="layer-chip layer-raw">Raw</span>→<span className="layer-chip layer-bronze">Bronze</span>→<span className="layer-chip layer-silver">Silver</span>→<span className="layer-chip layer-gold">Gold</span>→<span className="layer-chip layer-files">Output files</span>
+              </span>
+              {LANES.slice(1).map((lane) => <span key={lane.label} className="pipe-lane" style={{ top: lane.y }}>{lane.label}</span>)}
               <span className="pipe-lane" style={{ top: 8, left: OUT_X }}>Dashboard views</span>
               <svg className="pipe-edges" width={CANVAS.width} height={CANVAS.height} aria-hidden="true">
                 <defs>
                   <marker id="pipe-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="pipe-arrow" /></marker>
+                  <marker id="pipe-arrow-lit" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" className="pipe-arrow-lit" /></marker>
                 </defs>
+                {active && (NODE_BY_ID.get(active)?.lane === 'source' || NODE_BY_ID.get(active)?.lane === 'output')
+                  ? Object.entries(SOURCE_VIEWS).flatMap(([sourceId, views]) => views
+                    .filter((viewId) => active === sourceId || active === viewId)
+                    .map((viewId) => (
+                      <path key={`uses-${sourceId}-${viewId}`} className="pipe-uses" d={usesPath(NODE_BY_ID.get(sourceId)!, NODE_BY_ID.get(viewId)!, heights)} markerEnd="url(#pipe-arrow-lit)" />
+                    )))
+                  : null}
                 {[...EDGES].sort((a, b) => Number(lit.has(a[0]) && lit.has(a[1])) - Number(lit.has(b[0]) && lit.has(b[1]))).map(([fromId, toId]) => {
                   const from = NODE_BY_ID.get(fromId)!
                   const to = NODE_BY_ID.get(toId)!
@@ -293,8 +395,8 @@ export function PipelinePage() {
                   const on = lit.has(fromId) && lit.has(toId)
                   return (
                     <g key={`${fromId}-${toId}`} className={`pipe-edge${on ? ' is-lit' : ''}${active && !on ? ' is-dim' : ''}`}>
-                      <path d={d} markerEnd="url(#pipe-arrow)" />
-                      {on && !reduce ? (
+                      <path d={d} markerEnd={on ? 'url(#pipe-arrow-lit)' : 'url(#pipe-arrow)'} />
+                      {on && !reduce && Math.hypot(to.x - from.x, to.y - from.y) > boxW * 1.6 ? (
                         <circle r={3} className="pipe-dot">
                           <animateMotion dur="1.8s" repeatCount="indefinite" path={d} />
                         </circle>
@@ -311,7 +413,7 @@ export function PipelinePage() {
                     key={node.id}
                     id={`pipe-${node.id}`}
                     type="button"
-                    className={`pipe-box lane-${node.lane}${selected?.id === node.id ? ' is-selected' : ''}${isLit ? ' is-lit' : ''}${active && !isLit ? ' is-dim' : ''}`}
+                    className={`pipe-box lane-${node.lane}${node.layer ? ` layer-${node.layer}` : ''}${selected?.id === node.id ? ' is-selected' : ''}${isLit ? ' is-lit' : ''}${active && !isLit ? ' is-dim' : ''}`}
                     style={{ left: node.x, top: node.y, width: boxW, minHeight: CANVAS.boxH }}
                     onMouseEnter={() => setHovered(node.id)}
                     onMouseLeave={() => setHovered(null)}
@@ -324,6 +426,12 @@ export function PipelinePage() {
                     {node.tag ? <span className="pipe-tag">{node.tag}</span> : null}
                     <span className="pipe-title">{node.title}</span>
                     <span className="pipe-metric num">{info?.short ?? ''}</span>
+                    {node.lane === 'source' ? (
+                      <span className="pipe-uses-line">{(SOURCE_VIEWS[node.id] ?? []).length ? `Used in: ${SOURCE_VIEWS[node.id].map((id) => NODE_BY_ID.get(id)?.title).join(', ')}` : 'Used in: analysis only'}</span>
+                    ) : null}
+                    {node.lane === 'output' && viewSources(node.id).length ? (
+                      <span className="pipe-uses-line">Data from: {viewSources(node.id).map((source) => source.short).join(', ')}</span>
+                    ) : null}
                   </button>
                 )
               })}
@@ -333,6 +441,7 @@ export function PipelinePage() {
 
         {selected ? (
           <Panel
+            key={selected.id}
             id="pipe-detail"
             className="pipe-detail"
             title={selected.title}

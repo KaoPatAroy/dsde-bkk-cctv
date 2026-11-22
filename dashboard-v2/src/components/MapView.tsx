@@ -31,6 +31,48 @@ export interface MapPoint {
   label: string
   /** Approximate traffic direction in degrees (0 = north): drawn as a small arrow beside the dot. */
   bearing?: number
+  /** Structured hover card; without it the hover shows `label` as plain text. */
+  card?: MapCard
+}
+
+/** Hover card, most important first: who (id + name), status, the window it refers to, then the camera's note. */
+export interface MapCard {
+  id: string
+  name: string
+  status?: { value: string; detail?: string; tone: MapTone }
+  scope?: string
+  traffic?: string
+  arrow?: { on: boolean; text: string }
+}
+
+function cardElement(card: MapCard): HTMLElement {
+  const make = (tag: string, className: string, text?: string) => {
+    const element = document.createElement(tag)
+    element.className = className
+    if (text != null) element.textContent = text
+    return element
+  }
+  const root = make('div', 'map-card')
+  const head = make('div', 'mc-head')
+  head.append(make('span', 'mc-id', card.id), make('span', 'mc-name thai', card.name))
+  root.append(head)
+  if (card.status) {
+    const status = make('div', 'mc-status')
+    const dot = make('span', 'mc-dot')
+    dot.style.background = TONE_COLORS[card.status.tone]
+    status.append(dot, make('strong', 'mc-value', card.status.value))
+    if (card.status.detail) status.append(make('span', 'mc-detail', card.status.detail))
+    root.append(status)
+  }
+  if (card.scope) root.append(make('div', 'mc-scope', card.scope))
+  if (card.traffic || card.arrow) {
+    const section = make('div', 'mc-section')
+    section.append(make('div', 'mc-label', 'Traffic (camera note)'))
+    section.append(make('div', 'mc-text', card.traffic ?? 'No direction in the note'))
+    if (card.arrow) section.append(make('div', `mc-arrow${card.arrow.on ? '' : ' is-off'}`, card.arrow.text))
+    root.append(section)
+  }
+  return root
 }
 
 /** Map tones read the :root tokens (MapLibre needs concrete colours). Medium is neutral grey, never amber. */
@@ -199,6 +241,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
   const callbacks = useRef({ onSelect, onHover, onReady, onStyleReady })
   callbacks.current = { onSelect, onHover, onReady, onStyleReady }
   const indexById = useMemo(() => new Map(points.map((point, index) => [point.id, index])), [points])
+  const pointsRef = useRef(points)
+  pointsRef.current = points
   const indexRef = useRef(indexById)
   indexRef.current = indexById
 
@@ -345,7 +389,11 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         if (!feature) return
         map.getCanvas().style.cursor = 'pointer'
         callbacks.current.onHover?.(String(feature.properties?.pid))
-        popup.setLngLat((feature.geometry as Point).coordinates as [number, number]).setText(String(feature.properties?.label ?? '')).addTo(map)
+        const card = pointsRef.current.find((point) => point.id === String(feature.properties?.pid))?.card
+        popup.setLngLat((feature.geometry as Point).coordinates as [number, number])
+        if (card) popup.setDOMContent(cardElement(card))
+        else popup.setText(String(feature.properties?.label ?? ''))
+        popup.addTo(map)
       })
       map.on('mouseleave', 'points', () => {
         map.getCanvas().style.cursor = ''

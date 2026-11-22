@@ -11,27 +11,23 @@ import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { PageHeader } from '../../components/hub'
+import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
+import { SourceLine } from './shared'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
-    <div className="fit-page">
-      <PageHeader
-        title="Exploratory views"
-        answer="What the AI says about street types, rain hours and road classes. The AI failed the human check: not measured fact."
-        aside={<AiTag />}
-      />
-      <nav className="tabs" aria-label="Exploratory views">
-        {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
-          <Link key={key} to={exploratoryPath(key)} className={key === tab ? 'is-active' : ''} aria-current={key === tab ? 'page' : undefined}>{EXPLORATORY_TABS[key]}</Link>
-        ))}
-      </nav>
-      <div className="fit-grow pane-scroll pane-stack">
+    <div className="pane-stack">
+      <div className="explore-bar">
+        <p className="explore-intro"><ExploratoryBadge /><span>What the AI says about street types, rain hours and road classes. The AI did not pass the people check, so read these as leads, not measured facts.</span></p>
+        <nav className="segmented" aria-label="Exploratory views">
+          {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
+            <Link key={key} to={exploratoryPath(key)} className={key === tab ? 'is-active' : ''} aria-current={key === tab ? 'page' : undefined}>{EXPLORATORY_TABS[key]}</Link>
+          ))}
+        </nav>
+      </div>
       {tab === 'street-types' ? <StreetTypesView /> : null}
       {tab === 'rain' ? <RainView /> : null}
       {tab === 'road-class' ? <RoadClassView /> : null}
-      </div>
     </div>
   )
 }
@@ -68,7 +64,7 @@ function segmentsFor(shares: { car: number | null; motorcycle: number | null; bu
 
 function ShareLegend() {
   return (
-    <ul className="legend">
+    <ul className="legend val-legend" aria-label="Chart key">
       {segmentsFor({ car: 1, motorcycle: 1, bus: 1, truck: 1 }).map((segment) => (
         <li key={segment.key}><span className={`legend-dot ${segment.className}`} aria-hidden="true" />{segment.label}</li>
       ))}
@@ -84,7 +80,8 @@ function StreetTypesView() {
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+      <ShareLegend />
       <div className="type-list">
         {types.data.map((row) => (
           <div key={row.streetType} className="type-row">
@@ -102,9 +99,8 @@ function StreetTypesView() {
           </div>
         ))}
       </div>
-      <ShareLegend />
+      <SourceLine photos={`usable daytime photos of ${total} cameras, the whole week`} detector="site" />
       <MetricClaim />
-      <DetectorNote kind="dashboard" />
       {meta?.analysisNotes.streetTypes ? <Note>{meta.analysisNotes.streetTypes}</Note> : null}
     </Card>
   )
@@ -132,6 +128,11 @@ function RainView() {
             sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
             aside={<><ExploratoryBadge /><AiTag compact /></>}
           />
+          <ul className="legend val-legend" aria-label="Chart key">
+            <li><span className="legend-mark mark-dry" aria-hidden="true" />Dry hours (AI share)</li>
+            <li><span className="legend-mark mark-rain" aria-hidden="true" />Rain hours (AI share)</li>
+            <li>Right column: rain minus dry, percentage points (pp)</li>
+          </ul>
           <div className="track-list">
             <TrackHeader label="Group" domain={RAIN_DOMAIN} ticks={RAIN_TICKS} format={(value) => `${value}%`} valueLabel="Rain − dry" />
             {rain.data.map((row) => (
@@ -147,8 +148,8 @@ function RainView() {
                     ticks={RAIN_TICKS}
                     connect={[row.motoShareDry * 100, row.motoShareRain * 100]}
                     marks={[
-                      { key: 'dry', value: row.motoShareDry * 100, className: 'mark-people', tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · dry hours: ${fractionToPercent(row.motoShareDry)}` },
-                      { key: 'rain', value: row.motoShareRain * 100, className: 'mark-ai', hollow: true, tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · rain hours: ${fractionToPercent(row.motoShareRain)}` },
+                      { key: 'dry', value: row.motoShareDry * 100, className: 'mark-dry', tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · dry hours: ${fractionToPercent(row.motoShareDry)}` },
+                      { key: 'rain', value: row.motoShareRain * 100, className: 'mark-rain', tip: `${row.scope === 'all' ? 'All cameras' : row.scope} · rain hours: ${fractionToPercent(row.motoShareRain)}` },
                     ]}
                   />
                 ) : <span className="muted">Not available</span>}
@@ -157,12 +158,8 @@ function RainView() {
               </div>
             ))}
           </div>
-          <ul className="legend">
-            <li><span className="legend-mark mark-people" aria-hidden="true" />Dry hours</li>
-            <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />Rain hours</li>
-          </ul>
+          <SourceLine photos={allRow ? `usable photos of ${allRow.nCameras} cameras, the whole week` : 'usable photos'} detector="site" />
           <MetricClaim />
-          <DetectorNote kind="dashboard" />
           <Note>{RAIN_NOTE}</Note>
         </Card>
       ) : null}
@@ -207,9 +204,14 @@ function RoadClassView() {
     <Card>
       <CardHeader
         title="AI motorcycle share by road class"
-        sub="One dot per camera (week share); line = median. n = cameras. Click a dot to open the camera."
+        sub="Each camera's AI motorcycle share over the week. Click a dot to open that camera."
         aside={<><ExploratoryBadge /><AiTag compact /></>}
       />
+      <ul className="legend val-legend" aria-label="Chart key">
+        <li><span className="legend-dot strip-dot-key" aria-hidden="true" />One camera</li>
+        <li><span className="strip-median-key" aria-hidden="true" />Median of the road class</li>
+        <li>n = cameras</li>
+      </ul>
       <div className="strip-plot">
         <div className="track-row track-row-header">
           <span className="track-label">Road class</span>
@@ -243,8 +245,8 @@ function RoadClassView() {
         ))}
       </div>
       {groups.missing > 0 ? <p className="muted">{groups.missing} cameras without an AI share are not shown (not available, not zero).</p> : null}
+      <SourceLine photos="usable photos of each camera, the whole week" detector="site" />
       <MetricClaim />
-      <DetectorNote kind="dashboard" />
     </Card>
   )
 }

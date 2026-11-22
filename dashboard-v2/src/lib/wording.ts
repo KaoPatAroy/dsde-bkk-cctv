@@ -110,6 +110,11 @@ export const GLOSSARY: Record<string, string> = {
   LDD: 'Land Development Department (land use)',
   'pp / points': 'percentage points: the gap between two percentages (e.g. 30% vs 10% is 20 points)',
   'count ratio': "AI motorcycles per photo ÷ people's motorcycles per photo; \"1 in 4\" means the AI finds about one of every four motorcycles people count",
+  share: 'motorcycles as a % of all visible vehicles counted in the same photos (a different number from the count ratio)',
+  detector: 'the AI model that draws a box around each vehicle it sees in a photo',
+  'photo / frame': 'one CCTV snapshot; "frame" in the results files',
+  'tune / test half': 'the labelled photos were split in two: detector settings were picked on the tune half, and the verdict was judged only on the test half',
+  '95% range': 'the range the value would likely fall in with a different sample of cameras (camera-level)',
 }
 
 /** Reasons in the check queue, faults first, with the words used in breakdown lines. */

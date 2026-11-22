@@ -1,7 +1,11 @@
-import { CheckCircle2, MinusCircle, XCircle } from 'lucide-react'
-import type { FindingBand } from '../../data/findings'
-import { parsePassRule, type DetectorMetrics } from '../../data/modelEval'
-import { fractionToPercent, percentText, ppText, rangeText } from '../../lib/format'
+// Validation building blocks shared by the section's views (and BandTrack by the Overview).
+import type { ReactNode } from 'react'
+import { CheckCircle2, Cpu, Images, MinusCircle, XCircle } from 'lucide-react'
+import { useAppData } from '../../AppData'
+import type { FindingBand, Interval } from '../../data/findings'
+import type { DetectorMetrics, PlainRule } from '../../data/modelEval'
+import { countRatioText, fractionToPercent, oneInN, percentText, ppText, rangeText } from '../../lib/format'
+import { roundHalfUp } from '../../lib/readiness'
 import { BAND_LABELS, CLASS_LABELS } from '../../lib/wording'
 import { Track } from '../../components/charts'
 import { NotAvailable } from '../../components/ui'
@@ -9,26 +13,14 @@ import { NotAvailable } from '../../components/ui'
 export const SHARE_DOMAIN: [number, number] = [0, 70]
 export const SHARE_TICKS = [0, 10, 20, 30, 40, 50, 60, 70]
 
-export function PeopleAiLegend() {
+/** Key for every people-vs-AI chart: shape and colour both differ (filled dark = people, hollow blue = AI). */
+export function PeopleAiLegend({ range = true, whiskers = false }: { range?: boolean; whiskers?: boolean }) {
   return (
-    <ul className="legend" aria-label="Marks">
-      <li><span className="legend-mark mark-people" aria-hidden="true" />People (careful human count)</li>
+    <ul className={`legend val-legend${whiskers ? ' legend-whiskers' : ''}`} aria-label="Chart key">
+      <li><span className="legend-mark mark-people" aria-hidden="true" />People (counted by hand)</li>
       <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI detector</li>
-      <li><span className="legend-range" aria-hidden="true" />95% range (camera-level)</li>
+      {range ? <li><span className="legend-range" aria-hidden="true" />95% range (camera-level)</li> : null}
     </ul>
-  )
-}
-
-/** The pre-registered rule in one plain line, numbers parsed from model_eval.decision_detail.rule. */
-export function PassRuleCaption({ rule }: { rule: string | null }) {
-  const parsed = parsePassRule(rule)
-  if (!parsed && !rule) return <p className="rule-caption">Pass rule not available.</p>
-  return (
-    <p className="rule-caption">
-      {parsed
-        ? `Rule, written down before the check: on day frames, the AI's share within ${parsed.maxShareGapPoints} points of people's, and its count error within ${parsed.maxCountErrorPercent}%.`
-        : `Rule: ${rule}`}
-    </p>
   )
 }
 
@@ -48,8 +40,103 @@ export function BandTrack({ band, height = 26 }: { band: FindingBand; height?: n
   )
 }
 
+/** "1 in 4" / "none" / null for a band's count ratio (AI per photo ÷ people per photo). */
+export function bandRatioLabel(band: FindingBand): string | null {
+  const text = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+  if (text === 'none') return 'none'
+  const n = oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
+  return n ? `1 in ${n}` : null
+}
+
+/** AI minus people, motorcycle share, as words: "20 points lower" (null when either value is missing). */
+export function shareGapWords(ai: number | null | undefined, people: number | null | undefined): string | null {
+  if (ai == null || people == null) return null
+  const gap = roundHalfUp(ai - people, 1)
+  if (gap === 0) return 'the same'
+  return `${Math.abs(gap).toFixed(1).replace(/\.0$/, '')} points ${gap < 0 ? 'lower' : 'higher'}`
+}
+
+/** Two labelled bars on one scale: people (filled dark) over AI (light blue, outlined); optional 95% whiskers. */
+export function BarPair({ people, ai, max, format, ranges }: { people: number | null; ai: number | null; max: number; format: (value: number) => string; ranges?: { people?: Interval | null; ai?: Interval | null } }) {
+  const pct = (value: number) => Math.max(0, Math.min(100, (value / max) * 100))
+  const row = (who: 'people' | 'ai', value: number | null, label: string, range?: Interval | null) => (
+    <div className={`bar-row bar-${who}`}>
+      <span className="bar-who">{label}</span>
+      <span className="bar-track" title={range ? `${label}: 95% range ${rangeText(range)}` : undefined}>
+        {value != null ? <span className="bar-fill" style={{ width: `${Math.max(1.5, pct(value))}%` }} /> : null}
+        {range ? <span className="bar-range" style={{ left: `${pct(range[0])}%`, width: `${Math.max(0.5, pct(range[1]) - pct(range[0]))}%` }} aria-hidden="true" /> : null}
+      </span>
+      <span className="bar-value num">{value != null ? format(value) : <NotAvailable />}</span>
+    </div>
+  )
+  return (
+    <div className="bar-pair">
+      {row('people', people, 'People', ranges?.people)}
+      {row('ai', ai, 'AI', ranges?.ai)}
+    </div>
+  )
+}
+
+/** Measure 1: motorcycles per photo, people vs AI, and the count ratio in words. */
+export function CountMeasure({ band }: { band: FindingBand }) {
+  const ratio = bandRatioLabel(band)
+  const max = Math.max(band.humanMotorcyclesPerFrame ?? 0, band.aiMotorcyclesPerFrame ?? 0) || 1
+  return (
+    <div className="measure">
+      <p className="measure-kicker">Measure 1 · count</p>
+      <h3 className="measure-q">How many motorcycles in a photo?</h3>
+      <BarPair people={band.humanMotorcyclesPerFrame} ai={band.aiMotorcyclesPerFrame} max={max} format={(value) => `${value.toFixed(2)} per photo`} />
+      <p className="measure-answer">
+        {ratio === 'none'
+          ? 'The AI found none of the motorcycles people counted.'
+          : ratio
+            ? <>The AI finds <strong>about {ratio}</strong> of the motorcycles people count <span className="muted">(count ratio)</span>.</>
+            : <NotAvailable />}
+      </p>
+    </div>
+  )
+}
+
+/** Measure 2: motorcycle share of visible vehicles, people vs AI, and the gap in points. */
+export function ShareMeasure({ band }: { band: FindingBand }) {
+  const gap = shareGapWords(band.aiMotorcycleSharePercentage, band.humanMotorcycleSharePercentage)
+  return (
+    <div className="measure">
+      <p className="measure-kicker">Measure 2 · share</p>
+      <h3 className="measure-q">What share of vehicles are motorcycles?</h3>
+      <BarPair
+        people={band.humanMotorcycleSharePercentage}
+        ai={band.aiMotorcycleSharePercentage}
+        max={100}
+        format={(value) => `${percentText(value)} of vehicles`}
+        ranges={{ people: band.humanCi95, ai: band.aiCi95 }}
+      />
+      <p className="measure-answer">
+        {gap ? <>The AI&apos;s share is <strong>{gap}</strong> than people&apos;s <span className="muted">(percentage points)</span>.</> : <NotAvailable />}
+      </p>
+      {band.humanCi95 && band.aiCi95 ? <p className="measure-foot">{`95% range (camera-level): people ${rangeText(band.humanCi95)}, AI ${rangeText(band.aiCi95)}${band.differenceCi95 ? `; gap ${rangeText(band.differenceCi95, ' points')}` : ''}.`}</p> : null}
+    </div>
+  )
+}
+
+/**
+ * Where a number comes from: which photos and which detector, as two small labelled chips.
+ * site = meta.detector (the site's AI shares); eval = model_eval.config (the per-type tables).
+ */
+export function SourceLine({ photos, detector }: { photos: ReactNode; detector: 'site' | 'eval' }) {
+  const { meta, modelEval } = useAppData()
+  const name = detector === 'site' ? meta?.detectorName : modelEval?.config
+  const role = detector === 'site' ? "behind this site's AI numbers" : 'picked on the tune half'
+  return (
+    <p className="val-source">
+      <span className="val-source-item"><Images size={13} aria-hidden="true" /><span className="val-source-key">Photos</span>{photos}</span>
+      <span className="val-source-item"><Cpu size={13} aria-hidden="true" /><span className="val-source-key">Detector</span>{name ? <><code>{name}</code><span className="muted">({role})</span></> : <NotAvailable />}</span>
+    </p>
+  )
+}
+
 function RuleCell({ metrics }: { metrics: DetectorMetrics }) {
-  if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> Not a vehicle-mix class</span>
+  if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> Not judged (not a vehicle type in the mix)</span>
   if (metrics.passed) return <span className="rule-cell pass"><CheckCircle2 size={14} aria-hidden="true" /> Passes</span>
   return <span className="rule-cell fail"><XCircle size={14} aria-hidden="true" /> Fails</span>
 }
@@ -58,20 +145,20 @@ function cell(value: string | null) {
   return value ?? <NotAvailable />
 }
 
-/** Per-class metrics with plain labels. null = no data, never 0. */
-export function ClassTable({ rows, withRule, countLabel }: { rows: DetectorMetrics[]; withRule: boolean; countLabel: string }) {
+/** Per-class metrics with plain labels; the limits from the pass rule sit in the headers. null = no data, never 0. */
+export function ClassTable({ rows, withRule, rule = null }: { rows: DetectorMetrics[]; withRule: boolean; rule?: PlainRule | null }) {
   return (
     <div className="table-wrap">
-      <table className="data-table">
+      <table className="data-table val-class-table">
         <thead>
           <tr>
-            <th scope="col">Class</th>
-            <th scope="col" className="num-col">AI minus people<br /><span className="th-sub">share, points</span></th>
-            <th scope="col" className="num-col">Count error<br /><span className="th-sub">{countLabel}</span></th>
-            <th scope="col" className="num-col">Found</th>
-            <th scope="col" className="num-col">Correct</th>
-            {withRule ? <th scope="col" className="num-col">Human boxes</th> : null}
-            {withRule ? <th scope="col">Pre-set rule</th> : null}
+            <th scope="col">Vehicle type</th>
+            <th scope="col" className="num-col">Share gap<br /><span className="th-sub">AI − people, points{rule ? ` · limit ±${rule.maxShareGapPoints}` : ''}</span></th>
+            <th scope="col" className="num-col">Count error<br /><span className="th-sub">% of people&apos;s count{rule ? ` · limit ${rule.maxCountErrorPercent}%` : ''}</span></th>
+            <th scope="col" className="num-col">Boxes found<br /><span className="th-sub">of people&apos;s boxes</span></th>
+            <th scope="col" className="num-col">Boxes correct<br /><span className="th-sub">of the AI&apos;s boxes</span></th>
+            {withRule ? <th scope="col" className="num-col">People&apos;s boxes<br /><span className="th-sub">number</span></th> : null}
+            {withRule ? <th scope="col">Pass rule</th> : null}
           </tr>
         </thead>
         <tbody>
@@ -95,10 +182,10 @@ export function ClassTable({ rows, withRule, countLabel }: { rows: DetectorMetri
 export function ClassTableNotes() {
   return (
     <dl className="table-notes table-defs">
-      <div><dt>AI minus people</dt><dd>the AI's share of visible vehicles minus people's, in percentage points (points).</dd></div>
-      <div><dt>Count error</dt><dd>average miss in the count per photo, as a % of people's average count.</dd></div>
-      <div><dt>Found</dt><dd>of the boxes people drew, the share the AI also found.</dd></div>
-      <div><dt>Correct</dt><dd>of the boxes the AI drew, the share that match a person's box.</dd></div>
+      <div><dt>Share gap</dt><dd>the AI&apos;s share of visible vehicles minus people&apos;s, in percentage points; minus = the AI shows too few.</dd></div>
+      <div><dt>Count error</dt><dd>average miss in the count per photo, as a % of people&apos;s average count.</dd></div>
+      <div><dt>Boxes found</dt><dd>of the boxes people drew, the share the AI also found.</dd></div>
+      <div><dt>Boxes correct</dt><dd>of the boxes the AI drew, the share that match a person&apos;s box.</dd></div>
     </dl>
   )
 }

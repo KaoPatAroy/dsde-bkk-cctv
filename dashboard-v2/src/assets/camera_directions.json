@@ -9,19 +9,27 @@
   "disagree": 0
  },
  "cameras": {
+  "1028": {
+   "text_en": "Red Bridge Intersection",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
   "1039": {
    "text_en": "From Silom-Naradhiwas Intersection towards Sathon-Naradhiwas Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "1060": {
    "text_en": "from Rama 1 Road",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "1063": {
    "text_en": "From Wat Benchamabophit",
@@ -64,7 +72,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "1076": {
    "text_en": "From Taksin Intersection towards Ratchada-Ratchaphruek Intersection",
@@ -121,28 +130,32 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "1112": {
    "text_en": "from Ratchada-Sutthisan intersection.",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "112": {
    "text_en": "From Thiam Ruam Mit Road",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "1132": {
    "text_en": "from Charoen Nakhon South junction.",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "118": {
    "text_en": "From Sutthisan-Vibhavadi Rangsit Intersection",
@@ -157,6 +170,12 @@
    "towards": null,
    "bearing": 88,
    "basis": "from"
+  },
+  "1188": {
+   "text_en": "Ratchathewi Intersection",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
   },
   "119": {
    "text_en": "From Huai Khwang Intersection",
@@ -177,14 +196,16 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "120": {
    "text_en": "From Lat Phrao 64",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "123": {
    "text_en": "From Ratchayothin Intersection",
@@ -205,7 +226,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "125": {
    "text_en": "From Sutthisan Intersection",
@@ -338,6 +360,12 @@
    "bearing": 202,
    "basis": "towards"
   },
+  "1368": {
+   "text_en": "0",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
   "137": {
    "text_en": "From Ratchada-Lat Phrao Intersection towards Lat Phrao Intersection",
    "from": {
@@ -445,6 +473,12 @@
    },
    "bearing": 229,
    "basis": "towards"
+  },
+  "1589": {
+   "text_en": "แยกแม้นศรี",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
   },
   "169": {
    "text_en": "From Rama7 Bridge towards Wongsawang Intersection",
@@ -598,7 +632,8 @@
    "towards": null,
    "parsed_by_hand": "th: ท้ายรถมุ่งหน้าแยกสวนหลวง (English note has no direction)",
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "1815": {
    "text_en": "The front of the car is coming from the city planning intersection.",
@@ -606,14 +641,16 @@
    "towards": null,
    "parsed_by_hand": "en: The front of the car is coming from the city planning intersection",
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "186": {
    "text_en": "From Ratchada-Naradhiwas Intersection towards Sathu Pradit Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "188": {
    "text_en": "From Na Ranong Intersection towards Nang Linchi Intersection",
@@ -676,14 +713,16 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "212": {
    "text_en": "From Thiam Ruam Mit Intersection towards Rama 9 Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "215": {
    "text_en": "From Thiam Ruam Mit Intersection towards Huai Khwang Intersection",
@@ -876,7 +915,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "277": {
    "text_en": "From Victory Monument",
@@ -911,7 +951,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "332": {
    "text_en": "Towards Phi Chai Intersection",
@@ -932,7 +973,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "363": {
    "text_en": "From Ratchawithi Intersection",
@@ -976,6 +1018,36 @@
    "bearing": 137,
    "basis": "towards"
   },
+  "395": {
+   "text_en": "Sao Chingcha Intersection",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "411": {
+   "text_en": "Phra Athit Road",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "412": {
+   "text_en": "Phra Athit Road",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "413": {
+   "text_en": "Tanao Road",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "414": {
+   "text_en": "Below/Under Phra Phuttha Yodfa Bridge (Memorial Bridge)",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
   "432": {
    "text_en": "From Ratchathewi Intersection",
    "from": {
@@ -1009,7 +1081,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "542": {
    "text_en": "From Phloen Chit Intersection",
@@ -1025,6 +1098,12 @@
    "bearing": 210,
    "basis": "from"
   },
+  "546": {
+   "text_en": "0",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
   "556": {
    "text_en": "From Krung Thon Bridge (See Yellow)",
    "from": {
@@ -1039,34 +1118,62 @@
    "bearing": 79,
    "basis": "from"
   },
+  "569": {
+   "text_en": "Jor Por Ror  Intersection",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "572": {
+   "text_en": "ช่วงทางขึ้นตลิ่งชัน",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "576": {
+   "text_en": "0",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
   "595": {
    "text_en": "IsaraPhap Road, From PhoSamTon Intersection",
    "from": null,
    "towards": null,
    "parsed_by_hand": "en: IsaraPhap Road, From PhoSamTon Intersection",
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "599": {
    "text_en": "Towards Sathon-Surasak Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "603": {
    "text_en": "From Surasak Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "604": {
    "text_en": "Towards Sathon-Naradhiwas Intersection",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
+  },
+  "619": {
+   "text_en": "Pathum Wan  Intersection",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
   },
   "630": {
    "text_en": "Towards Saphan Daeng Intersection",
@@ -1087,7 +1194,8 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "own_junction"
   },
   "70": {
    "text_en": "From Thewet Intersection",
@@ -1108,14 +1216,16 @@
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "not_on_osm"
   },
   "82": {
    "text_en": "From Si Ayutthaya Road",
    "from": null,
    "towards": null,
    "bearing": null,
-   "basis": "not_found"
+   "basis": "not_found",
+   "reason": "road_only"
   },
   "88": {
    "text_en": "Towards Chan-Naradhiwas Intersection",
@@ -1130,6 +1240,30 @@
    },
    "bearing": 82,
    "basis": "towards"
+  },
+  "913": {
+   "text_en": "connect BMAcctv",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "915": {
+   "text_en": "connect BMAcctv",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "938": {
+   "text_en": "connect BMAcctv",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
+  },
+  "939": {
+   "text_en": "connect BMAcctv",
+   "bearing": null,
+   "basis": "no_text",
+   "reason": "no_text"
   }
  }
 }

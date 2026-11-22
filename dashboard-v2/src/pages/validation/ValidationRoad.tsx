@@ -1,12 +1,14 @@
-import { Link } from 'react-router-dom'
+// By road and rain (day photos only): of every 10 motorcycles people count, how many the AI finds, split by
+// road class and by rain at the nearest gauge (findings.json where_ai_misses). One axis, one key.
+import { Fragment } from 'react'
 import { useFindings, type AiMissGroup } from '../../data/findings'
 import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
-import { roadClassLabel } from '../../lib/wording'
-import { Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { RAIN_NOTE } from '../../lib/wording'
-import { PageHeader } from '../../components/hub'
+import { RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { AxisTicks, Track } from '../../components/charts'
+import { Panel } from '../../components/hub'
+import { AbsentBlock, AiTag, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
+import { SourceLine } from './shared'
 
 const DOMAIN: [number, number] = [0, 10]
 const TICKS = [0, 2, 4, 6, 8, 10]
@@ -21,45 +23,35 @@ function groupLabel(row: AiMissGroup) {
   return row.group
 }
 
-/** Rows are links only when `linkTo` names a detail page; otherwise they carry no hover affordance. */
+function rangeOfTen(row: AiMissGroup) {
+  return row.ratioCi95 ? `${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)}` : null
+}
+
 /**
- * One line on what a group of miss rows covers, against the day band's cameras (findings, day band).
- * Rain + dry adding up to the day cameras means every labelled day frame sits in one of them.
+ * One line on what a group of rows covers, against the day band's cameras (findings, day band).
+ * Rain + dry adding up to the day cameras means every labelled day photo sits in one of them.
  */
 export function missPopulation(rows: AiMissGroup[], dayCameras: number | null | undefined, what: string): string {
   const sum = rows.reduce((total, row) => total + (row.nCameras ?? 0), 0)
   if (dayCameras == null || !rows.length) return 'Population as reported in the results file.'
-  if (sum === dayCameras) return `These rows split the ${dayCameras} cameras with a labelled day frame by ${what}; they add up to ${dayCameras}, not to all 100 cameras.`
-  return `These rows cover ${sum} of the ${dayCameras} cameras with a labelled day frame; other ${what === 'rain at the nearest gauge' ? 'groups' : 'road classes'} are not in the results file.`
+  if (sum === dayCameras) return `${what}: these rows split the ${dayCameras} cameras with a labelled day photo; they add up to ${dayCameras}, not to all 100 cameras.`
+  return `${what}: these rows cover ${sum} of the ${dayCameras} cameras with a labelled day photo; other groups are not in the results file.`
 }
 
-export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: string }) {
-  const sorted = [...rows].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))
+function MissRow({ row }: { row: AiMissGroup }) {
+  const range = rangeOfTen(row)
+  const tip = `${groupLabel(row)}: AI finds about ${row.ratio != null ? ofTen(row.ratio) : '…'} of every 10 motorcycles people count${range ? ` (95% range ${range})` : ''}`
   return (
-    <div className={`track-list${linkTo ? '' : ' is-static'}`}>
-      <TrackHeader label="Group" domain={DOMAIN} ticks={TICKS} format={(value) => String(value)} valueLabel="Of every 10" />
-      {sorted.map((row) => (
-        <div key={`${row.groupType}-${row.group}`} className="track-row">
-          <span className="track-label">
-            {linkTo ? <Link to={linkTo}>{groupLabel(row)}</Link> : <span>{groupLabel(row)}</span>}
-            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}<SmallN n={row.nCameras} /></span>
-          </span>
-          {row.ratio != null ? (
-            <Track
-              domain={DOMAIN}
-              ticks={TICKS}
-              marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true, tip: `${groupLabel(row)}: AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count${row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}` }]}
-            />
-          ) : <span className="muted">Not available</span>}
-          <span className="track-value num">{row.ratio != null ? `about ${ofTen(row.ratio)} of 10` : <NotAvailable />}</span>
-          <p className="track-caption">
-            {row.ratio != null ? `AI finds about ${ofTen(row.ratio)} of every 10 motorcycles people count` : 'Not available'}
-            {row.ratioCi95 ? ` (95% range ${roundHalfUp(row.ratioCi95[0] * 10, 1).toFixed(1)}–${roundHalfUp(row.ratioCi95[1] * 10, 1).toFixed(1)})` : ''}
-            {row.differencePercentagePoints != null ? `; AI minus people, motorcycle share: ${ppText(row.differencePercentagePoints)?.replace(' pp', ' points')}` : ''}
-            {row.differenceCi95 ? ` (${rangeText(row.differenceCi95, ' points')})` : ''}.
-          </p>
-        </div>
-      ))}
+    <div className="track-row miss-row">
+      <span className="track-label">
+        <span>{groupLabel(row)}</span>
+        <span className="track-n">{row.nCameras != null ? `${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}<SmallN n={row.nCameras} /></span>
+      </span>
+      {row.ratio != null ? (
+        <Track domain={DOMAIN} ticks={TICKS} marks={[{ key: 'ratio', value: row.ratio * 10, range: row.ratioCi95 ? [row.ratioCi95[0] * 10, row.ratioCi95[1] * 10] : null, className: 'mark-ai', hollow: true, tip }]} />
+      ) : <span className="muted">Not available</span>}
+      <span className="track-value num">{row.ratio != null ? <>about {ofTen(row.ratio)} of 10{range ? <span className="track-n">range {range}</span> : null}</> : <NotAvailable />}</span>
+      <span className="track-value num" title={row.differenceCi95 ? `95% range ${rangeText(row.differenceCi95, ' points')}` : undefined}>{ppText(row.differencePercentagePoints)?.replace(' pp', '') ?? <NotAvailable />}</span>
     </div>
   )
 }
@@ -67,41 +59,54 @@ export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: strin
 export function ValidationRoad() {
   const findings = useFindings()
   if (findings.status === 'loading') return <LoadingBlock height={300} />
-  if (findings.status === 'absent') return <AbsentBlock what="Validation findings" />
+  if (findings.status === 'absent') return <AbsentBlock what="Validation findings" onRetry={findings.retry} />
   const rows = findings.data.whereAiMisses
-  const road = rows.filter((row) => row.groupType === 'road_class')
-  const rain = rows.filter((row) => row.groupType === 'rain')
-  const worst = [...road].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))[0]
-  const dayCameras = findings.data.bands.find((band) => band.band === 'day')?.nCameras
+  const sorted = (list: AiMissGroup[]) => [...list].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))
+  const road = sorted(rows.filter((row) => row.groupType === 'road_class'))
+  const rain = sorted(rows.filter((row) => row.groupType === 'rain'))
+  const day = findings.data.bands.find((band) => band.band === 'day')
+  const worst = road[0]
+  const groups: Array<[string, AiMissGroup[]]> = [['By road class', road], ['By rain at the nearest gauge', rain]]
 
   return (
-    <div className="fit-page">
-      <PageHeader
-        title="Where does the AI miss? (day frames)"
-        answer={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras).` : 'Not computed in this data.'}
-        aside={<AiTag />}
-      />
-      <div className="fit-grow pane-scroll pane-stack">
-      {rows.length === 0 ? <Card><p className="muted">Not available: this breakdown was not computed.</p></Card> : null}
-      {road.length > 0 ? (
-        <Card>
-          <CardHeader title="By road class" sub="Dot = AI motorcycle count ÷ people's count, shown per 10; bar = 95% range. A lead, not a finding." aside={<><ExploratoryBadge /><AiTag compact /></>} />
-          <MissRows rows={road} />
-          <p className="table-notes">{missPopulation(road, dayCameras, 'road class')}</p>
-          <MetricClaim />
-        </Card>
-      ) : null}
-      {rain.length > 0 ? (
-        <Card>
-          <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<><ExploratoryBadge /><AiTag compact /></>} />
-          <MissRows rows={rain} />
-          <p className="table-notes">{missPopulation(rain, dayCameras, 'rain at the nearest gauge')}</p>
-          <Note>{RAIN_NOTE}</Note>
-          <MetricClaim />
-        </Card>
-      ) : null}
-      {rows.length > 0 ? <DetectorNote kind="dashboard" /> : null}
-      </div>
+    <div className="pane-stack">
+      <Panel
+        className="val-card"
+        title="Where does the AI miss most? Daytime photos"
+        sub={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras). A lead to check, not a finding.` : 'Not computed in this data.'}
+        tools={<><ExploratoryBadge /><AiTag compact /></>}
+      >
+        {rows.length === 0 ? <NotAvailable>Not computed in this data.</NotAvailable> : (
+          <>
+            <ul className="legend val-legend" aria-label="Chart key">
+              <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI finds this many of every 10 motorcycles people count (count ratio)</li>
+              <li><span className="legend-range legend-range-ai" aria-hidden="true" />95% range (camera-level)</li>
+            </ul>
+            <div className="track-list miss-list">
+              <div className="track-row miss-row track-row-header">
+                <span className="track-label">Group</span>
+                <AxisTicks domain={DOMAIN} ticks={TICKS} format={(value) => String(value)} />
+                <span className="track-value">Of every 10</span>
+                <span className="track-value">Share gap<br />points</span>
+              </div>
+              {groups.filter(([, list]) => list.length).map(([title, list]) => (
+                <Fragment key={title}>
+                  <h3 className="miss-group">{title}</h3>
+                  {list.map((row) => <MissRow key={`${row.groupType}-${row.group}`} row={row} />)}
+                </Fragment>
+              ))}
+            </div>
+            <p className="table-notes">
+              {"Share gap: the AI's motorcycle share minus people's, in percentage points (hover for its 95% range). "}
+              {road.length ? missPopulation(road, day?.nCameras, 'Road class') : ''}
+              {rain.length ? ` ${missPopulation(rain, day?.nCameras, 'Rain')}` : ''}
+            </p>
+            {rain.length ? <Note>{`Rain hours: rain at the nearest BMA (Bangkok Metropolitan Administration) gauge, not measured at the camera. ${RAIN_NOTE}`}</Note> : null}
+            <SourceLine photos={day ? `${day.nFrames} labelled daytime photos` : 'labelled daytime photos'} detector="site" />
+            <MetricClaim />
+          </>
+        )}
+      </Panel>
     </div>
   )
 }

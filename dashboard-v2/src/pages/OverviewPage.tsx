@@ -11,7 +11,7 @@ import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
 import { cameraSetText, countRatioPhrase, countRatioText, dayText, fractionToPercent, hourParam, hourText, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
-import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_SHORT, queueCountText, queueTitle } from '../lib/wording'
+import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_NOUNS, QUEUE_SHORT, queueBreakdown, queueCountText, queueTitle } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
 import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
@@ -275,7 +275,7 @@ export function OverviewPage() {
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
             verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${day && ratioText && ratioText !== 'none' ? `, finds ${countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame)} (day)` : ''}` : null,
-            queues.length ? `Next: ${queues.map((queue) => queueCountText(queue.id, queue.items.length, queue.title)).join(', ')}` : null,
+            queues.length ? `Next: ${queues.map((queue) => `${queueCountText(queue.id, queue.items.length, queue.title)}${queueBreakdown(queue) ? ` (${queueBreakdown(queue)})` : ''}`).join(', ')}` : null,
           ].filter(Boolean).join(' · ') || ' '}
           aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />
@@ -338,9 +338,10 @@ export function OverviewPage() {
             />
             <KpiTile
               label="Atlas actions"
-              value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}{queue.items.length}</span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
+              value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}<Link to={atlasPath(queue.id)} className="kpi-num-link" aria-label={`${queueCountText(queue.id, queue.items.length, queue.title)}: open this queue`}>{queue.items.length}</Link></span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
               meta={queues.length ? queues.map((queue) => QUEUE_SHORT[queue.id] ?? queueTitle(queue)).join(' · ') : undefined}
-              to={atlas.status === 'ready' ? '/atlas' : undefined}
+              sub={(() => { const check = queues.find((queue) => queue.id === 'check_camera'); const text = check ? queueBreakdown(check) : null; return check && text ? `${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}` : undefined })()}
+              tip="Each number opens its own queue."
             />
           </KpiStrip>
 

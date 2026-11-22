@@ -77,8 +77,7 @@ export function ValidationAll() {
             value={day ? <>{percentText(day.humanMotorcycleSharePercentage)}<span className="kpi-slash"> vs </span>{percentText(day.aiMotorcycleSharePercentage)}</> : findings.status === 'loading' ? '…' : <NotAvailable />}
             meta="share of visible vehicles: people vs AI"
             spark={day ? <MiniDumbbell people={day.humanMotorcycleSharePercentage} ai={day.aiMotorcycleSharePercentage} /> : null}
-            onClick={() => setView('time')}
-            active={view === 'time'}
+            to={validationPath('day')}
             flag={<AiTag compact />}
           />
           <KpiTile

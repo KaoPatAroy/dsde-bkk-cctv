@@ -112,6 +112,30 @@ export const GLOSSARY: Record<string, string> = {
   'count ratio': "AI motorcycles per photo ÷ people's motorcycles per photo; \"1 in 4\" means the AI finds about one of every four motorcycles people count",
 }
 
+/** Reasons in the check queue, faults first, with the words used in breakdown lines. */
+const BREAKDOWN: Array<[string, string]> = [
+  ['frozen', 'frozen'],
+  ['camera_specific_loss', 'camera-specific loss'],
+  ['clock_setting', 'clock setting'],
+  ['night_visibility', 'dark-night screening'],
+]
+
+/**
+ * "5 frozen, 6 camera-specific loss, 20 clock setting, 10 dark-night screening" for check_camera (atlas.json
+ * reason codes, counted per item); null for other queues. Items can carry more than one reason.
+ */
+export function queueBreakdown(queue: { id: string; items: Array<{ reasons: Array<{ code: string }> }> }): string | null {
+  if (queue.id !== 'check_camera') return null
+  const counts = new Map<string, number>()
+  queue.items.forEach((item) => new Set(item.reasons.map((reason) => reason.code)).forEach((code) => counts.set(code, (counts.get(code) ?? 0) + 1)))
+  const known = BREAKDOWN.filter(([code]) => counts.get(code)).map(([code, word]) => `${counts.get(code)} ${word}`)
+  const other = [...counts].filter(([code]) => !BREAKDOWN.some(([known]) => known === code)).map(([code, n]) => `${n} ${code}`)
+  const parts = [...known, ...other]
+  if (!parts.length) return null
+  const total = [...counts.values()].reduce((sum, n) => sum + n, 0)
+  return `${parts.join(', ')}${total > queue.items.length ? '; some cameras have more than one' : ''}`
+}
+
 export function queueCountText(queueId: string, n: number, fallback: string): string {
   const nouns = QUEUE_NOUNS[queueId]
   return nouns ? `${n} ${n === 1 ? nouns[0] : nouns[1]}` : `${n} ${fallback}`

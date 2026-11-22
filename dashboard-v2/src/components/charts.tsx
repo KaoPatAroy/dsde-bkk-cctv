@@ -115,7 +115,7 @@ export function ShareBar({ segments }: { segments: ShareSegment[] }) {
         const width = ((segment.value ?? 0) / total) * 100
         return (
           <motion.span key={segment.key} className={`share-seg ${segment.className}`} initial={false} animate={{ width: `${width}%` }} transition={TWEEN}>
-            {width >= 9 ? <span>{segment.label} {formatPercent(width, { digits: 0 })}</span> : null}
+            {width >= 9 ? <span>{segment.label} {formatPercent(width)}</span> : null}
           </motion.span>
         )
       })}

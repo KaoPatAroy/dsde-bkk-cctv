@@ -8,7 +8,7 @@ import { useAppData } from '../AppData'
 import { useAtlas, useDistrictMarkers, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
-import { CRASH_NOTE, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
+import { CRASH_NOTE, queueBreakdown, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapPoint } from '../components/MapView'
 import { GlossaryTip, InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
@@ -169,7 +169,7 @@ export function AtlasPage() {
       <div className="fit-head">
         <PageHeader
           title="What should be checked next?"
-          answer={queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}
+          answer={queues.map((candidate) => `${queueCountText(candidate.id, candidate.items.length, candidate.title)}${queueBreakdown(candidate) ? ` (${queueBreakdown(candidate)})` : ''}`).join(' · ')}
           aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
         <KpiStrip cols={3}>
@@ -181,7 +181,7 @@ export function AtlasPage() {
                 label={queueTitle(candidate)}
                 value={candidate.items.length}
                 meta={`For: ${candidate.user}`}
-                sub={parts.map((part) => `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`).join(' · ')}
+                sub={queueBreakdown(candidate) ?? parts.map((part) => `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`).join(' · ')}
                 onClick={() => navigate(atlasPath(candidate.id))}
                 active={candidate.id === queue.id}
                 tip={candidate.summary}
@@ -285,6 +285,7 @@ export function AtlasPage() {
               focusIds={[]}
               onHover={setHovered}
               onSelect={(id) => select(id)}
+              maxSelectZoom={queue.id === 'data_gap' ? 11.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               height="100%"
             />

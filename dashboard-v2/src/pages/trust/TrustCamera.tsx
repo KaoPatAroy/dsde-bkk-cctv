@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useAtlas } from '../../data/atlas'
@@ -55,9 +56,8 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
         />
         <KpiTile
           label="Atlas"
-          value={atlasHits.length ? atlasHits.map(({ queue }) => queueTitle(queue)).join(', ') : 'Not listed'}
-          meta={atlasHits.length ? atlasHits[0].item.reasons.map((reason) => REASON_LABELS[reason.code] ?? reason.code).join(', ') : undefined}
-          to={atlasHits.length ? atlasPath(atlasHits[0].queue.id, camera.cameraId) : undefined}
+          value={atlasHits.length ? <span className="kpi-links">{atlasHits.map(({ queue }, index) => <span key={queue.id}>{index > 0 ? ', ' : ''}<Link to={atlasPath(queue.id, camera.cameraId)} className="kpi-num-link">{queueTitle(queue)}</Link></span>)}</span> : 'Not listed'}
+          meta={atlasHits.length ? atlasHits.map(({ item }) => item.reasons.map((reason) => REASON_LABELS[reason.code] ?? reason.code).join(', ')).join(' · ') : undefined}
         />
       </KpiStrip>
     </div>

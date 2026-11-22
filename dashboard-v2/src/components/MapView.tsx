@@ -83,6 +83,8 @@ interface MapViewProps {
   focusIds?: string[]
   onSelect?: (id: string) => void
   onHover?: (id: string | null) => void
+  /** Highest zoom a selection flies to (e.g. district markers stay at district level). */
+  maxSelectZoom?: number
   ariaLabel: string
   height?: number | string
 }
@@ -118,7 +120,7 @@ export function MapView(props: MapViewProps) {
   return (
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
       {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
-      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: showing mapped points only." /> : null}
+      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: dots show camera positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
           <FallbackDots {...props} note={styleReady || ready ? '' : 'Loading map…'} />
@@ -128,7 +130,7 @@ export function MapView(props: MapViewProps) {
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -322,8 +324,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     const point = points.find((candidate) => candidate.id === selectedId)
     if (!point) return
     const inView = map.getBounds().contains([point.longitude, point.latitude])
-    if (inView && map.getZoom() >= 12) return
-    map.flyTo({ center: [point.longitude, point.latitude], zoom: Math.max(map.getZoom(), 13.5), duration: reduce ? 0 : 700, essential: true })
+    const target = Math.min(maxSelectZoom ?? 13.5, Math.max(map.getZoom(), 13.5))
+    if (inView && map.getZoom() >= Math.min(12, target)) return
+    map.flyTo({ center: [point.longitude, point.latitude], zoom: target, duration: reduce ? 0 : 700, essential: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, loaded])
 

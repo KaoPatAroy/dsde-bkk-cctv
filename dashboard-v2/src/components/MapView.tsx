@@ -29,6 +29,8 @@ export interface MapPoint {
   tone: MapTone
   /** Plain text for the hover label (includes the status text, so colour is never the only cue). */
   label: string
+  /** Approximate traffic direction in degrees (0 = north): drawn as a small arrow beside the dot. */
+  bearing?: number
 }
 
 /** Map tones read the :root tokens (MapLibre needs concrete colours). Medium is neutral grey, never amber. */
@@ -109,13 +111,40 @@ function toGeoJson(points: MapPoint[]): FeatureCollection {
     features: points.map((point, index) => ({
       type: 'Feature',
       id: index,
-      properties: { pid: point.id, tone: point.tone, label: point.label },
+      properties: { pid: point.id, tone: point.tone, label: point.label, bearing: point.bearing ?? null },
       geometry: { type: 'Point', coordinates: [point.longitude, point.latitude] },
     })),
   }
 }
 
+/** Up-pointing arrow (rotated per camera on the map): dark fill with a white edge so it reads on any basemap. */
+function arrowImage(): { width: number; height: number; data: Uint8Array } | null {
+  if (typeof document === 'undefined') return null
+  const size = 40
+  const canvas = document.createElement('canvas')
+  canvas.width = size
+  canvas.height = size
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+  ctx.beginPath()
+  ctx.moveTo(20, 4)
+  ctx.lineTo(33, 30)
+  ctx.lineTo(20, 23)
+  ctx.lineTo(7, 30)
+  ctx.closePath()
+  ctx.lineJoin = 'round'
+  ctx.lineWidth = 5
+  ctx.strokeStyle = '#ffffff'
+  ctx.stroke()
+  ctx.fillStyle = token('--text') || '#111827'
+  ctx.fill()
+  return { width: size, height: size, data: new Uint8Array(ctx.getImageData(0, 0, size, size).data.buffer) }
+}
+
 export function MapView(props: MapViewProps) {
+  const [showArrows, setShowArrows] = useState(true)
+  const hasArrows = props.points.some((point) => point.bearing != null)
+  const shown = hasArrows && !showArrows ? { ...props, points: props.points.map((point) => ({ ...point, bearing: undefined })) } : props
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
   const [style, setStyle] = useState<StyleSpecification | null>(null)
   // The plain dots show from the first frame and fade out once the real map has rendered once.
@@ -133,12 +162,24 @@ export function MapView(props: MapViewProps) {
 
   return (
     <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
-      {mode === 'map' && style ? <MaplibreCanvas {...props} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
-      {mode === 'fallback' ? <FallbackDots {...props} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...shown} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
+      {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
-          <FallbackDots {...props} note={styleReady || ready ? '' : 'Loading map…'} />
+          <FallbackDots {...shown} note={styleReady || ready ? '' : 'Loading map…'} />
         </div>
+      ) : null}
+      {hasArrows ? (
+        <button
+          type="button"
+          className="map-arrow-toggle"
+          aria-pressed={showArrows}
+          onClick={() => setShowArrows(!showArrows)}
+          title="Arrow = approximate traffic direction: the camera's own text (From X towards Y) with X and Y found on OpenStreetMap. Not where the lens points. No arrow = no direction text, or the places were not found."
+        >
+          <span className="map-arrow-glyph" aria-hidden="true">➤</span>
+          Traffic direction (approx.) {showArrows ? 'on' : 'off'}
+        </button>
       ) : null}
     </div>
   )
@@ -251,6 +292,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         paint: { 'line-color': token('--accent'), 'line-width': ['match', ['get', 'kind'], 'hover', 2, 1.25], 'line-opacity': ['match', ['get', 'kind'], 'hover', 0.9, 0.55] },
       })
       map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
+      const arrow = arrowImage()
+      if (arrow && !map.hasImage('traffic-arrow')) map.addImage('traffic-arrow', arrow, { pixelRatio: 2 })
       map.addLayer({
         id: 'points-halo',
         type: 'circle',
@@ -273,6 +316,23 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
           'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5],
           'circle-radius-transition': { duration: reduce ? 0 : 200 },
         },
+      })
+      // Traffic arrow just outside the dot, pointing the way traffic goes (offset follows the rotation).
+      map.addLayer({
+        id: 'points-arrow',
+        type: 'symbol',
+        source: 'points',
+        filter: ['!=', ['get', 'bearing'], null],
+        layout: {
+          'icon-image': 'traffic-arrow',
+          'icon-rotate': ['get', 'bearing'],
+          'icon-rotation-alignment': 'map',
+          'icon-offset': [0, -20],
+          'icon-size': ['interpolate', ['linear'], ['zoom'], 10, 0.8, 14, 1.15],
+          'icon-allow-overlap': true,
+          'icon-ignore-placement': true,
+        },
+        paint: { 'icon-opacity': ['match', ['get', 'tone'], 'muted', 0.25, 0.9] },
       })
       map.on('mousemove', 'points', (event: MapLayerMouseEvent) => {
         const feature = event.features?.[0]
@@ -399,6 +459,25 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
           const d = polygons.flatMap((rings) => rings.map((ring) => `M${ring.map(([lon, lat]) => `${x(lon).toFixed(2)},${y(lat).toFixed(2)}`).join('L')}Z`)).join('')
           const strong = area.kind === 'hover'
           return <path key={`${area.kind}-${String(area.shape.properties?.name ?? '')}`} d={d} fill={token('--accent')} fillOpacity={strong ? 0.14 : 0.05} fillRule="evenodd" stroke={token('--accent')} strokeOpacity={strong ? 0.9 : 0.55} strokeWidth={strong ? 0.5 : 0.35} pointerEvents="none" />
+        })}
+        {points.map((point) => {
+          if (point.bearing == null) return null
+          const rad = (point.bearing * Math.PI) / 180
+          const [dx, dy] = [Math.sin(rad), -Math.cos(rad)]
+          const cx = x(point.longitude)
+          const cy = y(point.latitude)
+          const tip = [cx + dx * 4.2, cy + dy * 4.2]
+          const base = [cx + dx * 2.2, cy + dy * 2.2]
+          const side = [-dy * 0.9, dx * 0.9]
+          return (
+            <polygon
+              key={`arrow-${point.id}`}
+              points={`${tip[0]},${tip[1]} ${base[0] + side[0]},${base[1] + side[1]} ${base[0] - side[0]},${base[1] - side[1]}`}
+              fill={token('--text')}
+              opacity={point.tone === 'muted' ? 0.25 : 0.85}
+              pointerEvents="none"
+            />
+          )
         })}
         {points.map((point) => {
           const active = point.id === selectedId || point.id === hoveredId

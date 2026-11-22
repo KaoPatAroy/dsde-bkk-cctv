@@ -19,6 +19,8 @@ export interface Camera {
   nameTh: string
   nameEn: string
   detailTh: string
+  /** English detail text; for most cameras it says which way the traffic goes ("From X towards Y"). */
+  detailEn: string
   latitude: number
   longitude: number
   roadClass: string | null
@@ -64,6 +66,7 @@ interface RawCamera {
   name_th: string
   name_en: string
   detail_th: string
+  detail_en?: string
   lat: number
   lon: number
   road_class: string | null
@@ -122,6 +125,7 @@ function mapCameras(raw: RawCamera[]): CameraIndex {
       nameTh: camera.name_th,
       nameEn: camera.name_en,
       detailTh: camera.detail_th,
+      detailEn: camera.detail_en ?? '',
       latitude: camera.lat,
       longitude: camera.lon,
       roadClass: camera.road_class,
@@ -164,4 +168,10 @@ export function normaliseCameraQuery(query: string): string | null {
   const trimmed = query.trim().replace(/^cam[-\s]?/i, '')
   if (!/^\d+$/.test(trimmed)) return null
   return trimmed.replace(/^0+(?=\d)/, '')
+}
+
+/** The camera's own traffic-direction text ("From X towards Y"), verbatim; null when its text is not a direction. */
+export function trafficText(camera: Camera): string | null {
+  const text = (camera.detailEn ?? '').trim().replace(/\s+/g, ' ')
+  return /\b(from|towards)\b/i.test(text) ? text : null
 }

@@ -47,6 +47,14 @@ One display asset of v2's own: `dashboard-v2/src/assets/districts.geojson`, 50 d
 fetched on first use. The map shades a district when its row is hovered (Trust districts, Atlas district
 queue) and outlines the open district lightly. Not part of the contract.
 
+A second display asset: `dashboard-v2/src/assets/camera_directions.json`, built by
+`scripts/export_v2_directions.py`. It holds the approximate TRAFFIC direction for 46 of the 100 cameras: the
+camera's own `detail_en` text ("From X towards Y"), with X and Y looked up on OpenStreetMap Nominatim
+(cached, at most 1 request/s). A place counts only if its OSM name contains the asked name, it is not a
+road or an area, and it lies 150 m to 6 km from the camera. The Trust map draws it as an arrow beside
+the dot, with an on/off toggle. The data has no lens angle or view range, so there is no view cone. The
+camera's own text, Thai and English as given, shows in the hover label and on the camera page.
+
 Not used: `camera_hourly_mix.json` (3 MB; the Overview day x hour grid counts the same planned slots from `frame_quality.json`, already loaded), `survey_priority.json` (the atlas
 carries `survey_rank`), `thumbs/`.
 

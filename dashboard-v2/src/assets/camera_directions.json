@@ -1,0 +1,933 @@
+{
+ "note": "Approximate TRAFFIC direction from the camera's text, places looked up on OpenStreetMap. Not the camera's view direction or range.",
+ "source": "https://nominatim.openstreetmap.org/search (OpenStreetMap contributors, ODbL); text from cameras.json detail_en",
+ "fetched_at": "2026-11-22T18:46:31+00:00",
+ "counts": {
+  "arrow": 46,
+  "no_text": 22,
+  "not_found": 32,
+  "disagree": 0
+ },
+ "cameras": {
+  "1039": {
+   "text_en": "From Silom-Naradhiwas Intersection towards Sathon-Naradhiwas Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "1060": {
+   "text_en": "from Rama 1 Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "1063": {
+   "text_en": "From Wat Benchamabophit",
+   "from": {
+    "name": "Wat Benchamabophit",
+    "osm_name": "Wat Benchamabophit",
+    "lat": 13.7668655,
+    "lon": 100.5142973,
+    "dist_m": 423
+   },
+   "towards": null,
+   "bearing": 43,
+   "basis": "from"
+  },
+  "1070": {
+   "text_en": "From Kamphaeng Phet Intersection towards Lat Phrao Intersection",
+   "from": null,
+   "towards": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 569
+   },
+   "bearing": 27,
+   "basis": "towards"
+  },
+  "1071": {
+   "text_en": "From Soi Phahon Yothin 18",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "1076": {
+   "text_en": "From Taksin Intersection towards Ratchada-Ratchaphruek Intersection",
+   "from": {
+    "name": "Taksin Intersection",
+    "osm_name": "Tak Sin Intersection",
+    "lat": 13.7207445,
+    "lon": 100.4911762,
+    "dist_m": 841
+   },
+   "towards": {
+    "name": "Ratchada-Ratchaphruek Intersection",
+    "osm_name": "Ratchada - Ratchaphruek Intersection",
+    "lat": 13.7154368,
+    "lon": 100.4783057,
+    "dist_m": 676
+   },
+   "disagree_deg": 11,
+   "bearing": 246,
+   "basis": "from+towards"
+  },
+  "1078": {
+   "text_en": "from Khlong San Intersection",
+   "from": {
+    "name": "Khlong San Intersection",
+    "osm_name": "Khlong San Intersection",
+    "lat": 13.729979,
+    "lon": 100.5086572,
+    "dist_m": 673
+   },
+   "towards": null,
+   "bearing": 176,
+   "basis": "from"
+  },
+  "11": {
+   "text_en": "From Victory Monument",
+   "from": {
+    "name": "Victory Monument",
+    "osm_name": "Victory Monument",
+    "lat": 13.764931,
+    "lon": 100.5382858,
+    "dist_m": 333
+   },
+   "towards": null,
+   "bearing": 116,
+   "basis": "from"
+  },
+  "1103": {
+   "text_en": "The car comes from Tha Phra intersection.",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "1112": {
+   "text_en": "from Ratchada-Sutthisan intersection.",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "112": {
+   "text_en": "From Thiam Ruam Mit Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "1132": {
+   "text_en": "from Charoen Nakhon South junction.",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "118": {
+   "text_en": "From Sutthisan-Vibhavadi Rangsit Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "119": {
+   "text_en": "From Huai Khwang Intersection",
+   "from": {
+    "name": "Huai Khwang Intersection",
+    "osm_name": "Huai Khwang Intersection",
+    "lat": 13.7785217,
+    "lon": 100.5737047,
+    "dist_m": 1245
+   },
+   "towards": null,
+   "bearing": 2,
+   "basis": "from"
+  },
+  "1195": {
+   "text_en": "From Charoen Nakhon Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "120": {
+   "text_en": "From Lat Phrao 64",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "123": {
+   "text_en": "From Ratchayothin Intersection",
+   "from": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 2523
+   },
+   "towards": null,
+   "bearing": 163,
+   "basis": "from"
+  },
+  "124": {
+   "text_en": "From Lat Phrao",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "125": {
+   "text_en": "From Sutthisan Intersection",
+   "from": {
+    "name": "Sutthisan Intersection",
+    "osm_name": "Sutthisan Intersection",
+    "lat": 13.7893012,
+    "lon": 100.5614428,
+    "dist_m": 2325
+   },
+   "towards": null,
+   "bearing": 39,
+   "basis": "from"
+  },
+  "126": {
+   "text_en": "From Ratchayothin Intersection towards Ratchada-Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 2044
+   },
+   "towards": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 511
+   },
+   "disagree_deg": 28,
+   "bearing": 172,
+   "basis": "from+towards"
+  },
+  "127": {
+   "text_en": "From Ratchada-Lat Phrao Intersection towards Ratchayothin Intersection",
+   "from": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 507
+   },
+   "towards": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 2039
+   },
+   "disagree_deg": 25,
+   "bearing": 351,
+   "basis": "from+towards"
+  },
+  "135": {
+   "text_en": "From Ratchayothin Intersection towards Ratchada-Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 645
+   },
+   "towards": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 2063
+   },
+   "disagree_deg": 53,
+   "bearing": 149,
+   "basis": "from+towards"
+  },
+  "136": {
+   "text_en": "From Lat Phrao Intersection towards Ratchada-Lat Phrao Intersection",
+   "from": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 955
+   },
+   "towards": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 907
+   },
+   "disagree_deg": 6,
+   "bearing": 117,
+   "basis": "from+towards"
+  },
+  "1361": {
+   "text_en": "From Bangkhunprom Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "137": {
+   "text_en": "From Ratchada-Lat Phrao Intersection towards Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 901
+   },
+   "towards": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 960
+   },
+   "disagree_deg": 4,
+   "bearing": 297,
+   "basis": "from+towards"
+  },
+  "139": {
+   "text_en": "From Ratchayothin Intersection  towards Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 1128
+   },
+   "towards": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 687
+   },
+   "disagree_deg": 5,
+   "bearing": 211,
+   "basis": "from+towards"
+  },
+  "1408": {
+   "text_en": "From Huai Khwang Intersection",
+   "from": {
+    "name": "Huai Khwang Intersection",
+    "osm_name": "Huai Khwang Intersection",
+    "lat": 13.7785217,
+    "lon": 100.5737047,
+    "dist_m": 1017
+   },
+   "towards": null,
+   "bearing": 182,
+   "basis": "from"
+  },
+  "141": {
+   "text_en": "From Ratchawipha Interchange towards Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchawipha Interchange",
+    "osm_name": "Ratchawipha Interchange",
+    "lat": 13.8308415,
+    "lon": 100.5578479,
+    "dist_m": 1402
+   },
+   "towards": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 590
+   },
+   "disagree_deg": 8,
+   "bearing": 173,
+   "basis": "from+towards"
+  },
+  "150": {
+   "text_en": "From Ari Samphan Intersection towards Pradiphat Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "158": {
+   "text_en": "From Charoen Nakhon Tai Intersection towards Buk Ka Lo Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "169": {
+   "text_en": "From Rama7 Bridge towards Wongsawang Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "170": {
+   "text_en": "From Victory Monument towards Saphan Khwai Intersection",
+   "from": {
+    "name": "Victory Monument",
+    "osm_name": "Victory Monument (Phahonyothin Inside Island)",
+    "lat": 13.7658134,
+    "lon": 100.537986,
+    "dist_m": 2206
+   },
+   "towards": {
+    "name": "Saphan Khwai Intersection",
+    "osm_name": "Saphan Khwai Intersection",
+    "lat": 13.7897863,
+    "lon": 100.5482419,
+    "dist_m": 681
+   },
+   "disagree_deg": 4,
+   "bearing": 22,
+   "basis": "from+towards"
+  },
+  "176": {
+   "text_en": "From Lat Phrao Intersection towards Kamphaeng Phet Intersection",
+   "from": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 1434
+   },
+   "towards": null,
+   "bearing": 208,
+   "basis": "from"
+  },
+  "177": {
+   "text_en": "From Kamphaeng Phet Intersection towards Lat Phrao Intersection",
+   "from": null,
+   "towards": {
+    "name": "Lat Phrao Intersection",
+    "osm_name": "Lat Phrao Intersection",
+    "lat": 13.8130435,
+    "lon": 100.5594811,
+    "dist_m": 1450
+   },
+   "bearing": 29,
+   "basis": "towards"
+  },
+  "178": {
+   "text_en": "From Saphan Khwai Intersection towards Victory Monument",
+   "from": {
+    "name": "Saphan Khwai Intersection",
+    "osm_name": "Saphan Khwai Intersection",
+    "lat": 13.7897863,
+    "lon": 100.5482419,
+    "dist_m": 2405
+   },
+   "towards": {
+    "name": "Victory Monument",
+    "osm_name": "Victory Monument (Phahonyothin Inside Island)",
+    "lat": 13.7658134,
+    "lon": 100.537986,
+    "dist_m": 504
+   },
+   "disagree_deg": 19,
+   "bearing": 209,
+   "basis": "from+towards"
+  },
+  "179": {
+   "text_en": "From Victory Monument towards Saphan Khwai Intersection",
+   "from": {
+    "name": "Victory Monument",
+    "osm_name": "Victory Monument (Phahonyothin Inside Island)",
+    "lat": 13.7658134,
+    "lon": 100.537986,
+    "dist_m": 492
+   },
+   "towards": {
+    "name": "Saphan Khwai Intersection",
+    "osm_name": "Saphan Khwai Intersection",
+    "lat": 13.7897863,
+    "lon": 100.5482419,
+    "dist_m": 2412
+   },
+   "disagree_deg": 17,
+   "bearing": 28,
+   "basis": "from+towards"
+  },
+  "18": {
+   "text_en": "Towards Keakkai Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "186": {
+   "text_en": "From Ratchada-Naradhiwas Intersection towards Sathu Pradit Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "188": {
+   "text_en": "From Na Ranong Intersection towards Nang Linchi Intersection",
+   "from": {
+    "name": "Na Ranong Intersection",
+    "osm_name": "Na Ranong Intersection",
+    "lat": 13.7175179,
+    "lon": 100.5582248,
+    "dist_m": 2083
+   },
+   "towards": null,
+   "bearing": 220,
+   "basis": "from"
+  },
+  "194": {
+   "text_en": "From Sathon-Naradhiwas Intersection towards Witthayu Intersection",
+   "from": null,
+   "towards": {
+    "name": "Witthayu Intersection",
+    "osm_name": "Witthayu Intersection",
+    "lat": 13.7263134,
+    "lon": 100.5443777,
+    "dist_m": 953
+   },
+   "bearing": 72,
+   "basis": "towards"
+  },
+  "196": {
+   "text_en": "From Sathon-Naradhiwas Intersection towards Chan-Naradhiwas Intersection",
+   "from": null,
+   "towards": {
+    "name": "Chan-Naradhiwas Intersection",
+    "osm_name": "Chan-Naradhiwas Intersection",
+    "lat": 13.7071753,
+    "lon": 100.5376354,
+    "dist_m": 319
+   },
+   "bearing": 157,
+   "basis": "towards"
+  },
+  "206": {
+   "text_en": "From Ratchada-Naradhiwas Intersection towards Chan-Naradhiwas Intersection",
+   "from": null,
+   "towards": {
+    "name": "Chan-Naradhiwas Intersection",
+    "osm_name": "Chan-Naradhiwas Intersection",
+    "lat": 13.7071753,
+    "lon": 100.5376354,
+    "dist_m": 207
+   },
+   "bearing": 338,
+   "basis": "towards"
+  },
+  "211": {
+   "text_en": "From Rama 9 Intersection towards Thiam Ruam Mit Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "212": {
+   "text_en": "From Thiam Ruam Mit Intersection towards Rama 9 Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "215": {
+   "text_en": "From Thiam Ruam Mit Intersection towards Huai Khwang Intersection",
+   "from": null,
+   "towards": {
+    "name": "Huai Khwang Intersection",
+    "osm_name": "Huai Khwang Intersection",
+    "lat": 13.7785217,
+    "lon": 100.5737047,
+    "dist_m": 643
+   },
+   "bearing": 4,
+   "basis": "towards"
+  },
+  "219": {
+   "text_en": "From Ratchada-Sutthisan Intersection towards Huai Khwang Intersection",
+   "from": null,
+   "towards": {
+    "name": "Huai Khwang Intersection",
+    "osm_name": "Huai Khwang Intersection",
+    "lat": 13.7785217,
+    "lon": 100.5737047,
+    "dist_m": 381
+   },
+   "bearing": 183,
+   "basis": "towards"
+  },
+  "224": {
+   "text_en": "From Ratchayothin Intersection towards Ratchada-Lat Phrao Intersection",
+   "from": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 1538
+   },
+   "towards": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 1091
+   },
+   "disagree_deg": 35,
+   "bearing": 166,
+   "basis": "from+towards"
+  },
+  "225": {
+   "text_en": "From Ratchada-Lat Phrao Intersection towards Ratchayothin Intersection",
+   "from": {
+    "name": "Ratchada-Lat Phrao Intersection",
+    "osm_name": "Ratchada - Lat Phrao Intersection",
+    "lat": 13.805456,
+    "lon": 100.5748318,
+    "dist_m": 1088
+   },
+   "towards": {
+    "name": "Ratchayothin Intersection",
+    "osm_name": "Ratchayothin Intersection",
+    "lat": 13.8270445,
+    "lon": 100.5681085,
+    "dist_m": 1528
+   },
+   "disagree_deg": 34,
+   "bearing": 346,
+   "basis": "from+towards"
+  },
+  "228": {
+   "text_en": "From Klang Hospital  towards Worachak Intersection",
+   "from": null,
+   "towards": {
+    "name": "Worachak Intersection",
+    "osm_name": "Worachak Intersection",
+    "lat": 13.7480324,
+    "lon": 100.5070655,
+    "dist_m": 277
+   },
+   "bearing": 292,
+   "basis": "towards"
+  },
+  "230": {
+   "text_en": "From Saphan Daeng Intersection towards Gesagomon Intersection",
+   "from": {
+    "name": "Saphan Daeng Intersection",
+    "osm_name": "Saphan Daeng Intersection",
+    "lat": 13.7934578,
+    "lon": 100.5299073,
+    "dist_m": 693
+   },
+   "towards": null,
+   "bearing": 207,
+   "basis": "from"
+  },
+  "233": {
+   "text_en": "From Ratchawithi Intersection towards Wat Benchamabophit Intersection",
+   "from": {
+    "name": "Ratchawithi Intersection",
+    "osm_name": "Ratchawithi Intersection",
+    "lat": 13.7735857,
+    "lon": 100.5191003,
+    "dist_m": 493
+   },
+   "towards": null,
+   "bearing": 208,
+   "basis": "from"
+  },
+  "239": {
+   "text_en": "From Pathum Wan Intersection towards Samyan Intersection",
+   "from": {
+    "name": "Pathum Wan Intersection",
+    "osm_name": "Pathum Wan Intersection",
+    "lat": 13.7461991,
+    "lon": 100.5307737,
+    "dist_m": 713
+   },
+   "towards": {
+    "name": "Samyan Intersection",
+    "osm_name": "Samyan intersection traffic lights control room",
+    "lat": 13.7325724,
+    "lon": 100.5288856,
+    "dist_m": 816
+   },
+   "disagree_deg": 0,
+   "bearing": 188,
+   "basis": "from+towards"
+  },
+  "250": {
+   "text_en": "From Prompan Intersection towards Asok-Phetchaburi Intersection",
+   "from": null,
+   "towards": {
+    "name": "Asok-Phetchaburi Intersection",
+    "osm_name": "Asok-Phetchaburi Intersection",
+    "lat": 13.7489468,
+    "lon": 100.5633878,
+    "dist_m": 284
+   },
+   "bearing": 279,
+   "basis": "towards"
+  },
+  "251": {
+   "text_en": "From Intersection under Phetchaburi Expy towards Mit Samphan Intersection",
+   "from": null,
+   "towards": {
+    "name": "Mit Samphan Intersection",
+    "osm_name": "Mit Samphan Intersection",
+    "lat": 13.7499708,
+    "lon": 100.5544539,
+    "dist_m": 321
+   },
+   "bearing": 88,
+   "basis": "towards"
+  },
+  "256": {
+   "text_en": "From Pratu Nam Intersection towards Intersection under Phetchaburi Expy",
+   "from": {
+    "name": "Pratu Nam Intersection",
+    "osm_name": "Pratu Nam Intersection",
+    "lat": 13.7499695,
+    "lon": 100.5411499,
+    "dist_m": 315
+   },
+   "towards": null,
+   "bearing": 99,
+   "basis": "from"
+  },
+  "26": {
+   "text_en": "From Rat Burana Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "277": {
+   "text_en": "From Victory Monument",
+   "from": {
+    "name": "Victory Monument",
+    "osm_name": "Victory Monument (Phahonyothin Inside Island)",
+    "lat": 13.7658134,
+    "lon": 100.537986,
+    "dist_m": 185
+   },
+   "towards": null,
+   "bearing": 156,
+   "basis": "from"
+  },
+  "301": {
+   "text_en": "Towards Kanruean Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "32": {
+   "text_en": "From Thoet Thai Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "332": {
+   "text_en": "Towards Phi Chai Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "36": {
+   "text_en": "From Mahai Sawan Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "363": {
+   "text_en": "From Ratchawithi Intersection",
+   "from": {
+    "name": "Ratchawithi Intersection",
+    "osm_name": "Ratchawithi Intersection",
+    "lat": 13.7735857,
+    "lon": 100.5191003,
+    "dist_m": 368
+   },
+   "towards": null,
+   "bearing": 27,
+   "basis": "from"
+  },
+  "370": {
+   "text_en": "Towards Pracha Kasem Intersection",
+   "from": null,
+   "towards": {
+    "name": "Pracha Kasem Intersection",
+    "osm_name": "Pracha Kasem Intersection",
+    "lat": 13.7663602,
+    "lon": 100.5066231,
+    "dist_m": 482
+   },
+   "bearing": 139,
+   "basis": "towards"
+  },
+  "371": {
+   "text_en": "Towards Makkhawan Intersection",
+   "from": null,
+   "towards": {
+    "name": "Makkhawan Intersection",
+    "osm_name": "Makkhawan Intersection",
+    "lat": 13.7636733,
+    "lon": 100.5093593,
+    "dist_m": 880
+   },
+   "bearing": 137,
+   "basis": "towards"
+  },
+  "432": {
+   "text_en": "From Ratchathewi Intersection",
+   "from": {
+    "name": "Ratchathewi Intersection",
+    "osm_name": "Ratchathewi Intersection",
+    "lat": 13.7531983,
+    "lon": 100.5316981,
+    "dist_m": 2312
+   },
+   "towards": null,
+   "bearing": 187,
+   "basis": "from"
+  },
+  "500": {
+   "text_en": "Towards Ratchaprasong Intersection",
+   "from": null,
+   "towards": {
+    "name": "Ratchaprasong Intersection",
+    "osm_name": "Ratchaprasong Intersection",
+    "lat": 13.7445215,
+    "lon": 100.5402624,
+    "dist_m": 616
+   },
+   "bearing": 188,
+   "basis": "towards"
+  },
+  "529": {
+   "text_en": "From Sala Daeng Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "542": {
+   "text_en": "From Phloen Chit Intersection",
+   "from": {
+    "name": "Phloen Chit Intersection",
+    "osm_name": "Phloen Chit Intersection",
+    "lat": 13.7432435,
+    "lon": 100.5475168,
+    "dist_m": 1151
+   },
+   "towards": null,
+   "bearing": 210,
+   "basis": "from"
+  },
+  "556": {
+   "text_en": "From Krung Thon Bridge (See Yellow)",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "599": {
+   "text_en": "Towards Sathon-Surasak Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "603": {
+   "text_en": "From Surasak Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "604": {
+   "text_en": "Towards Sathon-Naradhiwas Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "630": {
+   "text_en": "Towards Saphan Daeng Intersection",
+   "from": null,
+   "towards": {
+    "name": "Saphan Daeng Intersection",
+    "osm_name": "Saphan Daeng Intersection",
+    "lat": 13.7934578,
+    "lon": 100.5299073,
+    "dist_m": 1273
+   },
+   "bearing": 28,
+   "basis": "towards"
+  },
+  "68": {
+   "text_en": "From Worachak Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "70": {
+   "text_en": "From Thewet Intersection",
+   "from": {
+    "name": "Thewet Intersection",
+    "osm_name": "Thewet Intersection",
+    "lat": 13.7695994,
+    "lon": 100.5037007,
+    "dist_m": 155
+   },
+   "towards": null,
+   "bearing": 221,
+   "basis": "from"
+  },
+  "75": {
+   "text_en": "From Duan Sathu Pradit Intersection",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "82": {
+   "text_en": "From Si Ayutthaya Road",
+   "from": null,
+   "towards": null,
+   "bearing": null,
+   "basis": "not_found"
+  },
+  "88": {
+   "text_en": "Towards Chan-Naradhiwas Intersection",
+   "from": null,
+   "towards": {
+    "name": "Chan-Naradhiwas Intersection",
+    "osm_name": "Chan-Naradhiwas Intersection",
+    "lat": 13.7071753,
+    "lon": 100.5376354,
+    "dist_m": 980
+   },
+   "bearing": 82,
+   "basis": "towards"
+  }
+ }
+}

@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppData } from '../../AppData'
-import { NO_DISTRICT, normaliseCameraQuery } from '../../data/cameras'
+import { NO_DISTRICT, normaliseCameraQuery, trafficText } from '../../data/cameras'
+import { useCameraDirections } from '../../data/directions'
 import { useQuality } from '../../data/quality'
 import { readinessLevel, READINESS_LABELS } from '../../lib/readiness'
 import { hourParam, usableText, windowText } from '../../lib/format'
@@ -40,6 +41,7 @@ export function TrustSection() {
   const { cameras, camerasStatus } = useAppData()
   const quality = useQuality()
   const shapes = useDistrictShapes()
+  const directions = useCameraDirections()
   const [hoveredCamera, setHoveredCamera] = useState<string | null>(null)
   const [hoveredDistrict, setHoveredDistrict] = useState<string | null>(null)
   const [searchParams] = useSearchParams()
@@ -78,9 +80,10 @@ export function TrustSection() {
       latitude: item.latitude,
       longitude: item.longitude,
       tone: dimmed ? 'muted' : level ?? 'neutral',
-      label: `${cameraLabel(item.cameraId)} · ${item.nameTh} · ${usableText(value)} usable${scope}${level && !hourView ? ` (${READINESS_LABELS[level]})` : ''}`,
+      bearing: directions?.get(item.cameraId),
+      label: `${cameraLabel(item.cameraId)} · ${item.nameTh} · ${usableText(value)} usable${scope}${level && !hourView ? ` (${READINESS_LABELS[level]})` : ''}${trafficText(item) ? ` · Traffic: ${trafficText(item)}` : ''}`,
     }
-  }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data])
+  }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data, directions])
 
   // District outline: the row under the pointer at city level; the open district below it.
   const areas: MapArea[] = useMemo(() => {

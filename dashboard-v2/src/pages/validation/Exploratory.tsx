@@ -11,7 +11,7 @@ import { CLASS_LABELS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { PageHeader } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
@@ -90,7 +90,7 @@ function StreetTypesView() {
           <div key={row.streetType} className="type-row">
             <div className="type-head">
               <h3>{row.streetType}{relativeMeaning(row.streetType, types.data) ? <span className="type-rel"> ({relativeMeaning(row.streetType, types.data)})</span> : null}</h3>
-              <span className="track-n">n = {row.nCameras} cameras</span>
+              <span className="track-n">n = {row.nCameras} cameras<SmallN n={row.nCameras} /></span>
             </div>
             <ShareBar segments={segmentsFor(row.shares)} />
             <ul className="type-values" aria-label={`${row.streetType} composition`}>
@@ -139,7 +139,7 @@ function RainView() {
                 <span className="track-label">
                   <span className="type-name">{row.scope === 'all' ? 'All cameras' : row.scope}</span>
                   {row.scope !== 'all' && types.data && relativeMeaning(row.scope, types.data) ? <span className="track-n">{relativeMeaning(row.scope, types.data)}</span> : null}
-                  <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? <NotAvailable />} · rain {fractionToPercent(row.motoShareRain) ?? <NotAvailable />}</span>
+                  <span className="track-n">n = {row.nCameras}<SmallN n={row.nCameras} /> · dry {fractionToPercent(row.motoShareDry) ?? <NotAvailable />} · rain {fractionToPercent(row.motoShareRain) ?? <NotAvailable />}</span>
                 </span>
                 {row.motoShareDry != null && row.motoShareRain != null ? (
                   <Track
@@ -220,7 +220,7 @@ function RoadClassView() {
           <div key={row.roadClass} className="track-row">
             <span className="track-label">
               <span>{roadClassLabel(row.roadClass === 'unknown' ? null : row.roadClass)}</span>
-              <span className="track-n">n = {row.list.length}</span>
+              <span className="track-n">n = {row.list.length}<SmallN n={row.list.length} /></span>
             </span>
             <div className="strip-track">
               {STRIP_TICKS.map((tick) => <span key={tick} className="gridline" style={{ left: `${(tick / STRIP_DOMAIN[1]) * 100}%` }} aria-hidden="true" />)}

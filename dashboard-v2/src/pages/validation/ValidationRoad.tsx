@@ -4,7 +4,8 @@ import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
 import { roadClassLabel } from '../../lib/wording'
 import { Track, TrackHeader } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
+import { RAIN_NOTE } from '../../lib/wording'
 import { PageHeader } from '../../components/hub'
 
 const DOMAIN: [number, number] = [0, 10]
@@ -30,7 +31,7 @@ export function MissRows({ rows, linkTo }: { rows: AiMissGroup[]; linkTo?: strin
         <div key={`${row.groupType}-${row.group}`} className="track-row">
           <span className="track-label">
             {linkTo ? <Link to={linkTo}>{groupLabel(row)}</Link> : <span>{groupLabel(row)}</span>}
-            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}</span>
+            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}<SmallN n={row.nCameras} /></span>
           </span>
           {row.ratio != null ? (
             <Track
@@ -81,6 +82,7 @@ export function ValidationRoad() {
         <Card>
           <CardHeader title="By rain at the nearest gauge" sub="Same measure, day frames split by rain hour. Few rain cameras: wide range." aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <MissRows rows={rain} />
+          <Note>{RAIN_NOTE}</Note>
           <MetricClaim />
         </Card>
       ) : null}

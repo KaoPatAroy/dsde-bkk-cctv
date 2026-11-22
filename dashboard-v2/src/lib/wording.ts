@@ -12,6 +12,16 @@ export const RAIN_NOTE = 'Association in this data week, not a causal effect.'
 export const MISSING_NOTE = 'A missing image is not zero vehicles: the camera simply gave no photo.'
 export const CRASH_NOTE = 'Crash records are counts, not risk.'
 
+/** Groups this small are flagged "small n" (cameras or frames, whichever the row counts). */
+export const SMALL_N = 10
+export const SMALL_N_NOTE = `Small n: ${SMALL_N} or fewer cameras or frames. Read as a direction only.`
+
+/** fix_attempts id prefix (before ":") → what that group of setups tried (findings.json). */
+export const FIX_GROUPS: Record<string, string> = {
+  calibration: 'add calibration to a detector setup',
+  upscale_or_open_vocab: 'use upscaled input or an open-vocabulary detector, plus calibration',
+}
+
 export const BAND_LABELS: Record<string, string> = {
   day: 'Day',
   dusk: 'Dusk',

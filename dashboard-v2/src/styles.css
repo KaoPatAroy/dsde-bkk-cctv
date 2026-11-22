@@ -706,6 +706,9 @@ a.kpi-open:hover { text-decoration: none; }
 .chip, .tag-neutral, .tag-exploratory, .tag-mock { background: var(--neutral-soft); color: var(--text-2); border-color: var(--border); }
 .tag-ai { background: var(--accent-faint); color: var(--accent-strong); border-color: var(--accent-soft); }
 .tag-compact { padding: 0 8px; }
+.tag-small-n { margin-left: 4px; vertical-align: middle; }
+.track-n .tag-small-n { height: 18px; padding: 0 6px; }
+.detector-list { font-size: var(--fs-xs); color: var(--text-2); margin-top: 6px; }
 .kpi-flag .tag-ai { padding: 0 8px; font-size: var(--fs-xs); }
 .kpi-flag .tag-ai svg { display: inline-block; }
 .kpis.k6 .kpi-flag .tag-ai { display: inline-flex; }

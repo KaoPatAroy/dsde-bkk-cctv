@@ -6,7 +6,7 @@ import { useAppData } from '../AppData'
 import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
 import { usableText } from '../lib/format'
-import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM } from '../lib/wording'
+import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM, SMALL_N, SMALL_N_NOTE } from '../lib/wording'
 
 export function Card({ children, className = '', as: Tag = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' } & HTMLAttributes<HTMLElement>) {
   return <Tag className={`card ${className}`} {...rest}>{children}</Tag>
@@ -47,6 +47,12 @@ export function ExploratoryBadge() {
       {EXPLORATORY_BADGE}
     </span>
   )
+}
+
+/** "small n" pill when a row counts SMALL_N or fewer cameras/frames; nothing otherwise (or when n is unknown). */
+export function SmallN({ n }: { n: number | null | undefined }) {
+  if (n == null || n > SMALL_N) return null
+  return <span className="tag tag-neutral tag-small-n" title={SMALL_N_NOTE} aria-label={`Small n (${n}). ${SMALL_N_NOTE}`}>small n</span>
 }
 
 export function MetricClaim() {

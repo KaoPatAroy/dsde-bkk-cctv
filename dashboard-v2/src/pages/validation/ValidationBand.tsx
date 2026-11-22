@@ -6,7 +6,7 @@ import { countRatioPhrase, countRatioText, oneInN, percentText, rangeText } from
 import { BAND_LABELS } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
-import { AbsentBlock, AiTag, Card, CardHeader, CountUp, DetectorNote, LoadingBlock, MetricClaim, NotAvailable, Note, Stat } from '../../components/ui'
+import { AbsentBlock, AiTag, Card, CardHeader, CountUp, DetectorNote, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN, Stat } from '../../components/ui'
 import { PageHeader } from '../../components/hub'
 import { BandTrack, ClassTable, ClassTableNotes, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 
@@ -58,7 +58,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
       <div className="grid-1-2">
         <Card>
-          <CardHeader title="Motorcycles the AI finds" aside={<AiTag compact />} />
+          <CardHeader title="Motorcycles the AI finds" sub={<>{`All ${band.nFrames} labelled ${bandName === 'all' ? '' : `${label.toLowerCase()} `}frames`}<SmallN n={band.nFrames} /></>} aside={<AiTag compact />} />
           <div className="big-number">{ratio ? <><span className="big-prefix">1 in </span><CountUp id={`band-${bandName}`} value={ratio} decimals={0} /></> : ratioText === 'none' ? 'None' : <NotAvailable />}</div>
           <p className="big-number-caption">{ratioText === 'none' ? 'the AI found none of the motorcycles people counted' : `the AI finds about 1 of every ${ratio ?? '…'} motorcycles people count (count ratio: AI per photo ÷ people per photo). Not the same number as the share on the right.`}</p>
           <div className="stat-row stat-row-tight">
@@ -85,7 +85,11 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
       {lighting.length > 0 ? (
         <Card>
-          <CardHeader title={`Per class · ${label.toLowerCase()} frames in the test half`} sub={`Population: only the test half (blind human boxes, model_eval.json), split by light${bandName === 'day' && modelEval?.testDayFrames != null ? `: n = ${modelEval.testDayFrames} day frames` : '; frame count per light band as reported in model_eval.json (not given)'}. Not the same frames as the ${band.nFrames} above, so the numbers differ. Small numbers: read as a direction only. The pass rule is judged on day frames only.`} aside={<AiTag compact />} />
+          <CardHeader
+            title={bandName === 'day' && modelEval?.testDayFrames != null ? `Per class · test half: ${modelEval.testDayFrames} day frames` : `Per class · test half, ${label.toLowerCase()} frames only`}
+            sub={`Not the ${band.nFrames} frames above: only the test half (blind human boxes, model_eval.json by_lighting), ${label.toLowerCase()} frames only${bandName === 'day' ? '' : '; how many frames that is is not in model_eval.json'}. ${bandName === 'day' ? 'Technical shows Found and Correct over the whole test half, not split by light, so those two columns differ there; share and count match. ' : ''}Small numbers: read as a direction only. The pass rule is judged on day frames only.`}
+            aside={<AiTag compact />}
+          />
           <ClassTable rows={lighting} withRule={false} countLabel="% of people's count" />
           <ClassTableNotes />
           <MetricClaim />

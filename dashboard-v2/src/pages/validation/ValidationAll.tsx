@@ -6,12 +6,12 @@ import { useAppData } from '../../AppData'
 import { BAND_ORDER, useFindings } from '../../data/findings'
 import { parsePassRule } from '../../data/modelEval'
 import { countRatioPhrase, countRatioText, oneInN, percentText, ppText } from '../../lib/format'
-import { BAND_LABELS, CLASS_LABELS, roadClassLabel } from '../../lib/wording'
+import { BAND_LABELS, CLASS_LABELS, FIX_GROUPS, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, exploratoryPath, validationPath, type ExploratoryTab } from '../../routes'
 import { TrackHeader } from '../../components/charts'
 import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, useSubView } from '../../components/hub'
 import { DotRow, MiniDumbbell } from '../../components/micro'
-import { AbsentBlock, AiTag, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable } from '../../components/ui'
+import { AbsentBlock, AiTag, DetectorNote, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { BandTrack, ClassTable, ClassTableNotes, PassRuleCaption, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS } from './shared'
 import { MissRows, ofTen } from './ValidationRoad'
 
@@ -47,6 +47,10 @@ export function ValidationAll() {
   const worstRoad = [...road].sort((a, b) => (a.ratio ?? 99) - (b.ratio ?? 99))[0]
   const fixes = findings.data?.fixAttempts ?? []
   const rule = parsePassRule(modelEval?.rule ?? null)
+  // Setups in fix_attempts, grouped by their id prefix ("calibration:yolo26m-640" → calibration).
+  const fixGroups = [...new Set(fixes.map((fix) => fix.id.split(':')[0]))].map((group) => ({ group, setups: fixes.filter((fix) => fix.id.split(':')[0] === group) }))
+  const setupName = (fix: { label: string }) => fix.label.replace(/ \+ calibration.*$/, '').replace(/ \(exploratory\)$/, '')
+  const calibrated = fixGroups.find((item) => item.group === 'calibration')?.setups ?? []
 
   return (
     <div className="fit-page">
@@ -111,6 +115,12 @@ export function ValidationAll() {
               {modelEval?.framesLabelled != null ? `Checked against ${modelEval.framesLabelled} human-labelled frames.` : null}
               {verdict ? ` An AI labeller was also tested and ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}.` : null}
             </p>
+            {verdict ? (
+              <p className="detector-list">
+                {`Detectors tested: ${verdict.detectorsTested} (findings.json). model_eval.json names only the one chosen on the tune half (${modelEval?.config ?? 'not available'}).`}
+                {calibrated.length ? ` The calibration fixes afterwards were run on ${calibrated.length} detector setups: ${calibrated.map(setupName).join(', ')}.` : ''}
+              </p>
+            ) : null}
             <DetectorNote kind="dashboard" />
           </Panel>
           <Panel className="c-5" title="Exploratory views" sub="Built on the AI's counts: what the AI says, not measured fact." tools={<ExploratoryBadge />}>
@@ -135,7 +145,7 @@ export function ValidationAll() {
                   <div key={band.band} className={`track-row${band.band === 'all' ? ' row-total' : ''}`}>
                     <span className="track-label">
                       <Link to={validationPath(band.band)}>{BAND_LABELS[band.band]}</Link>
-                      <span className="track-n">{band.nFrames} frames · {band.nCameras ?? <NotAvailable />} cameras</span>
+                      <span className="track-n">{band.nFrames} frames · {band.nCameras ?? <NotAvailable />} cameras<SmallN n={band.nFrames} /></span>
                       {n || none ? <span className="track-n">Count ratio: {none ? 'AI finds none' : `AI finds 1 of every ${n}`}</span> : null}
                     </span>
                     <BandTrack band={band} />
@@ -156,7 +166,7 @@ export function ValidationAll() {
           <div className="pane-scroll">
             {misses.length === 0 && findings.status === 'ready' ? <NotAvailable>Not computed in this data.</NotAvailable> : null}
             {road.length ? <><h3 className="mini-title">By road class</h3><MissRows rows={road} linkTo={validationPath('day', true)} /></> : null}
-            {rain.length ? <><h3 className="mini-title">By rain at the nearest gauge</h3><MissRows rows={rain} linkTo={validationPath('day', true)} /></> : null}
+            {rain.length ? <><h3 className="mini-title">By rain at the nearest gauge</h3><MissRows rows={rain} linkTo={validationPath('day', true)} /><Note>{RAIN_NOTE}</Note></> : null}
             <MetricClaim />
           </div>
         </Panel>
@@ -167,10 +177,10 @@ export function ValidationAll() {
           <div className="pane-scroll pane-stack">
             {modelEval && modelEval.classes.length > 0 ? (
               <div>
-                <h3 className="mini-title">{`Per class · test half${modelEval.testDayFrames != null ? ` (day frames n = ${modelEval.testDayFrames})` : ''}`}</h3>
+                <h3 className="mini-title">{`Per class · test half: share and count on ${modelEval.testDayFrames ?? 'the'} day frames; Found and Correct not split by light`}</h3>
                 <ClassTable rows={modelEval.classes} withRule countLabel="% of people's count" />
                 <ClassTableNotes />
-                <p className="table-notes">{`Population (model_eval.json): the share and count columns use the test half's day frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}; Found, Correct and Human boxes use the blind human-box frames in the test half.${day ? ` The time-of-day view uses all ${day.nFrames} labelled day frames (findings.json), so its numbers differ.` : ''}`}</p>
+                <p className="table-notes">{`Population (model_eval.json by_class): the share and count columns use the test half's day frames${modelEval.testDayFrames != null ? ` (n = ${modelEval.testDayFrames})` : ''}; Found, Correct and Human boxes use the blind human-box frames in the test half, not split by light. The Day page's per-class table uses the same test half but day frames only (by_lighting), so its share and count match this table and its Found and Correct differ.${day ? ` The time-of-day view uses all ${day.nFrames} labelled day frames (findings.json).` : ''}`}</p>
                 <DetectorNote kind="eval" />
                 <MetricClaim />
               </div>
@@ -202,7 +212,11 @@ export function ValidationAll() {
                     </tbody>
                   </table>
                 </div>
-                <p className="table-notes">{fixes.filter((fix) => fix.passesMoto === false).length} of {fixes.length} setups fail the motorcycle rule.</p>
+                <p className="table-notes">
+                  {`${fixes.filter((fix) => fix.passesMoto === false).length} of ${fixes.length} setups fail the motorcycle rule. A detector is the model; a setup is one way of running it (the name's suffix, e.g. input size, tiling or upscaling). `}
+                  {fixGroups.map((item) => `${item.setups.length} ${FIX_GROUPS[item.group] ?? item.group}`).join('; ')}
+                  {fixGroups.length ? ' (grouped by the id prefix in findings.json fix_attempts).' : ''}
+                </p>
               </div>
             ) : null}
           </div>

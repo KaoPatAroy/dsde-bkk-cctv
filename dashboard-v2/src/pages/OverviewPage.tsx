@@ -19,7 +19,7 @@ import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
 import { useChartTipApi } from '../components/ChartTip'
 import { BandTrack } from './validation/shared'
-import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, ReadinessLegend, UsableValue } from '../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, ReadinessLegend, SmallN, UsableValue } from '../components/ui'
 
 const VIEWS = [{ id: 'glance', label: 'At a glance' }, { id: 'breakdowns', label: 'Breakdowns' }] as const
 type ViewId = (typeof VIEWS)[number]['id']
@@ -212,6 +212,8 @@ export function OverviewPage() {
   const heatTable = tables.has('heat')
   const bandTable = tables.has('bands')
   const mapTable = tables.has('map')
+  const lostTable = tables.has('lost')
+  const setLostTable = (on: boolean) => setTable('lost', on)
   const setMapTable = (on: boolean) => setTable('map', on)
   const setHeatTable = (on: boolean) => setTable('heat', on)
   const setBandTable = (on: boolean) => setTable('bands', on)
@@ -262,6 +264,7 @@ export function OverviewPage() {
   }), [cameras])
 
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
+  const allBand = data?.bands.find((band) => band.band === 'all') ?? null
   const navigate = useNavigate()
 
   return (
@@ -327,7 +330,7 @@ export function OverviewPage() {
             <KpiTile
               label="Crash-record coverage"
               value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : findings.status === 'loading' ? '…' : <NotAvailable />}
-              meta={coverage?.studyOnly500 ? `within 500 m · ours ${fractionToPercent(coverage.studyOnly500.share)} · counts, not risk` : 'counts, not risk'}
+              meta={coverage?.studyOnly500 ? `within 500 m · our ${coverage.nCamerasStudy ?? ''} cameras ${fractionToPercent(coverage.studyOnly500.share)} · counts, not risk` : 'counts, not risk'}
               sub={cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? undefined}
               spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
               to="/atlas?queue=data_gap"
@@ -395,13 +398,14 @@ export function OverviewPage() {
             {findings.status === 'absent' ? <AbsentBlock what="People vs AI (findings.json)" onRetry={findings.retry} /> : null}
             {bandTable ? (
               <table className="tbl tbl-compact">
-                <thead><tr><th scope="col">Band</th><th scope="col" className="t-num">People</th><th scope="col" className="t-num">AI</th><th scope="col" className="t-num">Cameras</th></tr></thead>
+                <thead><tr><th scope="col">Band</th><th scope="col" className="t-num">People</th><th scope="col" className="t-num">AI</th><th scope="col" className="t-num">Frames</th><th scope="col" className="t-num">Cameras</th></tr></thead>
                 <tbody>
-                  {bands.map((band) => (
+                  {[...bands, ...(allBand ? [allBand] : [])].map((band) => (
                     <tr key={band.band} onClick={() => navigate(validationPath(band.band))}>
                       <th scope="row"><Link to={validationPath(band.band)}>{BAND_LABELS[band.band]}</Link></th>
                       <td className="t-num">{percentText(band.humanMotorcycleSharePercentage)}{band.humanCi95 ? ` (${rangeText(band.humanCi95)})` : ''}</td>
                       <td className="t-num">{percentText(band.aiMotorcycleSharePercentage)}{band.aiCi95 ? ` (${rangeText(band.aiCi95)})` : ''}</td>
+                      <td className="t-num">{band.nFrames}<SmallN n={band.nFrames} /></td>
                       <td className="t-num">{band.nCameras ?? <NotAvailable />}</td>
                     </tr>
                   ))}
@@ -422,23 +426,32 @@ export function OverviewPage() {
             <MetricClaim />
           </Panel>
 
-          <Panel className="c-3 pane-card" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} to="/trust" toLabel="Open Trust">
+          <Panel className="c-3 pane-card" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} tools={<TableToggle table={lostTable} onChange={setLostTable} />} to="/trust" toLabel="Open Trust">
             {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
-            {lost.length ? (
-              <>
-                <MiniStack height={14} interactive parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
+            {lost.length && quality.data ? (
+              lostTable ? (
                 <table className="tbl tbl-compact lost-table">
-                  <thead><tr><th scope="col">Reason</th><th scope="col" className="t-num">Slots</th></tr></thead>
+                  <thead><tr><th scope="col">Reason</th><th scope="col" className="t-num">Slots</th><th scope="col" className="t-num">Share of lost</th></tr></thead>
                   <tbody>
                     {lost.map((item) => (
                       <tr key={item.status}>
-                        <th scope="row"><span className={`cat-swatch ${item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`}`} aria-hidden="true" /> {item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</th>
+                        <th scope="row">{item.status}</th>
                         <td className="t-num">{intText(item.n)}</td>
+                        <td className="t-num">{percentText((item.n / (quality.data!.planned - quality.data!.totals.ok)) * 100)}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              </>
+              ) : (
+                <>
+                  <MiniStack height={18} interactive parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
+                  <ul className="legend lost-legend">
+                    {lost.map((item) => (
+                      <li key={item.status}><span className={`cat-swatch ${item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`}`} aria-hidden="true" />{item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]} <span className="num">{intText(item.n)}</span></li>
+                    ))}
+                  </ul>
+                </>
+              )
             ) : quality.status === 'loading' ? <LoadingBlock height={120} /> : null}
           </Panel>
 

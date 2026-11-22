@@ -62,7 +62,7 @@ export function OverviewPage() {
                   Motorcycle share: AI {percentText(day.aiMotorcycleSharePercentage)}{day.aiCi95 ? ` (95% range ${rangeText(day.aiCi95)})` : ''} vs people {percentText(day.humanMotorcycleSharePercentage)}{day.humanCi95 ? ` (${rangeText(day.humanCi95)})` : ''}{day.nCameras != null ? `, ${day.nCameras} cameras` : ''}.
                 </p>
               ) : null}
-              {verdict ? <p className="question-detail strong">{verdict.detectorsPassing} of {verdict.detectorsTested} detectors pass the pre-set rule.</p> : null}
+              {verdict ? <p className="question-detail strong">{verdict.detectorsPassing} of {verdict.detectorsTested} detectors pass.</p> : null}
               <div className="question-tags"><AiTag compact /></div>
               <MetricClaim />
               <DetectorNote kind="dashboard" />
@@ -82,7 +82,7 @@ export function OverviewPage() {
                       <li key={queue.id}>{queue.items.length} · {queue.title}</li>
                     ))}
                   </ul>
-                  <p className="question-detail muted">Built from non-detector facts.</p>
+                  <p className="question-detail muted">Built from non-detector facts (survey rank shown only as AI context).</p>
                   <ExploreLink to={atlasPath(checkQueue.id)}>Explore the atlas</ExploreLink>
                 </>
               ) : atlas.status === 'loading' ? <LoadingBlock height={120} /> : (
@@ -95,7 +95,7 @@ export function OverviewPage() {
 
       {coverage?.union500 && coverage.studyOnly500 ? (
         <p className="context-line">
-          Crash-record coverage: {fractionToPercent(coverage.union500.share)} of {intText(coverage.nRecords)} records within 500 m of {cameraSetText(coverage.nCamerasUnion, coverage.nCamerasStudy)}; our {coverage.nCamerasStudy} alone {fractionToPercent(coverage.studyOnly500.share)}. Counts, not risk.
+          Crash-record coverage: {fractionToPercent(coverage.union500.share)} of {intText(coverage.nRecords)} records (MOT 2025–26) within 500 m of {cameraSetText(coverage.nCamerasUnion, coverage.nCamerasStudy)}; our {coverage.nCamerasStudy} alone {fractionToPercent(coverage.studyOnly500.share)}. Counts, not risk.
         </p>
       ) : null}
     </div>

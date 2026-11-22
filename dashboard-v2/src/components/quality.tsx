@@ -6,6 +6,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
 import { dayText, hourText, percentText, usableText } from '../lib/format'
+import { NotAvailable } from './ui'
 
 export const CATEGORY_LABELS: Record<SlotCategory, string> = {
   ok: 'Usable',
@@ -122,7 +123,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
         </div>
         <div className="heat-totals" aria-hidden="true">
           {rows.map(({ date, day }) => (
-            <span key={date} className="heat-total num">{day && day.planned > 0 ? usableText((day.counts.ok / day.planned) * 100) : 'Not available'}</span>
+            <span key={date} className="heat-total num">{day && day.planned > 0 ? usableText((day.counts.ok / day.planned) * 100) : <NotAvailable />}</span>
           ))}
         </div>
       </div>

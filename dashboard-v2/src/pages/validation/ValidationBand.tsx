@@ -39,14 +39,14 @@ export function ValidationBand({ band: bandName }: { band: string }) {
 
   const ratio = oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
   const ratioText = countRatioText(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame)
-  const camerasText = band.nCameras != null ? `${band.nCameras} cameras` : 'cameras: not available'
+  const camerasText = band.nCameras != null ? <>{band.nCameras} cameras</> : <>cameras: <NotAvailable /></>
 
   return (
     <div className="stack">
       <PageTitle
         title={title}
         sentence={band.humanMotorcyclesPerFrame != null && band.aiMotorcyclesPerFrame != null
-          ? `People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, ${camerasText}.`
+          ? <>{`People counted ${band.humanMotorcyclesPerFrame.toFixed(2)} motorcycles per photo, the AI ${band.aiMotorcyclesPerFrame.toFixed(2)}${ratioText ? `: it finds ${ratioText} (count ratio)` : ''}. ${band.nFrames} frames, `}{camerasText}.</>
           : `${band.nFrames} frames.`}
         aside={switcher}
       />
@@ -63,7 +63,7 @@ export function ValidationBand({ band: bandName }: { band: string }) {
           <DetectorNote kind="dashboard" />
         </Card>
         <Card>
-          <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `n = ${band.nCameras} cameras` : 'n cameras: not available'} aside={<AiTag compact />} />
+          <CardHeader title="Motorcycle share of visible vehicles" sub={band.nCameras != null ? `n = ${band.nCameras} cameras` : <>n cameras: <NotAvailable /></>} aside={<AiTag compact />} />
           <div className="dumbbell-big">
             <AxisTicks domain={SHARE_DOMAIN} ticks={SHARE_TICKS} format={(value) => `${value}%`} />
             <BandTrack band={band} height={40} />

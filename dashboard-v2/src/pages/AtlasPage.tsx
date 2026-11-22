@@ -118,7 +118,7 @@ export function AtlasPage() {
       // Camera → open it in Trust. District (no deeper level) → select it so its reasons show.
       if (!selected) select(items[0].id, true)
       else if (selected.kind === 'camera' && cameras?.byId.has(selected.id)) navigate(cameraPath(cameras, selected.id))
-      else document.getElementById(`atlas-item-${selected.id}`)?.scrollIntoView({ block: 'nearest' })
+      else document.getElementById(`atlas-detail-${selected.id}`)?.focus()
     } else if (event.key === 'Escape') {
       select(null, true)
     }
@@ -195,7 +195,7 @@ export function AtlasPage() {
                       {item.surveyRank != null ? <span className="survey-rank" title={`Survey rank from an AI-based list: ${surveyLabelText(item.surveyRankLabel)}`}>survey rank {item.surveyRank} <AiTag compact /></span> : null}
                     </div>
                     {isSelected ? (
-                      <motion.div className="atlas-detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
+                      <motion.div id={`atlas-detail-${item.id}`} tabIndex={-1} role="region" aria-label={`${itemTitle(item)}: reasons`} className="atlas-detail" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.2 }}>
                         <ul className="reason-detail">
                           {item.reasons.map((reason) => (
                             <li key={reason.code}>
@@ -205,11 +205,6 @@ export function AtlasPage() {
                             </li>
                           ))}
                         </ul>
-                        {item.surveyRank != null ? (
-                          <p className="survey-detail">
-                            Survey rank {item.surveyRank} <span className="tag tag-ai tag-compact">{surveyLabelText(item.surveyRankLabel)}</span> <span className="muted">context only, never a reason</span>
-                          </p>
-                        ) : null}
                         {item.kind === 'camera' && cameras?.byId.has(item.id) ? (
                           <Link className="explore-link" to={cameraPath(cameras, item.id)} onClick={(event) => event.stopPropagation()}>
                             Open {cameraLabel(item.id)} in Trust <ArrowRight size={15} aria-hidden="true" />

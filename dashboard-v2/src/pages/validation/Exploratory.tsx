@@ -68,9 +68,11 @@ function StreetTypesView() {
               <span className="track-n">n = {row.nCameras} cameras</span>
             </div>
             <ShareBar segments={segmentsFor(row.shares)} />
-            <p className="type-values">
-              {segmentsFor(row.shares).map((segment) => `${segment.label} ${fractionToPercent(segment.value) ?? 'not available'}`).join(' · ')}
-            </p>
+            <ul className="type-values" aria-label={`${row.streetType} composition`}>
+              {segmentsFor(row.shares).map((segment) => (
+                <li key={segment.key}><span className={`legend-dot ${segment.className}`} aria-hidden="true" />{segment.label} <span className="num">{fractionToPercent(segment.value) ?? <NotAvailable />}</span></li>
+              ))}
+            </ul>
             <p className="type-desc">{row.description}</p>
           </div>
         ))}
@@ -108,7 +110,7 @@ function RainView() {
               <div key={row.scope} className={`track-row${row.scope === 'all' ? ' row-total' : ''}`}>
                 <span className="track-label">
                   <span>{row.scope === 'all' ? 'All cameras' : row.scope}</span>
-                  <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? 'not available'} · rain {fractionToPercent(row.motoShareRain) ?? 'not available'}</span>
+                  <span className="track-n">n = {row.nCameras} · dry {fractionToPercent(row.motoShareDry) ?? <NotAvailable />} · rain {fractionToPercent(row.motoShareRain) ?? <NotAvailable />}</span>
                 </span>
                 {row.motoShareDry != null && row.motoShareRain != null ? (
                   <Track
@@ -140,7 +142,7 @@ function RainView() {
         <Card>
           <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Same camera and hour, rain minus dry." />
           <p className="headline-sentence">
-            Median {ppText(rainUsable.medianPercentagePoints) ?? 'not available'}, mean {ppText(rainUsable.meanPercentagePoints) ?? 'not available'}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras: not available'}. pp = percentage points.
+            Median {ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}, mean {ppText(rainUsable.meanPercentagePoints) ?? <NotAvailable />}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}. pp = percentage points.
           </p>
           <Note>{RAIN_NOTE}</Note>
         </Card>

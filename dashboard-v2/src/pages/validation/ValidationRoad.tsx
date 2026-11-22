@@ -27,7 +27,7 @@ function MissRows({ rows }: { rows: AiMissGroup[] }) {
         <div key={`${row.groupType}-${row.group}`} className="track-row">
           <span className="track-label">
             <span>{groupLabel(row)}</span>
-            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : 'cameras: not available'}</span>
+            <span className="track-n">{row.nCameras != null ? `n = ${row.nCameras} cameras` : <>cameras: <NotAvailable /></>}</span>
           </span>
           {row.ratio != null ? (
             <Track

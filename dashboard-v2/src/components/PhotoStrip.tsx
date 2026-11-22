@@ -7,8 +7,8 @@ import { dayText, hourText } from '../lib/format'
 import { AiTag, DetectorNote } from './ui'
 
 function aiCountText(frame: CameraFrame) {
-  if (frame.aiVehicles == null) return 'AI count not available'
-  return `AI: ${frame.aiVehicles} vehicle${frame.aiVehicles === 1 ? '' : 's'} · ${frame.aiMotorcycles == null ? 'motorcycles: not available' : `${frame.aiMotorcycles} motorcycle${frame.aiMotorcycles === 1 ? '' : 's'}`}`
+  if (frame.aiVehicles == null) return 'AI count: Not available'
+  return `AI: ${frame.aiVehicles} vehicle${frame.aiVehicles === 1 ? '' : 's'} · ${frame.aiMotorcycles == null ? 'motorcycles: Not available' : `${frame.aiMotorcycles} motorcycle${frame.aiMotorcycles === 1 ? '' : 's'}`}`
 }
 
 /** Hourly photos for one day (camera_frames.json), with the detector's boxes drawn on each photo. */

@@ -11,7 +11,7 @@ import { MISSING_NOTE } from '../../lib/wording'
 import { trustPath } from '../../routes'
 import { Track, TrackHeader } from '../../components/charts'
 import { LossList } from '../../components/quality'
-import { AbsentBlock, Card, CardHeader, CountUp, LoadingBlock, Note, PageTitle, ReadinessIcon, Stat, UsableValue } from '../../components/ui'
+import { AbsentBlock, Card, CardHeader, CountUp, LoadingBlock, NotAvailable, Note, PageTitle, ReadinessIcon, Stat, UsableValue } from '../../components/ui'
 
 type SortKey = 'usable' | 'name' | 'cameras'
 const DOMAIN: [number, number] = [0, 100]
@@ -70,12 +70,12 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
     <div className="stack">
       <PageTitle
         title="Are the photos usable?"
-        sentence={`Share of planned photo slots that gave a usable photo, ${cameras.list.length} cameras. A photo slot is one planned 10-minute snapshot.`}
+        sentence={`Share of planned slots that gave a usable photo, ${cameras.list.length} cameras (photo slot = planned 10-minute snapshot).`}
       />
 
       <Card>
         <div className="stat-row">
-          <Stat label="Usable photo slots, all cameras" value={usable ? <span className="stat-big"><CountUp id="trust-usable" value={usable.usablePercentage} suffix="%" /></span> : 'Not available'} sub={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} slots` : undefined} />
+          <Stat label="Usable slots, all cameras" value={usable ? <span className="stat-big"><CountUp id="trust-usable" value={usable.usablePercentage} suffix="%" /></span> : <NotAvailable />} sub={usable ? `${intText(usable.nUsable)} of ${intText(usable.nSlots)} slots` : undefined} />
           <Stat label={<><ReadinessIcon level="high" size={13} /> 95%+ usable</>} value={<span className="num">{levels.high}</span>} sub="cameras" />
           <Stat label={<><ReadinessIcon level="medium" size={13} /> 85–95%</>} value={<span className="num">{levels.medium}</span>} sub="cameras" />
           <Stat label={<><ReadinessIcon level="low" size={13} /> Under 85%</>} value={<span className="num">{levels.low}</span>} sub="cameras · check camera" />
@@ -88,7 +88,7 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
       <Card>
         <CardHeader
           title="Usable share by district"
-          sub="Dot = usable share combined over all the district's planned photo slots; bar = range of its cameras. n = cameras."
+          sub="Dot = usable share combined over all the district's planned slots; bar = range of its cameras. n = cameras."
           aside={(
             <div className="segmented" role="group" aria-label="Sort districts">
               {(['usable', 'name', 'cameras'] as SortKey[]).map((key) => (
@@ -128,7 +128,7 @@ export function TrustCity({ cameras, quality, onHoverDistrict, hoveredDistrict }
 
       {quality.data ? (
         <Card>
-          <CardHeader title="Why photo slots were lost" sub={`All cameras, ${intText(quality.data.planned)} planned photo slots.`} />
+          <CardHeader title="Why slots were lost" sub={`All cameras, ${intText(quality.data.planned)} planned slots.`} />
           <LossList counts={quality.data.totals} planned={quality.data.planned} />
           <Note>{MISSING_NOTE}</Note>
         </Card>

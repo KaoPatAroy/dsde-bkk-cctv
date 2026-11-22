@@ -4,7 +4,7 @@ import { useAtlas } from '../../data/atlas'
 import { useCameraFrames } from '../../data/exploratory'
 import { useFindings } from '../../data/findings'
 import { categoryOf, type QualityIndex } from '../../data/quality'
-import { lostStatusCounts } from '../../data/derived'
+import { lostMetaText, lostStatusCounts } from '../../data/derived'
 import { dayText, intText, usableText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
 import { CLOCK_NOTE, REASON_LABELS, roadClassLabel } from '../../lib/wording'
@@ -44,14 +44,14 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
         <KpiTile
           label="Lost slots"
           value={stats ? intText(stats.planned - stats.counts.ok) : '…'}
-          meta={lost.slice(0, 3).map((item) => `${item.n} ${item.status}`).join(' · ') || 'none'}
+          meta={stats ? lostMetaText(lost) : undefined}
           spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
         />
         <KpiTile
-          label="Camera health"
+          label="Camera health (whole week)"
           value={health ? `${health.reasons.length} note${health.reasons.length === 1 ? '' : 's'}` : 'No notes'}
           meta={clock ? 'clock setting differs' : health?.reasons[0] ?? undefined}
-          tip={health?.reasons.length ? health.reasons.join(' · ') : undefined}
+          tip={health?.reasons.length ? `Whole week: ${health.reasons.join(' · ')}` : undefined}
         />
         <KpiTile
           label="Atlas"
@@ -83,10 +83,10 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
           </>
         ) : null}
         {health?.reasons.length || clock ? (
-          <p className="panel-foot">{health?.reasons.join(' · ')}{clock ? ` · ${CLOCK_NOTE}` : ''}</p>
+          <p className="panel-foot">{health?.reasons.length ? `Camera health, whole week: ${health.reasons.join(' · ')}` : ''}{clock ? `${health?.reasons.length ? ' · ' : ''}${CLOCK_NOTE}` : ''}</p>
         ) : null}
       </Panel>
-      <Panel title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'} sub={photoDate ? `Photos exist only for ${dayText(photoDate)}, with the AI's boxes drawn.` : undefined}>
+      <Panel title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'} sub={photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}>
         {frames.status === 'loading' ? <LoadingBlock height={200} label="Loading photos…" /> : null}
         {frames.status === 'absent' ? <AbsentBlock what="Hourly photos" /> : null}
         {frames.status === 'ready' && cameraFrames.length === 0 ? <NotAvailable /> : null}

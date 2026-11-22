@@ -784,4 +784,14 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 /* Day page: the hour opened from a heatmap click */
 .slot-hour.is-highlight { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .slot-hour.is-highlight .slot-hour-label { color: var(--accent-strong); font-weight: 600; }
+/* Opened from an hour: the other hours step back (desaturate + lighten, as for faded chart marks). */
+.slot-hour.is-dim .slot-hour-cells { filter: grayscale(0.7) brightness(1.3); }
+.slot-hour.is-dim .slot-hour-label { color: var(--text-4); }
+/* Glossary tip in page headers */
+.glossary-tip { display: inline-flex; align-items: center; gap: 2px; font-size: var(--fs-xs); color: var(--text-3); }
+.glossary-list { margin: 0; display: grid; gap: 4px; }
+.glossary-list dt { font-weight: 600; display: inline; }
+.glossary-list dt::after { content: ': '; }
+.glossary-list dd { display: inline; margin: 0; }
+.att-note { font-size: var(--fs-xs); color: var(--text-3); margin: 4px 0 0; }
 .usable-slots { font-size: 13px; color: var(--text); white-space: nowrap; }

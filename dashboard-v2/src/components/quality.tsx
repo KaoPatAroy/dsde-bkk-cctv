@@ -191,7 +191,7 @@ export function SlotStrip({ day, highlight }: { day: DayQuality; highlight?: [nu
         onBlur={() => setActive(null)}
       >
         {HOURS.map((hour, hourIndex) => (
-          <div key={hour} className={`slot-hour${highlight && hour >= highlight[0] && hour <= highlight[1] ? ' is-highlight' : ''}`} role="presentation">
+          <div key={hour} className={`slot-hour${highlight ? (hour >= highlight[0] && hour <= highlight[1] ? ' is-highlight' : ' is-dim') : ''}`} role="presentation">
             <span className="slot-hour-label" aria-hidden="true">{String(hour).padStart(2, '0')}</span>
             <div className="slot-hour-cells" role="presentation">
               {day.slots.slice(hourIndex * SLOTS_PER_HOUR, (hourIndex + 1) * SLOTS_PER_HOUR).map((slot, index) => {

@@ -3,9 +3,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
-import { lostStatusCounts } from '../../data/derived'
+import { lostStatusCounts, windowStats } from '../../data/derived'
 import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
-import { dayText, usableText, windowText } from '../../lib/format'
+import { dayText, hourText, usableText, windowText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
@@ -50,8 +50,12 @@ function useDay(camera: Camera, date: string, quality: Resource<QualityIndex>) {
   return { index, valid, day, previous: index?.dates[position - 1], next: index?.dates[position + 1] }
 }
 
-export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date: string; quality: Resource<QualityIndex> }) {
+export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const { valid, day, previous, next } = useDay(camera, date, quality)
+  // Opened from an hour (?hour=): the answer leads with that hour, then the whole day.
+  const opened = hour != null && day ? windowStats(quality.data?.byCamera.get(camera.cameraId), date, hour, hourEnd) : null
+  const hourLabel = hour != null ? `${hourText(hour)}–${hourText((hourEnd ?? hour) + 1)}` : ''
+  const dayAnswer = day ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)})` : ''
   const district = camera.district ?? 'District not available'
   const runs = day ? lostSlotRuns(day.slots) : []
   const longest = runs.reduce<LostRun | null>((best, run) => (!best || run.n > best.n ? run : best), null)
@@ -60,7 +64,9 @@ export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date
     <div className="fit-head">
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}</span></>}
-        answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)}).` : 'No planned slots for this camera on this day: not available.'}
+        answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
+          ? opened ? `${hourLabel}: ${opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'no planned slot'} · whole day ${dayAnswer}.` : `${dayAnswer}.`
+          : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
             <AiTag />
@@ -79,7 +85,7 @@ export function TrustDayHeader({ camera, date, quality }: { camera: Camera; date
             spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
             tip={MISSING_NOTE}
           />
-          <KpiTile label="Longest lost run" value={longest ? `${longest.n} slot${longest.n === 1 ? '' : 's'}` : 'None'} meta={longest ? `${longest.first}${longest.last !== longest.first ? `–${longest.last}` : ''} · ${CATEGORY_LABELS[longest.category]}` : undefined} />
+          <KpiTile label="Longest lost run (this day)" value={longest ? `${longest.n} slot${longest.n === 1 ? '' : 's'}` : 'None'} meta={longest ? `${longest.first}${longest.last !== longest.first ? `–${longest.last}` : ''} · ${CATEGORY_LABELS[longest.category]}` : undefined} />
         </KpiStrip>
       ) : null}
     </div>
@@ -97,7 +103,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   return (
     <div className="pane-scroll pane-stack">
       {day ? (
-        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened.` : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
+        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened; other hours are dimmed.` : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
           <SlotStrip day={day} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} />
           <CategoryLegend />
         </Panel>

@@ -3,6 +3,7 @@ import type { Camera } from './cameras'
 import type { CameraHealthFinding } from './findings'
 import { emptyCounts, FIRST_HOUR, HOURS, SLOTS_PER_HOUR, type CameraQuality, type QualityIndex, type SlotStatus } from './quality'
 import { readinessLevel, type ReadinessLevel } from '../lib/readiness'
+import { dayText, hourText, intText } from '../lib/format'
 
 export interface DayUsable {
   date: string
@@ -108,6 +109,63 @@ export function lostStatusCounts(totals: Record<SlotStatus, number>): Array<{ st
     .sort((a, b) => b.n - a.n)
 }
 
+/**
+ * "1,494 missing · 553 frozen · 537 blank · +21 other": the largest lost statuses plus the remainder, so
+ * the parts always add up to the lost total. "none" when nothing was lost.
+ */
+export function lostMetaText(lost: Array<{ status: SlotStatus; n: number }>, top = 3): string {
+  if (!lost.length) return 'none'
+  const shown = lost.slice(0, top).map((item) => `${intText(item.n)} ${item.status}`)
+  const rest = lost.slice(top).reduce((sum, item) => sum + item.n, 0)
+  return [...shown, ...(rest > 0 ? [`+${intText(rest)} other`] : [])].join(' · ')
+}
+
+export interface SharedOutage {
+  date: string
+  firstHour: number
+  lastHour: number
+  /** Cameras with at least one planned slot in those hours. */
+  nCameras: number
+  /** Of those, cameras with no usable slot at all in those hours. */
+  nDark: number
+}
+
+/**
+ * frame_quality: inside [firstHour, lastHour] of one day, the first run of hours in which (almost) every
+ * camera with a planned slot had no usable slot (share of such cameras >= minShare). A loss that hits every
+ * camera at once is a shared outage, not zero vehicles. null when no hour qualifies.
+ */
+export function sharedOutage(quality: QualityIndex, date: string, firstHour = FIRST_HOUR, lastHour = HOURS[HOURS.length - 1], minShare = 0.95): SharedOutage | null {
+  const darkShare = (from: number, to: number) => {
+    let nCameras = 0
+    let nDark = 0
+    for (const camera of quality.byCamera.values()) {
+      const slots = (camera.days.get(date)?.slots ?? []).slice((from - FIRST_HOUR) * SLOTS_PER_HOUR, (to - FIRST_HOUR + 1) * SLOTS_PER_HOUR)
+      if (!slots.some(Boolean)) continue
+      nCameras += 1
+      if (!slots.some((slot) => slot?.status === 'ok')) nDark += 1
+    }
+    return { nCameras, nDark }
+  }
+  let start: number | null = null
+  let end: number | null = null
+  for (let hour = firstHour; hour <= lastHour; hour += 1) {
+    const { nCameras, nDark } = darkShare(hour, hour)
+    const dark = nCameras > 0 && nDark / nCameras >= minShare
+    if (dark && start == null) start = hour
+    if (dark) end = hour
+    if (!dark && start != null) break
+  }
+  if (start == null || end == null) return null
+  return { date, firstHour: start, lastHour: end, ...darkShare(start, end) }
+}
+
+/** "27 Aug 06:00–08:00: every camera (100 of 100) had no usable photo at the same time: a shared outage, not zero traffic." */
+export function outageText(outage: SharedOutage, withDay = true): string {
+  const who = outage.nDark === outage.nCameras ? `every camera (${outage.nDark} of ${outage.nCameras})` : `${outage.nDark} of ${outage.nCameras} cameras`
+  return `${withDay ? `${dayText(outage.date)} ` : ''}${hourText(outage.firstHour)}–${hourText(outage.lastHour + 1)}: ${who} had no usable photo at the same time: a shared outage, not zero traffic.`
+}
+
 export interface WindowStats {
   ok: number
   planned: number
@@ -133,4 +191,36 @@ export function windowStats(camera: CameraQuality | undefined, day?: string | nu
     counts[slot.status] += 1
   }
   return { ok: counts.ok, planned, counts, pct: planned ? (counts.ok / planned) * 100 : null }
+}
+
+export interface CityWindow {
+  ok: number
+  planned: number
+  counts: Record<SlotStatus, number>
+  /** Cameras with at least one planned slot in the window. */
+  withSlots: number
+  /** Week-style levels (95/85) of each camera's share in the window. */
+  levels: Record<ReadinessLevel, number>
+  allUsable: number
+  anyLost: number
+  noneUsable: number
+}
+
+/** frame_quality: one day (or hour run) summed over the given cameras, for the Trust city tiles. */
+export function cityWindow(quality: QualityIndex, cameraIds: string[], day: string, hour?: number | null, hourEnd?: number | null): CityWindow {
+  const out: CityWindow = { ok: 0, planned: 0, counts: emptyCounts(), withSlots: 0, levels: { high: 0, medium: 0, low: 0 }, allUsable: 0, anyLost: 0, noneUsable: 0 }
+  cameraIds.forEach((cameraId) => {
+    const stats = windowStats(quality.byCamera.get(cameraId), day, hour, hourEnd)
+    if (!stats || !stats.planned) return
+    out.withSlots += 1
+    out.ok += stats.ok
+    out.planned += stats.planned
+    for (const [status, n] of Object.entries(stats.counts) as Array<[SlotStatus, number]>) out.counts[status] += n
+    if (stats.ok === stats.planned) out.allUsable += 1
+    else out.anyLost += 1
+    if (stats.ok === 0) out.noneUsable += 1
+    const level = readinessLevel(stats.pct)
+    if (level) out.levels[level] += 1
+  })
+  return out
 }

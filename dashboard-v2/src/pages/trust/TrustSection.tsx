@@ -19,6 +19,9 @@ import { TrustDayHeader, TrustDayPane } from './TrustDay'
 import { Panel } from '../../components/hub'
 import { NotFoundPage } from '../NotFoundPage'
 
+/** Short level names for the map sub ("4 of 100 cameras · under 85%"). */
+const LEVEL_SHORT: Record<'high' | 'medium' | 'low', string> = { high: '95%+ usable', medium: '85–95% usable', low: 'under 85%' }
+
 /** Map key in hour view (see the points note): same dot colours, slot words instead of percentages. */
 function HourLegend() {
   return (
@@ -87,13 +90,19 @@ export function TrustSection() {
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return <NotFoundPage message={`“${date}” is not a date in this data.`} />
 
   const depth = parts.length
+  // City map sub: what the list next to it shows (level filter and/or day window), out of all cameras.
+  const shownCount = levelFilter ? cameras.list.filter((item) => readinessLevel(item.usablePercentage) === levelFilter).length : cameras.list.length
+  const citySub = [
+    levelFilter ? `${shownCount} of ${cameras.list.length} cameras · ${LEVEL_SHORT[levelFilter]}${slotWindow.day ? ' over the week' : ''}` : slotWindow.day ? `${cameras.list.length} cameras` : `All ${cameras.list.length} cameras`,
+    slotWindow.day ? windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd) : null,
+  ].filter(Boolean).join(' · ')
   const focusIds = camera ? [camera.cameraId] : districtCameras ? districtCameras.map((item) => item.cameraId) : []
 
   let header
   let pane
   if (camera && date) {
     const dayHours = readWindow(new URLSearchParams({ day: date, hour: searchParams.get('hour') ?? '' }))
-    header = <TrustDayHeader camera={camera} date={date} quality={quality} />
+    header = <TrustDayHeader camera={camera} date={date} quality={quality} hour={dayHours.hour} hourEnd={dayHours.hourEnd} />
     pane = <TrustDayPane camera={camera} date={date} quality={quality} hour={dayHours.hour} hourEnd={dayHours.hourEnd} />
   } else if (camera) {
     header = <TrustCameraHeader camera={camera} quality={quality} />
@@ -116,7 +125,7 @@ export function TrustSection() {
           <DrillTransition routeKey={location.pathname} depth={depth}>{pane}</DrillTransition>
         </div>
         <aside className="fit-right" aria-label="Camera map">
-          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? (slotWindow.day ? `${cameras.list.length} cameras · ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : `All ${cameras.list.length} cameras`)} tools={slotWindow.hour != null ? <HourLegend /> : <ReadinessLegend compact />}>
+          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? citySub} tools={slotWindow.hour != null ? <HourLegend /> : <ReadinessLegend compact />}>
             <MapView
               points={points}
               focusIds={focusIds}

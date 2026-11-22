@@ -2,7 +2,7 @@ import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import type { QualityIndex } from '../../data/quality'
 import { categoryOf } from '../../data/quality'
-import { lostStatusCounts } from '../../data/derived'
+import { lostMetaText, lostStatusCounts } from '../../data/derived'
 import { intText, usableText } from '../../lib/format'
 import { readinessLevel } from '../../lib/readiness'
 import { cameraLabel, trustPath } from '../../routes'
@@ -44,7 +44,7 @@ export function TrustDistrictHeader({ district, cameras, quality }: { district: 
         <KpiTile
           label="Lost slots"
           value={quality.data ? intText(planned - counts.ok) : '…'}
-          meta={lost.slice(0, 3).map((item) => `${item.n} ${item.status}`).join(' · ') || undefined}
+          meta={quality.data ? lostMetaText(lost) : undefined}
           spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
         />
       </KpiStrip>

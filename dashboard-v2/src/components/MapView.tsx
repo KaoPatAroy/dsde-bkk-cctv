@@ -48,7 +48,7 @@ let stylePromise: Promise<StyleSpecification> | null = null
 function loadStyle(): Promise<StyleSpecification> {
   if (!stylePromise) {
     const controller = new AbortController()
-    const timer = window.setTimeout(() => controller.abort(), 6000)
+    const timer = window.setTimeout(() => controller.abort(), 15000)
     stylePromise = fetch(STYLE_URL, { signal: controller.signal })
       .then((response) => {
         if (!response.ok) throw new Error(`style ${response.status}`)
@@ -121,16 +121,25 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
 
   useEffect(() => {
     if (!container.current) return
-    const map = new MaplibreMap({
-      container: container.current,
-      style,
-      center: BANGKOK,
-      zoom: 10.5,
-      attributionControl: false,
-      cooperativeGestures: false,
-      dragRotate: false,
-      pitchWithRotate: false,
-    })
+    let map: MaplibreMap
+    try {
+      map = new MaplibreMap({
+        container: container.current,
+        // Each map gets its own copy: MapLibre may mutate the style object it is given.
+        style: structuredClone(style),
+        center: BANGKOK,
+        zoom: 10.5,
+        attributionControl: false,
+        cooperativeGestures: false,
+        dragRotate: false,
+        pitchWithRotate: false,
+      })
+    } catch (error) {
+      // No WebGL (or too many live contexts): plain dots instead of an empty frame.
+      console.warn('Map could not start, using plain background', error)
+      onFail()
+      return
+    }
     // The positron style carries its own attribution; add ours only if it ever stops doing so.
     const styleHasAttribution = Object.values(style.sources ?? {}).some((source) => 'attribution' in source || ('url' in source && String(source.url).includes('openfreemap')))
     map.addControl(new AttributionControl({ compact: false, customAttribution: styleHasAttribution ? undefined : ATTRIBUTION }), 'bottom-right')
@@ -140,19 +149,35 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     let didLoad = false
     let tileLoaded = false
     let tileErrors = 0
+    let failed = false
+    const fail = (reason: string, detail?: unknown) => {
+      if (failed) return
+      failed = true
+      console.warn(`Map unavailable (${reason}); showing camera positions only`, detail ?? '')
+      onFail()
+    }
     const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
 
     // Keep the canvas sized to its box (sticky side panels, layout shifts, window resizes).
     const resizeObserver = new ResizeObserver(() => map.resize())
     resizeObserver.observe(container.current)
 
-    // Not ready within 8 s → plain background with dots.
-    const giveUp = window.setTimeout(() => {
-      if (!didLoad || !tileLoaded) {
-        console.warn('Map took too long; showing camera positions only')
-        onFail()
-      }
-    }, 8000)
+    // Slow tiles with a healthy style never trigger the fallback. Only a style that has not loaded after
+    // 15 s of the page being visible does (time while hidden is not counted).
+    let visibleWait = 0
+    let lastTick = performance.now()
+    const watchdog = window.setInterval(() => {
+      const now = performance.now()
+      if (document.visibilityState === 'visible') visibleWait += now - lastTick
+      lastTick = now
+      if (didLoad) window.clearInterval(watchdog)
+      else if (visibleWait >= 15000) fail('style not loaded after 15 s')
+    }, 500)
+    const onVisibility = () => { lastTick = performance.now() }
+    document.addEventListener('visibilitychange', onVisibility)
+
+    // A lost WebGL context leaves a blank canvas without an error event.
+    map.on('webglcontextlost', () => fail('WebGL context lost'))
 
     map.on('data', (event) => {
       if (event.dataType === 'source' && 'tile' in event && event.tile) tileLoaded = true
@@ -160,12 +185,10 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     map.once('idle', () => { tileLoaded = true })
 
     map.on('error', (event: ErrorEvent) => {
-      // A failed style, or tiles that keep failing before any arrives, fall back to plain dots.
+      // Error events only: a failed style, or tiles that keep failing before any has arrived.
       tileErrors += 1
-      if ((!didLoad && !map.isStyleLoaded()) || (!tileLoaded && tileErrors >= 6)) {
-        console.warn('Map failed, using plain background', event.error?.message)
-        onFail()
-      }
+      if (!didLoad && !map.isStyleLoaded()) fail('style error', event.error?.message)
+      else if (!tileLoaded && tileErrors >= 3) fail('tile errors', event.error?.message)
     })
 
     // style.load fires once the style is parsed, before every tile has arrived, so the camera dots
@@ -217,7 +240,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     })
 
     return () => {
-      window.clearTimeout(giveUp)
+      window.clearInterval(watchdog)
+      document.removeEventListener('visibilitychange', onVisibility)
       resizeObserver.disconnect()
       popup.remove()
       map.remove()
@@ -250,8 +274,10 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
   useEffect(() => {
     const map = mapRef.current
     if (!map || !loaded) return
-    const focus = focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points
+    const focus = (focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points)
+      .filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude))
     if (focus.length === 0) return
+    map.resize()
     const duration = reduce ? 0 : 700
     if (focus.length === 1) {
       map.flyTo({ center: [focus[0].longitude, focus[0].latitude], zoom: 14.5, duration, essential: true })
@@ -259,7 +285,10 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     }
     const bounds = new LngLatBounds()
     focus.forEach((point) => bounds.extend([point.longitude, point.latitude]))
-    map.fitBounds(bounds, { padding: 48, maxZoom: 14.5, duration })
+    const { clientWidth, clientHeight } = map.getContainer()
+    const padding = Math.max(0, Math.min(48, Math.floor(Math.min(clientWidth, clientHeight) / 4)))
+    map.fitBounds(bounds, { padding, maxZoom: 14.5, duration })
+    if (!Number.isFinite(map.getZoom())) map.jumpTo({ center: BANGKOK, zoom: 10.5 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, loaded])
 
@@ -284,6 +313,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
 
 /** No tiles: plain background, dots placed by an equirectangular projection of the points' bounds. */
 function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHover }: MapViewProps) {
+  if (points.length === 0) {
+    return <div className="map-fallback"><p className="map-fallback-note map-fallback-empty">Basemap unavailable, and no locations to show yet.</p></div>
+  }
   const focus = focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points
   const frame = focus.length > 0 ? focus : points
   const lats = frame.map((point) => point.latitude)

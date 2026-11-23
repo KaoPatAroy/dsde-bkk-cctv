@@ -13,6 +13,7 @@ import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts
 import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { SourceChip, SourceLine } from './shared'
+import { Details } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
@@ -92,7 +93,7 @@ function StreetTypesView() {
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. Groups sit on a continuum; names are relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. The groups overlap a lot, so the names are rough labels, relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
       <ShareLegend />
       <div className="type-list">
         {types.data.map((row) => (
@@ -113,12 +114,17 @@ function StreetTypesView() {
       </div>
       <SourceLine photos={`usable daytime photos of ${total} cameras, the whole week`} detector="site" />
       <MetricClaim />
-      {meta?.analysisNotes.streetTypes ? <Note>{meta.analysisNotes.streetTypes}</Note> : null}
-      {meta?.analysisNotes.streetTypes && /silhouette|k-means|ward/i.test(meta.analysisNotes.streetTypes + types.data.map((row) => row.description).join(' ')) ? (
-        <dl className="table-notes table-defs plain-terms">
-          <div><dt>Silhouette</dt><dd>{GLOSSARY.silhouette}.</dd></div>
-          <div><dt>k-means vs Ward</dt><dd>{GLOSSARY['k-means vs Ward']}.</dd></div>
-        </dl>
+      <Note>Read these as what the AI says, not measured facts: the AI missed many motorcycles in the people-vs-AI check.</Note>
+      {meta?.analysisNotes.streetTypes ? (
+        <Details summary="How the groups were made (for data people)">
+          <p className="table-notes">{meta.analysisNotes.streetTypes}</p>
+          {/silhouette|k-means|ward/i.test(meta.analysisNotes.streetTypes + types.data.map((row) => row.description).join(' ')) ? (
+            <dl className="table-notes table-defs plain-terms">
+              <div><dt>Silhouette</dt><dd>{GLOSSARY.silhouette}.</dd></div>
+              <div><dt>k-means vs Ward</dt><dd>{GLOSSARY['k-means vs Ward']}.</dd></div>
+            </dl>
+          ) : null}
+        </Details>
       ) : null}
     </Card>
   )

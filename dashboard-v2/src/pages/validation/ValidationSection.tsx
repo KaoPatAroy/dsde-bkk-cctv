@@ -29,6 +29,8 @@ export function ValidationSection() {
 
   if (!kind && view === 'road') return <Navigate to={validationPath('day', true)} replace />
   if (!kind && view === 'technical') return <Navigate to={CLASSES_VIEW} replace />
+  // An unknown ?view= goes to the canonical answer page (not a silent fallback with a stale URL).
+  if (!kind && view && !['time', 'classes'].includes(view)) return <Navigate to={validationPath()} replace />
 
   let pane
   let tab: ValTab | null = null
@@ -42,13 +44,13 @@ export function ValidationSection() {
     else { pane = <AnswerView />; tab = 'answer' }
   } else if (kind === 'band' && value && BAND_LABELS[value] && !deeper) { pane = <ValidationBand band={value} />; tab = 'time' }
   else if (kind === 'band' && value === 'day' && deeper === 'road' && extra.length === 0) { pane = <ValidationRoad />; tab = 'road' }
-  else if (kind === 'band' && value && BAND_LABELS[value] && deeper === 'road') { pane = <NotFoundPage message="The road and rain breakdown is computed for day photos only." />; tab = 'road' }
+  else if (kind === 'band' && value && BAND_LABELS[value] && deeper === 'road') { pane = <NotFoundPage message="The road and rain breakdown is computed for day photos only." back={{ label: 'Open it for day photos', to: validationPath('day', true) }} />; tab = 'road' }
   else if (kind === 'exploratory' && (!value || EXPLORATORY_TABS[value as ExploratoryTab]) && !deeper) {
     pane = <Exploratory tab={(value as ExploratoryTab) ?? 'street-types'} />
     tab = 'exploratory'
     depth = 1
     key = '/validation/exploratory' // sub-tabs switch in place
-  } else pane = <NotFoundPage />
+  } else pane = <NotFoundPage message="This Validation page does not exist." back={{ label: 'Back to Validation', to: validationPath() }} />
 
   return (
     <div className="fit-page val-page">

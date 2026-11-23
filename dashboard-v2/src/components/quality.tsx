@@ -137,7 +137,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
                   key={cell.hour}
                   id={`${id}-${rowIndex}-${colIndex}`}
                   role="gridcell"
-                  aria-label={hourTitle(date, cell)}
+                  aria-label={`${cell.usable > 0 && cell.usable < cell.planned ? `${cell.usable}/${cell.planned} ` : ''}${hourTitle(date, cell)}`}
                   className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
                   onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
                   onClick={(event) => { tip.hide(); markDrillOrigin(rowParts(event.currentTarget, rowIndex)); navigate(dayHref(date, cell.hour)) }}

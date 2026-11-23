@@ -89,3 +89,38 @@ test('Overview: Breakdowns shows the camera map, and its table view switches', a
   await card.getByRole('button', { name: 'Chart', exact: true }).click()
   await expect(card.locator('.map-frame')).toBeVisible()
 })
+
+
+test('Validation: unknown links lead back; an unknown view goes to the answer', async ({ page }) => {
+  await page.goto('/#/validation/band/zzz')
+  await page.getByRole('link', { name: 'Back to Validation' }).click()
+  await expect(page).toHaveURL(/#\/validation$/)
+  await page.goto('/#/validation?view=zzz')
+  await expect(page).toHaveURL(/#\/validation$/)
+})
+
+test('Pipeline: opening a box keeps the diagram at the same size (details float beside it)', async ({ page }) => {
+  await open(page, '/pipeline')
+  const scale = () => page.locator('.pipe-canvas').evaluate((el) => getComputedStyle(el).transform)
+  await page.waitForTimeout(600)
+  const before = await scale()
+  await page.locator('#pipe-detect').click()
+  await expect(page.locator('#pipe-detail')).toBeVisible()
+  await page.waitForTimeout(600)
+  expect(await scale()).toBe(before)
+})
+
+test('Lists keep their scroll position when you come back', async ({ page }) => {
+  await open(page, '/trust?view=cameras')
+  const list = page.locator('.pane-scroll').first()
+  await expect(list.locator('tbody tr').nth(30)).toBeVisible({ timeout: 15_000 }).catch(() => undefined)
+  await list.evaluate((el) => { el.scrollTop = 400 })
+  await page.waitForTimeout(300)
+  const kept = await list.evaluate((el) => el.scrollTop)
+  test.skip(kept < 100, 'list is too short to scroll at this window size')
+  await page.goto('/#/trust/x/395')
+  await expect(page.locator('h1')).toContainText('CAM-395')
+  await page.goBack()
+  await expect(page).toHaveURL(/view=cameras/)
+  await expect.poll(() => page.locator('.pane-scroll').first().evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(kept - 40)
+})

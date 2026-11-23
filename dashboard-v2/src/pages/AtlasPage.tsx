@@ -86,6 +86,7 @@ export function AtlasPage() {
   const coverage = useCoverage()
   const directions = useCameraDirections()
   const shapes = useDistrictShapes()
+  const englishName = (thai: string) => String(shapes?.get(thai)?.properties?.name_en ?? '').replace(/ District$/, '')
   const findings = useFindings()
   const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
   const { cameras } = useAppData()
@@ -175,7 +176,7 @@ export function AtlasPage() {
       if (!shape) return []
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
-      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''}` }]
+      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''}` }]
     })
   }, [shapes, queue, visible, selected, hovered])
 
@@ -270,7 +271,7 @@ export function AtlasPage() {
             const active = candidate.id === queue.id
             return (
               <div key={candidate.id} className={`atlas-qcard${active ? ' is-active' : ''}`}>
-                <button type="button" className="atlas-qcard-open" aria-pressed={active} onClick={() => navigate(atlasPath(candidate.id))} aria-label={`${queueTitle(candidate)}: ${candidate.items.length}. Show this list`}>
+                <button type="button" className="atlas-qcard-open" aria-pressed={active} onClick={() => navigate(atlasPath(candidate.id))}>
                   <span className="atlas-qcard-count num">{candidate.items.length}</span>
                   <span className="atlas-qcard-body">
                     <span className="atlas-qcard-title">{queueTitle(candidate)}<ArrowRight size={13} aria-hidden="true" /></span>
@@ -347,14 +348,12 @@ export function AtlasPage() {
                     id={`atlas-row-${item.id}`}
                     role="option"
                     aria-selected={isSelected}
-                    aria-label={`${position}. ${itemTitle(item)} ${item.name}: ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}`}
                     className={`atlas-row${narrows ? '' : ' no-chips'}${isSelected ? ' is-selected' : ''}${hovered === item.id ? ' is-hovered' : ''}`}
                     onMouseEnter={() => setHovered(item.id)}
-                    aria-expanded={isSelected}
                     onClick={() => { select(isSelected ? null : item.id); listRef.current?.focus({ preventScroll: true }) }}
                   >
                     <span className="atlas-pos num">{position}</span>
-                    <span className="atlas-id">{itemTitle(item)}</span>
+                    <span className="atlas-id">{itemTitle(item)}{item.kind === 'district' && englishName(item.name) ? <span className="atlas-en">{englishName(item.name)}</span> : null}</span>
                     <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : districtLine(item)}{otherLists(item).map((other) => <span key={other.id} className="also-badge" title={`Also on the list ${queueTitle(other)}`}>also: {queueTitle(other)}</span>)}</span>
                     {narrows ? (
                       <span className="atlas-chips">
@@ -422,7 +421,7 @@ export function AtlasPage() {
           <Panel
             className="atlas-map"
             title="Map"
-            sub={queue.id === 'data_gap' ? 'One small dot per MOT crash record 2025-26 (a count, not risk)' : `${points.length} cameras in this list`}
+            sub={queue.id === 'data_gap' ? 'One small dot per MOT crash record 2025-26 (a count, not risk)' : reasonFilter ? `${points.length} cameras with ${reasonLabel(reasonFilter).toLowerCase()}` : `${points.length} cameras in this list`}
           >
             <MapView
               points={points}

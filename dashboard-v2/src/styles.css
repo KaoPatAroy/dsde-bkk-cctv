@@ -9,8 +9,8 @@
   --border-strong: #d1d5db;
   --text: #111827;
   --text-2: #374151;
-  --text-3: #6b7280;
-  --text-4: #9ca3af;
+  --text-3: #555e6c;
+  --text-4: #6b7280;
   /* Accent = action, selection, info (blue) */
   --accent: #2563eb;
   --accent-strong: #1d4ed8;
@@ -1360,3 +1360,27 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 /* Every KPI card stays compact (shared standard): value, at most two short lines, small chart; detail in (i). */
 .kpis .kpi { min-height: 0; }
 .kpis .kpi .kpi-meta, .kpis .kpi .kpi-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* Pipeline: details float over the diagram (a drawer on the side away from the opened box), so the diagram
+   keeps its full size and readable text. Below 1280 px they stack under the diagram as before. */
+@media (min-width: 1281px) {
+  .pipe-layout, .pipe-layout.has-detail { grid-template-columns: minmax(0, 1fr); position: relative; }
+  .pipe-detail { position: absolute; top: 56px; right: 14px; width: 360px; max-height: calc(100% - 70px); overflow: auto; z-index: 6; box-shadow: 0 8px 28px rgb(15 23 42 / 0.18); }
+  .pipe-detail.is-left { right: auto; left: 14px; }
+}
+
+/* Atlas leftovers: English district names; larger tap targets for small links and buttons. */
+.atlas-en { display: block; font-size: 11px; font-weight: 500; color: var(--text-3); line-height: 1.2; }
+.gmaps-link.is-compact { padding: 4px 10px; min-height: 28px; }
+.place-card-action { min-height: 30px; }
+.atlas-row-detail .explore-link { padding: 4px 0; min-height: 28px; display: inline-flex; align-items: center; }
+.lost-legend .cat-swatch { width: 14px; height: 14px; }
+
+/* Accessibility (axe, WCAG AA): layer tags use a darker ink of their colour; links inside text are underlined. */
+.pipe-box.layer-raw .pipe-tag { color: #57534e; }
+.pipe-box.layer-bronze .pipe-tag { color: #7c4520; }
+.pipe-box.layer-silver .pipe-tag { color: #475569; }
+.pipe-box.layer-gold .pipe-tag { color: #6f5205; }
+.pipe-box.layer-files .pipe-tag { color: #0b5e57; }
+.table-notes a, .val-footnote a, .page-answer a, .panel-sub a, p.muted a, .note a { text-decoration: underline; text-underline-offset: 2px; }
+.atlas-row.is-selected .atlas-chevron { transform: rotate(90deg); }

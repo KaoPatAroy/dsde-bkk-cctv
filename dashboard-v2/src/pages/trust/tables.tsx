@@ -112,7 +112,7 @@ export function DistrictTable({ rows, hovered, onHover }: { rows: DistrictRow[];
         <tr>
           <SortTh id="name" label="District" sort={sort} />
           <SortTh id="cameras" label="Cameras" sort={sort} className="t-num" />
-          <SortTh id="usable" label="Usable (dot) · camera range (bar)" sort={sort} className="t-usable" />
+          <SortTh id="usable" label="Usable (dot), lowest to highest camera (bar)" sort={sort} className="t-usable" />
         </tr>
       </thead>
       <tbody onMouseLeave={() => onHover(null)}>

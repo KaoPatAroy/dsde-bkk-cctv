@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { useScrollMemory } from './lib/scrollMemory'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
 import { AppDataProvider } from './AppData'
@@ -31,6 +32,7 @@ export function App() {
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [section])
+  useScrollMemory()
 
   return (
     <MotionConfig reducedMotion="user">

@@ -153,11 +153,11 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote }: { d
         {clockNote && frame != null ? <p className="snap-clock-note"><strong>The time printed on the photo can differ:</strong> {clockNote}</p> : null}
 
         <div className="snap-controls" role="group" aria-label="Move between slots">
-          <button type="button" className="button-ghost" disabled={previous == null} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Previous slot"><ChevronLeft size={16} aria-hidden="true" />Prev</button>
+          <button type="button" className="button-ghost" disabled={previous == null} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />Prev</button>
           <button type="button" className="button-ghost snap-play" aria-pressed={playing} disabled={selected == null || (next == null && !playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{playing ? 'Pause' : 'Play the day'}
           </button>
-          <button type="button" className="button-ghost" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next slot">Next<ChevronRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="button-ghost" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">Next<ChevronRight size={16} aria-hidden="true" /></button>
         </div>
 
         <label className="snap-toggle">

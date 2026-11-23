@@ -87,8 +87,9 @@ export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, flag, a
   const className = `kpi${spark ? ' has-spark' : ''}${tone ? ` is-${tone}` : ''}${to || onClick ? ' is-link' : ''}${active ? ' is-active' : ''}`
   return (
     <div className={className}>
-      {to ? <Link to={to} className="kpi-open" aria-label={ariaLabel}>{body}</Link> : onClick ? (
-        <button type="button" className="kpi-open" onClick={onClick} aria-pressed={active} aria-label={ariaLabel}>{body}</button>
+      {/* The visible text is the accessible name; ariaLabel adds a hint on hover (title), never replaces it. */}
+      {to ? <Link to={to} className="kpi-open" title={ariaLabel}>{body}</Link> : onClick ? (
+        <button type="button" className="kpi-open" onClick={onClick} aria-pressed={active} title={ariaLabel}>{body}</button>
       ) : <div className="kpi-open">{body}</div>}
       {spark ? <span className="kpi-spark" aria-hidden="true">{spark}</span> : null}
       {flag || tip ? <span className="kpi-flag">{flag}{tip ? <InfoTip text={tip} /> : null}</span> : null}

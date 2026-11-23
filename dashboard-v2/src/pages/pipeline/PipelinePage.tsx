@@ -232,6 +232,14 @@ function builtBy(viewId: string): PipeNode[] {
   return NODES.filter((node) => (node.lane === 'pipeline' || node.lane === 'check') && node.id !== 'export' && node.links.includes(viewId))
 }
 
+/** The details drawer goes on the side that hides fewer of the opened box's lit boxes (360 px wide on screen). */
+function drawerSide(active: string, scale: number): 'left' | 'right' {
+  const lit = litNodes(active)
+  const reach = (360 + 20) / Math.max(0.3, scale)
+  const hidden = (side: 'left' | 'right') => NODES.filter((node) => lit.has(node.id) && (side === 'left' ? node.x < reach : node.x + boxW > CANVAS.width - reach)).length
+  return hidden('left') < hidden('right') ? 'left' : 'right'
+}
+
 const DOWN = new Map<string, string[]>()
 const UP = new Map<string, string[]>()
 EDGES.forEach(([from, to]) => {
@@ -392,7 +400,7 @@ export function PipelinePage() {
     <div className="stack-tight">
       <PageHeader
         title="How the data flows"
-        answer={`From ${images?.numbers[2]?.[1] ?? '…'} planned snapshots of ${images?.short ?? '…'} and ${sources} outside sources to ${outputs} dashboard views. Click any box.`}
+        answer={`From ${images?.numbers[2]?.[1] ?? '…'} planned snapshots of ${images?.short ?? '…'} and ${sources} outside sources to ${outputs} dashboard views (4 pages plus the Exploratory tab in Validation). Click any box.`}
         aside={selected?.ai ? <AiTag /> : undefined}
       />
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
@@ -451,7 +459,7 @@ export function PipelinePage() {
                     onBlur={() => setHovered(null)}
                     onClick={() => navigate(`/pipeline/${node.id}`)}
                     aria-pressed={selected?.id === node.id}
-                    aria-label={`${node.title}${info?.short ? `: ${info.short}` : ''}. Open details`}
+                    title={`${node.title}: open details`}
                   >
                     {node.tag ? <span className="pipe-tag">{node.tag}</span> : null}
                     <span className="pipe-title">{node.title}</span>
@@ -476,7 +484,7 @@ export function PipelinePage() {
           <Panel
             key={selected.id}
             id="pipe-detail"
-            className="pipe-detail"
+            className={`pipe-detail${drawerSide(selected.id, scale) === 'left' ? ' is-left' : ''}`}
             title={selected.title}
             sub={selected.tag ?? (selected.lane === 'source' ? 'Outside source' : selected.lane === 'output' ? 'Dashboard view' : undefined)}
             tools={<Link to="/pipeline" className="panel-go" aria-label="Close details"><X size={15} aria-hidden="true" /></Link>}

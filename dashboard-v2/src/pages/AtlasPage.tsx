@@ -255,14 +255,18 @@ export function AtlasPage() {
             title={`${queueTitle(queue)} (${visible.length}${reasonFilter ? ` of ${queue.items.length}` : ''})`}
             sub={queue.id === 'data_gap'
               ? (
-                <>
-                  Districts ranked by MOT crash records more than 500 m from any of the {cameraSet ?? 'cameras in the coverage set'}. Not missing camera data: a listed district's study cameras can still give usable photos.
+                <span className="queue-sub">
+                  Most crash records more than 500 m from any camera
+                  <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from any of the ${cameraSet ?? 'cameras in the coverage set'}. A count of records, not risk. Not missing camera data: a listed district's study cameras can still give usable photos.`} />
                   {stat?.value != null ? (
-                    <span className="queue-stat"> Records outside snapshot hours: <strong className="num">{fractionToPercent(stat.value)}</strong> of crash records near study cameras have a recorded time outside the planned snapshot schedule{stat.ci95 ? ` (95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras)` : ''}.</span>
+                    <span className="queue-stat-chip">
+                      <strong className="num">{fractionToPercent(stat.value)}</strong> outside snapshot hours
+                      <InfoTip label="About this number" text={`Share of crash records near study cameras whose recorded time is outside the planned snapshot schedule (06:00-21:59)${stat.ci95 ? `; 95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras` : ''}.`} />
+                    </span>
                   ) : null}
-                </>
+                </span>
               )
-              : 'Up/Down to move · Enter opens · one line per item'}
+              : 'Click a row for its reasons · arrow keys move'}
             tools={<button type="button" className="button-ghost" onClick={() => downloadQueue(queue)}><Download size={14} aria-hidden="true" /> CSV</button>}
           >
             {/* The reason filter only shows when some chip narrows the list (not every item has every reason). */}
@@ -275,9 +279,7 @@ export function AtlasPage() {
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="muted filter-note">All {queue.items.length} share the same reasons ({frequency.map((part) => reasonLabel(part.code)).join(', ')}); the list is in work order.</p>
-            )}
+            ) : null}
             <div className={`atlas-table-head${narrows ? '' : ' no-chips'}`} aria-hidden="true">
               <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>{queue.items[0]?.kind === 'district' ? 'Crash records > 500 m from any camera' : 'Name'}</span>{narrows ? <span>Reasons</span> : null}<span />
             </div>

@@ -135,13 +135,13 @@ function TrafficCountsPanel({ camera }: { camera: Camera }) {
       <ul className="tc-list">
         <li className={otpNear ? 'is-near' : ''}>
           <span className="tc-source">OTP sensor 2022</span>
-          <span className="tc-where">{row.otp.name ?? 'Not available'}</span>
+          <span className="tc-where" title={row.otp.name ?? undefined}>{row.otp.name ?? 'Not available'}</span>
           <span className={`tc-dist num${otpNear ? ' is-near' : ''}`}>{row.otp.distM != null ? `${intText(row.otp.distM)} m` : '—'}</span>
           <span className="tc-when muted">hourly, 5–11 Sep 2022</span>
         </li>
         <li className={bmaNear ? 'is-near' : ''}>
           <span className="tc-source">BMA count 2026</span>
-          <span className="tc-where thai">{row.bma.crossroads ?? 'Not available'}</span>
+          <span className="tc-where thai" title={row.bma.roads ? `${row.bma.crossroads} (${row.bma.roads})` : undefined}>{row.bma.crossroads ?? 'Not available'}</span>
           <span className={`tc-dist num${bmaNear ? ' is-near' : ''}`}>{row.bma.distM != null ? `${intText(row.bma.distM)} m` : '—'}</span>
           <span className="tc-when muted">{countDates(row.bma.firstDate, row.bma.lastDate, row.bma.nDays)}</span>
         </li>

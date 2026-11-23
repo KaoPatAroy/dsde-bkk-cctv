@@ -1,6 +1,6 @@
 // Light basemap (OpenFreeMap positron, no API key) with camera dots. Falls back to a plain background
 // with dots when the style cannot be loaded. Selection flies to the point; focus changes fit the bounds.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import {
   AttributionControl,
   LngLatBounds,
@@ -146,6 +146,8 @@ interface MapViewProps {
   height?: number | string
   /** Title of the side panel shown when the map is expanded (default: "On this map"). */
   panelTitle?: string
+  /** Map key drawn inside the map (bottom-left), so it never squeezes the card header; also shown expanded. */
+  legend?: ReactNode
 }
 
 export interface MapRecord {
@@ -325,6 +327,7 @@ export function MapView(props: MapViewProps) {
         </button>
       ) : null}
       {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
+      {props.legend ? <div className="map-legend-overlay">{props.legend}</div> : null}
     </div>
     </>
   )
@@ -345,7 +348,7 @@ function MapSidePanel({ points, selectedId, hoveredId, focusIds, onSelect, onHov
       </div>
       <label className="map-side-search">
         <Search size={14} aria-hidden="true" />
-        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find by number or name" aria-label="Find a place on this map" />
+        <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find by number or name" aria-label="Find a place on this map" />
         {query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear"><X size={13} aria-hidden="true" /></button> : null}
       </label>
       {selected ? (

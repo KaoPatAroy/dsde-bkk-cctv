@@ -136,6 +136,24 @@ export function AtlasPage() {
     return [...outline(selected?.id, 'current'), ...outline(hovered, 'hover')]
   }, [shapes, queue, selected, hovered])
 
+  // An opened row brings its details into view inside the scrolling list (no hunting below the fold).
+  useEffect(() => {
+    if (!selected) return
+    const timer = window.setTimeout(() => {
+      const list = listRef.current
+      const row = document.getElementById(`atlas-row-${selected.id}`)
+      const detail = detailRef.current
+      if (!list || !row || !detail) return
+      const box = list.getBoundingClientRect()
+      const top = row.getBoundingClientRect().top
+      const bottom = detail.getBoundingClientRect().bottom
+      // Keep the row and its details together: scroll only as far as needed, never past the row's own line.
+      if (bottom > box.bottom) list.scrollBy({ top: Math.min(bottom - box.bottom + 8, top - box.top), behavior: 'smooth' })
+      else if (top < box.top) list.scrollBy({ top: top - box.top, behavior: 'smooth' })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [selected])
+
   const select = (id: string | null) => {
     const next = new URLSearchParams(params)
     if (queue) next.set('queue', queue.id)
@@ -348,14 +366,7 @@ export function AtlasPage() {
             sub={queue.id === 'data_gap' ? 'One dot per MOT crash record 2025-26 (a count, not risk)' : `${points.length} cameras in this view`}
             tools={(
               <ul className="legend legend-compact" aria-label="Map key">
-                {queue.id === 'data_gap' ? (
-                  <>
-                    <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash &gt; 500 m from a camera</li>
-                    <li><span className="legend-dot map-key-near" aria-hidden="true" />Within 500 m</li>
-                    <li><span className="legend-dot map-key-ring" aria-hidden="true" />Camera 500 m</li>
-                    <li><span className="legend-dot map-key-item" aria-hidden="true" />District (approx.)</li>
-                  </>
-                ) : (
+                {queue.id === 'data_gap' ? null : (
                   <>
                     <li><span className="legend-dot map-key-item" aria-hidden="true" />Camera in this queue</li>
                     <li><span className="legend-dot map-key-selected" aria-hidden="true" />Selected</li>
@@ -378,6 +389,14 @@ export function AtlasPage() {
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               panelTitle={queueTitle(queue)}
+              legend={queue.id === 'data_gap' ? (
+                <ul className="legend legend-compact map-key-list" aria-label="Map key">
+                  <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash record &gt; 500 m from a camera</li>
+                  <li><span className="legend-dot map-key-near" aria-hidden="true" />Crash record within 500 m</li>
+                  <li><span className="legend-dot map-key-ring" aria-hidden="true" />500 m around a camera</li>
+                  <li><span className="legend-dot map-key-item" aria-hidden="true" />District (approx. centre)</li>
+                </ul>
+              ) : undefined}
               height="100%"
             />
           </Panel>

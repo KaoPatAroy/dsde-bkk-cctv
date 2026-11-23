@@ -316,6 +316,13 @@ export function PipelinePage() {
     return () => { observer.disconnect(); window.clearTimeout(timer) }
   }, [selected != null])
 
+  // Every zoom change animates the canvas (0.38 s): keep the sideways scrollbar hidden until it settles.
+  useEffect(() => {
+    setSettling(true)
+    const timer = window.setTimeout(() => setSettling(false), 460)
+    return () => window.clearTimeout(timer)
+  }, [scale])
+
   // If the flow still does not fit (very narrow window), scroll it so the opened box sits in view, without dragging.
   useEffect(() => {
     const element = wrapRef.current

@@ -160,7 +160,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect }: { day: DayQual
         </div>
 
         <label className="snap-toggle">
-          <input type="checkbox" checked={showBoxes} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
+          <input type="checkbox" checked={showBoxes && Boolean(slot) && slot?.status === 'ok' && frame != null} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
           <span>Show the AI's boxes{slot && (slot.status !== 'ok' || frame == null) ? <span className="muted"> (usable photos only)</span> : null}</span>
         </label>
         <ul className="snap-legend" aria-label="Box colours">

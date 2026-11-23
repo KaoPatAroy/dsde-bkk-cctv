@@ -25,6 +25,8 @@ __pycache__/
 dashboard/public/data/snaps/
 node_modules/
 dashboard/dist/
+dashboard-v2/playwright-report/
+dashboard-v2/test-results/
 .vercel/
 
 # --- local tooling / secrets ---

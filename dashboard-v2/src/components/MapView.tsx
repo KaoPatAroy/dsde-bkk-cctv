@@ -35,6 +35,8 @@ export interface MapPoint {
   bearing?: number
   /** Structured hover card; without it the hover shows `label` as plain text. */
   card?: MapCard
+  /** Optional layer the viewer can show or hide (see MapViewProps.groups). */
+  group?: string
 }
 
 /** Hover card, most important first: who (id + name), status, the window it refers to, then the camera's note. */
@@ -136,8 +138,10 @@ interface MapViewProps {
   /** Small dots under everything: crash records (red = farther than the cover distance, grey = covered). */
   records?: MapRecord[]
   /** Circles of `ringMeters` around these points (camera coverage), drawn under the records. */
-  rings?: Array<{ latitude: number; longitude: number }>
+  rings?: Array<{ latitude: number; longitude: number; group?: string }>
   ringMeters?: number
+  /** Draw a plain dot at each circle's centre (off when the page shows those cameras as points). */
+  ringCentres?: boolean
   /** Whether traffic arrows start on (default true). A change resets the viewer's own toggle. */
   arrowsDefault?: boolean
   /** One line under the arrow toggle, e.g. why the open camera has no arrow. */
@@ -148,6 +152,8 @@ interface MapViewProps {
   panelTitle?: string
   /** Map key drawn inside the map (bottom-left), so it never squeezes the card header; also shown expanded. */
   legend?: ReactNode
+  /** Layers the viewer can switch on and off (chips on the map; points and circles with that `group`). */
+  groups?: Array<{ id: string; label: string; tone: MapTone }>
 }
 
 export interface MapRecord {
@@ -238,8 +244,18 @@ export function MapView(props: MapViewProps) {
   const [arrowChoice, setArrowChoice] = useState<{ base: boolean; on: boolean } | null>(null)
   const showArrows = arrowChoice && arrowChoice.base === arrowsDefault ? arrowChoice.on : arrowsDefault
   const setShowArrows = (on: boolean) => setArrowChoice({ base: arrowsDefault, on })
+  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set())
+  const toggleGroup = (id: string) => setHiddenGroups((current) => {
+    const next = new Set(current)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    return next
+  })
+  const visiblePoints = useMemo(() => (hiddenGroups.size ? props.points.filter((point) => !point.group || !hiddenGroups.has(point.group)) : props.points), [props.points, hiddenGroups])
+  const visibleRings = useMemo(() => (hiddenGroups.size && props.rings ? props.rings.filter((ring) => !ring.group || !hiddenGroups.has(ring.group)) : props.rings), [props.rings, hiddenGroups])
+  const filtered = { ...props, points: visiblePoints, rings: visibleRings }
   const hasArrows = props.points.some((point) => point.bearing != null)
-  const shown = hasArrows && !showArrows ? { ...props, points: props.points.map((point) => ({ ...point, bearing: undefined })) } : props
+  const shown = hasArrows && !showArrows ? { ...filtered, points: visiblePoints.map((point) => ({ ...point, bearing: undefined })) } : filtered
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
   const [style, setStyle] = useState<StyleSpecification | null>(null)
   // The plain dots show from the first frame and fade out once the real map has rendered once.
@@ -302,7 +318,21 @@ export function MapView(props: MapViewProps) {
     <>
     {placeholder != null ? <div className="map-placeholder" style={{ height: placeholder }} aria-hidden="true" /> : null}
     <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
-      {expanded ? <MapSidePanel {...props} /> : null}
+      {expanded ? <MapSidePanel {...shown} /> : null}
+      {props.groups?.length ? (
+        <div className="map-groups" role="group" aria-label="Show on the map">
+          {props.groups.map((group) => {
+            const n = props.points.filter((point) => point.group === group.id).length
+            const on = !hiddenGroups.has(group.id)
+            return (
+              <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
+                <span className="map-group-dot" style={{ background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
+                {group.label} <span className="num">{n}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
       <button type="button" className="map-expand" onClick={toggleExpand} aria-pressed={expanded} title={expanded ? 'Back to the page (Esc)' : 'Show the map full screen'}>
         {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
         <span>{expanded ? 'Close' : 'Expand'}</span>
@@ -334,9 +364,11 @@ export function MapView(props: MapViewProps) {
 }
 
 /** Side panel of the expanded map (Google-Maps style): the selected place, a search box and every place listed. */
-function MapSidePanel({ points, selectedId, hoveredId, focusIds, onSelect, onHover, panelTitle }: MapViewProps) {
+function MapSidePanel({ points, selectedId, hoveredId, onSelect, onHover, panelTitle, groups }: MapViewProps) {
   const [query, setQuery] = useState('')
-  const inFocus = focusIds && focusIds.length ? points.filter((point) => focusIds.includes(point.id)) : points
+  // Every place on the map, ungrouped ones first, then each layer in its chip order.
+  const order = (point: MapPoint) => (point.group ? 1 + (groups?.findIndex((group) => group.id === point.group) ?? 0) : 0)
+  const inFocus = [...points].sort((a, b) => order(a) - order(b))
   const needle = query.trim().toLowerCase()
   const shown = needle ? inFocus.filter((point) => `${point.card?.id ?? ''} ${point.card?.name ?? ''} ${point.label}`.toLowerCase().includes(needle)) : inFocus
   const selected = points.find((point) => point.id === selectedId) ?? null
@@ -364,8 +396,9 @@ function MapSidePanel({ points, selectedId, hoveredId, focusIds, onSelect, onHov
         </div>
       ) : null}
       <ul className="map-side-list">
-        {shown.map((point) => (
+        {shown.map((point, index) => (
           <li key={point.id}>
+            {point.group && point.group !== shown[index - 1]?.group ? <span className="map-side-group">{groups?.find((group) => group.id === point.group)?.label ?? point.group}</span> : null}
             <button
               type="button"
               className={`map-side-row${point.id === selectedId ? ' is-selected' : ''}${point.id === hoveredId ? ' is-hovered' : ''}`}
@@ -387,7 +420,7 @@ function MapSidePanel({ points, selectedId, hoveredId, focusIds, onSelect, onHov
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -617,8 +650,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     const map = mapRef.current
     if (!map || !loaded) return
     ;(map.getSource('rings') as GeoJSONSource | undefined)?.setData(ringsGeoJson(rings, ringMeters))
-    ;(map.getSource('ring-centres') as GeoJSONSource | undefined)?.setData(recordsGeoJson((rings ?? []).map((ring) => ({ ...ring, covered: true, focus: true }))))
-  }, [rings, ringMeters, loaded])
+    ;(map.getSource('ring-centres') as GeoJSONSource | undefined)?.setData(recordsGeoJson(ringCentres ? (rings ?? []).map((ring) => ({ ...ring, covered: true, focus: true })) : []))
+  }, [rings, ringMeters, ringCentres, loaded])
 
   // District outlines
   useEffect(() => {

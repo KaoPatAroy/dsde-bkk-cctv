@@ -135,7 +135,7 @@ export interface CrashRecord {
 export interface Coverage {
   markers: Map<string, DistrictMarker>
   records: CrashRecord[]
-  cameras: Array<{ latitude: number; longitude: number }>
+  cameras: Array<{ latitude: number; longitude: number; source: 'study' | 'registry' }>
   coverM: number
 }
 
@@ -166,7 +166,7 @@ function mapCoverage(raw: RawCoveragePoints): Coverage {
     records: (raw.records ?? []).filter((record) => ok(record.lat, record.lon)).map((record) => ({
       latitude: record.lat, longitude: record.lon, district: record.district ?? null, covered: Boolean(record.covered_500), distM: Number.isFinite(record.dist_m) ? record.dist_m! : null,
     })),
-    cameras: (raw.cameras ?? []).filter((camera) => ok(camera.lat, camera.lon)).map((camera) => ({ latitude: camera.lat, longitude: camera.lon })),
+    cameras: (raw.cameras ?? []).filter((camera) => ok(camera.lat, camera.lon)).map((camera) => ({ latitude: camera.lat, longitude: camera.lon, source: camera.source === 'study' ? 'study' as const : 'registry' as const })),
     coverM: raw.cover_m ?? 500,
   }
 }

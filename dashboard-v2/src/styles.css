@@ -1294,3 +1294,14 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .queue-stat-chip { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: var(--accent-faint); border: 1px solid var(--accent-soft); color: var(--text); font-size: 12px; }
 
 .map-key-camera { background: var(--ok); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in srgb, var(--ok) 45%, transparent); }
+
+.map-key-bma { background: var(--text-4); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in srgb, var(--ok) 45%, transparent); }
+
+/* Map layer chips (e.g. our 100 cameras / other BMA cameras): top-left, on the map and when expanded. */
+.map-groups { position: absolute; top: 10px; left: 10px; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 120px); }
+.map-group-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
+.map-group-chip[aria-pressed="false"] { color: var(--text-3); background: var(--surface-2); box-shadow: none; }
+.map-group-chip .num { color: var(--text-3); font-weight: 500; }
+.map-group-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
+.map-frame.is-expanded .map-groups { left: calc(min(340px, 40%) + 24px); }
+.map-side-group { display: block; padding: 10px 10px 4px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }

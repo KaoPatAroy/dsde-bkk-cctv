@@ -104,7 +104,7 @@ export function AtlasPage() {
   const narrows = frequency.some((part) => part.n < (queue?.items.length ?? 0))
   const visible = useMemo(() => (queue ? queue.items.filter((item) => !reasonFilter || item.reasons.some((reason) => reason.code === reasonFilter)) : []), [queue, reasonFilter])
 
-  const points: MapPoint[] = useMemo(() => {
+  const itemPoints: MapPoint[] = useMemo(() => {
     return visible.flatMap((item): MapPoint[] => {
       if (item.latitude != null && item.longitude != null) {
         return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'accent', label: `${itemTitle(item)} · ${item.name} · ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}` }]
@@ -116,6 +116,36 @@ export function AtlasPage() {
       return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · district centre` }] : []
     })
   }, [visible, coverage.data, shapes])
+
+  // Crash map: the 278 cameras behind the 500 m circles are points too. Study cameras (green) open in Trust;
+  // the other BMA-list cameras (grey) have no photos in this project, so they only say what they are.
+  const cameraPoints: MapPoint[] = useMemo(() => {
+    if (queue?.id !== 'data_gap' || !coverage.data) return []
+    const study = cameras?.list ?? []
+    let registryN = 0
+    return coverage.data.cameras.map((camera): MapPoint => {
+      if (camera.source === 'study') {
+        const match = study.reduce<{ id: string; name: string; d: number } | null>((best, candidate) => {
+          const d = Math.hypot((candidate.latitude - camera.latitude) * 111320, (candidate.longitude - camera.longitude) * 108000)
+          return !best || d < best.d ? { id: candidate.cameraId, name: candidate.nameTh ?? '', d } : best
+        }, null)
+        if (match && match.d < 60) {
+          return { id: `cam:${match.id}`, group: 'study', latitude: camera.latitude, longitude: camera.longitude, tone: 'high', label: `${cameraLabel(match.id)} · ${match.name} · study camera, click to open it in Trust`,
+            card: { id: cameraLabel(match.id), name: match.name, status: { value: 'Study camera', detail: 'click to open in Trust', tone: 'high' }, scope: '500 m circle = near a camera' } }
+        }
+      }
+      registryN += 1
+      return { id: `bma:${registryN}`, group: 'bma', latitude: camera.latitude, longitude: camera.longitude, tone: 'muted', label: 'BMA camera list · not one of our 100 (no photos in this project)',
+        card: { id: 'BMA camera', name: 'From the BMA camera list', status: { value: 'Not in our 100', detail: 'no photos in this project', tone: 'muted' }, scope: '500 m circle = near a camera' } }
+    })
+  }, [queue, coverage.data, cameras])
+  const points = useMemo(() => [...itemPoints, ...cameraPoints], [itemPoints, cameraPoints])
+  // Frame the listed items (the districts), not every camera behind the circles.
+  const focusIds = useMemo(() => (cameraPoints.length ? itemPoints.map((point) => point.id) : []), [itemPoints, cameraPoints.length])
+  const onMapSelect = (id: string) => {
+    if (id.startsWith('cam:')) { if (cameras) navigate(cameraPath(cameras, id.slice(4))) }
+    else if (!id.startsWith('bma:')) select(id)
+  }
 
   // Far-from-camera list: every crash record (red = more than 500 m from any of the 278 cameras) and the
   // cameras' 500 m circles, so the uncovered area is visible. The open or hovered district is in full colour.
@@ -383,13 +413,15 @@ export function AtlasPage() {
               points={points}
               selectedId={selected?.id ?? null}
               hoveredId={hovered}
-              focusIds={[]}
+              focusIds={focusIds}
               areas={areas}
               records={records}
-              rings={crashLayer?.cameras}
+              rings={crashLayer?.cameras.map((camera) => ({ ...camera, group: camera.source === 'study' ? 'study' : 'bma' }))}
+              groups={crashLayer ? [{ id: 'study', label: 'Our 100 cameras', tone: 'high' }, { id: 'bma', label: 'Other BMA cameras', tone: 'muted' }] : undefined}
               ringMeters={crashLayer?.coverM}
+              ringCentres={false}
               onHover={setHovered}
-              onSelect={(id) => select(id)}
+              onSelect={onMapSelect}
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               panelTitle={queueTitle(queue)}
@@ -397,7 +429,8 @@ export function AtlasPage() {
                 <ul className="legend legend-compact map-key-list" aria-label="Map key">
                   <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash record &gt; 500 m from a camera</li>
                   <li><span className="legend-dot map-key-near" aria-hidden="true" />Crash record within 500 m</li>
-                  <li><span className="legend-dot map-key-camera" aria-hidden="true" />Camera, with its 500 m circle</li>
+                  <li><span className="legend-dot map-key-camera" aria-hidden="true" />Our camera (click to open), 500 m circle</li>
+                  <li><span className="legend-dot map-key-bma" aria-hidden="true" />Other BMA camera, 500 m circle</li>
                   <li><span className="legend-dot map-key-item" aria-hidden="true" />District (centre of the district, not a camera)</li>
                 </ul>
               ) : undefined}

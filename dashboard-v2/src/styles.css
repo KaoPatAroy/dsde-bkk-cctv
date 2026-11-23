@@ -1084,3 +1084,106 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 /* Camera page: day picker for the hourly photos (7 days). Wraps on narrow panels. */
 .photo-days { flex-wrap: wrap; }
 .photo-days button { white-space: nowrap; }
+
+/* Day page: every snapshot (snaps/{camera}/{date}.mp4 frames) beside the slot it belongs to. */
+.slot-strip.is-pickable .slot-cell { cursor: pointer; }
+.slot-cell.is-selected { box-shadow: 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); position: relative; z-index: 2; }
+.snap-viewer { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(220px, 1fr); gap: 18px; align-items: start; }
+.snap-figure { position: relative; margin: 0; border-radius: 10px; overflow: hidden; background: var(--surface-2, #eef1f5); width: 100%; }
+.snap-figure video { display: block; width: 100%; height: 100%; object-fit: fill; }
+.snap-figure video.is-hidden { visibility: hidden; }
+.snap-boxes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.snap-missing, .snap-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 16px; text-align: center; color: var(--text-2); font-size: 13px; background: repeating-linear-gradient(135deg, transparent 0 8px, rgb(0 0 0 / 0.03) 8px 16px); }
+.snap-status { position: absolute; top: 8px; left: 8px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--card); border: 1px solid var(--border); color: var(--text); box-shadow: 0 1px 2px rgb(0 0 0 / 0.08); }
+.snap-side { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.snap-time { display: flex; flex-direction: column; gap: 2px; }
+.snap-clock { font-size: 28px; font-weight: 650; line-height: 1.1; color: var(--text); }
+.snap-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); min-height: 2.9em; }
+.snap-ai { margin: 0; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.snap-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.snap-controls .button-ghost:disabled { opacity: 0.45; cursor: default; }
+.snap-play[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent-strong); }
+.snap-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); cursor: pointer; }
+.snap-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); }
+.snap-legend li { display: flex; align-items: center; gap: 5px; }
+.snap-swatch { width: 12px; height: 9px; border: 2px solid; border-radius: 2px; }
+@media (max-width: 1100px) { .snap-viewer { grid-template-columns: 1fr; } }
+
+/* Unusable slot photo: red outline + warning bar on the photo, alert box beside it (red = bad, as elsewhere). */
+.snap-figure.is-unusable { box-shadow: 0 0 0 3px var(--bad); }
+.snap-alert-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: 7px 12px; background: var(--bad); color: #fff; font-size: 13px; line-height: 1.3; }
+.snap-alert-bar strong { font-weight: 700; }
+.snap-figure.is-unusable .snap-missing { padding-top: 40px; }
+.snap-alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); color: var(--bad); }
+.snap-alert svg { flex-shrink: 0; margin-top: 2px; }
+.snap-alert strong { display: block; font-size: 13px; }
+.snap-alert p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text); }
+
+/* Atlas reason pills: each reason type in its own colour (tinted pill + dot), also on the filter chips. */
+.chip.reason-chip { gap: 6px; background: color-mix(in srgb, var(--rc) 10%, var(--card)); border-color: color-mix(in srgb, var(--rc) 35%, transparent); color: color-mix(in srgb, var(--rc) 80%, var(--text)); font-weight: 550; }
+.reason-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--rc); flex-shrink: 0; }
+.reason-dot.cat-frozen { border-radius: 2px; width: 10px; height: 10px; }
+.filter-chip .reason-dot { margin-right: 6px; vertical-align: -1px; }
+
+/* Snapshot viewer: no-photo slots in neutral grey (not an alarm: nothing was shown wrongly); compact controls. */
+.snap-figure.is-nophoto { box-shadow: 0 0 0 2px var(--slate-400); }
+.snap-alert-bar.is-nophoto { background: var(--neutral); }
+.snap-figure.is-nophoto .snap-missing { padding-top: 40px; }
+.snap-controls { display: grid; grid-template-columns: auto 1fr auto; }
+.snap-controls .button-ghost { justify-content: center; white-space: nowrap; }
+.snap-legend li:last-child .snap-swatch { border-color: #9ca3af !important; }
+.snap-toggle input:disabled + * , .snap-toggle:has(input:disabled) { color: var(--text-3); cursor: default; }
+
+/* Atlas list cards: big count left, title + who + coloured reason counts right; no empty space. */
+.atlas-qcards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.atlas-qcard { position: relative; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); transition: border-color 0.15s, box-shadow 0.15s; }
+.atlas-qcard:hover { border-color: var(--slate-300); }
+.atlas-qcard.is-active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 2px 8px rgb(37 99 235 / 0.08); }
+.atlas-qcard-open { display: flex; gap: 14px; align-items: flex-start; width: 100%; padding: 12px 36px 12px 14px; background: none; border: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; border-radius: inherit; }
+.atlas-qcard-count { font-size: 34px; font-weight: 700; line-height: 1; color: var(--text); min-width: 44px; }
+.atlas-qcard.is-active .atlas-qcard-count { color: var(--accent-strong); }
+.atlas-qcard-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.atlas-qcard-title { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 650; color: var(--text); }
+.atlas-qcard-title svg { color: var(--text-3); }
+.atlas-qcard-for { font-size: 12px; color: var(--text-3); }
+.atlas-qcard-bar { display: flex; gap: 2px; height: 6px; border-radius: 3px; overflow: hidden; margin-top: 2px; }
+.atlas-qcard-bar > span { min-width: 4px; }
+.atlas-qcard-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.atlas-qcard-every { font-size: 12px; color: var(--text-3); margin-right: 2px; }
+.atlas-qcard-tip { position: absolute; top: 10px; right: 10px; }
+@media (max-width: 1100px) { .atlas-qcards { grid-template-columns: 1fr; } }
+
+/* The warning bar sits above the photo (never over it: the camera's own clock on the photo is evidence). */
+.snap-photo { border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.snap-photo .snap-figure { border-radius: 0; }
+.snap-photo:not(.is-unusable):not(.is-nophoto) .snap-figure { border-radius: 10px; }
+.snap-photo.is-unusable { box-shadow: 0 0 0 3px var(--bad); }
+.snap-photo.is-nophoto { box-shadow: 0 0 0 2px var(--slate-400); }
+.snap-photo .snap-alert-bar { position: static; }
+.snap-photo .snap-figure.is-unusable, .snap-photo .snap-figure.is-nophoto { box-shadow: none; }
+.snap-photo .snap-missing { padding-top: 16px; }
+/* Atlas: an empty detail card stays small (no big blank box). */
+.atlas-detail-panel:has(.detail-empty) { flex: 0 0 auto; min-height: 0; }
+
+/* Snapshot viewer below 1320 px: photo full width, details underneath in two columns (nothing runs off the card). */
+@media (max-width: 1320px) {
+  .snap-viewer { grid-template-columns: 1fr; }
+  .snap-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 18px; align-items: start; }
+  .snap-side > .snap-time, .snap-side > .snap-note, .snap-side > .snap-alert, .snap-side > .snap-ai { grid-column: 1; }
+  .snap-side > .snap-controls, .snap-side > .snap-toggle, .snap-side > .snap-legend, .snap-side > :last-child { grid-column: 2; }
+}
+.snap-controls { min-width: 0; }
+
+/* Atlas caveats: folded to one line; opens in place (scrolls inside if long). */
+.caveats-fold { flex: 0 0 auto; padding: 0; }
+.caveats-fold > summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; cursor: pointer; list-style: none; font-size: 13px; }
+.caveats-fold > summary::-webkit-details-marker { display: none; }
+.caveats-fold > summary:hover { background: var(--surface-2); }
+.caveats-fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.caveats-chevron { color: var(--text-3); transition: transform 0.15s; flex-shrink: 0; }
+.caveats-fold[open] .caveats-chevron { transform: rotate(90deg); }
+.caveats-title { font-weight: 650; color: var(--text); }
+.caveats-count { font-size: 11px; padding: 0 7px; border-radius: 999px; background: var(--neutral-soft); color: var(--text-2); }
+.caveats-hint { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.caveats-body { padding: 0 12px 10px 34px; max-height: 220px; overflow: auto; }
+.caveats-body ul { margin: 0; padding-left: 16px; font-size: 12px; line-height: 1.45; color: var(--text-2); display: flex; flex-direction: column; gap: 2px; }

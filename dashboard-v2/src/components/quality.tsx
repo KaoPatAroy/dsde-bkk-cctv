@@ -168,7 +168,7 @@ function slotLabel(day: DayQuality, index: number) {
 }
 
 /** One day's 10-minute slots (06:00–21:59 buckets). One tab stop; arrows move, the line below states the slot. */
-export function SlotStrip({ day, highlight }: { day: DayQuality; highlight?: [number, number] }) {
+export function SlotStrip({ day, highlight, selected = null, onSelect }: { day: DayQuality; highlight?: [number, number]; selected?: number | null; onSelect?: (index: number) => void }) {
   const id = useId()
   const [active, setActive] = useState<number | null>(null)
   const slotByMouse = useRef(false)
@@ -186,23 +186,29 @@ export function SlotStrip({ day, highlight }: { day: DayQuality; highlight?: [nu
     if (steps[event.key] != null) {
       event.preventDefault()
       slotByMouse.current = false
-      setActive((current) => (current == null ? 0 : clamp(current + steps[event.key], 0, last)))
+      const from = active ?? selected
+      const target = from == null ? 0 : clamp(from + steps[event.key], 0, last)
+      setActive(target)
+      if (onSelect && day.slots[target]) onSelect(target)
     } else if (event.key === 'Home' || event.key === 'End') {
       event.preventDefault()
       setActive(event.key === 'Home' ? 0 : last)
+    } else if ((event.key === 'Enter' || event.key === ' ') && onSelect && active != null && day.slots[active]) {
+      event.preventDefault()
+      onSelect(active)
     }
   }
 
   return (
     <>
       <div
-        className="slot-strip"
+        className={`slot-strip${onSelect ? ' is-pickable' : ''}`}
         role="listbox"
         tabIndex={0}
         aria-label={`10-minute slots on ${dayText(day.date)}. Arrow keys move between slots.`}
         aria-activedescendant={active != null ? `${id}-${active}` : undefined}
         onKeyDown={onKeyDown}
-        onFocus={() => { if (active == null) setActive(0) }}
+        onFocus={() => { if (active == null) setActive(selected ?? 0) }}
         onMouseLeave={() => { if (slotByMouse.current) setActive(null) }}
         onBlur={() => setActive(null)}
       >
@@ -219,8 +225,9 @@ export function SlotStrip({ day, highlight }: { day: DayQuality; highlight?: [nu
                     role="option"
                     aria-selected={active === slotIndex}
                     aria-label={slotLabel(day, slotIndex)}
-                    className={`slot-cell cat-${categoryOf(slot?.status)}${active === slotIndex ? ' is-active' : ''}`}
+                    className={`slot-cell cat-${categoryOf(slot?.status)}${active === slotIndex ? ' is-active' : ''}${selected === slotIndex ? ' is-selected' : ''}`}
                     onMouseEnter={() => { slotByMouse.current = true; setActive(slotIndex) }}
+                    onClick={onSelect && slot ? () => { setActive(slotIndex); onSelect(slotIndex) } : undefined}
                     initial={{ opacity: 0, scaleY: 0.4 }}
                     animate={{ opacity: 1, scaleY: 1 }}
                     transition={{ duration: 0.2, delay: slotIndex * 0.002 }}
@@ -231,7 +238,7 @@ export function SlotStrip({ day, highlight }: { day: DayQuality; highlight?: [nu
           </div>
         ))}
       </div>
-      <p className="cell-detail" aria-live="polite">{active != null ? slotLabel(day, active) : 'Use the arrow keys or hover a block for its status and file-name time.'}</p>
+      <p className="cell-detail" aria-live="polite">{active != null ? slotLabel(day, active) : selected != null && onSelect ? `Showing below: ${slotLabel(day, selected)}` : 'Use the arrow keys or hover a block for its status and file-name time.'}</p>
     </>
   )
 }

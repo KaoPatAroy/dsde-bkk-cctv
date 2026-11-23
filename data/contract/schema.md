@@ -166,6 +166,23 @@ Rows for 2026-08-28 are the `camera_frames.json` rows (same images, `frames/{cam
 images are `frames/{camera_id}/{date}/{HH}.jpg`. `path = null` = no usable frame that hour (missing, never zero
 traffic). `camera_frames.json` is unchanged, so a page that reads it still sees one day. Absent file = one day only.
 
+## `snaps/{camera_id}/{date}.json` + `.mp4` (added in contract 0.8.0) — every snapshot, one video per camera-day
+Written by `python -m pipeline.snapshots` (needs ffmpeg and `cctv_images/`). Large (~1 GB for 700 videos), so **not
+committed** for now (`.gitignore`); absent files = no slot photos, show the hourly photos instead.
+The `.mp4` (H.264) holds every decodable photo of that camera-day in time order at 1 frame per second, full size
+(frame `n` = seconds `[n, n+1)`; seek to `n + 0.5`). The `.json` index:
+| field | type | note |
+|---|---|---|
+| camera_id / date | string | `"938"` / `"2026-08-27"` |
+| video | string | relative path of the `.mp4` |
+| fps / width / height | int | 1 / video size (the camera-day's most common photo size, rounded up to even) |
+| box_scale | int | 1000: box coordinates are 0..1000 of the photo's width / height |
+| classes | string[] | `["car","motorcycle","bus","truck","person"]` = box class codes 0..4 |
+| slots[] | object[] | one per planned slot (same `ts` / `status` as `frame_quality.json`), time order |
+| slots[].frame | int \| null | frame number in the video; `null` = no photo (missing or undecodable) — never zero traffic |
+| slots[].boxes | int[][] \| null | `[class_code, x1, y1, x2, y2]` at the active count threshold, usable (`ok`) photos only — detector output, not validated |
+| slots[].ai_vehicles / ai_motorcycles | int \| null | box counts (car+motorcycle+bus+truck / motorcycle); `null` unless `ok` with a photo |
+
 ## `coverage_points.json` (added in contract 0.5.0) — crash-record coverage map layer
 One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one per MOT crash record 2025-26:
 `lat`, `lon`, `moto_involved` bool, `dist_m` = metres to the nearest camera, `covered_500` bool, `district`
@@ -187,6 +204,7 @@ Absent file = atlas not computed.
 One representative frame per camera (later: with detection boxes drawn).
 
 ## Changelog (recent)
+- 0.8.0: `snaps/{camera_id}/{date}.json` + `.mp4` added (every snapshot; optional, not committed).
 - 0.7.0: `camera_frames_week.json` added (hourly photos for all 7 days; `camera_frames.json` unchanged).
 - 0.6.0: `atlas.json` added (A20).
 - 0.5.1: `findings.json` adds `where_ai_misses` and `rain_usable` (A15).

@@ -65,6 +65,19 @@ export const REASON_LABELS: Record<string, string> = {
   district_total_records: 'District record total',
 }
 
+/** One colour per reason type (Atlas pills, filter chips, detail list). Frozen = the strip's frozen swatch. */
+export const REASON_COLORS: Record<string, string> = {
+  frozen: '#475569',
+  clock_setting: '#7c3aed',
+  camera_specific_loss: '#be123c',
+  night_visibility: '#1e3a8a',
+  usable_share: '#15803d',
+  no_otp_sensor: '#0f766e',
+  primary_road: '#0369a1',
+  uncovered_records: '#a21caf',
+  district_total_records: '#57534e',
+}
+
 export const QUEUE_NOUNS: Record<string, [string, string]> = {
   check_camera: ['camera to check', 'cameras to check'],
   count_by_hand: ['camera to count by hand', 'cameras to count by hand'],

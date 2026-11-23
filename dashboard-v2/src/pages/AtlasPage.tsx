@@ -1,25 +1,25 @@
 // Evidence-Gap Atlas (#82). One screen: header + one answer line, three queue tiles that switch the queue,
 // then a split pane: compact list (one line per item, reason filter, keyboard nav) and, on the right, the
 // map, the selected item's full reasons, and the caveats. URL: ?queue=&item=. Reason texts are verbatim.
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas, useDistrictMarkers, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
-import { CRASH_NOTE, queueBreakdown, queueCountText, queueTitle, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
+import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapArea, type MapPoint } from '../components/MapView'
 import { useDistrictShapes } from '../data/districts'
-import { GlossaryTip, InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../components/hub'
-import { AiTag, Card, LoadingBlock } from '../components/ui'
+import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
+import { AiTag, Card, LoadingBlock, ReasonChip } from '../components/ui'
 
 const MAX_CHIPS = 2
 
 /** One-word reason names for the queue tiles' count line. */
 const REASON_SHORT: Record<string, string> = {
-  frozen: 'Frozen', clock_setting: 'Clock', night_visibility: 'Dark', camera_specific_loss: 'Loss',
+  frozen: 'Frozen', clock_setting: 'Clock', night_visibility: 'Dark night', camera_specific_loss: 'Camera loss',
   usable_share: 'Usable', no_otp_sensor: 'No OTP', primary_road: 'Primary road',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
 }
@@ -183,27 +183,38 @@ export function AtlasPage() {
       <div className="fit-head">
         <PageHeader
           title="What should be checked next?"
-          answer={queues.map((candidate) => `${queueCountText(candidate.id, candidate.items.length, candidate.title)}${queueBreakdown(candidate) ? ` (${queueBreakdown(candidate)})` : ''}`).join(' · ')}
+          answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}. Pick a list, then an item to see why it is on it.`}
           aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
-        <KpiStrip cols={3}>
+        <div className="atlas-qcards" role="group" aria-label="Lists">
           {queues.map((candidate) => {
             const parts = reasonFrequency(candidate)
+            const every = parts.length > 0 && parts.every((part) => part.n === candidate.items.length)
+            const noun = QUEUE_NOUNS[candidate.id]?.[candidate.items.length === 1 ? 0 : 1] ?? ''
+            const active = candidate.id === queue.id
             return (
-              <KpiTile
-                key={candidate.id}
-                label={queueTitle(candidate)}
-                value={candidate.items.length}
-                meta={`For: ${candidate.user}`}
-                sub={queueBreakdown(candidate) ?? parts.map((part) => `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`).join(' · ')}
-                onClick={() => navigate(atlasPath(candidate.id))}
-                active={candidate.id === queue.id}
-                tip={candidate.summary}
-                ariaLabel={`${queueTitle(candidate)}: ${candidate.items.length}. Show this queue`}
-              />
+              <div key={candidate.id} className={`atlas-qcard${active ? ' is-active' : ''}`}>
+                <button type="button" className="atlas-qcard-open" aria-pressed={active} onClick={() => navigate(atlasPath(candidate.id))} aria-label={`${queueTitle(candidate)}: ${candidate.items.length}. Show this list`}>
+                  <span className="atlas-qcard-count num">{candidate.items.length}</span>
+                  <span className="atlas-qcard-body">
+                    <span className="atlas-qcard-title">{queueTitle(candidate)}<ArrowRight size={13} aria-hidden="true" /></span>
+                    <span className="atlas-qcard-for">{noun ? `${noun} · ` : ''}for {candidate.user}</span>
+                    {!every && parts.length > 1 ? (
+                      <span className="atlas-qcard-bar" aria-hidden="true">
+                        {parts.map((part) => <span key={part.code} className={part.code === 'frozen' ? 'cat-frozen' : ''} style={{ flexGrow: part.n, background: part.code === 'frozen' ? undefined : REASON_COLORS[part.code] ?? 'var(--neutral)' }} />)}
+                      </span>
+                    ) : null}
+                    <span className="atlas-qcard-chips">
+                      {every ? <span className="atlas-qcard-every">Each one meets all {parts.length}:</span> : null}
+                      {parts.map((part) => <ReasonChip key={part.code} code={part.code} label={every ? (REASON_SHORT[part.code] ?? reasonLabel(part.code)) : `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`} />)}
+                    </span>
+                  </span>
+                </button>
+                <span className="atlas-qcard-tip"><InfoTip text={candidate.summary} /></span>
+              </div>
             )
           })}
-        </KpiStrip>
+        </div>
       </div>
 
       <div className="fit-split atlas-split">
@@ -229,7 +240,7 @@ export function AtlasPage() {
                 <button type="button" className="filter-chip" aria-pressed={!reasonFilter} onClick={() => setReasonFilter(null)}>All <span className="num">{queue.items.length}</span></button>
                 {frequency.map((part) => (
                   <button key={part.code} type="button" className="filter-chip" aria-pressed={reasonFilter === part.code} onClick={() => setReasonFilter(reasonFilter === part.code ? null : part.code)}>
-                    {reasonLabel(part.code)} <span className="num">{part.n}</span>
+                    <span className={`reason-dot${part.code === 'frozen' ? ' cat-frozen' : ''}`} style={{ '--rc': REASON_COLORS[part.code] ?? 'var(--neutral)' } as CSSProperties} aria-hidden="true" />{reasonLabel(part.code)} <span className="num">{part.n}</span>
                   </button>
                 ))}
               </div>
@@ -268,7 +279,7 @@ export function AtlasPage() {
                     <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : districtLine(item)}</span>
                     {narrows ? (
                       <span className="atlas-chips">
-                        {item.reasons.slice(0, MAX_CHIPS).map((reason) => <span key={reason.code} className="chip">{reasonLabel(reason.code)}</span>)}
+                        {item.reasons.slice(0, MAX_CHIPS).map((reason) => <ReasonChip key={reason.code} code={reason.code} label={REASON_SHORT[reason.code] ?? reasonLabel(reason.code)} title={reasonLabel(reason.code)} />)}
                         {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" title={item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')} aria-label={`Also: ${item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')}`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
                       </span>
                     ) : null}
@@ -330,7 +341,7 @@ export function AtlasPage() {
                 <ul className="reason-detail">
                   {selected.reasons.map((reason) => (
                     <li key={reason.code}>
-                      <span className="chip">{reasonLabel(reason.code)}</span>
+                      <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />
                       <span className="reason-text">{reason.text}</span>
                       <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
                     </li>
@@ -341,11 +352,19 @@ export function AtlasPage() {
               </>
             ) : <p className="muted detail-empty">Select a row (or a map dot) to see its reasons and sources.</p>}
           </section>
-          <section className="panel caveats-slim" aria-label="Caveats">
-            <h2 className="panel-title">Caveats <InfoTip text="From atlas.json, word for word, except that queue numbers are shown as queue names." label="About caveats" /></h2>
-            <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveatText(caveat, queues)}</li>)}</ul>
-            <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many hand-counted motorcycles the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only.</p>
-          </section>
+          {/* Folded by default: one line until opened, so it never takes the space of the list or the map. */}
+          <details className="panel caveats-fold">
+            <summary>
+              <ChevronRight size={14} className="caveats-chevron" aria-hidden="true" />
+              <span className="caveats-title">Caveats</span>
+              <span className="caveats-count num">{atlas.data.caveats.length}</span>
+              <span className="caveats-hint muted">exploratory · counts, not risk · AI not validated</span>
+            </summary>
+            <div className="caveats-body">
+              <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveatText(caveat, queues)}</li>)}</ul>
+              <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many hand-counted motorcycles the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only. Caveats are from atlas.json, word for word, except that queue numbers are shown as queue names.</p>
+            </div>
+          </details>
         </aside>
       </div>
     </div>

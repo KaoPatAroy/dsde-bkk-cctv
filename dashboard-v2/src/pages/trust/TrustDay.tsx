@@ -1,3 +1,4 @@
+import { useCallback, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useZoomFromOrigin } from '../../lib/drillZoom'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
@@ -11,6 +12,10 @@ import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
+import { SnapshotViewer } from '../../components/SnapshotViewer'
+import { useSnapshotDay, type SnapDay } from '../../data/snapshots'
+import { HOURS, SLOTS_PER_HOUR } from '../../data/quality'
+import type { DayQuality } from '../../data/quality'
 import { InfoTip, KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
 import { AbsentBlock, AiTag, LoadingBlock } from '../../components/ui'
@@ -41,6 +46,24 @@ function lostSlotRuns(slots: Array<Slot | null>): LostRun[] {
     }
   }
   return runs
+}
+
+/** Default photo: in the opened hour (else 12:00–12:59), the slot with a photo closest to half past. */
+function defaultSlot(day: DayQuality, snap: SnapDay | null, hour: number | null): number | null {
+  const hasPhoto = (index: number) => {
+    const slot = day.slots[index]
+    if (!slot) return false
+    return snap ? snap.byTs.get(slot.ts)?.frame != null : slot.status === 'ok'
+  }
+  const pick = (h: number) => {
+    const start = (h - HOURS[0]) * SLOTS_PER_HOUR
+    const order = [3, 2, 4, 1, 5, 0].map((offset) => start + offset)
+    return order.find(hasPhoto) ?? null
+  }
+  const first = pick(hour ?? 12)
+  if (first != null) return first
+  const any = day.slots.findIndex((_, index) => hasPhoto(index))
+  return any >= 0 ? any : day.slots.findIndex(Boolean)
 }
 
 function useDay(camera: Camera, date: string, quality: Resource<QualityIndex>) {
@@ -96,7 +119,12 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
 
 export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
+  const snap = useSnapshotDay(camera.cameraId, date)
   const { index, valid, day } = useDay(camera, date, quality)
+  // The picked slot belongs to this day and opened hour; another day or hour starts from its default.
+  const pickKey = `${camera.cameraId}|${date}|${hour ?? ''}`
+  const [picked, setPicked] = useState<{ key: string; index: number } | null>(null)
+  const onSelect = useCallback((slotIndex: number) => setPicked({ key: pickKey, index: slotIndex }), [pickKey])
   // Opened from the camera heatmap: the clicked day row expands into this day's 10-minute strip.
   useZoomFromOrigin('.fit-page', '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
@@ -104,16 +132,19 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   if (!valid || !index) return <NotFoundPage message={`${date} is outside this data week.`} />
   const runs = day ? lostSlotRuns(day.slots) : []
   const dayFrames = (frames.data?.get(camera.cameraId) ?? []).filter((frame) => frame.date === date)
+  const snapDay = snap.status === 'ready' ? snap.data : null
+  const selected = day ? (picked?.key === pickKey ? picked.index : defaultSlot(day, snapDay, hour)) : null
+  const photosPanel = Boolean(snapDay) || snap.status === 'loading' || dayFrames.length > 0
   return (
     <div className="pane-scroll pane-stack">
       {day ? (
-        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened; other hours are dimmed.` : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
-          <SlotStrip day={day} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} />
+        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened; other hours are dimmed.` : snapDay ? 'One block per planned slot, 06:00–21:59. Click a block or use the arrow keys to see its photo below.' : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
+          <SlotStrip day={day} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
           <CategoryLegend />
         </Panel>
       ) : null}
       <div className="grid12">
-        <Panel className={dayFrames.length ? 'c-4' : 'c-12'} title="Lost slot times (file-name time)" sub="Times are the file-name time of the first and last photo in each run; the strip above names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
+        <Panel className={photosPanel ? 'c-4' : 'c-12'} title="Lost slot times (file-name time)" sub="Times are the file-name time of the first and last photo in each run; the strip above names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
           {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
             <ul className="slot-times">
               {runs.map((run) => (
@@ -126,7 +157,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
             </ul>
           )}
         </Panel>
-        {dayFrames.length > 0 ? (
+        {snapDay && day ? (
+          <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
+            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} />
+          </Panel>
+        ) : snap.status === 'loading' ? (
+          <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>
+        ) : dayFrames.length > 0 ? (
           <Panel className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
             <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} />
           </Panel>

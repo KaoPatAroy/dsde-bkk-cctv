@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type HTMLAttributes, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
 import { AlertTriangle, ArrowRight, CheckCircle2, FlaskConical, Info, OctagonAlert, Sparkles } from 'lucide-react'
@@ -6,7 +6,7 @@ import { useAppData } from '../AppData'
 import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
 import { usableText } from '../lib/format'
-import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM, SMALL_N, SMALL_N_NOTE } from '../lib/wording'
+import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM, REASON_COLORS, SMALL_N, SMALL_N_NOTE } from '../lib/wording'
 
 export function Card({ children, className = '', as: Tag = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' } & HTMLAttributes<HTMLElement>) {
   return <Tag className={`card ${className}`} {...rest}>{children}</Tag>
@@ -216,5 +216,16 @@ export function PageTitle({ title, sentence, aside }: { title: ReactNode; senten
       </div>
       {aside ? <div className="page-title-aside">{aside}</div> : null}
     </div>
+  )
+}
+
+/** Atlas reason pill: tinted in the reason's own colour with a matching dot (frozen shows the dotted swatch). */
+export function ReasonChip({ code, label, title }: { code: string; label: string; title?: string }) {
+  const color = REASON_COLORS[code] ?? 'var(--neutral)'
+  return (
+    <span className="chip reason-chip" style={{ '--rc': color } as CSSProperties} title={title}>
+      <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />
+      {label}
+    </span>
   )
 }

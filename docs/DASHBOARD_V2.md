@@ -28,9 +28,12 @@ CI: job `dashboard_v2` in `.github/workflows/ci.yml` (runs when `dashboard-v2/**
 ## Data
 
 Read in place from `dashboard/public/` (`vite.config.ts`: `publicDir: '../dashboard/public'`), read-only,
-contract 0.7.0 (`data/contract/schema.md`). No copy. Hourly photos come from `camera_frames_week.json`
+contract 0.8.0 (`data/contract/schema.md`). No copy. Hourly photos come from `camera_frames_week.json`
 (all 7 days, added in 0.7.0; falls back to the one-day `camera_frames.json`): the camera page has a day picker,
-and every day page shows that day's photos.
+and every day page shows that day's photos. Contract 0.8.0 adds every snapshot (`snaps/{camera}/{date}.mp4` +
+`.json`, ~1 GB, built by `python -m pipeline.snapshots`, not committed while hosting is open): the day page then
+shows "Every snapshot" (click a 10-minute block, Prev / Next, arrow keys, play the day, AI boxes on/off); without
+the files it falls back to the hourly photos.
 
 | File | Used for |
 |---|---|

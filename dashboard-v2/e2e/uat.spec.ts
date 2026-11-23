@@ -256,3 +256,35 @@ test('Trust map: a dot click selects and zooms; only the card button opens the c
   await page.locator('.place-card').getByRole('button', { name: 'Open camera page' }).click()
   await expect(page).toHaveURL(/#\/trust\/.+\/32/)
 })
+
+
+test('Maps: a hover card near the edge opens inward and is never cut off; the key shows it can open', async ({ page }) => {
+  for (const hash of ['/atlas?queue=check_camera', '/trust']) {
+    await open(page, hash)
+    await page.waitForFunction(() => {
+      const map = (document.querySelector('.map-canvas') as (HTMLElement & { __map?: ViewMap }) | null)?.__map
+      return Boolean(map && map.loaded() && !map.isMoving())
+    }, undefined, { timeout: 20_000 })
+    await page.waitForTimeout(800)
+    // The camera dot lowest on the map (worst case for a card that opens downwards).
+    const target = await page.evaluate(() => {
+      const holder = document.querySelector('.map-canvas') as HTMLElement & { __map: { queryRenderedFeatures: (o: { layers: string[] }) => Array<{ geometry: { coordinates: [number, number] } }>; project: (c: [number, number]) => { x: number; y: number } } }
+      const map = holder.__map
+      const box = holder.getBoundingClientRect()
+      const points = map.queryRenderedFeatures({ layers: ['points'] }).map((feature) => map.project(feature.geometry.coordinates))
+        .filter((point) => point.x > 20 && point.x < box.width - 20 && point.y > 20 && point.y < box.height - 30)
+      points.sort((a, b) => b.y - a.y)
+      return points[0] ? { x: box.left + points[0].x, y: box.top + points[0].y } : null
+    })
+    expect(target, 'a camera dot on the map').not.toBeNull()
+    await page.mouse.move(target!.x, target!.y)
+    const card = page.locator('.maplibregl-popup').first()
+    await expect(card).toBeVisible()
+    const cardBox = (await card.boundingBox())!
+    const frameBox = (await page.locator('.map-frame').first().boundingBox())!
+    expect(cardBox.y, `card top inside the map at ${hash}`).toBeGreaterThanOrEqual(frameBox.y - 1)
+    expect(cardBox.y + cardBox.height, `card bottom inside the map at ${hash}`).toBeLessThanOrEqual(frameBox.y + frameBox.height + 1)
+    await page.mouse.move(5, 5)
+  }
+  await expect(page.locator('.map-key-toggle svg')).toHaveCount(2)
+})

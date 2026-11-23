@@ -17,7 +17,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
-import { ChevronRight, Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { ChevronRight, ChevronUp, List as ListIcon, Maximize2, Minimize2, Search, X } from 'lucide-react'
 import { GoogleMapsLink } from './ui'
 import { MAP_KEY_LABELS } from './mapPoints'
 
@@ -457,7 +457,9 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   if (!items.length && !extra) return null
   return (
     <div ref={keyRef} className={`map-key${open ? '' : ' is-folded'}`}>
-      <button type="button" className="map-key-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>Key</button>
+      <button type="button" className="map-key-toggle" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Hide the key' : 'Show the key'}>
+        <ListIcon size={13} aria-hidden="true" />Key<ChevronUp size={13} className="map-key-chevron" aria-hidden="true" />
+      </button>
       {open ? (
         <ul className="map-key-items" aria-label="Map key">
           {items.map((item) => <li key={item.key}>{item.dot}{item.text}</li>)}
@@ -629,7 +631,28 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
       console.warn(`Map unavailable (${reason}); showing mapped points only`, detail ?? '')
       onFail()
     }
-    const popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
+    // Hover card: opens on the side of the point with more room (above/below, and left/right near an edge),
+    // and its height is capped to that room, so it is never cut by the map frame.
+    let popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup' })
+    let popupAnchor = ''
+    const showCard = (lngLat: [number, number] | { lng: number; lat: number }, content: HTMLElement | string) => {
+      const point = map.project(lngLat as [number, number])
+      const { clientWidth: width, clientHeight: height } = map.getContainer()
+      const below = height - point.y
+      const vertical = point.y > below ? 'bottom' : 'top'
+      const horizontal = point.x < 150 ? '-left' : width - point.x < 150 ? '-right' : ''
+      const anchor = `${vertical}${horizontal}`
+      if (anchor !== popupAnchor) {
+        popup.remove()
+        popup = new Popup({ closeButton: false, closeOnClick: false, offset: 10, className: 'map-popup', anchor: anchor as 'top' })
+        popupAnchor = anchor
+      }
+      const room = Math.max(90, (vertical === 'bottom' ? point.y : below) - 28)
+      popup.setLngLat(lngLat as [number, number])
+      if (typeof content === 'string') popup.setText(content)
+      else { content.style.maxHeight = `${room}px`; content.style.overflowY = 'auto'; popup.setDOMContent(content) }
+      popup.addTo(map)
+    }
 
     // Keep the canvas sized to its box (sticky side panels, layout shifts, window resizes).
     const resizeObserver = new ResizeObserver(() => map.resize())
@@ -763,10 +786,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         map.getCanvas().style.cursor = 'pointer'
         callbacks.current.onHover?.(String(feature.properties?.pid))
         const card = pointsRef.current.find((point) => point.id === String(feature.properties?.pid))?.card
-        popup.setLngLat((feature.geometry as Point).coordinates as [number, number])
-        if (card) popup.setDOMContent(cardElement(card))
-        else popup.setText(String(feature.properties?.label ?? ''))
-        popup.addTo(map)
+        showCard((feature.geometry as Point).coordinates as [number, number], card ? cardElement(card) : String(feature.properties?.label ?? ''))
       })
       map.on('mouseleave', 'points', () => {
         map.getCanvas().style.cursor = ''
@@ -784,7 +804,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         if (!feature || overPoint(event)) return
         map.getCanvas().style.cursor = 'pointer'
         callbacks.current.onHover?.(String(feature.properties?.aid))
-        popup.setLngLat(event.lngLat).setText(String(feature.properties?.label ?? '')).addTo(map)
+        showCard(event.lngLat, String(feature.properties?.label ?? ''))
       })
       map.on('mouseleave', 'areas-fill', () => {
         map.getCanvas().style.cursor = ''

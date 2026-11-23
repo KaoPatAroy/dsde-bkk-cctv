@@ -1384,3 +1384,11 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .pipe-box.layer-files .pipe-tag { color: #0b5e57; }
 .table-notes a, .val-footnote a, .page-answer a, .panel-sub a, p.muted a, .note a { text-decoration: underline; text-underline-offset: 2px; }
 .atlas-row.is-selected .atlas-chevron { transform: rotate(90deg); }
+
+/* Key toggle: list icon + chevron (up = can open, down = can close), so it reads as expandable. */
+.map-key-toggle { display: inline-flex; align-items: center; gap: 4px; }
+.map-key-chevron { transition: transform 0.15s; color: var(--text-3); }
+.map-key-toggle[aria-expanded="true"] .map-key-chevron { transform: rotate(180deg); }
+.map-key.is-folded .map-key-toggle { padding: 2px 6px; border-radius: 6px; }
+.map-key.is-folded .map-key-toggle:hover, .map-key-toggle:hover { color: var(--text); }
+.map-key.is-folded { padding: 3px 4px; cursor: pointer; }

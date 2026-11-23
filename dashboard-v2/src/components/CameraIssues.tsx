@@ -105,7 +105,7 @@ function IssuePill({ issue, scope, shown, onShow, action, open, onOpen, onClose 
           <p className="issue-pop-title">{issueLabel(issue)}</p>
           <p className="issue-pop-text">{issue.plain ?? issue.text}</p>
           {issue.plain ? <p className="issue-pop-measured"><span>Measured:</span> {issue.text}</p> : null}
-          {patternOnly ? <p className="issue-pop-where">On the strip, frozen slots show the frozen pattern instead of a dot.</p> : null}
+          {patternOnly ? <p className="issue-pop-where">On the strip, frozen slots are the grey dotted blocks themselves, with no extra dot.</p> : null}
           {evidence ? <p className="issue-pop-evidence">{evidence}</p> : null}
           <p className="issue-pop-foot">
             {markable ? <span className="issue-pop-hint">{shown ? `Click the pill again to stop showing it.` : `Click the pill to show only this issue in the ${where}.`}</span> : null}

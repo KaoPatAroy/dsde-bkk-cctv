@@ -20,6 +20,8 @@ export interface CameraIssue {
   /** Day strip: slot indexes per date where the issue shows, and the outlined ones. */
   slots: Map<string, Set<number>>
   strongSlots: Map<string, Set<number>>
+  /** Loss issue: frozen slots per date that count as lost but carry no loss dot (the frozen blocks show them). */
+  frozenLost: Map<string, number>
   /** The day where it shows most (a link target from days where it does not show). */
   topDate: string | null
   /** One place to look at a photo of it. */
@@ -51,7 +53,7 @@ export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; 
   return reasons.map((reason): CameraIssue => {
     const base: CameraIssue = {
       code: reason.code, text: reason.text, plain: PLAIN_REASON[reason.code] ?? null, source: reason.source,
-      cells: new Set(), strong: new Set(), columns: [], slots: new Map(), strongSlots: new Map(), topDate: null, photo: null, evidence: '',
+      cells: new Set(), strong: new Set(), columns: [], slots: new Map(), strongSlots: new Map(), frozenLost: new Map(), topDate: null, photo: null, evidence: '',
     }
     if (!camera || !quality) return base
     const days = [...camera.days.entries()].sort(([a], [b]) => a.localeCompare(b))
@@ -90,23 +92,33 @@ export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; 
         const start = fileTime(camera.days.get(best.date)?.slots[best.start]?.ts, best.start)
         base.photo = { date: best.date, hour: hourOf(best.start), slot: best.start, time: start }
         // Where to look, not a second count (the Atlas text above has the measured numbers).
-        base.evidence = `Frozen hours are marked; the longest run (dark outline) starts ${dayMonth(best.date)} at ${start} (file-name time).`
+        base.evidence = `Frozen hours have a grey dot (on a day page, frozen slots are the grey dotted blocks, no red dot); the longest run (dark outline) starts ${dayMonth(best.date)} at ${start} (file-name time).`
       }
     } else if (reason.code === 'camera_specific_loss') {
+      // The Atlas count includes frozen slots, but those already show the frozen pattern: the loss dot marks
+      // only the other losses (blank, missing, corrupt), so the two issues never mark the same slot.
       for (const [date, day] of days) {
         const outage = sharedOutage(quality, date)
         day.slots.forEach((slot, index) => {
           if (!slot || slot.status === 'ok') return
+          if (categoryOf(slot.status) === 'frozen') { base.frozenLost.set(date, (base.frozenLost.get(date) ?? 0) + 1); return }
           const hour = hourOf(index)
           if (outage && hour >= outage.firstHour && hour <= outage.lastHour) return
           add(date, index)
         })
       }
       base.topDate = topDate()
+      // Ties the Atlas count to the dots: N frozen (grey dotted blocks, no red dot) + M other (red dot).
+      const frozenLost = [...base.frozenLost.values()].reduce((sum, n) => sum + n, 0)
+      const other = [...base.slots.values()].reduce((sum, set) => sum + set.size, 0)
+      // No total here: the Atlas count above uses its own outage rule, so only the dots on screen are counted.
+      const frozenNote = frozenLost ? ' The count above includes frozen slots: they are the grey dotted blocks, with no red dot.' : ''
       if (base.topDate) {
         const first = Math.min(...(base.slots.get(base.topDate) ?? []))
         base.photo = { date: base.topDate, hour: hourOf(first), slot: first, time: fileTime(camera.days.get(base.topDate)?.slots[first]?.ts, first) }
-        base.evidence = `Hours with slots lost outside the shared outage (any reason, frozen included) are marked; most are on ${dayMonth(base.topDate)}.`
+        base.evidence = `Red dots mark only the lost slots that are blank, missing or corrupt (${other} slot${other === 1 ? '' : 's'}).${frozenNote}`
+      } else if (frozenLost) {
+        base.evidence = 'All of these lost slots are frozen, so there is no red dot: the grey dotted blocks show them.'
       }
     } else if (reason.code === 'night_visibility') {
       base.columns = NIGHT_HOURS
@@ -134,7 +146,6 @@ export const hasDayMarks = (issue: CameraIssue, date: string) => (issue.slots.ge
 export function dayEvidence(issue: CameraIssue, date: string, slotTs?: (index: number) => string | undefined): string {
   const on = hasDayMarks(issue, date)
   const away = issue.topDate && issue.topDate !== date
-  const elsewhere = away ? ` Most are on ${dayMonth(issue.topDate ?? '')}.` : ''
   if (issue.code === 'frozen') {
     const run = issue.strongSlots.get(date)
     const longest = away ? ` The week's longest run is on ${dayMonth(issue.topDate ?? '')}.` : ''
@@ -142,7 +153,13 @@ export function dayEvidence(issue: CameraIssue, date: string, slotTs?: (index: n
     const first = run?.size ? Math.min(...run) : null
     return first != null ? `Frozen slots are marked; the week's longest run (dark outline) starts at ${fileTime(slotTs?.(first), first)} (file-name time).` : `Frozen slots on this day are marked.${longest}`
   }
-  if (issue.code === 'camera_specific_loss') return on ? 'Slots lost outside the shared outage (any reason, frozen included) are marked.' : `No slot lost outside the shared outage on this day.${elsewhere}`
+  if (issue.code === 'camera_specific_loss') {
+    const frozen = issue.frozenLost.get(date) ?? 0
+    const outage = ' (Slots lost while all cameras were down at once are not counted.)'
+    const example = away ? ` See ${dayMonth(issue.topDate ?? '')} for an example.` : ''
+    if (on) return `A red dot marks each lost slot that is blank, missing or corrupt.${frozen ? ` ${frozen} more ${frozen === 1 ? 'is' : 'are'} frozen: grey dotted blocks, no red dot.` : ''}${outage}`
+    return frozen ? `No red dot on this day: all ${frozen} of its lost slots are frozen (grey dotted blocks).${outage}${example}` : `This camera lost no slot of its own on this day.${example}`
+  }
   if (issue.code === 'night_visibility') return on ? `Usable night slots (${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59) are marked: they count as usable, but the road is hard to see.` : 'No usable night slot on this day.'
   if (issue.code === 'clock_setting') return 'It affects every photo: the purple bar over the strip flags it. Compare the time printed on the photo below with its file-name time.'
   return issue.evidence

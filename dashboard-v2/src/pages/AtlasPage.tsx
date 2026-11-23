@@ -11,7 +11,7 @@ import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapArea, type MapPoint, type MapRecord } from '../components/MapView'
-import { useDistrictShapes } from '../data/districts'
+import { shapeCentre, useDistrictShapes } from '../data/districts'
 import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
 
@@ -109,11 +109,13 @@ export function AtlasPage() {
       if (item.latitude != null && item.longitude != null) {
         return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'accent', label: `${itemTitle(item)} · ${item.name} · ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}` }]
       }
-      const marker = item.kind === 'district' ? coverage.data?.markers.get(item.id) : undefined
+      // District marker: the centre of its outline; without an outline, the centre of its crash records.
+      const shape = item.kind === 'district' ? shapes?.get(item.name) : undefined
+      const marker = item.kind === 'district' ? (shape ? shapeCentre(shape) : null) ?? coverage.data?.markers.get(item.id) : undefined
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
-      return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · approximate marker (centre of its crash records)` }] : []
+      return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · district centre` }] : []
     })
-  }, [visible, coverage.data])
+  }, [visible, coverage.data, shapes])
 
   // Far-from-camera list: every crash record (red = more than 500 m from any of the 278 cameras) and the
   // cameras' 500 m circles, so the uncovered area is visible. The open or hovered district is in full colour.
@@ -395,8 +397,8 @@ export function AtlasPage() {
                 <ul className="legend legend-compact map-key-list" aria-label="Map key">
                   <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash record &gt; 500 m from a camera</li>
                   <li><span className="legend-dot map-key-near" aria-hidden="true" />Crash record within 500 m</li>
-                  <li><span className="legend-dot map-key-ring" aria-hidden="true" />500 m around a camera</li>
-                  <li><span className="legend-dot map-key-item" aria-hidden="true" />District (approx. centre)</li>
+                  <li><span className="legend-dot map-key-camera" aria-hidden="true" />Camera, with its 500 m circle</li>
+                  <li><span className="legend-dot map-key-item" aria-hidden="true" />District (centre of the district, not a camera)</li>
                 </ul>
               ) : undefined}
               height="100%"

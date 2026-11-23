@@ -46,3 +46,27 @@ export function useDistrictShapes(): Map<string, DistrictShape> | null {
   }, [shapes])
   return shapes
 }
+
+/** Area-weighted centre of a district outline (its largest part), used as the district's map marker. */
+export function shapeCentre(shape: Feature<Polygon | MultiPolygon>): { latitude: number; longitude: number } | null {
+  const polygons = shape.geometry.type === 'Polygon' ? [shape.geometry.coordinates] : shape.geometry.coordinates
+  let best: { area: number; x: number; y: number } | null = null
+  for (const polygon of polygons) {
+    const ring = polygon[0]
+    let area = 0
+    let cx = 0
+    let cy = 0
+    for (let i = 0; i < ring.length - 1; i += 1) {
+      const [x1, y1] = ring[i]
+      const [x2, y2] = ring[i + 1]
+      const cross = x1 * y2 - x2 * y1
+      area += cross
+      cx += (x1 + x2) * cross
+      cy += (y1 + y2) * cross
+    }
+    if (!area) continue
+    const candidate = { area: Math.abs(area / 2), x: cx / (3 * area), y: cy / (3 * area) }
+    if (!best || candidate.area > best.area) best = candidate
+  }
+  return best ? { latitude: best.y, longitude: best.x } : null
+}

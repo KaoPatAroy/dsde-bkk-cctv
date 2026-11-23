@@ -485,6 +485,18 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
       map.addSource('rings', { type: 'geojson', data: ringsGeoJson([], 500) })
       map.addLayer({ id: 'rings-fill', type: 'fill', source: 'rings', paint: { 'fill-color': token('--ok'), 'fill-opacity': 0.07 } })
       map.addLayer({ id: 'rings-line', type: 'line', source: 'rings', paint: { 'line-color': token('--ok'), 'line-width': 0.8, 'line-opacity': 0.45 } })
+      map.addSource('ring-centres', { type: 'geojson', data: recordsGeoJson([]) })
+      map.addLayer({
+        id: 'ring-centres',
+        type: 'circle',
+        source: 'ring-centres',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, 2, 14, 4.5],
+          'circle-color': token('--ok'),
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 9, 0.5, 14, 1.5],
+        },
+      })
       map.addSource('records', { type: 'geojson', data: recordsGeoJson([]) })
       map.addLayer({
         id: 'records-dots',
@@ -605,6 +617,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     const map = mapRef.current
     if (!map || !loaded) return
     ;(map.getSource('rings') as GeoJSONSource | undefined)?.setData(ringsGeoJson(rings, ringMeters))
+    ;(map.getSource('ring-centres') as GeoJSONSource | undefined)?.setData(recordsGeoJson((rings ?? []).map((ring) => ({ ...ring, covered: true, focus: true }))))
   }, [rings, ringMeters, loaded])
 
   // District outlines

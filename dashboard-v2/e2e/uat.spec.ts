@@ -173,3 +173,28 @@ test('Maps: one standard key; arrows start off on overview maps; crash map opens
   await expect(page.locator('.map-group-chip', { hasText: 'Crashes within 500 m' })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.map-key-items')).toContainText('District on this list')
 })
+
+
+test('Maps: turning layer chips on and off never moves the map', async ({ page }) => {
+  await open(page, '/atlas?queue=data_gap')
+  await page.waitForFunction(() => {
+    const map = (document.querySelector('.map-canvas') as (HTMLElement & { __map?: ViewMap }) | null)?.__map
+    return Boolean(map && map.loaded() && !map.isMoving())
+  }, undefined, { timeout: 20_000 })
+  await page.waitForTimeout(1200)
+  const view = () => page.evaluate(() => {
+    const map = (document.querySelector('.map-canvas') as HTMLElement & { __map: ViewMap }).__map
+    const c = map.getCenter()
+    return [Number(c.lng.toFixed(5)), Number(c.lat.toFixed(5)), Number(map.getZoom().toFixed(3))]
+  })
+  const before = await view()
+  for (const label of ['Other BMA cameras', 'Crashes within 500 m', 'Our 100 cameras']) {
+    const chip = page.locator('.map-group-chip', { hasText: label })
+    await chip.click()
+    await page.waitForTimeout(500)
+    await chip.click()
+    await page.waitForTimeout(500)
+  }
+  await page.waitForTimeout(800)
+  expect(await view(), 'map moved when a layer chip was toggled').toEqual(before)
+})

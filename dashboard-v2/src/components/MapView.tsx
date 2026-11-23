@@ -767,7 +767,10 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, o
   // Framing depends only on WHICH places are framed, never on hover or selection styling, so hovering a
   // dot or an area never moves the map.
   const listedAreas = (areas ?? []).filter((area) => area.id)
-  const focusKey = (focusIds ?? []).join('|') + `#${points.length}` + (focusAreas ? `#a${[...new Set(listedAreas.map((area) => area.id))].sort().join('|')}` : '')
+  // The point count only matters when the map frames "all points" (no focus ids, no framed areas); a layer
+  // chip that shows or hides points must not re-frame a map that frames its listed places.
+  const framesAll = !focusAreas && !(focusIds && focusIds.length)
+  const focusKey = (focusIds ?? []).join('|') + (framesAll ? `#${points.length}` : '') + (focusAreas ? `#a${[...new Set(listedAreas.map((area) => area.id))].sort().join('|')}` : '')
   useEffect(() => {
     const map = mapRef.current
     if (!map || !loaded) return

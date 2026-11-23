@@ -15,6 +15,17 @@ async function open(page: Page, hash: string) {
   await expect(page.locator('h1').first()).toBeVisible()
 }
 
+// E2E_NO_SNAPS=1 hides the snapshot videos, so a local run sees what CI sees (snaps/ is not committed).
+test.beforeEach(async ({ page }) => {
+  if (process.env.E2E_NO_SNAPS) await page.route('**/data/snaps/**', (route) => route.fulfill({ status: 404, body: '' }))
+})
+
+/** Snapshot videos (snaps/, contract 0.8.0) are optional and absent in CI; then the day page shows hourly photos. */
+async function snapsShown(page: Page) {
+  await expect(page.locator('#day-photos')).toBeVisible()
+  return page.locator('.snap-viewer').isVisible()
+}
+
 test('Header search: typing a camera number opens that camera', async ({ page }) => {
   await open(page, '/')
   const search = page.getByRole('combobox', { name: /Find a camera/ }).or(page.getByLabel(/Find a camera/)).first()
@@ -151,7 +162,12 @@ test('Camera page: no issues card; legend pills open details on hover and show o
   await expect(page.locator('.issue-mark-note')).toContainText('Frozen image')
   await expect(page.locator('.issue-mark-legend')).toContainText("Shown issue's slots")
   await expect.poll(() => page.locator('.slot-cell.is-marked').count()).toBeGreaterThan(0)
-  await expect(page.locator('.slot-cell.is-selected')).toHaveClass(/is-marked/)
+  if (await snapsShown(page)) {
+    await expect(page.locator('.slot-cell.is-selected')).toHaveClass(/is-marked/)
+  } else {
+    await expect(page.locator('.photo-thumb.is-selected')).toBeVisible()
+    await expect(page.locator('#day-photos .photo-issues')).toContainText('Frozen image')
+  }
 })
 
 test('Day page: night pill details read in plain words; clicking it marks the night slots', async ({ page }) => {
@@ -183,10 +199,17 @@ test('Camera issues are marked without any click: dots + legend on heatmap and s
   await expect(legend).toContainText('Clock setting')
   await open(page, '/trust/x/150/2026-08-28?hour=19')
   await expect(page.locator('.issue-legend')).toContainText('hover for details')
-  const dotted = page.locator('.slot-cell').filter({ has: page.locator('.issue-dots') }).first()
-  await dotted.click()
-  await expect(page.locator('.snap-side .photo-issues')).toContainText('Camera-specific loss')
-  await expect(page.locator('.snap-side .photo-issues')).toContainText('Clock setting')
+  if (await snapsShown(page)) {
+    const dotted = page.locator('.slot-cell').filter({ has: page.locator('.issue-dots') }).first()
+    await dotted.click()
+    await expect(page.locator('.snap-side .photo-issues')).toContainText('Camera-specific loss')
+    await expect(page.locator('.snap-side .photo-issues')).toContainText('Clock setting')
+  } else {
+    // Hourly photos: 07h holds the 07:50 blank slot (loss dot).
+    await open(page, '/trust/x/150/2026-08-28?hour=7')
+    await expect(page.locator('#day-photos .photo-issues')).toContainText('Camera-specific loss')
+    await expect(page.locator('#day-photos .photo-issues')).toContainText('Clock setting')
+  }
   await open(page, '/trust/x/124')
   await expect.poll(() => page.locator('.photo-thumb .thumb-dots').count()).toBeGreaterThan(0)
 })
@@ -211,7 +234,12 @@ test('Camera-specific loss never marks a frozen slot (frozen has its own pattern
   const dotted = page.locator('.slot-cell').filter({ has: page.locator('.issue-dots') })
   await expect.poll(() => dotted.count()).toBeGreaterThan(0)
   await expect(page.locator('.slot-cell.cat-frozen .issue-dots')).toHaveCount(0)
-  await dotted.first().click()
-  await expect(page.locator('.snap-side .photo-issues')).toContainText('Camera-specific loss')
-  await expect(page.locator('.snap-side .photo-issues')).not.toContainText('Frozen image')
+  if (await snapsShown(page)) {
+    await dotted.first().click()
+    await expect(page.locator('.snap-side .photo-issues')).toContainText('Camera-specific loss')
+    await expect(page.locator('.snap-side .photo-issues')).not.toContainText('Frozen image')
+  } else {
+    await open(page, '/trust/x/150/2026-08-28?hour=7')
+    await expect(page.locator('#day-photos .photo-issues')).toContainText('Camera-specific loss')
+  }
 })

@@ -132,6 +132,13 @@ function loadStyle(): Promise<StyleSpecification> {
   return stylePromise
 }
 
+/**
+ * Seamless maps between pages (one map feel across the site): the next page's map starts where the last one
+ * looked, its box slides from the old box's place, and once any map has loaded there is no "loading" overlay.
+ * Each page then glides to its own default framing.
+ */
+const mapMemory: { center?: [number, number]; zoom?: number; rect?: DOMRect; at: number; everLoaded: boolean } = { at: 0, everLoaded: false }
+
 interface MapViewProps {
   points: MapPoint[]
   selectedId?: string | null
@@ -322,7 +329,7 @@ export function MapView(props: MapViewProps) {
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
   const [style, setStyle] = useState<StyleSpecification | null>(null)
   // The plain dots show from the first frame and fade out once the real map has rendered once.
-  const [ready, setReady] = useState(false)
+  const [ready, setReady] = useState(mapMemory.everLoaded)
   // Once the style has loaded the map is healthy: drop the 'Loading map…' label, keep the dots until tiles render.
   const [styleReady, setStyleReady] = useState(false)
 
@@ -332,6 +339,28 @@ export function MapView(props: MapViewProps) {
   const fromRect = useRef<DOMRect | null>(null)
   const [placeholder, setPlaceholder] = useState<number | null>(null)
   const reduceMotion = useReducedMotion()
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const from = mapMemory.rect
+    if (frame && from && performance.now() - mapMemory.at < 1500 && !reduceMotion) {
+      const to = frame.getBoundingClientRect()
+      if (to.width && to.height && (Math.abs(from.left - to.left) > 2 || Math.abs(from.top - to.top) > 2 || Math.abs(from.width - to.width) > 2 || Math.abs(from.height - to.height) > 2)) {
+        frame.animate(
+          [
+            { transformOrigin: 'top left', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+            { transformOrigin: 'top left', transform: 'none' },
+          ],
+          { duration: 420, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+        )
+      }
+    }
+    mapMemory.rect = undefined
+    return () => {
+      const rect = frameRef.current?.getBoundingClientRect()
+      if (rect && rect.width) { mapMemory.rect = rect; mapMemory.at = performance.now() }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const toggleExpand = () => {
     const element = frameRef.current
     if (!element) return
@@ -600,8 +629,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         container: container.current,
         // Each map gets its own copy: MapLibre may mutate the style object it is given.
         style: structuredClone(style),
-        center: BANGKOK,
-        zoom: 10.5,
+        center: mapMemory.center ?? BANGKOK,
+        zoom: mapMemory.zoom ?? 10.5,
         attributionControl: false,
         cooperativeGestures: false,
         dragRotate: false,
@@ -690,7 +719,12 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     // style.load fires once the style is parsed, before every tile has arrived, so the camera dots
     // appear immediately instead of waiting for a fully rendered basemap.
     // 'load' = style and first complete render: hand over from the plain dots to the real map.
-    map.once('load', () => { if (!failed) callbacks.current.onReady?.() })
+    map.once('load', () => { if (!failed) { mapMemory.everLoaded = true; callbacks.current.onReady?.() } })
+    map.on('moveend', () => {
+      const centre = map.getCenter()
+      mapMemory.center = [centre.lng, centre.lat]
+      mapMemory.zoom = map.getZoom()
+    })
 
     map.once('style.load', () => {
       didLoad = true

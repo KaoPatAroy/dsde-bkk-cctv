@@ -134,7 +134,7 @@ export function AnswerView() {
         <h2 id="val-next-title" className="val-section-title">Where the AI falls short <span className="val-section-sub">click to open the detail</span></h2>
         <div className="val-next">
           {fewest ? (
-            <Link to={validationPath(fewest.band)} className="next-card">
+            <Link to={validationPath(fewest.band)} className="next-card" aria-label={`By time of day: fewest motorcycles found at ${BAND_LABELS[fewest.band].toLowerCase()}. Open the detail`}>
               <SourceChip detector="site" photos={`${fewest.nFrames} ${BAND_LABELS[fewest.band].toLowerCase()} photos`} />
               <span className="next-label">By time of day · fewest found at {BAND_LABELS[fewest.band].toLowerCase()}</span>
               <span className="next-value num">{bandRatioLabel(fewest) === 'none' ? 'None' : bandRatioLabel(fewest) ?? '…'}</span>
@@ -143,7 +143,7 @@ export function AnswerView() {
             </Link>
           ) : null}
           {worstRoad?.ratio != null ? (
-            <Link to={validationPath('day', true)} className="next-card">
+            <Link to={validationPath('day', true)} className="next-card" aria-label={`By road: ${roadClassLabel(worstRoad.group).toLowerCase()}s, about ${ofTen(worstRoad.ratio)} of 10 motorcycles found. Open the detail`}>
               <SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} />
               <span className="next-label">By road · {roadClassLabel(worstRoad.group).toLowerCase()}s, daytime</span>
               <span className="next-value num">about {ofTen(worstRoad.ratio)} of 10</span>
@@ -152,7 +152,7 @@ export function AnswerView() {
             </Link>
           ) : null}
           {judged.length ? (
-            <Link to={CLASSES_VIEW} className="next-card">
+            <Link to={CLASSES_VIEW} className="next-card" aria-label={`By vehicle type: ${judged.length - failing.length} of ${judged.length} pass the rule. Open the detail`}>
               <SourceChip detector="eval" photos={testFrames != null ? `${testFrames} test photos` : 'test photos'} />
               <span className="next-label">By vehicle type · passing the rule</span>
               <span className="next-value num">{judged.length - failing.length} of {judged.length}</span>
@@ -160,7 +160,7 @@ export function AnswerView() {
               <ArrowRight size={15} className="next-arrow" aria-hidden="true" />
             </Link>
           ) : null}
-          <Link to={exploratoryPath()} className="next-card next-card-explore">
+          <Link to={exploratoryPath()} className="next-card next-card-explore" aria-label="Exploratory, AI output: street types, rain hours, road classes. Open">
             <SourceChip detector="site" photos="usable photos, whole week" />
             <span className="next-label"><ExploratoryBadge /></span>
             <span className="next-value-text">Street types, rain hours, road classes</span>

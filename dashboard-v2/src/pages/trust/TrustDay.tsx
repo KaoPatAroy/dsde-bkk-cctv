@@ -11,7 +11,8 @@ import { dayText, hourText, usableText, windowText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
-import { PhotoStrip } from '../../components/PhotoStrip'
+import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
+import { useCameraFacts } from './TrustCamera'
 import { SnapshotViewer } from '../../components/SnapshotViewer'
 import { useSnapshotDay, type SnapDay } from '../../data/snapshots'
 import { HOURS, SLOTS_PER_HOUR } from '../../data/quality'
@@ -120,6 +121,7 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
 export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
   const snap = useSnapshotDay(camera.cameraId, date)
+  const { clock } = useCameraFacts(camera)
   const { index, valid, day } = useDay(camera, date, quality)
   // The picked slot belongs to this day and opened hour; another day or hour starts from its default.
   const pickKey = `${camera.cameraId}|${date}|${hour ?? ''}`
@@ -159,13 +161,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         </Panel>
         {snapDay && day ? (
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
-            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} />
+            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} />
           </Panel>
         ) : snap.status === 'loading' ? (
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>
         ) : dayFrames.length > 0 ? (
           <Panel className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
-            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} />
+            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} />
           </Panel>
         ) : null}
       </div>

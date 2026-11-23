@@ -5,7 +5,7 @@ import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-route
 import { useAppData } from '../../AppData'
 import { NO_DISTRICT, normaliseCameraQuery } from '../../data/cameras'
 import { NO_ARROW_TEXT, useCameraDirections } from '../../data/directions'
-import { cameraPoint, HOUR_KEY_LABELS } from '../../components/mapPoints'
+import { cameraPoint, HOUR_KEY_LABELS, OPEN_CAMERA } from '../../components/mapPoints'
 import { useQuality } from '../../data/quality'
 import { readinessLevel } from '../../lib/readiness'
 import { hourParam, windowText } from '../../lib/format'
@@ -74,7 +74,7 @@ export function TrustSection() {
       statusDetail: hourView ? '' : undefined,
       scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : undefined,
       dimmed,
-      action: 'Open this camera',
+      action: OPEN_CAMERA,
     })
   }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data, directions])
 

@@ -14,12 +14,12 @@ import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
 import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel } from '../../lib/wording'
 import { atlasPath, cameraLabel, trustPath } from '../../routes'
 import { CategoryLegend, HeatStrip } from '../../components/quality'
-import { PhotoStrip } from '../../components/PhotoStrip'
+import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
 import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable } from '../../components/ui'
 
-function useCameraFacts(camera: Camera) {
+export function useCameraFacts(camera: Camera) {
   const findings = useFindings()
   const atlas = useAtlas()
   const health = findings.data?.cameraHealth?.find((row) => row.cameraId === camera.cameraId) ?? null
@@ -108,7 +108,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {frames.status === 'loading' ? <LoadingBlock height={200} label="Loading photos…" /> : null}
         {frames.status === 'absent' ? <AbsentBlock what="Hourly photos" /> : null}
         {frames.status === 'ready' && cameraFrames.length === 0 ? <NotAvailable /> : null}
-        {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} /> : null}
+        {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} hourNotes={hourLostNotes(photoDate ? quality.data?.byCamera.get(camera.cameraId)?.days.get(photoDate) : undefined)} /> : null}
       </Panel>
     </div>
   )

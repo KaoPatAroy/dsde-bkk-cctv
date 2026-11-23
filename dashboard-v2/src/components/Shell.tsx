@@ -66,6 +66,9 @@ function CameraSearch() {
     return list.slice(0, MAX_SUGGESTIONS)
   }, [query, cameras])
 
+  const searchLocation = useLocation()
+  useEffect(() => { setQuery(''); setMessage(null); setOpen(false) }, [searchLocation.pathname])
+
   const go = (cameraId: string) => {
     if (!cameras) return
     setMessage(null)
@@ -98,6 +101,7 @@ function CameraSearch() {
   }
 
   const showList = open && suggestions.length > 0
+  const noMatch = open && query.trim().length > 0 && Boolean(cameras) && suggestions.length === 0 && !message
   return (
     <form className="camera-search" onSubmit={submit} role="search">
       <Search size={15} aria-hidden="true" />
@@ -107,7 +111,7 @@ function CameraSearch() {
         onKeyDown={onKeyDown}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
-        placeholder="Camera no."
+        placeholder="No. or name"
         aria-label="Find a camera by number or Thai name"
         role="combobox"
         aria-expanded={showList}
@@ -136,6 +140,7 @@ function CameraSearch() {
           ))}
         </ul>
       ) : null}
+      {noMatch ? <p className="search-message" role="status">No camera matches “{query.trim()}”. Try a number such as 150, or part of the Thai name.</p> : null}
       {message ? <p id="camera-search-message" className="search-message" role="alert">{message}</p> : null}
     </form>
   )
@@ -147,6 +152,9 @@ export function Breadcrumb() {
   const queueTitles = useMemo(() => new Map((atlas.data?.queues ?? []).map((queue) => [queue.id, queueTitle(queue)])), [atlas.data])
   const crumbs = crumbsFor(location.pathname, location.search, queueTitles)
   const up = crumbs.length > 1 ? crumbs[crumbs.length - 2] : location.pathname !== '/' ? { label: 'Overview', to: '/' } : null
+  // Browser tab, history and shared links name the page: "CAM-395 · Trust · Bangkok CCTV Check".
+  const title = [...crumbs].reverse().map((crumb) => crumb.label).join(' · ')
+  useEffect(() => { document.title = title ? `${title} · Bangkok CCTV Check` : 'Bangkok CCTV Check' }, [title])
   return (
     <nav className="breadcrumb" aria-label="Breadcrumb">
       {up ? (

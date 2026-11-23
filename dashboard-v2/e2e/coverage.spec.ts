@@ -1,6 +1,14 @@
 // Coverage gaps from the feature audit: header search, Trust filters and day navigation, photo day picker,
 // Atlas CSV + caveats, Pipeline "go to the result", help panel. Real clicks on the real pages.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/** The map key starts folded on small maps; open it before reading it. */
+async function openKey(scope: Page | Locator) {
+  await expect(scope.locator('.map-key').first()).toBeVisible()
+  const folded = scope.locator('.map-key.is-folded .map-key-toggle').first()
+  if (await folded.isVisible().catch(() => false)) await folded.click()
+  await expect(scope.locator('.map-key-items').first()).toBeVisible()
+}
 
 async function open(page: Page, hash: string) {
   await page.goto(`/#${hash}`)
@@ -74,6 +82,7 @@ test('Overview: Breakdowns shows the camera map, and its table view switches', a
   await page.getByRole('button', { name: 'Breakdowns', exact: true }).click()
   const card = page.locator('.panel', { hasText: 'Cameras by usable level' })
   await expect(card.locator('.map-frame')).toBeVisible()
+  await openKey(card)
   await expect(card.locator('.map-key-items')).toContainText('Camera, 95%+ usable')
   await card.getByRole('button', { name: 'Table', exact: true }).click()
   await expect(card.locator('table')).toBeVisible()

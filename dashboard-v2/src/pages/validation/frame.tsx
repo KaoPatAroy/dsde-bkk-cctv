@@ -43,7 +43,11 @@ export function ValHeader({ tab = null }: { tab?: ValTab | null }) {
           <AiTag />
         </div>
       </div>
-      <p className="page-answer">{answer}</p>
+      {/* The full answer leads The answer tab; other tabs keep it to one short line, with the way to the source. */}
+      <p className={`page-answer${tab && tab !== 'answer' ? ' is-compact' : ''}`}>
+        {tab && tab !== 'answer' ? (verdict ? `The answer: ${verdict.detectorsPassing === 0 ? 'not yet' : 'partly'} (${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass).` : answer) : answer}{' '}
+        <Link className="val-how" to="/pipeline/validate">How these numbers were made</Link>
+      </p>
     </header>
   )
 }

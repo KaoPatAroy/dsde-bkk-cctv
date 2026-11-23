@@ -769,10 +769,10 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .city-heat-cells { display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
 .city-heat-head { grid-template-columns: 84px repeat(16, minmax(0, 1fr)); }
 .city-heat-cell { height: 30px; border-radius: 3px; cursor: pointer; }
-.city-heat-cell.heat-1 { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
-.city-heat-cell.heat-2 { background: color-mix(in srgb, var(--accent) 45%, var(--card)); }
-.city-heat-cell.heat-3 { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
-.city-heat-cell.heat-4 { background: var(--accent); }
+.city-heat-cell.heat-1 { background: color-mix(in srgb, var(--ok) 22%, var(--card)); }
+.city-heat-cell.heat-2 { background: color-mix(in srgb, var(--ok) 42%, var(--card)); }
+.city-heat-cell.heat-3 { background: color-mix(in srgb, var(--ok) 68%, var(--card)); }
+.city-heat-cell.heat-4 { background: var(--ok); }
 .city-heat-cell.heat-low { background: repeating-linear-gradient(135deg, var(--card) 0 3px, var(--cat-missing-line) 3px 4.5px); box-shadow: inset 0 0 0 1px var(--cat-missing-line); }
 .city-heat-cell.heat-none { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); }
 .city-heat-cell.is-faded { filter: saturate(0.4) brightness(1.15); }
@@ -798,10 +798,10 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .heat-legend { margin-top: 12px; align-items: center; }
 .heat-legend-title { color: var(--text-2); font-weight: 600; }
 .heat-swatch { width: 14px; height: 14px; border-radius: 3px; display: inline-block; flex: none; }
-.heat-swatch.heat-1 { background: color-mix(in srgb, var(--accent) 25%, var(--card)); }
-.heat-swatch.heat-2 { background: color-mix(in srgb, var(--accent) 45%, var(--card)); }
-.heat-swatch.heat-3 { background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
-.heat-swatch.heat-4 { background: var(--accent); }
+.heat-swatch.heat-1 { background: color-mix(in srgb, var(--ok) 22%, var(--card)); }
+.heat-swatch.heat-2 { background: color-mix(in srgb, var(--ok) 42%, var(--card)); }
+.heat-swatch.heat-3 { background: color-mix(in srgb, var(--ok) 68%, var(--card)); }
+.heat-swatch.heat-4 { background: var(--ok); }
 .heat-swatch.heat-low { background: repeating-linear-gradient(135deg, var(--card) 0 3px, var(--cat-missing-line) 3px 4.5px); box-shadow: inset 0 0 0 1px var(--cat-missing-line); }
 .heat-swatch.heat-none { background: var(--card); box-shadow: inset 0 0 0 1px var(--border); }
 
@@ -1339,3 +1339,24 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .button-primary { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
 .button-primary:hover { background: var(--accent-strong); }
 .button-primary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+
+/* Atlas audit fixes */
+.also-badge { display: inline-flex; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 10.5px; font-weight: 600; background: var(--neutral-soft); color: var(--text-2); border: 1px solid var(--border); vertical-align: 1px; white-space: nowrap; }
+.district-cams { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 8px; font-size: 13px; }
+.atlas-rows { min-height: 240px; }
+
+/* Validation audit fixes */
+.rule-cell.fail-thin { color: color-mix(in srgb, var(--bad) 70%, var(--text-3)); }
+.page-answer.is-compact { font-size: 14px; font-weight: 500; color: var(--text-2); }
+.val-how { font-size: 13px; font-weight: 600; white-space: nowrap; }
+a.val-source-item { color: inherit; text-decoration: none; border-bottom: 1px dashed var(--border); }
+a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(--accent); }
+
+/* Trust/Overview audit fixes */
+.thumb-reason { font-size: 10.5px; color: var(--text-3); text-transform: lowercase; }
+.snap-clock-note { margin: 0; padding: 6px 10px; border-radius: 8px; background: var(--neutral-soft); font-size: 12px; line-height: 1.4; color: var(--text-2); }
+.kpi-num-link { text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; }
+
+/* Every KPI card stays compact (shared standard): value, at most two short lines, small chart; detail in (i). */
+.kpis .kpi { min-height: 0; }
+.kpis .kpi .kpi-meta, .kpis .kpi .kpi-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

@@ -227,6 +227,11 @@ function usesPath(source: PipeNode, view: PipeNode, heights: Heights): string {
   return `M ${x1} ${y1} V ${bus - r} Q ${x1} ${bus} ${x1 + r} ${bus} H ${trunk - r} Q ${trunk} ${bus} ${trunk} ${bus - r} V ${yIn + r} Q ${trunk} ${yIn} ${trunk + 8} ${yIn} H ${x2}`
 }
 
+/** Processing and check steps that feed a dashboard view directly (besides Export), so a trace never breaks. */
+function builtBy(viewId: string): PipeNode[] {
+  return NODES.filter((node) => (node.lane === 'pipeline' || node.lane === 'check') && node.id !== 'export' && node.links.includes(viewId))
+}
+
 const DOWN = new Map<string, string[]>()
 const UP = new Map<string, string[]>()
 EDGES.forEach(([from, to]) => {
@@ -453,6 +458,9 @@ export function PipelinePage() {
                     <span className="pipe-metric num">{info?.short ?? ''}</span>
                     {node.lane === 'source' ? (
                       <span className="pipe-uses-line">{(SOURCE_VIEWS[node.id] ?? []).length ? `Used in: ${SOURCE_VIEWS[node.id].map((id) => NODE_BY_ID.get(id)?.title).join(', ')}` : 'Used in: analysis only'}</span>
+                    ) : null}
+                    {node.lane === 'output' && builtBy(node.id).length ? (
+                      <span className="pipe-uses-line">Built by: {builtBy(node.id).map((step) => step.title).join(', ')}</span>
                     ) : null}
                     {node.lane === 'output' && viewSources(node.id).length ? (
                       <span className="pipe-uses-line">Data from: {viewSources(node.id).map((source) => source.short).join(', ')}</span>

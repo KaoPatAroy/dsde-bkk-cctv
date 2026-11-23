@@ -15,7 +15,7 @@ import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_NOUNS, QUEUE_SHORT, queueB
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
 import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
-import { cameraPoint } from '../components/mapPoints'
+import { cameraPoint, OPEN_CAMERA } from '../components/mapPoints'
 import { useCameraDirections } from '../data/directions'
 import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
@@ -262,7 +262,7 @@ export function OverviewPage() {
 
   // Same camera dots as every other map (components/mapPoints).
   const directions = useCameraDirections()
-  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => cameraPoint(camera, directions, { action: 'Open in Trust' })), [cameras, directions])
+  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => cameraPoint(camera, directions, { action: OPEN_CAMERA })), [cameras, directions])
 
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
   const allBand = data?.bands.find((band) => band.band === 'all') ?? null
@@ -275,8 +275,8 @@ export function OverviewPage() {
           title="Can Bangkok’s free CCTV snapshots count who uses the streets?"
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
-            verdict ? `AI: ${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass${day && ratioText && ratioText !== 'none' ? `, finds ${countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame)} (day)` : ''}` : null,
-            queues.length ? `Next: ${queues.map((queue) => `${queueCountText(queue.id, queue.items.length, queue.title)}${queueBreakdown(queue) ? ` (${queueBreakdown(queue)})` : ''}`).join(', ')}` : null,
+            verdict ? `AI: not reliable yet (${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass)` : null,
+            queues.length ? `${queues.reduce((sum, queue) => sum + queue.items.length, 0)} places to check next (Atlas)` : null,
           ].filter(Boolean).join(' · ') || ' '}
           aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />
@@ -314,8 +314,7 @@ export function OverviewPage() {
               label="AI finds (day)"
               value={ratio ? `1 in ${ratio}` : ratioText === 'none' ? 'None' : findings.status === 'loading' ? '…' : <NotAvailable />}
               meta={day ? countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) ?? undefined : undefined}
-              sub={day ? <>Motorcycle share of visible vehicles: people {percentText(day.humanMotorcycleSharePercentage)}, AI {percentText(day.aiMotorcycleSharePercentage)}. <span className="kpi-claim">{METRIC_CLAIM}</span></> : undefined}
-              tip={day && day.aiMotorcyclesPerFrame != null && day.humanMotorcyclesPerFrame != null ? `Two different measures. Count ratio: the AI found ${day.aiMotorcyclesPerFrame.toFixed(2)} motorcycles per photo where people counted ${day.humanMotorcyclesPerFrame.toFixed(2)}${ratio ? ` (about 1 in ${ratio})` : ''}. Share: motorcycles as a part of all visible vehicles, so it also depends on the cars, buses and trucks found; it is a different number from the count ratio.` : undefined}
+              tip={day && day.aiMotorcyclesPerFrame != null && day.humanMotorcyclesPerFrame != null ? `Two different measures. Count ratio: the AI found ${day.aiMotorcyclesPerFrame.toFixed(2)} motorcycles per photo where people counted ${day.humanMotorcyclesPerFrame.toFixed(2)}${ratio ? ` (about 1 in ${ratio})` : ''}. Share of visible vehicles that are motorcycles: people ${percentText(day.humanMotorcycleSharePercentage)}, AI ${percentText(day.aiMotorcycleSharePercentage)} (the dots). ${METRIC_CLAIM}` : undefined}
               spark={day ? <MiniDumbbell people={day.humanMotorcycleSharePercentage} ai={day.aiMotorcycleSharePercentage} /> : null}
               to={validationPath('day')}
               flag={<AiTag compact />}
@@ -331,18 +330,16 @@ export function OverviewPage() {
             <KpiTile
               label="Crash-record coverage"
               value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : findings.status === 'loading' ? '…' : <NotAvailable />}
-              meta={coverage?.studyOnly500 ? `within 500 m · our ${coverage.nCamerasStudy ?? ''} cameras ${fractionToPercent(coverage.studyOnly500.share)} · counts, not risk` : 'counts, not risk'}
-              sub={cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? undefined}
+              meta="of crash records within 500 m of a camera"
               spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
               to="/atlas?queue=data_gap"
-              tip={`Share of the ${intText(coverage?.nRecords ?? null)} crash records (MOT: Ministry of Transport, 2025–26) that lie within 500 m of a camera in the set (our study cameras plus the BMA, Bangkok Metropolitan Administration, camera list). ${CRASH_NOTE}`}
+              tip={`Share of the ${intText(coverage?.nRecords ?? null)} crash records (MOT: Ministry of Transport, 2025–26) that lie within 500 m of a camera in the set (${cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? 'our study cameras plus the BMA camera list'})${coverage?.studyOnly500 ? `; our ${coverage.nCamerasStudy ?? ''} cameras alone: ${fractionToPercent(coverage.studyOnly500.share)}` : ''}. Bars: all cameras, then ours. ${CRASH_NOTE}`}
             />
             <KpiTile
               label="Atlas actions"
               value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}<Link to={atlasPath(queue.id)} className="kpi-num-link" aria-label={`${queueCountText(queue.id, queue.items.length, queue.title)}: open this queue`}>{queue.items.length}</Link></span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
               meta={queues.length ? queues.map((queue) => QUEUE_SHORT[queue.id] ?? queueTitle(queue)).join(' · ') : undefined}
-              sub={(() => { const check = queues.find((queue) => queue.id === 'check_camera'); const text = check ? queueBreakdown(check) : null; return check && text ? `${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}` : undefined })()}
-              tip="Each number opens its own queue."
+              tip={(() => { const check = queues.find((queue) => queue.id === 'check_camera'); const text = check ? queueBreakdown(check) : null; return `Each number opens its own list.${check && text ? ` ${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}.` : ''}` })()}
             />
           </KpiStrip>
 
@@ -350,7 +347,7 @@ export function OverviewPage() {
             <Panel
               className="c-8 pane-card"
               title="Usable share by day and hour, all cameras"
-              sub="Darker = more slots usable. Click a cell for that hour's cameras, a day name for the whole day."
+              sub="Darker green = more slots usable. Click a cell for that hour's cameras, a day name for the whole day."
               tools={<TableToggle table={heatTable} onChange={setHeatTable} />}
             >
               {quality.status === 'loading' ? <LoadingBlock height={200} label="Loading slot data…" /> : null}

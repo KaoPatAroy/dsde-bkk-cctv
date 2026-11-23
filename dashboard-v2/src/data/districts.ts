@@ -70,3 +70,18 @@ export function shapeCentre(shape: Feature<Polygon | MultiPolygon>): { latitude:
   }
   return best ? { latitude: best.y, longitude: best.x } : null
 }
+
+/** Is a point inside a district outline (outer rings, even-odd)? */
+export function insideShape(shape: Feature<Polygon | MultiPolygon>, latitude: number, longitude: number): boolean {
+  const polygons = shape.geometry.type === 'Polygon' ? [shape.geometry.coordinates] : shape.geometry.coordinates
+  return polygons.some((polygon) => {
+    const ring = polygon[0]
+    let inside = false
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [xi, yi] = ring[i]
+      const [xj, yj] = ring[j]
+      if ((yi > latitude) !== (yj > latitude) && longitude < ((xj - xi) * (latitude - yi)) / (yj - yi) + xi) inside = !inside
+    }
+    return inside
+  })
+}

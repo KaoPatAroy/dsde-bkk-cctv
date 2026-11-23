@@ -1,6 +1,14 @@
 // UAT journeys: what a visitor actually does on each page. Data = the committed dashboard/public/data;
 // snapshot videos (snaps/) are optional, so those checks accept the hourly-photo fallback.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+/** The map key starts folded on small maps; open it before reading it. */
+async function openKey(scope: Page | Locator) {
+  await expect(scope.locator('.map-key').first()).toBeVisible()
+  const folded = scope.locator('.map-key.is-folded .map-key-toggle').first()
+  if (await folded.isVisible().catch(() => false)) await folded.click()
+  await expect(scope.locator('.map-key-items').first()).toBeVisible()
+}
 
 async function open(page: Page, hash: string) {
   await page.goto(`/#${hash}`)
@@ -63,7 +71,7 @@ test('Atlas: a row opens its reasons under it, and closes on a second click', as
   await row.click()
   const detail = page.locator('.atlas-row-detail')
   await expect(detail).toBeVisible()
-  await expect(detail).toContainText('Open in Trust')
+  await expect(detail).toContainText('Open camera page')
   await expect(detail.locator('.reason-chip').first()).toBeVisible()
   await row.click()
   await expect(detail).toHaveCount(0)
@@ -83,6 +91,7 @@ test('Atlas: a reason filter narrows the list; list cards switch the queue', asy
   expect(expected).toBeLessThan(all)
   await page.locator('.atlas-qcard-open', { hasText: 'Crash records far from any camera' }).click()
   await expect(page).toHaveURL(/queue=data_gap/)
+  await openKey(page)
   await expect(page.locator('.atlas-map')).toContainText('Crash record > 500 m from a camera')
 })
 
@@ -132,7 +141,7 @@ test('Crash map: show only our 100 cameras, then open one in Trust from the map 
   // A row click selects and zooms; it never leaves the page.
   await expect(page).toHaveURL(/queue=data_gap/)
   await expect(page.locator('.place-card')).toContainText('CAM-915')
-  await page.locator('.place-card').getByRole('button', { name: 'Open in Trust' }).click()
+  await page.locator('.place-card').getByRole('button', { name: 'Open camera page' }).click()
   await expect(page).toHaveURL(/#\/trust\/.+\/915/)
   await expect(page.locator('h1')).toContainText('CAM-915')
 })
@@ -169,12 +178,14 @@ test('Maps: hovering dots and areas never moves the map', async ({ page }) => {
 test('Maps: one standard key; arrows start off on overview maps; crash map opens uncluttered', async ({ page }) => {
   for (const hash of ['/trust', '/atlas?queue=check_camera']) {
     await open(page, hash)
+    await openKey(page)
     await expect(page.locator('.map-key-items')).toContainText('Camera, 95%+ usable')
     await expect(page.locator('.map-arrow-toggle')).toContainText('off')
   }
   await open(page, '/atlas?queue=data_gap')
   await expect(page.locator('.map-group-chip', { hasText: 'Other BMA cameras' })).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.map-group-chip', { hasText: 'Crashes within 500 m' })).toHaveAttribute('aria-pressed', 'false')
+  await openKey(page)
   await expect(page.locator('.map-key-items')).toContainText('District on this list')
 })
 
@@ -228,7 +239,7 @@ test('Map side panel: a row zooms to the place; a district row lists the cameras
   await page.waitForTimeout(1200)
   expect(await zoom()).toBeGreaterThanOrEqual(15)
   await expect(page.locator('.place-card')).toContainText('CAM-395')
-  await expect(page.locator('.place-card').getByRole('button', { name: 'Open in Trust' })).toBeVisible()
+  await expect(page.locator('.place-card').getByRole('button', { name: 'Open camera page' })).toBeVisible()
   await expect(page).toHaveURL(/queue=data_gap/)
 })
 
@@ -242,6 +253,6 @@ test('Trust map: a dot click selects and zooms; only the card button opens the c
   await page.locator('.map-side-search input').fill('CAM-32')
   await page.locator('.map-side-row', { hasText: 'CAM-32' }).first().click()
   await expect(page).toHaveURL(/#\/trust$|#\/trust\?/)
-  await page.locator('.place-card').getByRole('button', { name: 'Open this camera' }).click()
+  await page.locator('.place-card').getByRole('button', { name: 'Open camera page' }).click()
   await expect(page).toHaveURL(/#\/trust\/.+\/32/)
 })

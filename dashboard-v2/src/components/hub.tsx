@@ -79,8 +79,9 @@ export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, flag, a
     <>
       <span className="kpi-label"><span className="kpi-name">{label}</span>{to || onClick ? <ArrowRight size={13} className="kpi-arrow" aria-hidden="true" /> : null}</span>
       <span className="kpi-value num">{value}</span>
-      {meta ? <span className="kpi-meta">{meta}</span> : null}
-      {sub ? <span className="kpi-sub">{sub}</span> : null}
+      {/* One standard for every card: at most two short lines under the value; the full text is on hover. */}
+      {meta ? <span className="kpi-meta" title={typeof meta === 'string' ? meta : undefined}>{meta}</span> : null}
+      {sub ? <span className="kpi-sub" title={typeof sub === 'string' ? sub : undefined}>{sub}</span> : null}
     </>
   )
   const className = `kpi${spark ? ' has-spark' : ''}${tone ? ` is-${tone}` : ''}${to || onClick ? ' is-link' : ''}${active ? ' is-active' : ''}`

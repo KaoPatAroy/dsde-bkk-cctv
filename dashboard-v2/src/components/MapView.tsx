@@ -380,7 +380,7 @@ export function MapView(props: MapViewProps) {
   return (
     <>
     {placeholder != null ? <div className="map-placeholder" style={{ height: placeholder }} aria-hidden="true" /> : null}
-    <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
+    <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role={expanded ? 'dialog' : 'region'} aria-modal={expanded || undefined} aria-label={expanded ? `${props.ariaLabel} (full screen, Esc closes)` : props.ariaLabel}>
       {expanded ? <MapSidePanel {...shown} picked={picked} onPick={pick} /> : null}
       {!expanded && picked ? <PlaceCard place={placeById(picked, shown.points, props.areas)} onAction={props.onSelect} onClose={() => pick(null)} floating /> : null}
       {props.groups?.length ? (
@@ -399,7 +399,7 @@ export function MapView(props: MapViewProps) {
       ) : null}
       <button type="button" className="map-expand" onClick={toggleExpand} aria-pressed={expanded} title={expanded ? 'Back to the page (Esc)' : 'Show the map full screen'}>
         {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-        <span>{expanded ? 'Close' : 'Expand'}</span>
+        <span>{expanded ? 'Close (Esc)' : 'Expand'}</span>
       </button>
       {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
@@ -437,7 +437,13 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   points: MapPoint[]; selectedId?: string | null; records?: MapRecord[]; rings?: Array<{ latitude: number; longitude: number }>; areas?: MapArea[]
   arrows: boolean; labels?: Partial<Record<MapTone, string>>; groups?: Array<{ id: string; label: string; tone: MapTone }>; extra?: ReactNode
 }) {
+  // Small maps start with the key folded so it never hides the cameras; one click opens it.
+  const keyRef = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(true)
+  useLayoutEffect(() => {
+    const frame = keyRef.current?.closest('.map-frame') as HTMLElement | null
+    if (frame && frame.clientWidth < 560) setOpen(false)
+  }, [])
   const tones = new Set(points.map((point) => point.tone))
   const label = (tone: MapTone) => labels?.[tone] ?? groups?.find((group) => group.tone === tone && tone === 'muted')?.label ?? MAP_KEY_LABELS[tone]
   const items: Array<{ key: string; dot: ReactNode; text: string }> = []
@@ -450,7 +456,7 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Approx. traffic direction' })
   if (!items.length && !extra) return null
   return (
-    <div className={`map-key${open ? '' : ' is-folded'}`}>
+    <div ref={keyRef} className={`map-key${open ? '' : ' is-folded'}`}>
       <button type="button" className="map-key-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>Key</button>
       {open ? (
         <ul className="map-key-items" aria-label="Map key">
@@ -700,7 +706,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         id: 'areas-fill',
         type: 'fill',
         source: 'areas',
-        paint: { 'fill-color': token('--accent'), 'fill-opacity': ['match', ['get', 'kind'], 'hover', 0.2, 'current', 0.16, 'listed', 0.08, 0.05] },
+        paint: { 'fill-color': token('--accent'), 'fill-opacity': ['match', ['get', 'kind'], 'hover', 0.14, 'current', 0.07, 'listed', 0.05, 0.04] },
       })
       map.addLayer({
         id: 'areas-line',
@@ -904,6 +910,14 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     const map = mapRef.current
     if (!map || !loaded || !selectedId || focusRequest) return
     const point = points.find((candidate) => candidate.id === selectedId)
+    // The page selected an area (e.g. a district row): fit its outline, the same as picking it on the map.
+    const selectedArea = point ? undefined : (areas ?? []).find((candidate) => candidate.id === selectedId)
+    if (selectedArea) {
+      const bounds = new LngLatBounds()
+      areaCorners(selectedArea).forEach((corner) => bounds.extend(corner))
+      map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration: reduce ? 0 : 700 })
+      return
+    }
     if (!point) return
     const inView = map.getBounds().contains([point.longitude, point.latitude])
     const target = Math.min(maxSelectZoom ?? 13.5, Math.max(map.getZoom(), 13.5))

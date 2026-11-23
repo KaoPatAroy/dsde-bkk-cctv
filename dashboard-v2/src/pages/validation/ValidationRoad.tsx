@@ -35,7 +35,7 @@ export function missPopulation(rows: AiMissGroup[], dayCameras: number | null | 
   const sum = rows.reduce((total, row) => total + (row.nCameras ?? 0), 0)
   if (dayCameras == null || !rows.length) return 'Population as reported in the results file.'
   if (sum === dayCameras) return `${what}: these rows split the ${dayCameras} cameras with a labelled day photo; they add up to ${dayCameras}, not to all 100 cameras.`
-  return `${what}: these rows cover ${sum} of the ${dayCameras} cameras with a labelled day photo; other groups are not in the results file.`
+  return `${what}: these rows cover ${sum} of the ${dayCameras} cameras with a labelled day photo; other road groups had too few cameras to report.`
 }
 
 function MissRow({ row }: { row: AiMissGroup }) {

@@ -1,5 +1,6 @@
 // Validation building blocks shared by the section's views (and BandTrack by the Overview).
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { CheckCircle2, Cpu, Images, MinusCircle, XCircle } from 'lucide-react'
 import { useAppData } from '../../AppData'
 import type { FindingBand, Interval } from '../../data/findings'
@@ -135,8 +136,8 @@ export function SourceLine({ photos, detector }: { photos: ReactNode; detector: 
   const role = detector === 'site' ? "behind this site's AI numbers" : 'picked on the tune half'
   return (
     <p className="val-source">
-      <span className="val-source-item"><Images size={13} aria-hidden="true" /><span className="val-source-key">Photos</span>{photos}</span>
-      <span className="val-source-item"><Cpu size={13} aria-hidden="true" /><span className="val-source-key">Detector</span>{name ? <><code>{name}</code><span className="muted">({role})</span></> : <NotAvailable />}</span>
+      <Link className="val-source-item" to="/pipeline/labels" title="How the human labels were made (Pipeline)"><Images size={13} aria-hidden="true" /><span className="val-source-key">Photos</span>{photos}</Link>
+      <Link className="val-source-item" to="/pipeline/detect" title="How the detector ran (Pipeline)"><Cpu size={13} aria-hidden="true" /><span className="val-source-key">Detector</span>{name ? <><code>{name}</code><span className="muted">({role})</span></> : <NotAvailable />}</Link>
     </p>
   )
 }
@@ -162,6 +163,8 @@ export function SourceChip({ detector, photos }: { detector: 'site' | 'eval' | s
 function RuleCell({ metrics }: { metrics: DetectorMetrics }) {
   if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> Not judged (not a vehicle type in the mix)</span>
   if (metrics.passed) return <span className="rule-cell pass"><CheckCircle2 size={14} aria-hidden="true" /> Passes</span>
+  // People boxed none of this type: the "fail" rests on the count error alone, from very few vehicles.
+  if (metrics.support === 0) return <span className="rule-cell fail-thin" title="Fails on the count error only: people boxed none of this type on the test photos, so there is very little data to judge."><MinusCircle size={14} aria-hidden="true" /> Fails* · very little data</span>
   return <span className="rule-cell fail"><XCircle size={14} aria-hidden="true" /> Fails</span>
 }
 
@@ -194,7 +197,8 @@ export function ClassTable({ rows, withRule, rule = null }: { rows: DetectorMetr
             return (
               <tr key={row.className}>
                 <th scope="row">{CLASS_LABELS[row.className] ?? row.className}</th>
-                <td className="num-col">{cell(ppText(row.shareBiasPercentagePoints)?.replace(' pp', '') ?? null)}</td>
+                {/* No boxes on either side: a 0.0 gap would read as perfect agreement, so it is n/a. */}
+                <td className="num-col">{row.recall == null && row.precision == null ? <span className="not-available">n/a</span> : cell(ppText(row.shareBiasPercentagePoints)?.replace(' pp', '') ?? null)}</td>
                 <td className="num-col">
                   {flagCount
                     ? <span title="From per-photo counts on the day test photos, where people did count some. People's boxes (0) come from a different, smaller photo set.">{percentText(row.countErrorPercentage, 0)}<sup className="val-mark">*</sup></span>

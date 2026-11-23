@@ -11,6 +11,12 @@ import { usableText } from '../lib/format'
 import { cameraLabel } from '../routes'
 import type { MapPoint, MapTone } from './MapView'
 
+/** Short level words for cards (the week levels). */
+const LEVEL_GROUP: Record<ReadinessLevel, string> = { high: '95%+ level', medium: '85–95% level', low: 'under 85% level' }
+
+/** The one label for opening a camera's own page, on every map and list. */
+export const OPEN_CAMERA = 'Open camera page'
+
 export interface CameraPointOptions {
   /** Usable % for the window shown (default: the whole data week). */
   value?: number | null
@@ -49,7 +55,7 @@ export function cameraPoint(camera: Camera, directions: Map<string, CameraDirect
     card: {
       id: cameraLabel(camera.cameraId),
       name: camera.nameTh,
-      status: { value: statusValue, detail: options.statusDetail ?? (level ? `in the ${READINESS_LABELS[level].replace(' usable', '')} group` : undefined), tone: level ?? 'neutral' },
+      status: { value: statusValue, detail: options.statusDetail ?? (level ? LEVEL_GROUP[level] : undefined), tone: level ?? 'neutral' },
       scope: options.scope ?? 'Whole data week',
       note: options.note,
       traffic,

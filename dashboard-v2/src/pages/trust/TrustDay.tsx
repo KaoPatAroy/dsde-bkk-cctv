@@ -14,7 +14,7 @@ import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/qua
 import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
 import { useCameraFacts, useShownIssue } from './TrustCamera'
 import { cameraIssues, dayDots, dayEvidence, DOT_ORDER, hasDayMarks, hourDots, issueSlot } from '../../data/cameraIssues'
-import { CameraIssuesPanel, IssueDotLegend, IssueMarkLegend, IssueMarkNote, issueLabel, revealMarks } from '../../components/CameraIssues'
+import { IssueLegend, IssueMarkLegend, IssueMarkNote, issueLabel, revealMarks } from '../../components/CameraIssues'
 import type { SlotMark } from '../../components/quality'
 import { SnapshotViewer } from '../../components/SnapshotViewer'
 import { useSnapshotDay, type SnapDay } from '../../data/snapshots'
@@ -158,19 +158,6 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const selectedIssues = selected != null ? [...DOT_ORDER.filter((code) => issues.some((issue) => issue.code === code && issue.slots.get(date)?.has(selected))), ...(clockIssue ? ['clock_setting'] : [])] : []
   return (
     <div className="pane-scroll pane-stack">
-      <CameraIssuesPanel
-        issues={issues}
-        scope={{ kind: 'day', date, slotTs: (index) => day?.slots[index]?.ts }}
-        shown={mark ? shown : null}
-        onShow={setShown}
-        markTarget="day-strip"
-        actions={(issue) => {
-          const slot = issueSlot(issue, date)
-          if (slot != null && snapDay) return <button type="button" className="explore-link button-link" onClick={() => { onSelect(slot); setShown(issue.code); revealMarks('day-photos') }}>See its photo below <ArrowRight size={14} aria-hidden="true" /></button>
-          if (!hasDayMarks(issue, date) && issue.topDate && issue.topDate !== date) return <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.topDate)}?issue=${issue.code}`}>Open {dayText(issue.topDate)} <ArrowRight size={14} aria-hidden="true" /></Link>
-          return null
-        }}
-      />
       {day ? (
         <Panel id="day-strip" title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'One block per planned slot, 06:00–21:59. Click a block or use the arrow keys to see its photo below.' : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
           {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}
@@ -183,7 +170,18 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           ) : null}
           <SlotStrip day={day} mark={mark} dots={dots} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
           <CategoryLegend />
-          <IssueDotLegend issues={issues} unit="slot" />
+          <IssueLegend
+            issues={issues}
+            scope={{ kind: 'day', date, slotTs: (index) => day.slots[index]?.ts }}
+            shown={mark ? shown : null}
+            onShow={setShown}
+            action={(issue) => {
+              const slot = issueSlot(issue, date)
+              if (slot != null && snapDay) return <button type="button" className="explore-link button-link" onClick={() => { onSelect(slot); setShown(issue.code); revealMarks('day-photos') }}>See its photo below <ArrowRight size={14} aria-hidden="true" /></button>
+              if (!hasDayMarks(issue, date) && issue.topDate && issue.topDate !== date) return <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.topDate)}?issue=${issue.code}`}>Open {dayText(issue.topDate)} <ArrowRight size={14} aria-hidden="true" /></Link>
+              return null
+            }}
+          />
           {mark ? <IssueMarkLegend unit="slot" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
         </Panel>
       ) : null}

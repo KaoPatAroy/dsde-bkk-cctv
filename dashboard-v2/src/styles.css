@@ -1402,28 +1402,7 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 /* Camera issues: one folded card (camera + day page) + where the issue lives in the heatmap / strip.
    Marks: issue cells keep full colour with a dark bar, the rest fade; the longest run gets a dark outline
    (ink, not red: red reads as a slot fault; not accent: accent is the hover/selected ring). */
-.issues-fold { padding: 0; flex: 0 0 auto; }
-.issues-summary { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--text); border-radius: var(--radius); flex-wrap: wrap; }
-.issues-summary:hover { background: var(--surface-2); }
-.issues-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.issues-chevron { color: var(--text-3); transition: transform 0.15s; flex-shrink: 0; }
-.issues-fold.is-open .issues-chevron { transform: rotate(90deg); }
-.issues-title { font-weight: 650; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-.issues-count { font-size: 11px; padding: 0 7px; border-radius: 999px; background: var(--warn-soft, var(--neutral-soft)); color: var(--text-2); }
-.issues-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
-.issues-hint { margin-left: auto; font-size: 12px; white-space: nowrap; }
-.issues-body { padding: 0 14px 12px 39px; display: flex; flex-direction: column; gap: 8px; }
-.issues-sub { margin: 0; font-size: 12.5px; }
-.issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
-.issue-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; align-items: start; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
-.issue-row.is-shown { border-color: var(--accent); background: var(--accent-faint); }
-.issue-row .reason-chip { justify-self: start; white-space: nowrap; }
-.issue-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.issue-text { margin: 0; font-size: 13px; line-height: 1.45; }
-.issue-text .info-tip { vertical-align: middle; }
-.issue-evidence { margin: 0; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
-.issue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 2px; }
-.issue-show[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+
 .issue-mark-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; padding: 6px 8px 6px 10px; border-radius: 8px; background: var(--accent-faint); border: 1px solid var(--accent-soft); font-size: 12.5px; color: var(--text); }
 .issue-mark-text { flex: 1 1 240px; min-width: 0; }
 .issue-mark-clear { padding: 3px 9px; font-size: 12px; }
@@ -1435,7 +1414,6 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .mark-swatch { position: relative; display: inline-block; width: 18px; height: 13px; border-radius: 3px; background: var(--cat-ok); margin-right: 6px; vertical-align: -2px; }
 .mark-swatch.is-unmarked { filter: opacity(0.25); }
 .mark-col { display: inline-block; margin-right: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
-@media (max-width: 1100px) { .issue-row { grid-template-columns: 1fr; } .issues-hint { display: none; } }
 .button-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
 .issue-mark-note.is-elsewhere { background: var(--surface-2); border-color: var(--border); }
 .issue-actions .explore-link, .issue-mark-note .explore-link { padding-top: 0; margin-top: 0; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
@@ -1450,7 +1428,6 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .reason-go { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }
 .reason-go:hover { gap: 7px; text-decoration: none; }
 
-.issues-hint.is-showing { color: var(--accent-strong); font-weight: 600; }
 
 .photo-thumb { position: relative; }
 /* Always-on camera-issue dots (one per issue, chip colour) + their legend; chips naming a photo's issues. */
@@ -1460,11 +1437,31 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .slot-cell .issue-dots { flex-direction: column; right: auto; left: 50%; transform: translateX(-50%); padding: 1.5px 1px; }
 .thumb-dots { top: 5px; right: 5px; }
 .thumb-dots i { width: 7px; height: 7px; }
-.issue-dot-legend { margin-top: 6px; align-items: center; }
-.issue-dot-legend-title { font-weight: 600; color: var(--text-2); }
 .issue-dot-swatch { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .issue-dot-swatch.is-hollow { background: transparent; border: 2px solid; box-sizing: border-box; }
 .photo-issues { margin: 6px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12.5px; }
 .photo-issues-lead { font-weight: 600; color: var(--text-2); }
 .heat-count { margin-top: 5px; }
 .mark-swatch.is-unmarked { box-shadow: inset 0 0 0 1px var(--text-4); }
+
+/* Issue legend = pills under the heatmap / strip; hover or focus opens the details, click shows one issue. */
+.issue-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 8px; font-size: 12.5px; }
+.issue-legend-title { font-weight: 600; color: var(--text-2); }
+.issue-legend-title .muted { font-weight: 400; }
+.issue-pill-wrap { position: relative; display: inline-flex; }
+.issue-pill { cursor: pointer; font: inherit; font-size: 12px; font-weight: 600; padding: 2px 10px; }
+.issue-pill:hover, .issue-pill[aria-expanded="true"] { background: color-mix(in srgb, var(--rc) 18%, var(--card)); }
+.issue-pill.is-shown { box-shadow: 0 0 0 2px var(--rc); background: color-mix(in srgb, var(--rc) 18%, var(--card)); }
+.issue-pill.is-static { cursor: help; }
+.issue-pill:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.issue-pill-swatch { width: 12px; height: 12px; border-radius: 3px; }
+.issue-pop { position: fixed; z-index: 1000; padding: 10px 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 10px 28px rgb(15 23 42 / 0.18); display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; line-height: 1.45; color: var(--text); text-align: left; }
+.issue-pop p { margin: 0; }
+.issue-pop-title { font-weight: 700; font-size: 13px; }
+.issue-pop-measured { color: var(--text-3); font-size: 12px; }
+.issue-pop-measured span { font-weight: 600; }
+.issue-pop-where { color: var(--text-2); }
+.issue-pop-evidence { font-weight: 600; color: var(--text-2); }
+.issue-pop-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px !important; }
+.issue-pop-hint { color: var(--accent-strong); font-size: 12px; flex-basis: 100%; }
+.issue-pop .explore-link { padding-top: 0; margin-top: 0; font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }

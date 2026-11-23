@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { cameraIssues, hasWeekMarks, hourDots, weekDots, type CameraIssue } from '../../data/cameraIssues'
-import { CameraIssuesPanel, IssueDotLegend, IssueMarkLegend, IssueMarkNote, issueLabel } from '../../components/CameraIssues'
+import { IssueLegend, IssueMarkLegend, IssueMarkNote, issueLabel } from '../../components/CameraIssues'
 import { COUNT_CLASSES, COUNT_NEAR_M, useTrafficCounts, type CountClass } from '../../data/trafficCounts'
 import { trafficText } from '../../data/cameras'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -102,7 +102,6 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
   const mark: HeatMark | null = shownIssue && hasWeekMarks(shownIssue)
     ? { cells: shownIssue.cells, strong: shownIssue.strong, columns: shownIssue.columns, label: issueLabel(shownIssue) }
     : null
-  const otherLists = atlasHits.filter(({ queue }) => queue.id !== 'check_camera')
   const dots = useMemo(() => weekDots(issues), [issues])
   const issueQuery = (hour?: number) => {
     const query = new URLSearchParams()
@@ -112,15 +111,6 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
   }
   return (
     <div className="pane-scroll pane-stack">
-      <CameraIssuesPanel
-        issues={issues}
-        scope={{ kind: 'week' }}
-        shown={shown}
-        onShow={setShown}
-        markTarget="camera-heatmap"
-        actions={(issue) => issue.photo ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.photo.date)}?hour=${issue.photo.hour}&issue=${issue.code}`}>See a photo ({dayText(issue.photo.date)} {issue.photo.time ?? `${String(issue.photo.hour).padStart(2, '0')}:00`}) <ArrowRight size={14} aria-hidden="true" /></Link> : null}
-        foot={otherLists.length ? <p className="panel-foot">Also on {otherLists.map(({ queue }) => queueTitle(queue)).join(', ')} (not a camera fault).</p> : null}
-      />
       <Panel id="camera-heatmap" title="Usable photos by day and hour" sub="Each cell is one hour; a number shows usable/planned when only some slots were lost. Enter or click opens a day.">
         {quality.status === 'loading' ? <LoadingBlock height={240} label="Loading slot data…" /> : null}
         {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
@@ -129,7 +119,13 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
             {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={shownIssue.evidence} onClear={() => setShown(null)} /> : null}
             <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dots={dots} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
             <CategoryLegend />
-            <IssueDotLegend issues={issues} unit="hour" />
+            <IssueLegend
+              issues={issues}
+              scope={{ kind: 'week' }}
+              shown={shown}
+              onShow={setShown}
+              action={(issue) => issue.photo ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.photo.date)}?hour=${issue.photo.hour}&issue=${issue.code}`}>See a photo ({dayText(issue.photo.date)} {issue.photo.time ?? `${String(issue.photo.hour).padStart(2, '0')}:00`}) <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+            />
             {mark ? <IssueMarkLegend unit="hour" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
           </>
         ) : null}

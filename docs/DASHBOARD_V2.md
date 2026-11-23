@@ -117,13 +117,15 @@ way. In hour view a camera is "n of 6 slots" (all usable / some lost / none usab
 which would turn one lost slot into "under 85%". Camera rows, map dots and camera heat cells carry the hour
 to the day page, which outlines it. Queue links carry `&reason=` where the label names one reason. The example-photo level with human vs AI boxes is not in the data, so it is not shown.
 
-**Camera issues** (`components/CameraIssues.tsx`, `data/cameraIssues.ts`). A camera on the Atlas list "Check this
-camera" gets one folded "Issues to check" card on its camera page and on each of its day pages. Opened, each
-reason shows its evidence and marks where it lives: hours on the heatmap, 10-minute slots on the day strip
-(every issue is a small dot in its chip colour in the corner of the hour or slot, always on, with a legend; "Show" keeps the issue's cells in full colour and fades the rest, the week's longest frozen run is outlined in ink,
-night hours are underlined), with a note (own Hide) and a legend beside the marks. The shown issue is
-`?issue=<code>` in the URL, so heatmap clicks, "See a photo", previous/next day and the Atlas row's "Where it
-shows" link all carry it; on a day page it also opens the photo viewer on the first marked slot.
+**Camera issues** (`components/CameraIssues.tsx`, `data/cameraIssues.ts`). For a camera on the Atlas list "Check
+this camera", every hour (heatmap) and 10-minute slot (day strip) with an issue carries a small dot in the issue's
+chip colour, always on; on the strip the frozen issue is the frozen pattern itself. Under the heatmap / strip the
+legend is a row of issue pills: hover or focus one for its details (what was measured, where it shows, a photo
+link), click it to show that issue alone (its cells in full colour, the rest faded, the week's longest frozen
+run outlined in ink, night hours underlined) with a note (own Hide). The shown issue is `?issue=<code>` in the
+URL, so heatmap clicks, "See a photo", previous/next day and the Atlas row's "Where it shows" link carry it; a
+day page then opens the photo viewer on the first marked slot. The photo viewer and hourly photos name the
+issues of the photo shown.
 
 ## Chart per data job
 

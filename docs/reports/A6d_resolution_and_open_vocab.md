@@ -27,7 +27,7 @@ Implementation notes: OWLv2 pads the frame to a square, so boxes are scaled with
 
 ## Evaluation (identical to issue #6, no new knobs)
 
-Reference: Kao's 100 human frames, 50/50 TUNE/TEST split from `split_manifest`. Two readings:
+Reference: the 100 human frames (Kao; mean of both labellers on the 20 shared frames), 50/50 TUNE/TEST split from `split_manifest`. Two readings:
 
 1. **Uncalibrated** (`analysis.eval_detector`): one confidence threshold chosen on TUNE day frames with the existing objective; verdict on the 24 TEST day frames.
 2. **Calibrated** (`analysis.calibrate_detector`): variant (`plain` or `truck_as_car`), per-class threshold and per-class scale fitted on TUNE day frames only; verdict on the 24 TEST day frames.

@@ -57,7 +57,7 @@ Extra check (not in the plan, labelled as a sensitivity): the same split on dayt
 ## Caveats
 
 - Exploratory, plan fixed beforehand; small n for R2 (5 rainy frames) and R3 (about 33 cameras per tertile, 1-2 frames per camera).
-- One labeller (Kao); no second-rater check on these 100 frames.
+- Mostly one labeller (Kao): a second person counted only 20 of the 100 frames (motorcycle ICC 0.89 between the two), a coarse check.
 - Rain is the nearest gauge (median 848 m away), an hourly flag at 0.5 mm; it can misclassify a camera-hour in either direction.
 - Association only. Road class, view distance and lighting are tangled together (for example primary roads may also have farther views), so none of these splits isolates a cause.
 - Multiple comparisons without correction; no significance claims.

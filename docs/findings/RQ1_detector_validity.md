@@ -7,7 +7,7 @@
 
 **Short answer: not well enough to trust, especially for motorcycles.** No detector passed the accuracy
 rule we fixed *before* any label existed. The detector behind the current dashboard shows motorcycles as
-**12% of visible vehicles, while people counted 32%** on the same 100 frames (gap −20 pp, 95% CI −24 to
+**12% of visible vehicles, while people counted about 32%** (31.5%) on the same 100 frames (gap −20 pp, 95% CI −24 to
 −16). By count it finds about **1 in 4** of the motorcycles people counted (25%, CI 18–33%), and at night about
 **1 in 20** (5%, CI 0–12%). These are pilot numbers for this detector, these cameras and this week.
 
@@ -26,7 +26,7 @@ intervals to `data/gold/eval/rq1_bootstrap.json`).*
   boxes. Time of day: day 55, dusk 15, night 20, dawn 10.
 - **Two-person check** (20 shared frames, `labeling/eval_set/ai_validation.json` → `human_human_shared`):
   the two people agree well on motorcycles (ICC 0.89, weighted kappa 0.88) and cars (ICC 0.83), but count
-  exactly the same number on only 40% of frames (mean difference 1.25 motorcycles and 1.9 cars per frame).
+  exactly the same number on only 40% of frames (mean absolute difference 1.25 motorcycles and 1.9 cars per frame).
   Their motorcycle shares on these 20 frames differ by 4.5 pp (44% vs 39%), far less than the −20 pp gap
   between people and the AI. Drawn boxes agree less (box F1 0.57 at IoU 0.5, 4 frames).
 - **Labelling rules** (`labeling/GUIDE.md`): count only what is clearly visible and at least half shown.
@@ -45,7 +45,8 @@ On TEST daytime frames, **no detector passes for any vehicle class** (`selected 
 `data/gold/eval/model_eval.json`; full detail in `docs/reports/A6_eval_detector.md`).
 
 As a robustness check (after the fact, not the verdict), we looked at each detector at **its own best
-threshold for motorcycles alone** (all 55 daytime frames). None passes even then:
+threshold for motorcycles alone**, on all 55 daytime frames (not the 24 TEST frames and tuned thresholds of the
+verdict, so these numbers differ from the A6d tables). None passes even then:
 
 | Detector family | Best motorcycle result | Why it fails |
 |---|---|---|
@@ -92,8 +93,8 @@ all 600 frames, hoping to use it instead of more human labels. On the 100 human 
 weakly with the human counts: ICC 0.77 to 0.79 for car, motorcycle and bus, where 0.9 was required. Its
 motorcycle share is now within the 2 pp limit (−0.1 pp; it was −3.1 pp before the shared frames were
 complete), but the ICC rule alone rejects it, so its labels were not used (`labeling/eval_set/ai_validation.json`).
-For scale: two people reach ICC 0.89 for motorcycles on the 20 shared frames, so the 0.9 bar fixed in advance
-is about as high as human agreement here.
+For scale: two people reach ICC 0.89 for motorcycles on the 20 shared frames (a smaller, different sample, so
+not directly comparable), so the 0.9 bar fixed in advance is about as high as human agreement here.
 
 ## Result 4 (EXPLORATORY): a simple correction fixes the overall share, not the counts
 
@@ -127,7 +128,7 @@ snapshots either way.
 
 Plan fixed in issue #64 before running (`docs/reports/A9_context_validity.md`), daytime frames:
 - **Road type (a lead, not a finding):** on primary roads the AI finds 12% of the motorcycles people counted
-  (95% CI 5–20%), on secondary roads 42% (24–59%). The share gaps overlap (−26 vs −15 pp). Road type goes together
+  (95% CI 5–20%), on secondary roads 42% (24–59%). The share gaps overlap (−25 vs −15 pp). Road type goes together
   with view distance, traffic density and camera placement, and each group has only ~22–25 cameras.
 - **Rain:** only 5 rainy daytime frames, so we can't judge whether the AI misses more in rain.
 - **View distance** (median box size per camera): no consistent trend; the AI misses most motorcycles at every
@@ -136,7 +137,7 @@ Plan fixed in issue #64 before running (`docs/reports/A9_context_validity.md`), 
 ## What this means
 
 1. **On these 100 frames, the tested off-the-shelf detector finds about 1 in 4 of the motorcycles a person
-   counts** (share 12% vs 32%), and night is far worse (about 1 in 20). Counts from this setup would understate
+   counts** (share 12% vs about 32%), and night is far worse (about 1 in 20). Counts from this setup would understate
    motorcycles at these cameras; how far this holds for other cameras, seasons or detectors is not tested.
 2. The vehicle-mix results built on the detector (street types, rain effect, RQ2 to RQ4) are **detector
    output, not validated measurements**. For example, the within-camera rain effect (−2.2 pp) is much

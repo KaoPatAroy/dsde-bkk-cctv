@@ -10,7 +10,7 @@ There is no composite score: every item lists its reasons (`code`, `text`, `sour
 | Queue | User | Item enters if | Sort |
 |---|---|---|---|
 | 1 Check this camera | BMA camera operations | any of: `frozen` (A3b, longest frozen run >= 1 daytime hour); `clock_setting` (A3b, clock_status ok and abs offset > 120 s, file-name time is the reference); `night_visibility` (A3c, 10 lowest scores, screening score with weak validation); `camera_specific_loss` (A3d, 20% threshold, camera-specific lost slots >= 2% of the camera's slots) | reasons desc, camera id |
-| 2 Count here by hand | OTP / BMA traffic planners | usable share >= 90% (RQ0) and no OTP 2022 sensor within 150 m (null or > 150); reason `primary_road` if OSM primary/trunk (A9) | primary_road first, usable share desc, camera id; cap 20 |
+| 2 Count here by hand | OTP / BMA traffic planners | usable share >= 90% (RQ0) and no traffic count within 150 m: no OTP 2022 sensor and (since contract 0.9.0) no BMA 2026 intersection count (null or > 150); reason `primary_road` if OSM primary/trunk (A9) | primary_road first, usable share desc, camera id; cap 20 |
 | 3 Data gap / field audit | road-safety NGOs, researchers | the 10 districts with most MOT 2025-26 crash records more than 500 m from any of the 278 cameras (value = count; also district total); summary stat = share of records near study cameras outside 06:00-20:59 (A4c) | uncovered count desc, district |
 
 Queue 2 uses non-detector facts only; `survey_rank` (old survey list) is carried as NOT_VALIDATED context and never changes membership, order or reasons.
@@ -19,7 +19,7 @@ Crash records are counts, never risk.
 ## Counts per queue
 
 - Queue 1: 35 cameras
-- Queue 2: 20 cameras (76 qualified before the cap)
+- Queue 2: 20 cameras (66 qualified before the cap; 76 before the BMA 2026 counts were added)
 - Queue 3: 10 districts; 22.8% of crash records near study cameras (CI 17.9%-36.0%, 23 cameras) fall outside the planned 06:00-20:59 snapshot schedule.
 
 ## Queue 1 items

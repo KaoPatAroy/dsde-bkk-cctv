@@ -113,7 +113,7 @@ export function AtlasPage() {
       const reasons = pills(item).map((reason) => REASON_SHORT[reason.code] ?? reasonLabel(reason.code)).join(', ')
       if (item.kind === 'camera') {
         const camera = cameras?.byId.get(item.id)
-        if (camera) return [cameraPoint(camera, directions, { note: `On this list: ${reasons}`, clickHint: 'Click: show its reasons in the list' })]
+        if (camera) return [cameraPoint(camera, directions, { note: `On this list: ${reasons}`, action: 'Show its reasons' })]
         if (item.latitude == null || item.longitude == null) return []
         return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'neutral', label: `${itemTitle(item)} · ${item.name} · ${reasons}` }]
       }
@@ -121,7 +121,7 @@ export function AtlasPage() {
       // centre of its crash records so the district is still on the map.
       if (shapes?.get(item.name)) return []
       const centre = coverage.data?.markers.get(item.id) ?? null
-      return centre ? [districtPoint(item.id, item.name, centre, 'Crash records far from cameras', 'Click: show its reasons in the list')] : []
+      return centre ? [districtPoint(item.id, item.name, centre, 'Crash records far from cameras', 'Show its reasons')] : []
     })
   }, [visible, coverage.data, shapes, cameras, directions])
 
@@ -137,7 +137,7 @@ export function AtlasPage() {
           const d = Math.hypot((candidate.latitude - camera.latitude) * 111320, (candidate.longitude - camera.longitude) * 108000)
           return !best || d < best.d ? { camera: candidate, d } : best
         }, null)
-        if (match && match.d < 60) return cameraPoint(match.camera, directions, { idPrefix: 'cam:', group: 'study', clickHint: 'Click: open this camera in Trust' })
+        if (match && match.d < 60) return cameraPoint(match.camera, directions, { idPrefix: 'cam:', group: 'study', action: 'Open in Trust' })
       }
       registryN += 1
       return otherBmaCameraPoint(`bma:${registryN}`, camera.latitude, camera.longitude, 'bma')
@@ -168,7 +168,7 @@ export function AtlasPage() {
       if (!shape) return []
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
-      return [{ shape, kind, id: item.id, label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · click for its reasons` }]
+      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''}` }]
     })
   }, [shapes, queue, visible, selected, hovered])
 

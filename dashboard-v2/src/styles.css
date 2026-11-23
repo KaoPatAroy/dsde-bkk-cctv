@@ -1322,3 +1322,20 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .mc-note { margin-top: 4px; font-size: 12px; color: var(--text-2); }
 .mc-click { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); font-size: 11px; font-weight: 600; color: var(--accent-strong); }
 .mk-area { border-radius: 2px; background: color-mix(in srgb, var(--accent) 14%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+/* Picked place card (side panel and, when not expanded, floating on the map). */
+.place-card { display: flex; flex-direction: column; gap: 3px; margin: 0 12px 8px; padding: 10px 12px; border-radius: 10px; background: var(--accent-faint); border: 1px solid var(--accent-soft); }
+.place-card.is-floating { position: absolute; top: 120px; right: 10px; z-index: 5; width: min(280px, calc(100% - 20px)); margin: 0; background: var(--card); box-shadow: 0 4px 16px rgb(15 23 42 / 0.16); }
+.place-card-head { display: flex; align-items: center; justify-content: space-between; }
+.place-card-close { border: 0; background: none; color: var(--text-3); cursor: pointer; display: grid; place-items: center; padding: 2px; border-radius: 6px; }
+.place-card-close:hover { background: var(--surface-2); color: var(--text); }
+.place-card-title { font-size: 15px; }
+.place-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; align-items: center; }
+.place-card-action { padding: 4px 12px; font-size: 12px; }
+.map-side-chevron { margin-left: auto; color: var(--text-3); transition: transform 0.15s; flex-shrink: 0; }
+.map-side-row[aria-expanded="true"] .map-side-chevron { transform: rotate(90deg); }
+.map-side-inside { list-style: none; margin: 0 0 6px 18px; padding: 0 0 0 8px; border-left: 2px solid var(--accent-soft); }
+.map-side-row.is-nested { padding: 6px 8px; }
+.button-primary { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.button-primary:hover { background: var(--accent-strong); }
+.button-primary:focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }

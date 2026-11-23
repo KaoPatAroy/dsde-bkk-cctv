@@ -262,7 +262,7 @@ export function OverviewPage() {
 
   // Same camera dots as every other map (components/mapPoints).
   const directions = useCameraDirections()
-  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => cameraPoint(camera, directions, { clickHint: 'Click: open this camera in Trust' })), [cameras, directions])
+  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => cameraPoint(camera, directions, { action: 'Open in Trust' })), [cameras, directions])
 
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
   const allBand = data?.bands.find((band) => band.band === 'all') ?? null

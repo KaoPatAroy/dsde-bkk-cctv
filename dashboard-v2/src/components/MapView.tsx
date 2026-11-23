@@ -17,7 +17,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
-import { Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { ChevronRight, Maximize2, Minimize2, Search, X } from 'lucide-react'
 import { GoogleMapsLink } from './ui'
 import { MAP_KEY_LABELS } from './mapPoints'
 
@@ -52,6 +52,8 @@ export interface MapCard {
   arrow?: { on: boolean; text: string }
   /** What a click does (bottom of the card). */
   clickHint?: string
+  /** Label of the card's action button (e.g. "Open in Trust"); the button calls the page's onSelect. */
+  action?: string
 }
 
 function cardElement(card: MapCard): HTMLElement {
@@ -82,7 +84,7 @@ function cardElement(card: MapCard): HTMLElement {
     if (card.arrow) section.append(make('div', `mc-arrow${card.arrow.on ? '' : ' is-off'}`, card.arrow.text))
     root.append(section)
   }
-  if (card.clickHint) root.append(make('div', 'mc-click', card.clickHint))
+  root.append(make('div', 'mc-click', card.action ? `Click for details · then “${card.action}”` : 'Click for details'))
   return root
 }
 
@@ -157,6 +159,8 @@ interface MapViewProps {
   arrowNote?: string
   ariaLabel: string
   height?: number | string
+  /** Internal: zoom to a picked place (point: fly in; area: fit its outline). */
+  focusRequest?: { id: string; seq: number } | null
   /** Title of the side panel shown when the map is expanded (default: "On this map"). */
   panelTitle?: string
   /** Map key drawn inside the map (bottom-left), so it never squeezes the card header; also shown expanded. */
@@ -210,6 +214,30 @@ export interface MapArea {
   /** With an id the area is interactive: hover shows `label`, a click selects it (onHover / onSelect). */
   id?: string
   label?: string
+  /** Label of the action button when this area is picked (calls onSelect). */
+  action?: string
+}
+
+/** Is a point inside an area (outer rings; even-odd)? Used to list a district's cameras. */
+function insideArea(area: MapArea, latitude: number, longitude: number): boolean {
+  const geometry = area.shape.geometry
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+  return polygons.some((polygon) => {
+    const ring = polygon[0]
+    let inside = false
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
+      const [xi, yi] = ring[i]
+      const [xj, yj] = ring[j]
+      if ((yi > latitude) !== (yj > latitude) && longitude < ((xj - xi) * (latitude - yi)) / (yj - yi) + xi) inside = !inside
+    }
+    return inside
+  })
+}
+
+function areaCorners(area: MapArea): Array<[number, number]> {
+  const geometry = area.shape.geometry
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+  return polygons.flatMap((polygon) => polygon[0].map(([x, y]) => [x, y] as [number, number]))
 }
 
 function areaCentre(area: MapArea): { latitude: number; longitude: number } {
@@ -272,6 +300,13 @@ export function MapView(props: MapViewProps) {
   const [arrowChoice, setArrowChoice] = useState<{ base: boolean; on: boolean } | null>(null)
   const showArrows = arrowChoice && arrowChoice.base === arrowsDefault ? arrowChoice.on : arrowsDefault
   const setShowArrows = (on: boolean) => setArrowChoice({ base: arrowsDefault, on })
+  // One rule on every map: a click (dot, area or side-panel row) picks the place, zooms to it and shows its
+  // card; the page's action (open the camera, show its reasons) runs only from the card's button.
+  const [picked, setPicked] = useState<string | null>(null)
+  const [focusSeq, setFocusSeq] = useState(0)
+  const pick = (id: string | null) => { setPicked(id); if (id) setFocusSeq((n) => n + 1) }
+  // The page's own selection (a list row, a drill) replaces a map pick.
+  useEffect(() => { setPicked(null) }, [props.selectedId])
   // Layer chips: the page sets what each map shows by default (its purpose); the viewer's own clicks win.
   const [groupChoice, setGroupChoice] = useState<Record<string, boolean>>({})
   const hiddenGroups = useMemo(() => new Set((props.groups ?? []).filter((group) => !(groupChoice[group.id] ?? group.defaultOn ?? true)).map((group) => group.id)), [props.groups, groupChoice])
@@ -279,7 +314,9 @@ export function MapView(props: MapViewProps) {
   const visiblePoints = useMemo(() => (hiddenGroups.size ? props.points.filter((point) => !point.group || !hiddenGroups.has(point.group)) : props.points), [props.points, hiddenGroups])
   const visibleRings = useMemo(() => (hiddenGroups.size && props.rings ? props.rings.filter((ring) => !ring.group || !hiddenGroups.has(ring.group)) : props.rings), [props.rings, hiddenGroups])
   const visibleRecords = useMemo(() => (hiddenGroups.size && props.records ? props.records.filter((record) => !record.group || !hiddenGroups.has(record.group)) : props.records), [props.records, hiddenGroups])
-  const filtered = { ...props, points: visiblePoints, rings: visibleRings, records: visibleRecords }
+  const pickedArea = picked ? (props.areas ?? []).find((area) => area.id === picked) : undefined
+  const visibleAreas = pickedArea ? (props.areas ?? []).map((area) => (area.id === picked && area.kind !== 'hover' ? { ...area, kind: 'current' as const } : area)) : props.areas
+  const filtered = { ...props, points: visiblePoints, rings: visibleRings, records: visibleRecords, areas: visibleAreas }
   const hasArrows = props.points.some((point) => point.bearing != null)
   const shown = hasArrows && !showArrows ? { ...filtered, points: visiblePoints.map((point) => ({ ...point, bearing: undefined })) } : filtered
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
@@ -344,7 +381,8 @@ export function MapView(props: MapViewProps) {
     <>
     {placeholder != null ? <div className="map-placeholder" style={{ height: placeholder }} aria-hidden="true" /> : null}
     <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
-      {expanded ? <MapSidePanel {...shown} /> : null}
+      {expanded ? <MapSidePanel {...shown} picked={picked} onPick={pick} /> : null}
+      {!expanded && picked ? <PlaceCard place={placeById(picked, shown.points, props.areas)} onAction={props.onSelect} onClose={() => pick(null)} floating /> : null}
       {props.groups?.length ? (
         <div className="map-groups" role="group" aria-label="Show on the map">
           {props.groups.map((group) => {
@@ -363,7 +401,7 @@ export function MapView(props: MapViewProps) {
         {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
         <span>{expanded ? 'Close' : 'Expand'}</span>
       </button>
-      {mode === 'map' && style ? <MaplibreCanvas {...shown} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
@@ -424,8 +462,44 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   )
 }
 
+interface Place { id: string; latitude: number; longitude: number; tone: MapTone; card?: MapCard; label: string; action?: string }
+
+/** A point or an interactive area, as one "place" for the card. */
+function placeById(id: string, points: MapPoint[], areas: MapArea[] | undefined): Place | null {
+  const point = points.find((candidate) => candidate.id === id)
+  if (point) return { ...point, action: point.card?.action }
+  const area = (areas ?? []).find((candidate) => candidate.id === id)
+  if (area) return { id, ...areaCentre(area), tone: 'accent', label: area.label ?? id, action: area.action }
+  return null
+}
+
+/** The picked place: who it is, its status, and its actions (the page's action only runs from here). */
+function PlaceCard({ place, onAction, onClose, floating = false }: { place: Place | null; onAction?: (id: string) => void; onClose?: () => void; floating?: boolean }) {
+  if (!place) return null
+  const card = place.card
+  return (
+    <div className={`place-card${floating ? ' is-floating' : ''}`} role="region" aria-label="Selected place">
+      <div className="place-card-head">
+        <span className="map-side-kicker">Selected</span>
+        {onClose ? <button type="button" className="place-card-close" onClick={onClose} aria-label="Close"><X size={14} aria-hidden="true" /></button> : null}
+      </div>
+      <strong className="place-card-title">{card?.id ?? place.label.split(' · ')[0]}</strong>
+      {card?.name ? <span className="map-side-name">{card.name}</span> : null}
+      {card?.status ? <span className="map-side-status"><span className="map-side-dot" style={{ background: TONE_COLORS[card.status.tone] }} />{card.status.value}{card.status.detail ? <span className="muted"> · {card.status.detail}</span> : null}</span> : null}
+      {card?.scope ? <span className="muted map-side-small">{card.scope}</span> : null}
+      {card?.note ? <span className="map-side-small">{card.note}</span> : null}
+      {card?.traffic ? <span className="map-side-small">Traffic: {card.traffic}</span> : null}
+      {!card ? <span className="map-side-small">{place.label.split(' · ').slice(1).join(' · ')}</span> : null}
+      <div className="place-card-actions">
+        {place.action && onAction ? <button type="button" className="button-primary place-card-action" onClick={() => onAction(place.id)}>{place.action}</button> : null}
+        <GoogleMapsLink latitude={place.latitude} longitude={place.longitude} compact />
+      </div>
+    </div>
+  )
+}
+
 /** Side panel of the expanded map (Google-Maps style): the selected place, a search box and every place listed. */
-function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelect, onHover, panelTitle, groups }: MapViewProps) {
+function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelect, onHover, panelTitle, groups, picked, onPick }: MapViewProps & { picked: string | null; onPick: (id: string | null) => void }) {
   const [query, setQuery] = useState('')
   // Interactive areas (e.g. listed districts) are places too.
   const seen = new Set<string>()
@@ -438,7 +512,10 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   const inFocus = [...points].sort((a, b) => order(a) - order(b))
   const needle = query.trim().toLowerCase()
   const shown = needle ? inFocus.filter((point) => `${point.card?.id ?? ''} ${point.card?.name ?? ''} ${point.label}`.toLowerCase().includes(needle)) : inFocus
-  const selected = points.find((point) => point.id === selectedId) ?? null
+  const selectedId2 = picked ?? selectedId ?? null
+  const selected = selectedId2 ? placeById(selectedId2, mapPoints, areas) : null
+  const openArea = picked ? (areas ?? []).find((area) => area.id === picked) : undefined
+  const inside = openArea ? mapPoints.filter((point) => insideArea(openArea, point.latitude, point.longitude)) : []
   return (
     <aside className="map-side" aria-label="Places on this map">
       <div className="map-side-head">
@@ -450,35 +527,42 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
         <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find by number or name" aria-label="Find a place on this map" />
         {query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear"><X size={13} aria-hidden="true" /></button> : null}
       </label>
-      {selected ? (
-        <div className="map-side-selected">
-          <span className="map-side-kicker">Selected</span>
-          <strong>{selected.card?.id ?? selected.label.split(' · ')[0]}</strong>
-          {selected.card?.name ? <span className="map-side-name">{selected.card.name}</span> : null}
-          {selected.card?.status ? <span className="map-side-status"><span className="map-side-dot" style={{ background: TONE_COLORS[selected.card.status.tone] }} />{selected.card.status.value}{selected.card.status.detail ? <span className="muted"> · {selected.card.status.detail}</span> : null}</span> : null}
-          {selected.card?.scope ? <span className="muted map-side-small">{selected.card.scope}</span> : null}
-          {selected.card?.traffic ? <span className="map-side-small">{selected.card.traffic}</span> : null}
-          {!selected.card ? <span className="map-side-small">{selected.label.split(' · ').slice(1).join(' · ')}</span> : null}
-          <GoogleMapsLink latitude={selected.latitude} longitude={selected.longitude} compact />
-        </div>
-      ) : null}
+      {selected ? <PlaceCard place={selected} onAction={onSelect} onClose={picked ? () => onPick(null) : undefined} /> : null}
       <ul className="map-side-list">
         {shown.map((point, index) => (
           <li key={point.id}>
             {point.group && point.group !== shown[index - 1]?.group ? <span className="map-side-group">{point.group === '__areas' ? 'Districts on this list' : groups?.find((group) => group.id === point.group)?.label ?? point.group}</span> : null}
             <button
               type="button"
-              className={`map-side-row${point.id === selectedId ? ' is-selected' : ''}${point.id === hoveredId ? ' is-hovered' : ''}`}
+              className={`map-side-row${point.id === selectedId2 ? ' is-selected' : ''}${point.id === hoveredId ? ' is-hovered' : ''}`}
+              aria-expanded={point.group === '__areas' ? point.id === picked : undefined}
               onMouseEnter={() => onHover?.(point.id)}
               onMouseLeave={() => onHover?.(null)}
-              onClick={() => onSelect?.(point.id)}
+              onClick={() => onPick(point.id === picked && point.group === '__areas' ? null : point.id)}
             >
               <span className="map-side-dot" style={{ background: TONE_COLORS[point.tone] }} aria-hidden="true" />
               <span className="map-side-row-main">
                 <strong>{point.card?.id ?? point.label.split(' · ')[0]}</strong>
                 <span className="map-side-row-sub">{point.card ? [point.card.name, point.card.status?.value].filter(Boolean).join(' · ') : point.label.split(' · ').slice(1).join(' · ')}</span>
               </span>
+              {point.group === '__areas' ? <ChevronRight size={14} className="map-side-chevron" aria-hidden="true" /> : null}
             </button>
+            {point.group === '__areas' && point.id === picked ? (
+              <ul className="map-side-inside" aria-label={`Cameras inside ${point.label.split(' · ')[0]}`}>
+                {inside.length === 0 ? <li className="muted map-side-empty">No camera shown inside this district (turn on more layers above the map).</li> : null}
+                {inside.map((camera) => (
+                  <li key={camera.id}>
+                    <button type="button" className={`map-side-row is-nested${camera.id === hoveredId ? ' is-hovered' : ''}`} onMouseEnter={() => onHover?.(camera.id)} onMouseLeave={() => onHover?.(null)} onClick={() => onPick(camera.id)}>
+                      <span className="map-side-dot" style={{ background: TONE_COLORS[camera.tone] }} aria-hidden="true" />
+                      <span className="map-side-row-main">
+                        <strong>{camera.card?.id ?? camera.label.split(' · ')[0]}</strong>
+                        <span className="map-side-row-sub">{camera.card ? [camera.card.name, camera.card.status?.value].filter(Boolean).join(' · ') : camera.label}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </li>
         ))}
         {shown.length === 0 ? <li className="muted map-side-empty">Nothing matches “{query}”.</li> : null}
@@ -487,7 +571,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, focusRequest, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -798,9 +882,27 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, loaded])
 
+  // A picked place always gets framed: a camera is flown in close, an area is fitted to its outline.
   useEffect(() => {
     const map = mapRef.current
-    if (!map || !loaded || !selectedId) return
+    if (!map || !loaded || !focusRequest) return
+    const duration = reduce ? 0 : 700
+    const point = points.find((candidate) => candidate.id === focusRequest.id)
+    if (point) {
+      map.flyTo({ center: [point.longitude, point.latitude], zoom: Math.max(map.getZoom(), Math.min(15.5, maxSelectZoom != null && point.tone === 'accent' ? maxSelectZoom : 15.5)), duration, essential: true })
+      return
+    }
+    const area = (areas ?? []).find((candidate) => candidate.id === focusRequest.id)
+    if (!area) return
+    const bounds = new LngLatBounds()
+    areaCorners(area).forEach((corner) => bounds.extend(corner))
+    map.fitBounds(bounds, { padding: 60, maxZoom: 15, duration })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest?.seq, loaded])
+
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded || !selectedId || focusRequest) return
     const point = points.find((candidate) => candidate.id === selectedId)
     if (!point) return
     const inView = map.getBounds().contains([point.longitude, point.latitude])

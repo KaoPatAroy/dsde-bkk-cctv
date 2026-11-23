@@ -74,7 +74,7 @@ export function TrustSection() {
       statusDetail: hourView ? '' : undefined,
       scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : undefined,
       dimmed,
-      clickHint: 'Click: open this camera',
+      action: 'Open this camera',
     })
   }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data, directions])
 

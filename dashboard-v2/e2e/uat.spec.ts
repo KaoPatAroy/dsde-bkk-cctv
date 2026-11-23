@@ -129,6 +129,10 @@ test('Crash map: show only our 100 cameras, then open one in Trust from the map 
   await expect(page.locator('.map-side-group', { hasText: 'Other BMA cameras' })).toHaveCount(0)
   await page.locator('.map-side-search input').fill('CAM-915')
   await page.locator('.map-side-row', { hasText: 'CAM-915' }).click()
+  // A row click selects and zooms; it never leaves the page.
+  await expect(page).toHaveURL(/queue=data_gap/)
+  await expect(page.locator('.place-card')).toContainText('CAM-915')
+  await page.locator('.place-card').getByRole('button', { name: 'Open in Trust' }).click()
   await expect(page).toHaveURL(/#\/trust\/.+\/915/)
   await expect(page.locator('h1')).toContainText('CAM-915')
 })
@@ -197,4 +201,47 @@ test('Maps: turning layer chips on and off never moves the map', async ({ page }
   }
   await page.waitForTimeout(800)
   expect(await view(), 'map moved when a layer chip was toggled').toEqual(before)
+})
+
+
+test('Map side panel: a row zooms to the place; a district row lists the cameras inside it', async ({ page }) => {
+  await open(page, '/atlas?queue=data_gap')
+  await page.waitForFunction(() => {
+    const map = (document.querySelector('.map-canvas') as (HTMLElement & { __map?: ViewMap }) | null)?.__map
+    return Boolean(map && map.loaded() && !map.isMoving())
+  }, undefined, { timeout: 20_000 })
+  await page.locator('.map-expand').first().click()
+  await page.waitForTimeout(800)
+  const zoom = () => page.evaluate(() => (document.querySelector('.map-canvas') as HTMLElement & { __map: ViewMap }).__map.getZoom())
+  const before = await zoom()
+  // District row: fits its outline, opens its camera list, stays on the page.
+  const district = page.locator('.map-side-row[aria-expanded]').first()
+  await district.click()
+  await expect(district).toHaveAttribute('aria-expanded', 'true')
+  await page.waitForTimeout(1200)
+  expect(await zoom()).toBeGreaterThan(before)
+  await expect(page).toHaveURL(/queue=data_gap/)
+  await expect(page.locator('.map-side-inside')).toBeVisible()
+  // A camera row zooms in further and shows its card with the action button.
+  await page.locator('.map-side-search input').fill('CAM-395')
+  await page.locator('.map-side-row', { hasText: 'CAM-395' }).first().click()
+  await page.waitForTimeout(1200)
+  expect(await zoom()).toBeGreaterThanOrEqual(15)
+  await expect(page.locator('.place-card')).toContainText('CAM-395')
+  await expect(page.locator('.place-card').getByRole('button', { name: 'Open in Trust' })).toBeVisible()
+  await expect(page).toHaveURL(/queue=data_gap/)
+})
+
+test('Trust map: a dot click selects and zooms; only the card button opens the camera', async ({ page }) => {
+  await open(page, '/trust')
+  await page.waitForFunction(() => {
+    const map = (document.querySelector('.map-canvas') as (HTMLElement & { __map?: ViewMap }) | null)?.__map
+    return Boolean(map && map.loaded() && !map.isMoving())
+  }, undefined, { timeout: 20_000 })
+  await page.locator('.map-expand').first().click()
+  await page.locator('.map-side-search input').fill('CAM-32')
+  await page.locator('.map-side-row', { hasText: 'CAM-32' }).first().click()
+  await expect(page).toHaveURL(/#\/trust$|#\/trust\?/)
+  await page.locator('.place-card').getByRole('button', { name: 'Open this camera' }).click()
+  await expect(page).toHaveURL(/#\/trust\/.+\/32/)
 })

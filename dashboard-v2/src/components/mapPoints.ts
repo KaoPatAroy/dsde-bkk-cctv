@@ -26,8 +26,8 @@ export interface CameraPointOptions {
   dimmed?: boolean
   /** Extra line in the card, e.g. why the camera is on an Atlas list. */
   note?: string
-  /** What a click does, shown at the bottom of the card. */
-  clickHint?: string
+  /** Label of the card's action button (e.g. "Open in Trust"); a click on the dot only selects and zooms. */
+  action?: string
   /** Point id prefix when cameras share a map with other kinds of points. */
   idPrefix?: string
   group?: string
@@ -58,18 +58,18 @@ export function cameraPoint(camera: Camera, directions: Map<string, CameraDirect
           ? { on: true, text: 'Arrow: approx. traffic direction, not the lens view' }
           : { on: false, text: `No arrow: ${NO_ARROW_TEXT[direction.reason ?? 'not_on_osm']}` }
         : undefined,
-      clickHint: options.clickHint,
+      action: options.action,
     },
     label: `${cameraLabel(camera.cameraId)} · ${camera.nameTh} · ${statusValue}${options.scope ? ` · ${options.scope}` : ''}${level ? ` (${READINESS_LABELS[level]})` : ''}${options.note ? ` · ${options.note}` : ''}${traffic ? ` · Traffic: ${traffic}` : ''}`,
   }
 }
 
 /** A district marker (blue): the district's centre, never a camera. */
-export function districtPoint(id: string, name: string, centre: { latitude: number; longitude: number }, detail: string, clickHint?: string): MapPoint {
+export function districtPoint(id: string, name: string, centre: { latitude: number; longitude: number }, detail: string, action?: string): MapPoint {
   return {
     id, latitude: centre.latitude, longitude: centre.longitude, tone: 'accent',
     label: `${name} · ${detail} · district centre (not a camera)`,
-    card: { id: name, name: 'District (centre, not a camera)', status: { value: detail, tone: 'accent' }, clickHint },
+    card: { id: name, name: 'District (centre, not a camera)', status: { value: detail, tone: 'accent' }, action },
   }
 }
 

@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useZoomFromOrigin } from '../../lib/drillZoom'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
@@ -12,7 +12,10 @@ import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
 import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
-import { useCameraFacts } from './TrustCamera'
+import { useCameraFacts, useShownIssue } from './TrustCamera'
+import { cameraIssues, dayEvidence, hasDayMarks, issueSlot } from '../../data/cameraIssues'
+import { CameraIssuesPanel, IssueMarkLegend, IssueMarkNote, issueLabel, revealMarks } from '../../components/CameraIssues'
+import type { SlotMark } from '../../components/quality'
 import { SnapshotViewer } from '../../components/SnapshotViewer'
 import { useSnapshotDay, type SnapDay } from '../../data/snapshots'
 import { HOURS, SLOTS_PER_HOUR } from '../../data/quality'
@@ -82,6 +85,8 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
   const hourLabel = hour != null ? `${hourText(hour)}–${hourText((hourEnd ?? hour) + 1)}` : ''
   const dayAnswer = day ? `${day.counts.ok} of ${day.planned} planned slots usable (${usableText((day.counts.ok / day.planned) * 100)})` : ''
   const district = camera.district ?? 'District not available'
+  const [params] = useSearchParams()
+  const keep = params.get('issue') ? `?issue=${params.get('issue')}` : ''
   const runs = day ? lostSlotRuns(day.slots) : []
   const longest = runs.reduce<LostRun | null>((best, run) => (!best || run.n > best.n ? run : best), null)
   const lost = day ? lostStatusCounts(day.counts) : []
@@ -95,8 +100,8 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
         aside={(
           <div className="day-nav">
             <AiTag />
-            {previous ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, previous)}><ChevronLeft size={16} aria-hidden="true" />{dayText(previous)}</Link> : <span className="button-ghost is-disabled"><ChevronLeft size={16} aria-hidden="true" />First day</span>}
-            {next ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, next)}>{dayText(next)}<ChevronRight size={16} aria-hidden="true" /></Link> : <span className="button-ghost is-disabled">Last day<ChevronRight size={16} aria-hidden="true" /></span>}
+            {previous ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, previous) + keep}><ChevronLeft size={16} aria-hidden="true" />{dayText(previous)}</Link> : <span className="button-ghost is-disabled"><ChevronLeft size={16} aria-hidden="true" />First day</span>}
+            {next ? <Link className="button-ghost" to={trustPath(district, camera.cameraId, next) + keep}>{dayText(next)}<ChevronRight size={16} aria-hidden="true" /></Link> : <span className="button-ghost is-disabled">Last day<ChevronRight size={16} aria-hidden="true" /></span>}
           </div>
         )}
       />
@@ -121,8 +126,10 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
 export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
   const snap = useSnapshotDay(camera.cameraId, date)
-  const { clock } = useCameraFacts(camera)
+  const { clock, atlasHits } = useCameraFacts(camera)
   const { index, valid, day } = useDay(camera, date, quality)
+  const issues = useMemo(() => cameraIssues(camera.cameraId, atlasHits, quality.data ?? null), [camera.cameraId, atlasHits, quality.data])
+  const [shown, setShown] = useShownIssue(issues)
   // The picked slot belongs to this day and opened hour; another day or hour starts from its default.
   const pickKey = `${camera.cameraId}|${date}|${hour ?? ''}`
   const [picked, setPicked] = useState<{ key: string; index: number } | null>(null)
@@ -135,14 +142,44 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const runs = day ? lostSlotRuns(day.slots) : []
   const dayFrames = (frames.data?.get(camera.cameraId) ?? []).filter((frame) => frame.date === date)
   const snapDay = snap.status === 'ready' ? snap.data : null
-  const selected = day ? (picked?.key === pickKey ? picked.index : defaultSlot(day, snapDay, hour)) : null
+  const shownForSlot = issues.find((issue) => issue.code === shown) ?? null
+  const issueStart = shownForSlot && day ? issueSlot(shownForSlot, date, hour != null ? [hour, hourEnd ?? hour] : null) : null
+  const selected = day ? (picked?.key === pickKey ? picked.index : issueStart ?? defaultSlot(day, snapDay, hour)) : null
   const photosPanel = Boolean(snapDay) || snap.status === 'loading' || dayFrames.length > 0
+  const district = camera.district ?? 'District not available'
+  const shownIssue = issues.find((issue) => issue.code === shown) ?? null
+  const mark: SlotMark | null = shownIssue && hasDayMarks(shownIssue, date)
+    ? { cells: shownIssue.slots.get(date) ?? new Set(), strong: shownIssue.strongSlots.get(date) ?? new Set(), columns: shownIssue.columns, label: issueLabel(shownIssue) }
+    : null
+  const shownElsewhere = shownIssue && !mark ? shownIssue : null
   return (
     <div className="pane-scroll pane-stack">
+      <CameraIssuesPanel
+        issues={issues}
+        scope={{ kind: 'day', date, slotTs: (index) => day?.slots[index]?.ts }}
+        shown={mark ? shown : null}
+        onShow={setShown}
+        markTarget="day-strip"
+        actions={(issue) => {
+          const slot = issueSlot(issue, date)
+          if (slot != null && snapDay) return <button type="button" className="explore-link button-link" onClick={() => { onSelect(slot); setShown(issue.code); revealMarks('day-photos') }}>See its photo below <ArrowRight size={14} aria-hidden="true" /></button>
+          if (!hasDayMarks(issue, date) && issue.topDate && issue.topDate !== date) return <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.topDate)}?issue=${issue.code}`}>Open {dayText(issue.topDate)} <ArrowRight size={14} aria-hidden="true" /></Link>
+          return null
+        }}
+      />
       {day ? (
-        <Panel title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Outlined: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened; other hours are dimmed.` : snapDay ? 'One block per planned slot, 06:00–21:59. Click a block or use the arrow keys to see its photo below.' : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
-          <SlotStrip day={day} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
+        <Panel id="day-strip" title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'One block per planned slot, 06:00–21:59. Click a block or use the arrow keys to see its photo below.' : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
+          {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}
+          {shownElsewhere ? (
+            <div className="issue-mark-note is-elsewhere" role="status">
+              <span className="issue-mark-text">{issueLabel(shownElsewhere)}: {dayEvidence(shownElsewhere, date)}</span>
+              {shownElsewhere.topDate && shownElsewhere.topDate !== date ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, shownElsewhere.topDate)}?issue=${shownElsewhere.code}`}>Open {dayText(shownElsewhere.topDate)} <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+              <button type="button" className="button-ghost issue-mark-clear" onClick={() => setShown(null)}>Hide</button>
+            </div>
+          ) : null}
+          <SlotStrip day={day} mark={mark} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
           <CategoryLegend />
+          {mark ? <IssueMarkLegend unit="slot" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
         </Panel>
       ) : null}
       <div className="grid12">
@@ -160,13 +197,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           )}
         </Panel>
         {snapDay && day ? (
-          <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
+          <Panel id="day-photos" className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
             <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} />
           </Panel>
         ) : snap.status === 'loading' ? (
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>
         ) : dayFrames.length > 0 ? (
-          <Panel className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
+          <Panel id="day-photos" className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
             <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} />
           </Panel>
         ) : null}

@@ -414,20 +414,6 @@ export function MapView(props: MapViewProps) {
     <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role={expanded ? 'dialog' : 'region'} aria-modal={expanded || undefined} aria-label={expanded ? `${props.ariaLabel} (full screen, Esc closes)` : props.ariaLabel}>
       {expanded ? <MapSidePanel {...shown} picked={picked} onPick={pick} /> : null}
       {!expanded && picked ? <PlaceCard place={placeById(picked, shown.points, props.areas)} onAction={props.onSelect} onClose={() => pick(null)} floating /> : null}
-      {props.groups?.length ? (
-        <div className="map-groups" role="group" aria-label="Show on the map">
-          {props.groups.map((group) => {
-            const n = props.points.filter((point) => point.group === group.id).length || (props.records ?? []).filter((record) => record.group === group.id).length
-            const on = !hiddenGroups.has(group.id)
-            return (
-              <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
-                <span className="map-group-dot" style={{ background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
-                {group.label} <span className="num">{n}</span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
       <button type="button" className="map-expand" onClick={toggleExpand} aria-pressed={expanded} title={expanded ? 'Back to the page (Esc)' : 'Show the map full screen'}>
         {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
         <span>{expanded ? 'Close (Esc)' : 'Expand'}</span>
@@ -439,19 +425,35 @@ export function MapView(props: MapViewProps) {
           <FallbackDots {...shown} note={styleReady || ready ? '' : 'Loading map…'} />
         </div>
       ) : null}
-      {hasArrows ? (
-        <button
-          type="button"
-          className="map-arrow-toggle"
-          aria-pressed={showArrows}
-          onClick={() => setShowArrows(!showArrows)}
-          title="Arrow = approximate traffic direction: the camera's own text (From X towards Y) with X and Y found on OpenStreetMap. Not where the lens points. No arrow = no direction text, or the places were not found."
-        >
-          <span className="map-arrow-glyph" aria-hidden="true">➤</span>
-          Traffic direction (approx.) {showArrows ? 'on' : 'off'}
-        </button>
+      {props.groups?.length || hasArrows ? (
+        <div className="map-toolbar">
+          <div className="map-groups" role="group" aria-label="Show on the map">
+            {(props.groups ?? []).map((group) => {
+              const n = props.points.filter((point) => point.group === group.id).length || (props.records ?? []).filter((record) => record.group === group.id).length
+              const on = !hiddenGroups.has(group.id)
+              return (
+                <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
+                  <span className="map-group-dot" style={{ background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
+                  {group.label} <span className="num">{n}</span>
+                </button>
+              )
+            })}
+            {hasArrows ? (
+              <button
+                type="button"
+                className="map-arrow-toggle"
+                aria-pressed={showArrows}
+                onClick={() => setShowArrows(!showArrows)}
+                title="Arrow = approximate traffic direction: the camera's own text (From X towards Y) with X and Y found on OpenStreetMap. Not where the lens points. No arrow = no direction text, or the places were not found."
+              >
+                <span className="map-arrow-glyph" aria-hidden="true">➤</span>
+                Traffic direction (approx.) {showArrows ? 'on' : 'off'}
+              </button>
+            ) : null}
+          </div>
+          {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
+        </div>
       ) : null}
-      {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
       <MapKey points={shown.points} selectedId={props.selectedId} records={shown.records} rings={shown.rings} areas={props.areas} arrows={hasArrows && showArrows} labels={props.keyLabels} groups={props.groups} extra={props.legend} />
     </div>
     </>

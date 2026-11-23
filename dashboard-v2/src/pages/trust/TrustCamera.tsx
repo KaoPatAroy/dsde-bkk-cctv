@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { cameraIssues } from '../../data/cameraIssues'
+import { cameraIssues, hasWeekMarks, type CameraIssue } from '../../data/cameraIssues'
+import { CameraIssuesPanel, IssueMarkLegend, IssueMarkNote, issueLabel } from '../../components/CameraIssues'
 import { COUNT_CLASSES, COUNT_NEAR_M, useTrafficCounts, type CountClass } from '../../data/trafficCounts'
 import { trafficText } from '../../data/cameras'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useAtlas } from '../../data/atlas'
@@ -13,13 +14,13 @@ import { categoryOf, type QualityIndex } from '../../data/quality'
 import { lostMetaText, lostStatusCounts } from '../../data/derived'
 import { dayText, intText, usableText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
-import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel, SOURCE_LABELS } from '../../lib/wording'
+import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel } from '../../lib/wording'
 import { atlasPath, cameraLabel, trustPath } from '../../routes'
 import { CategoryLegend, HeatStrip, type HeatMark } from '../../components/quality'
 import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
-import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable, ReasonChip } from '../../components/ui'
+import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable } from '../../components/ui'
 
 export function useCameraFacts(camera: Camera) {
   const findings = useFindings()
@@ -31,6 +32,20 @@ export function useCameraFacts(camera: Camera) {
   })
   const clock = Boolean(health?.reasons.some((reason) => /clock/i.test(reason)) || atlasHits.some(({ item }) => item.reasons.some((reason) => reason.code === 'clock_setting')))
   return { health, atlasHits, clock }
+}
+
+/** The issue shown on the heatmap / strip, kept in ?issue= (replace, so Back is not filled with toggles). */
+export function useShownIssue(issues: CameraIssue[]): [string | null, (code: string | null) => void] {
+  const [params, setParams] = useSearchParams()
+  const code = params.get('issue')
+  const shown = code && issues.some((issue) => issue.code === code) ? code : null
+  const setShown = (next: string | null) => setParams((current) => {
+    const copy = new URLSearchParams(current)
+    if (next) copy.set('issue', next)
+    else copy.delete('issue')
+    return copy
+  }, { replace: true })
+  return [shown, setShown]
 }
 
 export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality: Resource<QualityIndex> }) {
@@ -81,46 +96,39 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
   const district = camera.district ?? 'District not available'
   const { health, clock, atlasHits } = useCameraFacts(camera)
   const issues = useMemo(() => cameraIssues(camera.cameraId, atlasHits, quality.data ?? null), [camera.cameraId, atlasHits, quality.data])
-  const [shown, setShown] = useState<string | null>(null)
+  // The shown issue lives in the URL (?issue=), so it survives opening a day and coming back.
+  const [shown, setShown] = useShownIssue(issues)
   const shownIssue = issues.find((issue) => issue.code === shown) ?? null
-  const mark: HeatMark | null = shownIssue && (shownIssue.cells.size || shownIssue.columns.length)
-    ? { cells: shownIssue.cells, strong: shownIssue.strong, columns: shownIssue.columns, label: `${REASON_LABELS[shownIssue.code] ?? shownIssue.code}: ${shownIssue.evidence}` }
+  const mark: HeatMark | null = shownIssue && hasWeekMarks(shownIssue)
+    ? { cells: shownIssue.cells, strong: shownIssue.strong, columns: shownIssue.columns, label: issueLabel(shownIssue) }
     : null
   const otherLists = atlasHits.filter(({ queue }) => queue.id !== 'check_camera')
+  const issueQuery = (hour?: number) => {
+    const query = new URLSearchParams()
+    if (hour != null) query.set('hour', String(hour))
+    if (shownIssue) query.set('issue', shownIssue.code)
+    return query.size ? `?${query}` : ''
+  }
   return (
     <div className="pane-scroll pane-stack">
-      {issues.length ? (
-        <Panel title={`Issues to check (${issues.length})`} sub="From the Atlas list “Check this camera”: what was measured, where it shows in the heatmap below, and a photo of it.">
-          <ul className="issue-list">
-            {issues.map((issue) => (
-              <li key={issue.code} className={`issue-row${shown === issue.code ? ' is-shown' : ''}`}>
-                <ReasonChip code={issue.code} label={REASON_LABELS[issue.code] ?? issue.code} />
-                <div className="issue-body">
-                  <p className="issue-text">{issue.text}</p>
-                  {issue.evidence ? <p className="issue-evidence">{issue.evidence}</p> : null}
-                  <div className="issue-actions">
-                    {issue.cells.size || issue.columns.length ? (
-                      <button type="button" className="button-ghost issue-show" aria-pressed={shown === issue.code} onClick={() => setShown(shown === issue.code ? null : issue.code)}>
-                        {shown === issue.code ? 'Hide in heatmap' : 'Show in heatmap'}
-                      </button>
-                    ) : null}
-                    {issue.photo ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.photo.date)}?hour=${issue.photo.hour}`}>See a photo ({issue.photo.date.slice(8)} Aug {String(issue.photo.hour).padStart(2, '0')}:00) <ArrowRight size={14} aria-hidden="true" /></Link> : null}
-                    <span className="reason-source">Source: {SOURCE_LABELS[issue.source] ?? issue.source}</span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          {otherLists.length ? <p className="panel-foot">Also on {otherLists.map(({ queue }) => queueTitle(queue)).join(', ')} (not a camera fault).</p> : null}
-        </Panel>
-      ) : null}
-      <Panel title="Usable photos by day and hour" sub="Each cell is one hour; a number shows usable/planned when only some slots were lost. Enter or click opens a day.">
+      <CameraIssuesPanel
+        issues={issues}
+        scope={{ kind: 'week' }}
+        shown={shown}
+        onShow={setShown}
+        markTarget="camera-heatmap"
+        actions={(issue) => issue.photo ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.photo.date)}?hour=${issue.photo.hour}&issue=${issue.code}`}>See a photo ({dayText(issue.photo.date)} {issue.photo.time ?? `${String(issue.photo.hour).padStart(2, '0')}:00`}) <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+        foot={otherLists.length ? <p className="panel-foot">Also on {otherLists.map(({ queue }) => queueTitle(queue)).join(', ')} (not a camera fault).</p> : null}
+      />
+      <Panel id="camera-heatmap" title="Usable photos by day and hour" sub="Each cell is one hour; a number shows usable/planned when only some slots were lost. Enter or click opens a day.">
         {quality.status === 'loading' ? <LoadingBlock height={240} label="Loading slot data…" /> : null}
         {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
         {quality.data ? (
           <>
-            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + (hour != null ? `?hour=${hour}` : '')} />
+            {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={shownIssue.evidence} onClear={() => setShown(null)} /> : null}
+            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
             <CategoryLegend />
+            {mark ? <IssueMarkLegend unit="hour" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
           </>
         ) : null}
         {health?.reasons.length || clock ? (

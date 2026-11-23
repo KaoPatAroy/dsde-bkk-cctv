@@ -117,6 +117,14 @@ way. In hour view a camera is "n of 6 slots" (all usable / some lost / none usab
 which would turn one lost slot into "under 85%". Camera rows, map dots and camera heat cells carry the hour
 to the day page, which outlines it. Queue links carry `&reason=` where the label names one reason. The example-photo level with human vs AI boxes is not in the data, so it is not shown.
 
+**Camera issues** (`components/CameraIssues.tsx`, `data/cameraIssues.ts`). A camera on the Atlas list "Check this
+camera" gets one folded "Issues to check" card on its camera page and on each of its day pages. Opened, each
+reason shows its evidence and marks where it lives: hours on the heatmap, 10-minute slots on the day strip
+(issue cells keep full colour with a dark bar, the rest fade, the week's longest frozen run is outlined in ink,
+night hours are underlined), with a note (own Hide) and a legend beside the marks. The shown issue is
+`?issue=<code>` in the URL, so heatmap clicks, "See a photo", previous/next day and the Atlas row's "Where it
+shows" link all carry it; on a day page it also opens the photo viewer on the first marked slot.
+
 ## Chart per data job
 
 | Level | Chart | Why |

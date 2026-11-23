@@ -571,7 +571,8 @@ a.kpi-open:hover { text-decoration: none; }
 .mini-band:hover { background: var(--accent-faint); text-decoration: none; }
 .mini-band-value { white-space: nowrap; text-align: right; font-size: var(--fs-xs); color: var(--text-2); }
 .lost-legend { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-xs); }
-.lost-legend li { display: grid; grid-template-columns: 14px 1fr auto; gap: 8px; align-items: center; }
+.lost-legend li { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 3.4em; gap: 8px; align-items: center; }
+.lost-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lost-legend .num { text-align: right; }
 .flow-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .flow-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-xs); color: var(--text); background: var(--card); }
@@ -779,7 +780,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .city-heat-cell.is-active { box-shadow: 0 0 0 2px var(--text); position: relative; z-index: 1; }
 .tbl-compact tbody td, .tbl-compact tbody th { height: 40px; }
 .lost-table { margin-top: 10px; }
-.lost-table th { display: flex; align-items: center; gap: 6px; }
+.lost-table tbody th { display: flex; align-items: center; gap: 6px; }
 .mini-band.track-row { padding: 3px 4px; }
 .mini-band-label { color: var(--text); font-size: var(--fs-sm); }
 
@@ -830,7 +831,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .loss-pill .cat-swatch { width: 12px; height: 12px; border-radius: 999px; }
 
 /* Traffic-direction arrow toggle, top-left over the map. */
-.map-arrow-toggle { position: absolute; top: 8px; left: 8px; z-index: 3; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-size: 12px; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.map-arrow-toggle { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text-2); font-size: 12px; cursor: pointer; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
 .map-arrow-toggle[aria-pressed="true"] { color: var(--accent-strong); border-color: var(--accent); }
 .map-arrow-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .map-arrow-glyph { display: inline-block; transform: rotate(-45deg); font-size: 11px; }
@@ -1054,7 +1055,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 @keyframes pipe-pop { 0% { transform: scale(0.96); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
 
 /* Pipeline: which dashboard view uses which outside source. */
-.pipe-uses-line { font-size: 11px; line-height: 1.3; color: var(--text-3); margin-top: 2px; }
+.pipe-uses-line { font-size: 11px; line-height: 1.3; color: var(--text-3); margin-top: 2px; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pipe-uses { fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 5 4; opacity: 0.85; }
 .pipe-arrow-lit { fill: var(--accent); }
 .pipe-swatch-uses { display: inline-block; width: 22px; height: 0; border-top: 2px dashed var(--accent); flex-shrink: 0; }
@@ -1067,7 +1068,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .pipe-edge.is-dim { opacity: 0.18; }
 
 /* Map: why the open camera has no arrow (under the toggle). Hover card arrow line in one quiet colour. */
-.map-arrow-note { position: absolute; top: 40px; left: 8px; z-index: 3; margin: 0; max-width: min(320px, calc(100% - 64px)); padding: 3px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+.map-arrow-note { margin: 0; max-width: 320px; align-self: flex-start; padding: 3px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
 .mc-arrow, .mc-arrow.is-off { color: var(--text-3); }
 
 /* Camera -> day: a copy of the clicked heatmap row grows into the day's 10-minute strip (lib/drillZoom.ts). */
@@ -1221,7 +1222,7 @@ body.has-map-expanded { overflow: hidden; }
 .map-side-row-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .map-side-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--border); }
 .map-side-empty { padding: 12px; font-size: 13px; }
-.map-frame.is-expanded .map-arrow-toggle, .map-frame.is-expanded .map-arrow-note { left: calc(min(340px, 40%) + 24px); }
+
 
 /* Atlas: the selected row opens in place (details under it); no detail card beside the map, so the map is larger. */
 .atlas-row[aria-expanded="true"] .atlas-chevron { transform: rotate(90deg); }
@@ -1298,12 +1299,14 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .map-key-bma { background: var(--text-4); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in srgb, var(--ok) 45%, transparent); }
 
 /* Map layer chips (e.g. our 100 cameras / other BMA cameras): top-left, on the map and when expanded. */
-.map-groups { position: absolute; top: 10px; left: 10px; z-index: 4; display: flex; flex-wrap: wrap; gap: 6px; max-width: calc(100% - 120px); }
+.map-toolbar { position: absolute; top: 8px; left: 8px; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: calc(100% - 120px); pointer-events: none; }
+.map-toolbar > * { pointer-events: auto; }
+.map-groups { display: flex; flex-wrap: wrap; gap: 6px; }
 .map-group-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .map-group-chip[aria-pressed="false"] { color: var(--text-3); background: var(--surface-2); box-shadow: none; }
 .map-group-chip .num { color: var(--text-3); font-weight: 500; }
 .map-group-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
-.map-frame.is-expanded .map-groups { left: calc(min(340px, 40%) + 24px); }
+.map-frame.is-expanded .map-toolbar { left: calc(min(340px, 40%) + 24px); max-width: calc(100% - min(340px, 40%) - 140px); }
 .map-side-group { display: block; padding: 10px 10px 4px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 
 /* One map key for every map (bottom-left inside the map; folds with "Key"). */
@@ -1396,19 +1399,56 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 /* The live map's own box (moved between pages, so it fills whichever map frame holds it). */
 .map-shell { position: absolute; inset: 0; }
 
-/* Camera issues: evidence card + where the issue lives in the heatmap. */
-.issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.issue-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
+/* Camera issues: one folded card (camera + day page) + where the issue lives in the heatmap / strip.
+   Marks: issue cells keep full colour with a dark bar, the rest fade; the longest run gets a dark outline
+   (ink, not red: red reads as a slot fault; not accent: accent is the hover/selected ring). */
+.issues-fold { padding: 0; flex: 0 0 auto; }
+.issues-summary { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px; border: 0; background: none; cursor: pointer; text-align: left; font: inherit; color: var(--text); border-radius: var(--radius); flex-wrap: wrap; }
+.issues-summary:hover { background: var(--surface-2); }
+.issues-summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.issues-chevron { color: var(--text-3); transition: transform 0.15s; flex-shrink: 0; }
+.issues-fold.is-open .issues-chevron { transform: rotate(90deg); }
+.issues-title { font-weight: 650; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.issues-count { font-size: 11px; padding: 0 7px; border-radius: 999px; background: var(--warn-soft, var(--neutral-soft)); color: var(--text-2); }
+.issues-chips { display: inline-flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.issues-hint { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.issues-body { padding: 0 14px 12px 39px; display: flex; flex-direction: column; gap: 8px; }
+.issues-sub { margin: 0; font-size: 12.5px; }
+.issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.issue-row { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; align-items: start; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
 .issue-row.is-shown { border-color: var(--accent); background: var(--accent-faint); }
-.issue-row .reason-chip { justify-self: start; }
+.issue-row .reason-chip { justify-self: start; white-space: nowrap; }
 .issue-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .issue-text { margin: 0; font-size: 13px; line-height: 1.45; }
+.issue-text .info-tip { vertical-align: middle; }
 .issue-evidence { margin: 0; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
 .issue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 2px; }
 .issue-show[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
-.heat-mark-note { margin: 0 0 6px; padding: 5px 10px; border-radius: 8px; background: var(--accent-faint); border: 1px solid var(--accent-soft); font-size: 12.5px; color: var(--text); }
-.heat-strip.has-mark .heat-cell.is-unmarked { opacity: 0.25; }
-.heat-strip.has-mark .heat-cell.is-marked { box-shadow: inset 0 0 0 2px var(--accent); }
-.heat-strip.has-mark .heat-cell.is-marked-strong { box-shadow: 0 0 0 2px var(--bad), inset 0 0 0 2px var(--card); position: relative; z-index: 1; }
-.heat-hour.is-marked-col { color: var(--accent-strong); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-@media (max-width: 1100px) { .issue-row { grid-template-columns: 1fr; } }
+.issue-mark-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; padding: 6px 8px 6px 10px; border-radius: 8px; background: var(--accent-faint); border: 1px solid var(--accent-soft); font-size: 12.5px; color: var(--text); }
+.issue-mark-text { flex: 1 1 240px; min-width: 0; }
+.issue-mark-clear { padding: 3px 9px; font-size: 12px; }
+.has-mark .is-unmarked { filter: opacity(0.25); }
+.has-mark .is-marked { position: relative; }
+.has-mark .is-marked::after, .mark-swatch.is-marked::after { content: ''; position: absolute; left: 2px; right: 2px; bottom: 2px; height: 4px; border-radius: 2px; background: var(--text); box-shadow: 0 0 0 1.5px var(--card); pointer-events: none; }
+.has-mark .is-marked-strong, .mark-swatch.is-marked-strong { outline: 2px solid var(--text); outline-offset: 1px; z-index: 1; }
+.heat-hour.is-marked-col, .slot-hour-label.is-marked-col, .mark-col { color: var(--text); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.issue-mark-legend { margin-top: 6px; }
+.mark-swatch { position: relative; display: inline-block; width: 18px; height: 13px; border-radius: 3px; background: var(--cat-ok); margin-right: 6px; vertical-align: -2px; }
+.mark-swatch.is-unmarked { filter: opacity(0.25); }
+.mark-col { display: inline-block; margin-right: 6px; font-size: 11px; font-variant-numeric: tabular-nums; }
+@media (max-width: 1100px) { .issue-row { grid-template-columns: 1fr; } .issues-hint { display: none; } }
+.button-link { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; }
+.issue-mark-note.is-elsewhere { background: var(--surface-2); border-color: var(--border); }
+.issue-actions .explore-link, .issue-mark-note .explore-link { padding-top: 0; margin-top: 0; font-size: 13px; font-weight: 600; color: var(--accent-strong); }
+
+/* Pipeline drawer: long values drop under their label instead of breaking mid-word; views say what built them. */
+.pipe-numbers div { flex-wrap: wrap; row-gap: 0; }
+.pipe-numbers dd { margin-left: auto; overflow-wrap: normal; word-break: normal; }
+.pipe-trace { margin: 10px 0 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.pipe-trace div { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 8px; }
+.pipe-trace dt { color: var(--text-3); }
+.pipe-trace dd { margin: 0; color: var(--text); }
+.reason-go { grid-column: 2; justify-self: start; display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }
+.reason-go:hover { gap: 7px; text-decoration: none; }
+
+.issues-hint.is-showing { color: var(--accent-strong); font-weight: 600; }

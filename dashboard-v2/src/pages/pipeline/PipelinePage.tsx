@@ -496,6 +496,12 @@ export function PipelinePage() {
                 {numbers.get(selected.id)!.numbers.map(([label, value]) => <div key={label}><dt>{label}</dt><dd className="num">{value}</dd></div>)}
               </dl>
             ) : null}
+            {selected.lane === 'output' ? (
+              <dl className="pipe-trace">
+                <div><dt>Built by</dt><dd>Export{builtBy(selected.id).length ? `, with ${builtBy(selected.id).map((step) => step.title).join(', ')}` : ''}</dd></div>
+                <div><dt>Data from</dt><dd>CCTV snapshots{viewSources(selected.id).length ? `, plus outside sources: ${viewSources(selected.id).map((source) => source.title).join(', ')}` : ''}</dd></div>
+              </dl>
+            ) : null}
             {selected.inputs.length ? <p className="pipe-files"><strong>In:</strong> {selected.inputs.join(', ')}</p> : null}
             {selected.outputs.length ? <p className="pipe-files"><strong>Out:</strong> {selected.outputs.join(', ')}</p> : null}
             {selected.sourceUrl ? (

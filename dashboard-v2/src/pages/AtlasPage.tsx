@@ -10,6 +10,7 @@ import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
+import { CAMERA_ISSUE_CODES, PLAIN_REASON } from '../data/cameraIssues'
 import { MapView, type MapArea, type MapPoint, type MapRecord } from '../components/MapView'
 import { cameraPoint, districtPoint, otherBmaCameraPoint, OPEN_CAMERA } from '../components/mapPoints'
 import { useCameraDirections } from '../data/directions'
@@ -145,7 +146,7 @@ export function AtlasPage() {
           const d = Math.hypot((candidate.latitude - camera.latitude) * 111320, (candidate.longitude - camera.longitude) * 108000)
           return !best || d < best.d ? { camera: candidate, d } : best
         }, null)
-        if (match && match.d < 60) return cameraPoint(match.camera, directions, { idPrefix: 'cam:', group: 'study', action: OPEN_CAMERA })
+        if (match && match.d < 60) return cameraPoint(match.camera, directions, { idPrefix: 'cam:', group: 'study', action: OPEN_CAMERA, note: 'One of our 100 cameras: crash records inside its 500 m circle count as near a camera.' })
       }
       registryN += 1
       return otherBmaCameraPoint(`bma:${registryN}`, camera.latitude, camera.longitude, 'bma')
@@ -401,8 +402,9 @@ export function AtlasPage() {
                         {item.reasons.map((reason) => (
                           <li key={reason.code}>
                             {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
-                            <span className="reason-text">{reason.text}</span>
+                            <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}</span>
                             <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
+                            {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows <ArrowRight size={13} aria-hidden="true" /></Link> : null}
                           </li>
                         ))}
                       </ul>

@@ -93,7 +93,7 @@ function StreetTypesView() {
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${types.data.length} groups of ${total} cameras. Each bar: the AI's share of each vehicle type at that group's cameras. The groups overlap a lot, so the names are rough labels, relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${total} cameras in ${types.data.length} groups. Each bar: the AI's share of each vehicle type at that group's cameras. The groups overlap a lot, so the names are rough labels, relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
       <ShareLegend />
       <div className="type-list">
         {types.data.map((row) => (
@@ -108,7 +108,6 @@ function StreetTypesView() {
                 <li key={segment.key}><span className={`legend-dot ${segment.className}`} aria-hidden="true" />{segment.label} <span className="num">{fractionToPercent(segment.value) ?? <NotAvailable />}</span></li>
               ))}
             </ul>
-            <p className="type-desc">{row.description}</p>
           </div>
         ))}
       </div>
@@ -118,6 +117,7 @@ function StreetTypesView() {
       {meta?.analysisNotes.streetTypes ? (
         <Details summary="How the groups were made (for data people)">
           <p className="table-notes">{meta.analysisNotes.streetTypes}</p>
+          <ul className="table-notes">{types.data.map((row) => <li key={row.streetType}>{row.description}</li>)}</ul>
           {/silhouette|k-means|ward/i.test(meta.analysisNotes.streetTypes + types.data.map((row) => row.description).join(' ')) ? (
             <dl className="table-notes table-defs plain-terms">
               <div><dt>Silhouette</dt><dd>{GLOSSARY.silhouette}.</dd></div>

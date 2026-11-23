@@ -1,23 +1,30 @@
-// Where a camera's Atlas issues live in its own data: which hour cells of the heatmap show the issue, the
-// strongest evidence (e.g. the longest frozen run), and one day/hour where a photo shows it.
+// Where a camera's Atlas issues live in its own data: which hours (camera heatmap) and which 10-minute slots
+// (day strip) show the issue, the strongest evidence (e.g. the longest frozen run), and where to see a photo.
 import type { AtlasItem, AtlasQueue } from './atlas'
 import { categoryOf, HOURS, SLOTS_PER_HOUR, type QualityIndex } from './quality'
 import { sharedOutage } from './derived'
 
 export interface CameraIssue {
   code: string
-  /** Atlas wording of the reason and its analysis code. */
+  /** Atlas wording of the reason, word for word. */
   text: string
+  /** Plain wording shown instead when the Atlas text is technical (the Atlas text then goes in a tip). */
+  plain: string | null
   source: string
   /** Heatmap cells ("date|hour") where the issue shows; empty for issues that touch every photo (clock). */
   cells: Set<string>
-  /** Cells with the strongest evidence (e.g. the longest frozen run), outlined. */
+  /** Heatmap cells with the strongest evidence (e.g. the longest frozen run), outlined. */
   strong: Set<string>
   /** Night issue: the hour columns to mark. */
   columns: number[]
+  /** Day strip: slot indexes per date where the issue shows, and the outlined ones. */
+  slots: Map<string, Set<number>>
+  strongSlots: Map<string, Set<number>>
+  /** The day where it shows most (a link target from days where it does not show). */
+  topDate: string | null
   /** One place to look at a photo of it. */
-  photo: { date: string; hour: number } | null
-  /** Short evidence line for the card. */
+  photo: { date: string; hour: number; slot: number | null; time: string | null } | null
+  /** Short evidence line for the whole week (camera page). */
   evidence: string
 }
 
@@ -26,21 +33,43 @@ export const NIGHT_HOURS = [19, 20, 21]
 const PHOTO_DAY = '2026-08-28'
 const cell = (date: string, hour: number) => `${date}|${hour}`
 const hourOf = (index: number) => HOURS[0] + Math.floor(index / SLOTS_PER_HOUR)
+const pad = (value: number) => String(value).padStart(2, '0')
+/** Strip slot index → its 10-minute slot start, e.g. 9 → "07:30". */
+export const slotTime = (index: number) => `${pad(hourOf(index))}:${pad((index % SLOTS_PER_HOUR) * 10)}`
+const dayMonth = (date: string) => `${Number(date.slice(8))} Aug`
+/** A slot's file-name time (HH:MM), the time reference everywhere; the slot start if the file has no time. */
+const fileTime = (ts: string | undefined, index: number) => (ts ? ts.slice(11, 16) : slotTime(index))
+
+/** Plain wording for Atlas texts that quote analysis terms. */
+export const PLAIN_REASON: Record<string, string> = {
+  night_visibility: 'At night the road is among the hardest to see of our 100 cameras. A rough screening score: it only partly agreed with a check by eye.',
+}
 
 export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; item: AtlasItem }>, quality: QualityIndex | null): CameraIssue[] {
   const camera = quality?.byCamera.get(cameraId)
   const reasons = hits.filter(({ queue }) => queue.id === 'check_camera').flatMap(({ item }) => item.reasons)
   return reasons.map((reason): CameraIssue => {
-    const base: CameraIssue = { code: reason.code, text: reason.text, source: reason.source, cells: new Set(), strong: new Set(), columns: [], photo: null, evidence: '' }
+    const base: CameraIssue = {
+      code: reason.code, text: reason.text, plain: PLAIN_REASON[reason.code] ?? null, source: reason.source,
+      cells: new Set(), strong: new Set(), columns: [], slots: new Map(), strongSlots: new Map(), topDate: null, photo: null, evidence: '',
+    }
     if (!camera || !quality) return base
     const days = [...camera.days.entries()].sort(([a], [b]) => a.localeCompare(b))
+    const add = (date: string, index: number) => {
+      base.cells.add(cell(date, hourOf(index)))
+      if (!base.slots.has(date)) base.slots.set(date, new Set())
+      base.slots.get(date)?.add(index)
+    }
+    const topDate = () => [...base.slots.entries()].reduce<[string, number] | null>((best, [date, set]) => (!best || set.size > best[1] ? [date, set.size] : best), null)?.[0] ?? null
+    const photoDay = camera.days.has(PHOTO_DAY) ? PHOTO_DAY : days[0]?.[0] ?? PHOTO_DAY
+
     if (reason.code === 'frozen') {
       let best = { date: '', start: 0, length: 0 }
       for (const [date, day] of days) {
         let runStart = -1
         day.slots.forEach((slot, index) => {
           const frozen = slot?.status === 'frozen'
-          if (frozen) base.cells.add(cell(date, hourOf(index)))
+          if (frozen) add(date, index)
           if (frozen && runStart < 0) runStart = index
           const runEnds = runStart >= 0 && (!frozen || index === day.slots.length - 1)
           if (runEnds) {
@@ -51,41 +80,88 @@ export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; 
         })
       }
       if (best.length) {
-        for (let index = best.start; index < best.start + best.length; index += 1) base.strong.add(cell(best.date, hourOf(index)))
-        base.photo = { date: best.date, hour: hourOf(best.start) }
+        const run = new Set<number>()
+        for (let index = best.start; index < best.start + best.length; index += 1) {
+          base.strong.add(cell(best.date, hourOf(index)))
+          run.add(index)
+        }
+        base.strongSlots.set(best.date, run)
+        base.topDate = best.date
+        const start = fileTime(camera.days.get(best.date)?.slots[best.start]?.ts, best.start)
+        base.photo = { date: best.date, hour: hourOf(best.start), slot: best.start, time: start }
         // Where to look, not a second count (the Atlas text above has the measured numbers).
-        base.evidence = `Frozen hours are marked; the longest run (outlined) starts ${best.date.slice(8)} Aug ${String(hourOf(best.start)).padStart(2, '0')}:00.`
+        base.evidence = `Frozen hours are marked; the longest run (dark outline) starts ${dayMonth(best.date)} at ${start} (file-name time).`
       }
     } else if (reason.code === 'camera_specific_loss') {
-      let worst = { date: '', lost: 0 }
       for (const [date, day] of days) {
         const outage = sharedOutage(quality, date)
-        let lostDay = 0
         day.slots.forEach((slot, index) => {
           if (!slot || slot.status === 'ok') return
           const hour = hourOf(index)
           if (outage && hour >= outage.firstHour && hour <= outage.lastHour) return
-          lostDay += 1
-          base.cells.add(cell(date, hour))
+          add(date, index)
         })
-        if (lostDay > worst.lost) worst = { date, lost: lostDay }
       }
-      if (worst.lost) {
-        base.photo = { date: worst.date, hour: [...base.cells].filter((key) => key.startsWith(worst.date)).map((key) => Number(key.split('|')[1]))[0] ?? HOURS[0] }
-        base.evidence = `Hours with lost slots outside the shared outage are marked; most are on ${worst.date.slice(8)} Aug.`
+      base.topDate = topDate()
+      if (base.topDate) {
+        const first = Math.min(...(base.slots.get(base.topDate) ?? []))
+        base.photo = { date: base.topDate, hour: hourOf(first), slot: first, time: fileTime(camera.days.get(base.topDate)?.slots[first]?.ts, first) }
+        base.evidence = `Hours with slots lost outside the shared outage (any reason, frozen included) are marked; most are on ${dayMonth(base.topDate)}.`
       }
     } else if (reason.code === 'night_visibility') {
       base.columns = NIGHT_HOURS
-      for (const [date, day] of days) NIGHT_HOURS.forEach((hour) => {
-        const slots = day.slots.slice((hour - HOURS[0]) * SLOTS_PER_HOUR, (hour - HOURS[0] + 1) * SLOTS_PER_HOUR)
-        if (slots.some((slot) => slot && categoryOf(slot.status) === 'ok')) base.cells.add(cell(date, hour))
-      })
-      base.photo = { date: camera.days.has(PHOTO_DAY) ? PHOTO_DAY : days[0]?.[0] ?? PHOTO_DAY, hour: 20 }
-      base.evidence = `The night hours ${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59 are marked: those photos count as usable, but the road is hard to see.`
+      const from = (NIGHT_HOURS[0] - HOURS[0]) * SLOTS_PER_HOUR
+      const to = (NIGHT_HOURS[NIGHT_HOURS.length - 1] - HOURS[0] + 1) * SLOTS_PER_HOUR
+      for (const [date, day] of days) {
+        for (let index = from; index < to; index += 1) if (day.slots[index] && categoryOf(day.slots[index]?.status) === 'ok') add(date, index)
+      }
+      base.topDate = base.slots.has(photoDay) ? photoDay : topDate()
+      base.photo = { date: base.topDate ?? photoDay, hour: 20, slot: null, time: null }
+      base.evidence = `Usable night hours (${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59) are marked: they count as usable, but the road is hard to see.`
     } else if (reason.code === 'clock_setting') {
-      base.photo = { date: camera.days.has(PHOTO_DAY) ? PHOTO_DAY : days[0]?.[0] ?? PHOTO_DAY, hour: 12 }
+      base.photo = { date: photoDay, hour: 12, slot: null, time: null }
       base.evidence = 'It affects every photo, so no hour is marked: compare the time printed on a photo with its file-name time.'
     }
     return base
   })
 }
+
+/** Can the issue be marked on the heatmap / on this day's strip? */
+export const hasWeekMarks = (issue: CameraIssue) => issue.cells.size > 0 || issue.columns.length > 0
+export const hasDayMarks = (issue: CameraIssue, date: string) => (issue.slots.get(date)?.size ?? 0) > 0
+
+/** Evidence line for one day (day page). Says where to look on the strip, no counts. */
+export function dayEvidence(issue: CameraIssue, date: string, slotTs?: (index: number) => string | undefined): string {
+  const on = hasDayMarks(issue, date)
+  const away = issue.topDate && issue.topDate !== date
+  const elsewhere = away ? ` Most are on ${dayMonth(issue.topDate ?? '')}.` : ''
+  if (issue.code === 'frozen') {
+    const run = issue.strongSlots.get(date)
+    const longest = away ? ` The week's longest run is on ${dayMonth(issue.topDate ?? '')}.` : ''
+    if (!on) return `No frozen slot on this day.${longest}`
+    const first = run?.size ? Math.min(...run) : null
+    return first != null ? `Frozen slots are marked; the week's longest run (dark outline) starts at ${fileTime(slotTs?.(first), first)} (file-name time).` : `Frozen slots on this day are marked.${longest}`
+  }
+  if (issue.code === 'camera_specific_loss') return on ? 'Slots lost outside the shared outage (any reason, frozen included) are marked.' : `No slot lost outside the shared outage on this day.${elsewhere}`
+  if (issue.code === 'night_visibility') return on ? `Usable night slots (${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59) are marked: they count as usable, but the road is hard to see.` : 'No usable night slot on this day.'
+  if (issue.code === 'clock_setting') return 'It affects every photo: compare the time printed on the photo below with its file-name time.'
+  return issue.evidence
+}
+
+/** The slot to open in the day's photo viewer for this issue (first outlined, else first marked); with an
+ * opened hour range, only a slot inside it (else null, so the hour's own default photo is used). */
+export function issueSlot(issue: CameraIssue, date: string, within: [number, number] | null = null): number | null {
+  const inside = (index: number) => !within || (hourOf(index) >= within[0] && hourOf(index) <= within[1])
+  const strong = [...(issue.strongSlots.get(date) ?? [])].filter(inside)
+  if (strong.length) return Math.min(...strong)
+  const marked = new Set([...(issue.slots.get(date) ?? [])].filter(inside))
+  if (!marked.size) return null
+  if (issue.code === 'night_visibility') {
+    const half = (20 - HOURS[0]) * SLOTS_PER_HOUR + 3
+    return [...marked].sort((a, b) => Math.abs(a - half) - Math.abs(b - half))[0]
+  }
+  return Math.min(...marked)
+}
+
+/** Camera reasons that the camera page can point at (?issue=code). */
+export const CAMERA_ISSUE_CODES = new Set(['frozen', 'camera_specific_loss', 'night_visibility', 'clock_setting'])

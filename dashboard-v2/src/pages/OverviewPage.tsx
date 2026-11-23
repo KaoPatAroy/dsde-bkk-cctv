@@ -446,7 +446,7 @@ export function OverviewPage() {
                   <MiniStack height={18} interactive parts={lost.map((item) => ({ key: item.status, value: item.n, className: item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`, label: `${item.status}: ${item.n}` }))} />
                   <ul className="legend lost-legend">
                     {lost.map((item) => (
-                      <li key={item.status}><span className={`cat-swatch ${item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`}`} aria-hidden="true" />{item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]} <span className="num">{intText(item.n)}</span> <span className="num muted">{percentText((item.n / (quality.data!.planned - quality.data!.totals.ok)) * 100)}</span></li>
+                      <li key={item.status}><span className={`cat-swatch ${item.status === 'blur' ? 'cat-blur' : `cat-${categoryOf(item.status)}`}`} aria-hidden="true" /><span className="lost-label">{item.status === 'blur' || item.status === 'corrupt' ? item.status : CATEGORY_SHORT[categoryOf(item.status)]}</span><span className="num">{intText(item.n)}</span><span className="num muted">{percentText((item.n / (quality.data!.planned - quality.data!.totals.ok)) * 100)}</span></li>
                     ))}
                   </ul>
                 </>

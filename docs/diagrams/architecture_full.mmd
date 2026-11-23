@@ -1,6 +1,6 @@
 flowchart LR
   IMG[("CCTV images<br/>61,319 snapshots<br/>100 cameras")]
-  WEB[("7 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list,<br/>district boundaries")]
+  WEB[("8 web sources<br/>BMA rain, OSM, land use,<br/>crashes, OTP 2022,<br/>BMA camera list,<br/>district boundaries,<br/>BMA traffic counts 2026")]
 
   subgraph BRONZE["BRONZE - checked raw data"]
     INV["Inventory + 10-min slots<br/>(what exists, what is missing)"]
@@ -53,3 +53,7 @@ flowchart LR
   PF -.-> SILVER
   PF -.-> GOLD
   CI -.-> CJ
+  style BRONZE fill:#fdf2fb,stroke:#e3b6d9
+  style SILVER fill:#effbfb,stroke:#9fdcdc
+  style GOLD fill:#fff6ec,stroke:#f0c99a
+  style LAB fill:#f0fbfd,stroke:#a6dbe6

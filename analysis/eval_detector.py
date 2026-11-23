@@ -66,7 +66,7 @@ MIN_FRAMES_WARN = 20
 SPARSE_MEAN = 0.2  # tune objective: MAE% denominator floor (mean human count per frame)
 N_BOOT = 1000
 OUT_DIR = config.GOLD / "eval"
-REPORT = config.ROOT / "docs" / "reports" / "A6_eval.md"
+REPORT = config.ROOT / "docs" / "reports" / "A6_eval_detector.md"
 TEMPLATE = config.ROOT / "docs" / "reports" / "A6_eval_template.md"
 AI_VALIDATION = EVAL_DIR / "ai_validation.json"
 

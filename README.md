@@ -13,7 +13,7 @@ We report **share of visible vehicles**, not traffic flow, speed, crash risk or 
 ## Layout
 ```
 pipeline/            Python pipeline (Person A)
-  sources/           web scrapers (BMA rain, OSM, LDD, MOT, OTP, BMA CCTV registry)
+  sources/           web scrapers (BMA rain, OSM, LDD, MOT, OTP, BMA CCTV registry, districts, BMA traffic counts)
   config.py          paths + constants
   make_mocks.py      mock dashboard data
 analysis/            notebooks + stats
@@ -33,7 +33,7 @@ Raw images (`cctv_images/`, 1.5 GB) are **not in git** — get them from the cou
 python -m pip install uv
 python -m uv sync                                                  # deps incl. CUDA torch (Windows/Linux)
 python -m uv run python -m pipeline.flows --cams pilot             # 10-camera smoke test (~5 min, isolated in data/pilot)
-python -m uv run python -m pipeline.flows --cams all               # everything: ingest -> quality -> detect (GPU) -> 7 scrapers -> gold -> analysis -> dashboard JSON
+python -m uv run python -m pipeline.flows --cams all               # everything: ingest -> quality -> detect (GPU) -> 8 scrapers -> gold -> analysis -> dashboard JSON
 python -m uv run python -m pipeline.flows --cams all --skip-detect # rerun without the GPU step (reuses silver detections)
 python -m uv run pytest -q && python -m uv run ruff check .        # checks (also run by CI on every PR)
 ```
@@ -48,7 +48,7 @@ Pages, what each shows and the build order: [docs/DASHBOARD_PLAN.md](docs/DASHBO
 Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
 
 ## Web data sources
-Six scraped sources, what they contain and where they flow: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+Eight scraped sources, what they contain and where they flow: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
 
 ## Team workflow
 See [CONTRIBUTING.md](CONTRIBUTING.md).

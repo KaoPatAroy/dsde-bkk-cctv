@@ -14,7 +14,9 @@ flowchart LR
   WEB --> S4[ldd_landuse]
   WEB --> S5[mot_trams]
   WEB --> S6[otp_traffic]
-  S1 & S2 & S3 & S4 & S5 & S6 -->|silver/*.parquet| ENR[enrich]
+  WEB --> S7[bma_districts]
+  WEB --> S8[bma_traffic_counts]
+  S1 & S2 & S3 & S4 & S5 & S6 & S7 & S8 -->|silver/*.parquet| ENR[enrich]
   ENR -->|gold/camera_context, camera_hourly_rain| AGG[aggregate]
   FC -->|silver/frame_counts| AGG
   AGG -->|gold/camera_hourly_mix, camera_summary| ANA[analysis<br/>optional, issue 8]
@@ -24,7 +26,7 @@ flowchart LR
   VAL --> OUT[(dashboard/public/data)]
 ```
 
-The six scrapers start first and run in parallel with the image branch (they are I/O bound); `enrich` waits for all six. Scrapers retry twice (10 s, then 60 s backoff) and read `data/raw/web/<source>/` before touching the network, so a rerun makes no HTTP requests unless `--refresh-web`.
+The eight scrapers start first and run in parallel with the image branch (they are I/O bound); `enrich` waits for all eight. Scrapers retry twice (10 s, then 60 s backoff) and read `data/raw/web/<source>/` before touching the network, so a rerun makes no HTTP requests unless `--refresh-web`.
 
 ## Run
 
@@ -79,11 +81,11 @@ set PREFECT_API_URL=http://127.0.0.1:4200/api  # terminal 2 (PowerShell: $env:PR
 python -m uv run python -m pipeline.flows --cams pilot
 ```
 
-Open http://127.0.0.1:4200/runs : the flow run shows the task graph (ingest, quality, detect, six scrape-* tasks, enrich, ...) with durations, for the presentation screenshot. API check: `curl -X POST http://127.0.0.1:4200/api/flow_runs/filter -H "Content-Type: application/json" -d "{}"`.
+Open http://127.0.0.1:4200/runs : the flow run shows the task graph (ingest, quality, detect, eight scrape-* tasks, enrich, ...) with durations, for the presentation screenshot. API check: `curl -X POST http://127.0.0.1:4200/api/flow_runs/filter -H "Content-Type: application/json" -d "{}"`.
 
 ## Detector scoring step (A6 part 2)
 
-Not part of `pipeline/flows.py`. It runs after the human/AI labels exist and before the final detect / full rerun: `python -m analysis.eval_detector` scores every `silver/eval_candidates/<config>` against the labels (pre-registered rule, issue #6), writes `data/gold/eval/model_eval_full.json`, `model_eval.json` (contract) and `docs/reports/A6_eval.md`, and names the winning config and its chosen confidence threshold. Dry run without labels: `python -m analysis.eval_detector --demo <scratch dir>` (SYNTHETIC output, never commit it).
+Not part of `pipeline/flows.py`. It runs after the human/AI labels exist and before the final detect / full rerun: `python -m analysis.eval_detector` scores every `silver/eval_candidates/<config>` against the labels (pre-registered rule, issue #6), writes `data/gold/eval/model_eval_full.json`, `model_eval.json` (contract) and `docs/reports/A6_eval_detector.md`, and names the winning config and its chosen confidence threshold. Dry run without labels: `python -m analysis.eval_detector --demo <scratch dir>` (SYNTHETIC output, never commit it).
 
 ## Switching to the evaluated detector
 

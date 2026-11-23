@@ -1,6 +1,6 @@
 # Web data sources — plain-language overview
 
-The course requires extra web data (PDF p.7: at least 3 simple scraping/API sources, graded separately from Data Engineering). We collect **7**. All are simple HTTP requests (no browser automation). Every raw response is cached with its fetch time, and we send at most 1 request per second per site.
+The course requires extra web data (PDF p.7: at least 3 simple scraping/API sources, graded separately from Data Engineering). We collect **8**. All are simple HTTP requests (no browser automation). Every raw response is cached with its fetch time, and we send at most 1 request per second per site.
 
 Developer detail (endpoints, licences, caveats): [`pipeline/sources/README.md`](../pipeline/sources/README.md). Coverage numbers and fetch notes: [`docs/reports/A4_sources.md`](reports/A4_sources.md).
 
@@ -15,6 +15,7 @@ Developer detail (endpoints, licences, caveats): [`pipeline/sources/README.md`](
 | 5 | **OTP CCTV traffic 2022** (data.go.th) | Open-data API → CSV | Hourly speed, density, volume, capacity from the government's own CCTV study, 5–11 Sep 2022 | 15,774 rows, 162 cameras | Benchmark: 20 of our cameras have an OTP camera within 150 m. **Used for (result):** (1) **count-next list (RQ5):** a site with no OTP sensor within 150 m gets higher priority for a manual count, because nobody measures it today; (2) a weak benchmark (Spearman 0.33, n = 20, 2022 vs 2026) kept only as an honest null |
 | 6 | **BMA CCTV registry** (data.go.th) | Open-data API → CSV | List of BMA cameras with district and coordinates | 238 cameras | Are our 100 cameras representative? (they cover 20 of 44 districts). **Used for (result):** representativeness and coverage (A14), not R1-R3 |
 | 7 | **Bangkok district boundaries** (OpenStreetMap, Overpass API) | One Overpass query for the district (khet) outlines inside Bangkok | Polygon outline and name (Thai and English) of each of the 50 districts | 50 districts | Which district a crash record falls in (camera-coverage analysis, issue #51); not an official BMA file. **Used for (result):** coverage (A14) and representativeness, with the crash and registry sources |
+| 8 | **BMA traffic counts 2026** (data.bangkok.go.th, BMA open data) | Open-data API (CKAN datastore), 7 monthly tables | Vehicles counted per class (car, van, bus, minibus, truck, three-wheeler) at intersections, in the 07-09, 09-17 and 17-19 bands | 145 intersections, Jan-Jul 2026 | Is there an official count near a camera? 11 of our cameras have one within 150 m. **Used for (result):** the Atlas count-by-hand list (A20: a camera with no OTP or BMA count within 150 m qualifies; 66 do, top 20 listed) and context on the camera page. Not the study week and no motorcycle class, so never compared with our shares |
 
 ## Where the data goes in the pipeline
 
@@ -27,7 +28,7 @@ data/raw/web/<source>/                 RAW: exact responses + fetch time (not in
 data/silver/<source>.parquet           SILVER: cleaned tables (not in git)
   │   bma_rain_5min, bma_rain_hourly, bma_rain_stations,
   │   osm_camera, ldd_landuse, mot_trams, otp_traffic, bma_cctv_registry,
-  │   bma_districts
+  │   bma_districts, bma_traffic_counts, bma_traffic_points
   │
   │  pipeline/enrich.py                joins everything onto the 100 cameras
   ▼
@@ -43,13 +44,13 @@ dashboard/public/data/cameras.json     what the dashboard shows (road_class, lan
 
 ## How to re-run
 
-The Prefect flow runs the first 6 scrapers (the district scraper is run on its own for now) in parallel, reading the cache first:
+The Prefect flow runs all 8 scrapers in parallel, reading the cache first:
 
 ```bash
 python -m uv run python -m pipeline.flows --cams all --skip-detect
 ```
 
-Add `--refresh-web` to fetch live data again. One scraper on its own: `python -m uv run python -m pipeline.sources.bma_rain` (same for `osm`, `ldd_landuse`, `mot_trams`, `otp_traffic`, `bma_cctv_registry`, `bma_districts`).
+Add `--refresh-web` to fetch live data again. One scraper on its own: `python -m uv run python -m pipeline.sources.bma_rain` (same for `osm`, `ldd_landuse`, `mot_trams`, `otp_traffic`, `bma_cctv_registry`, `bma_districts`, `bma_traffic_counts`).
 
 ## Limits to say out loud
 
@@ -57,3 +58,4 @@ Add `--refresh-web` to fetch live data again. One scraper on its own: `python -m
 - OSM and land use describe the area **today**, not exactly August 2026.
 - Crashes are context only — no crash rates or risk scores.
 - OTP data is from **2022**, so it is a structural benchmark, not ground truth for 2026.
+- BMA traffic counts are from **Jan-Jul 2026** (August not yet released) and have **no motorcycle class**: context only.

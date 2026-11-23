@@ -1,0 +1,27 @@
+{
+ "frame_id": "1804_20260826_200032",
+ "labeler": "boomudm",
+ "done": true,
+ "unusable": false,
+ "saved_at": "2026-11-23T00:13:44",
+ "counts": {
+  "car": 0,
+  "motorcycle": 0,
+  "bus": 0,
+  "truck": 0,
+  "person": 1,
+  "bicycle": 0
+ },
+ "boxes": [
+  {
+   "cls": "person",
+   "x": 112.0,
+   "y": 206.1,
+   "w": 54.5,
+   "h": 81.9
+  }
+ ],
+ "img_w": 352,
+ "img_h": 288,
+ "prefilled": false
+}

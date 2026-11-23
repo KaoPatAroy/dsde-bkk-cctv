@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { cameraIssues } from '../../data/cameraIssues'
 import { COUNT_CLASSES, COUNT_NEAR_M, useTrafficCounts, type CountClass } from '../../data/trafficCounts'
 import { trafficText } from '../../data/cameras'
 import { Link } from 'react-router-dom'
@@ -11,13 +13,13 @@ import { categoryOf, type QualityIndex } from '../../data/quality'
 import { lostMetaText, lostStatusCounts } from '../../data/derived'
 import { dayText, intText, usableText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel } from '../../lib/readiness'
-import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel } from '../../lib/wording'
+import { CLOCK_NOTE, queueTitle, REASON_LABELS, roadClassLabel, SOURCE_LABELS } from '../../lib/wording'
 import { atlasPath, cameraLabel, trustPath } from '../../routes'
-import { CategoryLegend, HeatStrip } from '../../components/quality'
+import { CategoryLegend, HeatStrip, type HeatMark } from '../../components/quality'
 import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
-import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable } from '../../components/ui'
+import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable, ReasonChip } from '../../components/ui'
 
 export function useCameraFacts(camera: Camera) {
   const findings = useFindings()
@@ -77,15 +79,47 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
   const photoDate = pickedDay && photoDays.includes(pickedDay) ? pickedDay : (photoDays.includes('2026-08-28') ? '2026-08-28' : photoDays[0] ?? null)
   const cameraFrames = allFrames.filter((frame) => frame.date === photoDate)
   const district = camera.district ?? 'District not available'
-  const { health, clock } = useCameraFacts(camera)
+  const { health, clock, atlasHits } = useCameraFacts(camera)
+  const issues = useMemo(() => cameraIssues(camera.cameraId, atlasHits, quality.data ?? null), [camera.cameraId, atlasHits, quality.data])
+  const [shown, setShown] = useState<string | null>(null)
+  const shownIssue = issues.find((issue) => issue.code === shown) ?? null
+  const mark: HeatMark | null = shownIssue && (shownIssue.cells.size || shownIssue.columns.length)
+    ? { cells: shownIssue.cells, strong: shownIssue.strong, columns: shownIssue.columns, label: `${REASON_LABELS[shownIssue.code] ?? shownIssue.code}: ${shownIssue.evidence}` }
+    : null
+  const otherLists = atlasHits.filter(({ queue }) => queue.id !== 'check_camera')
   return (
     <div className="pane-scroll pane-stack">
+      {issues.length ? (
+        <Panel title={`Issues to check (${issues.length})`} sub="From the Atlas list “Check this camera”: what was measured, where it shows in the heatmap below, and a photo of it.">
+          <ul className="issue-list">
+            {issues.map((issue) => (
+              <li key={issue.code} className={`issue-row${shown === issue.code ? ' is-shown' : ''}`}>
+                <ReasonChip code={issue.code} label={REASON_LABELS[issue.code] ?? issue.code} />
+                <div className="issue-body">
+                  <p className="issue-text">{issue.text}</p>
+                  {issue.evidence ? <p className="issue-evidence">{issue.evidence}</p> : null}
+                  <div className="issue-actions">
+                    {issue.cells.size || issue.columns.length ? (
+                      <button type="button" className="button-ghost issue-show" aria-pressed={shown === issue.code} onClick={() => setShown(shown === issue.code ? null : issue.code)}>
+                        {shown === issue.code ? 'Hide in heatmap' : 'Show in heatmap'}
+                      </button>
+                    ) : null}
+                    {issue.photo ? <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.photo.date)}?hour=${issue.photo.hour}`}>See a photo ({issue.photo.date.slice(8)} Aug {String(issue.photo.hour).padStart(2, '0')}:00) <ArrowRight size={14} aria-hidden="true" /></Link> : null}
+                    <span className="reason-source">Source: {SOURCE_LABELS[issue.source] ?? issue.source}</span>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+          {otherLists.length ? <p className="panel-foot">Also on {otherLists.map(({ queue }) => queueTitle(queue)).join(', ')} (not a camera fault).</p> : null}
+        </Panel>
+      ) : null}
       <Panel title="Usable photos by day and hour" sub="Each cell is one hour; a number shows usable/planned when only some slots were lost. Enter or click opens a day.">
         {quality.status === 'loading' ? <LoadingBlock height={240} label="Loading slot data…" /> : null}
         {quality.status === 'absent' ? <AbsentBlock what="Slot quality" /> : null}
         {quality.data ? (
           <>
-            <HeatStrip quality={stats} dates={quality.data.dates} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + (hour != null ? `?hour=${hour}` : '')} />
+            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + (hour != null ? `?hour=${hour}` : '')} />
             <CategoryLegend />
           </>
         ) : null}

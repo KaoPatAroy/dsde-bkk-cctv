@@ -64,7 +64,9 @@ function rowParts(element: Element, rowIndex: number): Array<Element | undefined
   ]
 }
 
-export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string, hour?: number) => string }) {
+export interface HeatMark { cells: Set<string>; strong: Set<string>; columns: number[]; label: string }
+
+export function HeatStrip({ quality, dates, dayHref, mark = null }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string, hour?: number) => string; mark?: HeatMark | null }) {
   const navigate = useNavigate()
   const id = useId()
   const [active, setActive] = useState<{ row: number; col: number } | null>(null)
@@ -103,11 +105,12 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
   }
 
   return (
-    <div className="heat-strip">
+    <div className={`heat-strip${mark ? ' has-mark' : ''}`}>
+      {mark ? <p className="heat-mark-note" role="status">Showing: {mark.label}</p> : null}
       <div className="heat-row heat-head" aria-hidden="true">
         <span className="heat-day">Day</span>
         <div className="heat-cells">
-          {HOURS.map((hour) => <span key={hour} className="heat-hour">{String(hour).padStart(2, '0')}</span>)}
+          {HOURS.map((hour) => <span key={hour} className={`heat-hour${mark?.columns.includes(hour) ? ' is-marked-col' : ''}`}>{String(hour).padStart(2, '0')}</span>)}
         </div>
         <span className="heat-total">Usable</span>
       </div>
@@ -138,7 +141,7 @@ export function HeatStrip({ quality, dates, dayHref }: { quality: CameraQuality 
                   id={`${id}-${rowIndex}-${colIndex}`}
                   role="gridcell"
                   aria-label={`${cell.usable > 0 && cell.usable < cell.planned ? `${cell.usable}/${cell.planned} ` : ''}${hourTitle(date, cell)}`}
-                  className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}`}
+                  className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}${mark ? (mark.strong.has(`${date}|${cell.hour}`) ? ' is-marked is-marked-strong' : mark.cells.has(`${date}|${cell.hour}`) ? ' is-marked' : ' is-unmarked') : ''}`}
                   onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
                   onClick={(event) => { tip.hide(); markDrillOrigin(rowParts(event.currentTarget, rowIndex)); navigate(dayHref(date, cell.hour)) }}
                 >

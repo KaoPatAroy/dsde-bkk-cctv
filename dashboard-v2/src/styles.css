@@ -1395,3 +1395,20 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 
 /* The live map's own box (moved between pages, so it fills whichever map frame holds it). */
 .map-shell { position: absolute; inset: 0; }
+
+/* Camera issues: evidence card + where the issue lives in the heatmap. */
+.issue-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.issue-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; align-items: start; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); }
+.issue-row.is-shown { border-color: var(--accent); background: var(--accent-faint); }
+.issue-row .reason-chip { justify-self: start; }
+.issue-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.issue-text { margin: 0; font-size: 13px; line-height: 1.45; }
+.issue-evidence { margin: 0; font-size: 12.5px; color: var(--text-2); font-weight: 600; }
+.issue-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 2px; }
+.issue-show[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-strong); }
+.heat-mark-note { margin: 0 0 6px; padding: 5px 10px; border-radius: 8px; background: var(--accent-faint); border: 1px solid var(--accent-soft); font-size: 12.5px; color: var(--text); }
+.heat-strip.has-mark .heat-cell.is-unmarked { opacity: 0.25; }
+.heat-strip.has-mark .heat-cell.is-marked { box-shadow: inset 0 0 0 2px var(--accent); }
+.heat-strip.has-mark .heat-cell.is-marked-strong { box-shadow: 0 0 0 2px var(--bad), inset 0 0 0 2px var(--card); position: relative; z-index: 1; }
+.heat-hour.is-marked-col { color: var(--accent-strong); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 1100px) { .issue-row { grid-template-columns: 1fr; } }

@@ -124,3 +124,19 @@ test('Lists keep their scroll position when you come back', async ({ page }) => 
   await expect(page).toHaveURL(/view=cameras/)
   await expect.poll(() => page.locator('.pane-scroll').first().evaluate((el) => el.scrollTop), { timeout: 5000 }).toBeGreaterThan(kept - 40)
 })
+
+
+test('Camera page: Atlas issues show their evidence, where they live in the heatmap, and a photo', async ({ page }) => {
+  await open(page, '/trust/x/150')
+  const issues = page.locator('.issue-row')
+  await expect(issues).toHaveCount(3)
+  const frozen = issues.filter({ hasText: 'Frozen image' })
+  await frozen.getByRole('button', { name: 'Show in heatmap' }).click()
+  await expect(page.locator('.heat-mark-note')).toContainText('Frozen image')
+  expect(await page.locator('.heat-cell.is-marked').count()).toBeGreaterThan(0)
+  expect(await page.locator('.heat-cell.is-marked-strong').count()).toBeGreaterThan(0)
+  await frozen.getByRole('button', { name: 'Hide in heatmap' }).click()
+  await expect(page.locator('.heat-mark-note')).toHaveCount(0)
+  await frozen.getByRole('link', { name: /See a photo/ }).click()
+  await expect(page).toHaveURL(/\/150\/2026-08-\d\d\?hour=\d+/)
+})

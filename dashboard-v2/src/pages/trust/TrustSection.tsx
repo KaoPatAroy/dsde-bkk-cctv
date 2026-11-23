@@ -114,7 +114,7 @@ export function TrustSection() {
 
   // Unknown district / camera → friendly not found; camera under the wrong district → canonical URL.
   if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (${cameras.list.length} cameras).`} />
-  if (camera && ((camera.district ?? NO_DISTRICT) !== district || rawCameraId !== camera.cameraId)) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date)} replace />
+  if (camera && ((camera.district ?? NO_DISTRICT) !== district || rawCameraId !== camera.cameraId)) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date) + location.search} replace />
   if (district && !districtCameras) return <NotFoundPage message={`No district “${district}” in this data.`} />
   if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return <NotFoundPage message={`“${date}” is not a date in this data.`} />
 

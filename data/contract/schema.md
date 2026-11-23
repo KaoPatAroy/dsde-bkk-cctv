@@ -160,6 +160,12 @@ with the active detector's boxes drawn on it. Use it to step through a camera's 
 | ts | string \| null | capture time of that frame (file-name time) |
 | ai_vehicles / ai_motorcycles | int \| null | boxes drawn (car+motorcycle+bus+truck / motorcycle) at the active count threshold — detector output, not validated |
 
+## `camera_frames_week.json` (added in contract 0.7.0) — hourly photos for every study day
+Same row shape as `camera_frames.json`, one row per camera × date (2026-08-25 … 2026-08-31) × hour (06–21).
+Rows for 2026-08-28 are the `camera_frames.json` rows (same images, `frames/{camera_id}/{HH}.jpg`); other days'
+images are `frames/{camera_id}/{date}/{HH}.jpg`. `path = null` = no usable frame that hour (missing, never zero
+traffic). `camera_frames.json` is unchanged, so a page that reads it still sees one day. Absent file = one day only.
+
 ## `coverage_points.json` (added in contract 0.5.0) — crash-record coverage map layer
 One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one per MOT crash record 2025-26:
 `lat`, `lon`, `moto_involved` bool, `dist_m` = metres to the nearest camera, `covered_500` bool, `district`
@@ -181,6 +187,7 @@ Absent file = atlas not computed.
 One representative frame per camera (later: with detection boxes drawn).
 
 ## Changelog (recent)
+- 0.7.0: `camera_frames_week.json` added (hourly photos for all 7 days; `camera_frames.json` unchanged).
 - 0.6.0: `atlas.json` added (A20).
 - 0.5.1: `findings.json` adds `where_ai_misses` and `rain_usable` (A15).
 - 0.5.0: `coverage_points.json` added.

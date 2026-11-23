@@ -28,7 +28,9 @@ CI: job `dashboard_v2` in `.github/workflows/ci.yml` (runs when `dashboard-v2/**
 ## Data
 
 Read in place from `dashboard/public/` (`vite.config.ts`: `publicDir: '../dashboard/public'`), read-only,
-contract 0.6.0 (`data/contract/schema.md`). No copy, no contract change.
+contract 0.7.0 (`data/contract/schema.md`). No copy. Hourly photos come from `camera_frames_week.json`
+(all 7 days, added in 0.7.0; falls back to the one-day `camera_frames.json`): the camera page has a day picker,
+and every day page shows that day's photos.
 
 | File | Used for |
 |---|---|

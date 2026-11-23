@@ -68,6 +68,9 @@ JPEG_QUALITY = 80
 # 28 Aug 2026 (Fri): full coverage (no outage) and rain in some areas around midday.
 FRAMES_DATE = "2026-08-28"
 FRAMES_TARGET_MINUTE = 30  # pick the usable frame closest to HH:30
+# Contract 0.7.0: the same photo for every study day (camera_frames_week.json). FRAMES_DATE keeps its
+# 0.4.0 paths frames/{camera_id}/{HH}.jpg; other days go to frames/{camera_id}/{date}/{HH}.jpg.
+FRAMES_DATES = [str(d) for d in pl.date_range(pl.date(2026, 8, 25), pl.date(2026, 8, 31), eager=True).to_list()]
 
 
 def clean(v):
@@ -303,41 +306,61 @@ def pick_hourly_frames(counts: pl.DataFrame, date: str = FRAMES_DATE,
             .group_by("camera_id", "hour", maintain_order=True).first())
 
 
+def frame_rel_path(cam: str, date: str, hour: int) -> str:
+    """FRAMES_DATE keeps its contract 0.4.0 path; other days sit in a per-date folder."""
+    return f"frames/{cam}/{hour:02d}.jpg" if date == FRAMES_DATE else f"frames/{cam}/{date}/{hour:02d}.jpg"
+
+
 def make_hourly_frames(root: Path, out: Path, cameras: list[str], conf: float | None = None,
-                       date: str = FRAMES_DATE) -> tuple[list[dict], list[str]]:
-    """frames/{camera_id}/{HH}.jpg for every camera x study hour on ``date`` (boxes of the active
-    detector) + index rows; an hour with no usable frame gets ``path = null`` (missing, never zero)."""
+                       dates: list[str] | None = None) -> tuple[list[dict], list[str]]:
+    """One photo per camera x study hour x date (default: FRAMES_DATE only), boxes of the active
+    detector drawn, + index rows; an hour with no usable frame gets ``path = null`` (missing, never zero)."""
+    dates = dates or [FRAMES_DATE]
     det_path, _, active_conf = detector.active_paths(root)
     conf = active_conf if conf is None else conf
     counts = pl.read_parquet(root / "silver" / "frame_counts.parquet")
-    pick = pick_hourly_frames(counts, date)
+    pick = pl.concat([pick_hourly_frames(counts, d).with_columns(pl.lit(d).alias("date")) for d in dates])
     boxes = _boxes_by_path(pl.read_parquet(det_path), pick["path"].to_list(), conf)
-    by_key = {(r["camera_id"], r["hour"]): r for r in pick.iter_rows(named=True)}
-    fdir = out / "frames"
+    by_key = {(r["camera_id"], r["date"], r["hour"]): r for r in pick.iter_rows(named=True)}
     rows, notes = [], []
-    for cam in cameras:
-        for hour in range(config.HOUR_START, config.HOUR_END + 1):
-            r = by_key.get((cam, hour))
-            row = {"camera_id": cam, "date": date, "hour": hour, "path": None, "ts": None,
-                   "ai_vehicles": None, "ai_motorcycles": None}
-            if r is not None:
-                p = config.IMAGES_DIR / r["path"]
-                img = decode_bytes(p.read_bytes())[0] if p.exists() else None
-                if img is None:
-                    notes.append(f"frame skipped {cam} {hour:02d}h: unreadable")
-                else:
-                    bx = boxes.get(r["path"], [])
-                    ok, buf = cv2.imencode(".jpg", draw_boxes(img, bx),
-                                           [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
-                    if ok:
-                        rel = f"frames/{cam}/{hour:02d}.jpg"
-                        (fdir / cam).mkdir(parents=True, exist_ok=True)
-                        (out / rel).write_bytes(buf.tobytes())
-                        row.update(path=rel, ts=r["ts"].isoformat(timespec="seconds"),
-                                   ai_vehicles=sum(1 for b in bx if b[0] in VEHICLES),
-                                   ai_motorcycles=sum(1 for b in bx if b[0] == "motorcycle"))
-            rows.append(row)
+    for date in dates:
+        for cam in cameras:
+            for hour in range(config.HOUR_START, config.HOUR_END + 1):
+                r = by_key.get((cam, date, hour))
+                row = {"camera_id": cam, "date": date, "hour": hour, "path": None, "ts": None,
+                       "ai_vehicles": None, "ai_motorcycles": None}
+                if r is not None:
+                    p = config.IMAGES_DIR / r["path"]
+                    img = decode_bytes(p.read_bytes())[0] if p.exists() else None
+                    if img is None:
+                        notes.append(f"frame skipped {cam} {date} {hour:02d}h: unreadable")
+                    else:
+                        bx = boxes.get(r["path"], [])
+                        ok, buf = cv2.imencode(".jpg", draw_boxes(img, bx),
+                                               [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
+                        if ok:
+                            rel = frame_rel_path(cam, date, hour)
+                            (out / rel).parent.mkdir(parents=True, exist_ok=True)
+                            (out / rel).write_bytes(buf.tobytes())
+                            row.update(path=rel, ts=r["ts"].isoformat(timespec="seconds"),
+                                       ai_vehicles=sum(1 for b in bx if b[0] in VEHICLES),
+                                       ai_motorcycles=sum(1 for b in bx if b[0] == "motorcycle"))
+                rows.append(row)
     return rows, notes
+
+
+def export_frames(root: Path, out: Path) -> list[str]:
+    """camera_frames.json (FRAMES_DATE, contract 0.4.0) + camera_frames_week.json (all days, 0.7.0)."""
+    cameras = sorted(pl.read_csv(config.CAMERA_CSV, schema_overrides={"camera_id": pl.String})["camera_id"].to_list())
+    week, notes = make_hourly_frames(root, out, cameras, dates=FRAMES_DATES)
+    one_day = [r for r in week if r["date"] == FRAMES_DATE]
+    write_json(out, "camera_frames.json", one_day)
+    write_json(out, "camera_frames_week.json", week)
+    print(f"  frames: {sum(1 for f in one_day if f['path'])}/{len(one_day)} camera-hours on {FRAMES_DATE}; "
+          f"{sum(1 for f in week if f['path'])}/{len(week)} over {len(FRAMES_DATES)} days")
+    for n in notes:
+        print(f"  {n}")
+    return []
 
 
 README = """# Generated data
@@ -355,20 +378,27 @@ def main() -> None:
     ap.add_argument("--data-root", type=Path, default=config.DATA)
     ap.add_argument("--out", type=Path, default=config.DASHBOARD_DATA)
     ap.add_argument("--no-thumbs", action="store_true")
+    ap.add_argument("--frames-only", action="store_true",
+                    help="only the hourly photos (camera_frames*.json + frames/); meta.json gets the contract version")
     a = ap.parse_args()
     out: Path = a.out
     out.mkdir(parents=True, exist_ok=True)
     print(f"Exporting to {out}")
+    if a.frames_only:
+        export_frames(a.data_root, out)
+        meta_path = out / "meta.json"
+        if meta_path.exists():
+            meta = json.loads(meta_path.read_text(encoding="utf-8"))
+            meta["contract_version"] = CONTRACT_VERSION
+            write_json(out, "meta.json", meta)
+        return
 
     if a.no_thumbs:  # keep the thumbs already on disk referenced from cameras.json
         existing = {f.stem: f"thumbs/{f.name}" for f in sorted((out / "thumbs").glob("*.jpg"))}
         thumbs, notes = existing, []
     else:
         thumbs, notes = make_thumbs(a.data_root, out)
-        frames, fnotes = make_hourly_frames(a.data_root, out, sorted(pl.read_csv(config.CAMERA_CSV, schema_overrides={"camera_id": pl.String})["camera_id"].to_list()))
-        notes += fnotes
-        write_json(out, "camera_frames.json", frames)
-        print(f"  frames: {sum(1 for f in frames if f['path'])}/{len(frames)} camera-hours on {FRAMES_DATE}")
+        notes += export_frames(a.data_root, out)
     for n in notes:
         print(f"  {n}")
     if not a.no_thumbs:

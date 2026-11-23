@@ -11,7 +11,7 @@ function aiCountText(frame: CameraFrame) {
   return `AI: ${frame.aiVehicles} vehicle${frame.aiVehicles === 1 ? '' : 's'} · ${frame.aiMotorcycles == null ? 'motorcycles: Not available' : `${frame.aiMotorcycles} motorcycle${frame.aiMotorcycles === 1 ? '' : 's'}`}`
 }
 
-/** Hourly photos for one day (camera_frames.json), with the detector's boxes drawn on each photo. */
+/** Hourly photos for one day (rows of camera_frames_week.json for that date), with the detector's boxes drawn. */
 export function PhotoStrip({ frames, initialHour }: { frames: CameraFrame[]; initialHour?: number }) {
   const firstWithPhoto = frames.find((frame) => frame.path)?.hour ?? frames[0]?.hour
   const [hour, setHour] = useState<number | undefined>(initialHour ?? (frames.some((frame) => frame.hour === 12 && frame.path) ? 12 : firstWithPhoto))

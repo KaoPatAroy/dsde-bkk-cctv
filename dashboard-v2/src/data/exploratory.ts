@@ -1,4 +1,4 @@
-// camera_frames.json, street_types.json, rain_effect.json (all detector output → shown as not validated).
+// camera_frames_week.json (or camera_frames.json), street_types.json, rain_effect.json (all detector output → shown as not validated).
 import { finiteOrNull, useResource } from './client'
 
 export interface CameraFrame {
@@ -40,8 +40,13 @@ function mapCameraFrames(raw: RawCameraFrame[]): Map<string, CameraFrame[]> {
   return byCamera
 }
 
+/** Hourly photos for all 7 days (contract 0.7.0); falls back to the one-day camera_frames.json if absent. */
 export function useCameraFrames() {
-  return useResource<RawCameraFrame[], Map<string, CameraFrame[]>>('data/camera_frames.json', mapCameraFrames)
+  const week = useResource<RawCameraFrame[], Map<string, CameraFrame[]>>('data/camera_frames_week.json', mapCameraFrames)
+  // Same path as `week` (one shared, cached fetch) unless the week file is missing.
+  const fallback = useResource<RawCameraFrame[], Map<string, CameraFrame[]>>(
+    week.status === 'absent' ? 'data/camera_frames.json' : 'data/camera_frames_week.json', mapCameraFrames)
+  return week.status === 'absent' ? fallback : week
 }
 
 export interface StreetType {

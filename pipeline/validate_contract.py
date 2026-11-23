@@ -376,6 +376,22 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: hour outside study window")
 
         check_rows(cf, FRAMES, "camera_frames.json", errs, f_extra)
+    if (d / "camera_frames_week.json").exists():  # added in contract 0.7.0
+        week = load("camera_frames_week.json")
+
+        def w_extra(r, where, e):
+            if r.get("path") and not (d / r["path"]).exists():
+                e.append(f"{where}: image {r['path']} missing")
+            if r.get("path") is None and any(r.get(k) is not None for k in ("ts", "ai_vehicles")):
+                e.append(f"{where}: no image but ts/counts set")
+            if isinstance(r.get("hour"), int) and not config.HOUR_START <= r["hour"] <= config.HOUR_END:
+                e.append(f"{where}: hour outside study window")
+            if isinstance(r.get("date"), str) and not config.DATE_START <= r["date"] <= config.DATE_END:
+                e.append(f"{where}: date outside study week")
+            if r.get("path") and isinstance(r.get("ts"), str) and r["ts"][:10] != r.get("date"):
+                e.append(f"{where}: ts not on its date")
+
+        check_rows(week, FRAMES, "camera_frames_week.json", errs, w_extra)
     if (d / "findings.json").exists():  # added in contract 0.3.0
         fi = load("findings.json")
         check_obj(fi, FINDINGS, "findings.json", errs)

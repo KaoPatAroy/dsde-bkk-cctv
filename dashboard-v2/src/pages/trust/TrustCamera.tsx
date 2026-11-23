@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { trafficText } from '../../data/cameras'
 import { Link } from 'react-router-dom'
 import type { Camera } from '../../data/cameras'
@@ -68,8 +69,12 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
 export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: Resource<QualityIndex> }) {
   const frames = useCameraFrames()
   const stats = quality.data?.byCamera.get(camera.cameraId)
-  const cameraFrames = frames.data?.get(camera.cameraId) ?? []
-  const photoDate = cameraFrames[0]?.date ?? null
+  const allFrames = frames.data?.get(camera.cameraId) ?? []
+  const photoDays = [...new Set(allFrames.map((frame) => frame.date))].sort()
+  const [pickedDay, setPickedDay] = useState<string | null>(null)
+  // Default day: 28 Aug (full coverage, no outage) when present, else the first day with photos.
+  const photoDate = pickedDay && photoDays.includes(pickedDay) ? pickedDay : (photoDays.includes('2026-08-28') ? '2026-08-28' : photoDays[0] ?? null)
+  const cameraFrames = allFrames.filter((frame) => frame.date === photoDate)
   const district = camera.district ?? 'District not available'
   const { health, clock } = useCameraFacts(camera)
   return (
@@ -87,11 +92,21 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
           <p className="panel-foot">{health?.reasons.length ? `Camera health, whole week: ${health.reasons.join(' · ')}` : ''}{clock ? `${health?.reasons.length ? ' · ' : ''}${CLOCK_NOTE}` : ''}</p>
         ) : null}
       </Panel>
-      <Panel title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'} sub={photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}>
+      <Panel
+        title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'}
+        sub={photoDays.length > 1 ? "Pick a day, then an hour: the usable frame closest to half past each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
+        tools={photoDays.length > 1 ? (
+          <div className="segmented photo-days" role="group" aria-label="Day of the photos">
+            {photoDays.map((day) => (
+              <button key={day} type="button" aria-pressed={day === photoDate} onClick={() => setPickedDay(day)}>{dayText(day, true)}</button>
+            ))}
+          </div>
+        ) : undefined}
+      >
         {frames.status === 'loading' ? <LoadingBlock height={200} label="Loading photos…" /> : null}
         {frames.status === 'absent' ? <AbsentBlock what="Hourly photos" /> : null}
         {frames.status === 'ready' && cameraFrames.length === 0 ? <NotAvailable /> : null}
-        {cameraFrames.length > 0 ? <PhotoStrip frames={cameraFrames} /> : null}
+        {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} /> : null}
       </Panel>
     </div>
   )

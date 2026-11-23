@@ -1077,3 +1077,6 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .drill-morph-cell { position: fixed; display: grid; place-items: center; overflow: hidden; }
 .slot-strip .slot-hour-cells { transition: opacity 0.18s ease-out; }
 .slot-strip.is-morphing .slot-hour-cells { opacity: 0; transition: none; }
+.drill-morph-hour { position: fixed; line-height: normal; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.slot-strip .slot-hour-label { transition: opacity 0.18s ease-out; }
+.slot-strip.is-morphing .slot-hour-label { opacity: 0; transition: none; }

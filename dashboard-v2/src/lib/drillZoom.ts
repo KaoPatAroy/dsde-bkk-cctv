@@ -1,6 +1,7 @@
 // "The clicked day row expands into the day": when a heatmap row or cell opens the day page, a copy of the
 // clicked row (its 16 hour cells, same colours) stays where it was, then each hour cell grows into that
-// hour's block of the 10-minute strip, and the row's band grows into the strip's card. The real strip
+// hour's block of the 10-minute strip, the hour numbers of the heatmap header fly to the strip's hour
+// labels, and the row's band grows into the strip's card. The real strip
 // fades in under it as the copy fades out. Skipped with prefers-reduced-motion.
 import { useLayoutEffect } from 'react'
 import { useReducedMotion } from 'motion/react'
@@ -11,9 +12,18 @@ interface CellShot {
   text: string
 }
 
+interface HourShot {
+  rect: DOMRect
+  text: string
+  color: string
+  fontSize: string
+  fontWeight: string
+}
+
 interface Origin {
   band: DOMRect | null
   cells: CellShot[]
+  hours: HourShot[]
   label: { rect: DOMRect; text: string } | null
   at: number
 }
@@ -27,6 +37,14 @@ function union(rects: DOMRect[]): DOMRect | null {
   const right = Math.max(...rects.map((rect) => rect.right))
   const bottom = Math.max(...rects.map((rect) => rect.bottom))
   return new DOMRect(left, top, right - left, bottom - top)
+}
+
+/** Box of the text glyphs themselves (not the element), so a centred and a left-aligned number line up. */
+function textRect(element: Element): DOMRect {
+  const range = document.createRange()
+  range.selectNodeContents(element)
+  const rect = range.getBoundingClientRect()
+  return rect.width ? rect : element.getBoundingClientRect()
 }
 
 const COPIED = ['backgroundColor', 'backgroundImage', 'backgroundSize', 'backgroundPosition', 'border', 'borderRadius', 'boxShadow', 'color', 'fontSize', 'fontWeight'] as const
@@ -44,9 +62,15 @@ export function markDrillOrigin(rowParts: Array<Element | null | undefined>): vo
       return { rect: cell.getBoundingClientRect(), style, text: cell.textContent ?? '' }
     })
     : []
+  const head = cellsRow?.closest('.heat-strip')?.querySelectorAll<HTMLElement>('.heat-head .heat-hour') ?? []
+  const hours = [...head].map((hour) => {
+    const computed = getComputedStyle(hour)
+    return { rect: textRect(hour), text: hour.textContent ?? '', color: computed.color, fontSize: computed.fontSize, fontWeight: computed.fontWeight }
+  })
   origin = {
     band: union(parts.map((part) => part.getBoundingClientRect())),
     cells,
+    hours,
     label: labelEl ? { rect: labelEl.getBoundingClientRect(), text: labelEl.textContent ?? '' } : null,
     at: performance.now(),
   }
@@ -104,6 +128,14 @@ export function useZoomFromOrigin(pageSelector: string, stripSelector: string, r
       layer.appendChild(block)
       return block
     })
+    const numbers = from.hours.map((hour) => {
+      const number = document.createElement('span')
+      number.className = 'drill-morph-hour'
+      number.textContent = hour.text
+      Object.assign(number.style, { left: `${hour.rect.left}px`, top: `${hour.rect.top}px`, color: hour.color, fontSize: hour.fontSize, fontWeight: hour.fontWeight })
+      layer.appendChild(number)
+      return number
+    })
     document.body.appendChild(layer)
     strip.classList.add('is-morphing')
     const page = document.querySelector<HTMLElement>(pageSelector)
@@ -123,7 +155,13 @@ export function useZoomFromOrigin(pageSelector: string, stripSelector: string, r
       origin = null
       const hours = [...strip.querySelectorAll<HTMLElement>('.slot-hour')]
       const card = strip.closest('.panel') ?? strip
-      animations.push(band.animate([box(from.band ?? from.cells[0].rect), box(settledRect(card))], { duration: MORPH_MS, easing: EASE, fill: 'forwards' }))
+      // The band fades as it lands, so it never hides the real card's title underneath.
+      const cardRect = box(settledRect(card))
+      animations.push(band.animate([
+        { ...box(from.band ?? from.cells[0].rect), opacity: 1 },
+        { ...cardRect, opacity: 1, offset: 0.75 },
+        { ...cardRect, opacity: 0 },
+      ], { duration: MORPH_MS, easing: EASE, fill: 'forwards' }))
       if (label) animations.push(label.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }))
       blocks.forEach((block, index) => {
         const hour = hours[index]
@@ -141,9 +179,24 @@ export function useZoomFromOrigin(pageSelector: string, stripSelector: string, r
         const text = block.firstElementChild
         if (text) animations.push(text.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'forwards' }))
       })
+      // The header's hour numbers fly down to the strip's hour labels (same number, new place and colour).
+      numbers.forEach((number, index) => {
+        const shot = from.hours[index]
+        const targetLabel = hours[index]?.querySelector('.slot-hour-label')
+        if (!targetLabel) return
+        const to = settledRect(targetLabel)
+        const glyphs = textRect(targetLabel)
+        const computed = getComputedStyle(targetLabel)
+        const delay = Math.abs(index - (numbers.length - 1) / 2) * 6
+        animations.push(number.animate([
+          { left: `${shot.rect.left}px`, top: `${shot.rect.top}px`, color: shot.color, fontSize: shot.fontSize, fontWeight: shot.fontWeight },
+          { left: `${to.left + (glyphs.left - targetLabel.getBoundingClientRect().left)}px`, top: `${to.top + (glyphs.top - targetLabel.getBoundingClientRect().top)}px`, color: computed.color, fontSize: computed.fontSize, fontWeight: computed.fontWeight },
+        ], { duration: MORPH_MS, delay, easing: EASE, fill: 'forwards' }))
+      })
       Promise.all(animations.map((animation) => animation.finished)).then(finish, finish)
     }))
-    const safety = window.setTimeout(finish, MORPH_MS + 900)
+    // Safety net only (e.g. a background tab that never runs the animations).
+    const safety = window.setTimeout(finish, MORPH_MS + 3000)
     return () => {
       cancelAnimationFrame(raf)
       window.clearTimeout(safety)

@@ -3,6 +3,10 @@
 A second dashboard, built from scratch in `dashboard-v2/`, next to the current one in `dashboard/`
 (owned by the UI team, untouched). It shows real data only; the narrative lives in the slides.
 
+> **Status: work in progress.** Merged into `main` on 23 Nov 2026 so the team can see and try it. It is not
+> finished: pages, wording and design can still change, and which UI is final for the 1 Dec handoff is still open.
+> The first UI (`dashboard/`) stays in the repo and in its history.
+
 ## Purpose
 
 Answer the revised topic (PROPOSAL A11) in story order, with computed one-line headlines:

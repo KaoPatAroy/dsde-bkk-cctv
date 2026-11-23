@@ -97,8 +97,8 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
 export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = null }: { camera: Camera; date: string; quality: Resource<QualityIndex>; hour?: number | null; hourEnd?: number | null }) {
   const frames = useCameraFrames()
   const { index, valid, day } = useDay(camera, date, quality)
-  // Opened from the camera heatmap: the page opens out of the clicked day row; a clicked cell then flies to its hour.
-  useZoomFromOrigin('.fit-page', hour != null ? '.slot-hour.is-highlight' : '.slot-strip', Boolean(day))
+  // Opened from the camera heatmap: the clicked day row expands into this day's 10-minute strip.
+  useZoomFromOrigin('.fit-page', '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
   if (quality.status === 'absent') return <AbsentBlock what="Slot quality" />
   if (!valid || !index) return <NotFoundPage message={`${date} is outside this data week.`} />

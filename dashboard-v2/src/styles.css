@@ -846,7 +846,6 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .pipe-box { padding: 8px 12px; }
 
 /* Ghost box that flies from a clicked heatmap cell into the day page (lib/drillZoom.ts). */
-.drill-ghost { position: fixed; z-index: 60; pointer-events: none; border: 2px solid var(--accent); border-radius: 6px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
 
 /* Camera page: the camera list own traffic-direction text, set apart from the district line. */
 .traffic-line { display: inline-flex; align-items: baseline; gap: 6px; flex-wrap: wrap; padding: 3px 12px; border-radius: 999px; background: var(--accent-faint); border: 1px solid var(--accent-soft); color: var(--text); font-size: 13px; }
@@ -1070,3 +1069,11 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 /* Map: why the open camera has no arrow (under the toggle). Hover card arrow line in one quiet colour. */
 .map-arrow-note { position: absolute; top: 40px; left: 8px; z-index: 3; margin: 0; max-width: min(320px, calc(100% - 64px)); padding: 3px 10px; border-radius: 8px; background: var(--card); border: 1px solid var(--border); color: var(--text-2); font-size: 12px; line-height: 1.35; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
 .mc-arrow, .mc-arrow.is-off { color: var(--text-3); }
+
+/* Camera -> day: a copy of the clicked heatmap row grows into the day's 10-minute strip (lib/drillZoom.ts). */
+.drill-morph { position: fixed; inset: 0; z-index: 60; pointer-events: none; }
+.drill-morph-band { position: fixed; border-radius: 10px; background: var(--card); border: 1px solid var(--border); box-shadow: 0 6px 24px rgb(15 23 42 / 0.10); }
+.drill-morph-label { position: fixed; display: flex; align-items: center; font-size: 13px; color: var(--text-2); }
+.drill-morph-cell { position: fixed; display: grid; place-items: center; overflow: hidden; }
+.slot-strip .slot-hour-cells { transition: opacity 0.18s ease-out; }
+.slot-strip.is-morphing .slot-hour-cells { opacity: 0; transition: none; }

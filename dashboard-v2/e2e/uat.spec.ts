@@ -71,14 +71,19 @@ test('Atlas: a row opens its reasons under it, and closes on a second click', as
 
 test('Atlas: a reason filter narrows the list; list cards switch the queue', async ({ page }) => {
   await open(page, '/atlas?queue=check_camera')
+  await expect(page.locator('.atlas-row').first()).toBeVisible()
   const all = await page.locator('.atlas-row').count()
-  await page.locator('.filter-chip', { hasText: 'Frozen image' }).click()
-  const frozen = await page.locator('.atlas-row').count()
-  expect(frozen).toBeGreaterThan(0)
-  expect(frozen).toBeLessThan(all)
+  const chip = page.locator('.filter-chip', { hasText: 'Frozen image' })
+  const expected = Number((await chip.locator('.num').textContent())?.trim())
+  await chip.click()
+  await expect(page).toHaveURL(/reason=frozen/)
+  // The chip's own count is the number of rows the filter keeps (fewer than the whole list).
+  await expect(page.locator('.atlas-row')).toHaveCount(expected)
+  expect(expected).toBeGreaterThan(0)
+  expect(expected).toBeLessThan(all)
   await page.locator('.atlas-qcard-open', { hasText: 'Crash records far from any camera' }).click()
   await expect(page).toHaveURL(/queue=data_gap/)
-  await expect(page.locator('.atlas-map')).toContainText('Crash > 500 m from a camera')
+  await expect(page.locator('.atlas-map')).toContainText('Crash record > 500 m from a camera')
 })
 
 test('Map: Expand fills the window with a side panel; Esc returns', async ({ page }) => {

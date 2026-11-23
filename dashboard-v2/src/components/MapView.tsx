@@ -138,6 +138,8 @@ function loadStyle(): Promise<StyleSpecification> {
  * Each page then glides to its own default framing.
  */
 const mapMemory: { center?: [number, number]; zoom?: number; rect?: DOMRect; at: number; everLoaded: boolean } = { at: 0, everLoaded: false }
+/** The last healthy map, kept alive (tiles, WebGL context, layers) between pages and moved into the next box. */
+let mapPool: { map: MaplibreMap; shell: HTMLDivElement } | null = null
 
 interface MapViewProps {
   points: MapPoint[]
@@ -622,11 +624,26 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
   indexRef.current = indexById
 
   useEffect(() => {
-    if (!container.current) return
+    const host = container.current
+    if (!host) return
     let map: MaplibreMap
+    let shell: HTMLDivElement
+    // Reuse the map the last page set aside: no new canvas, no tile reload, no blank second.
+    const pooled = mapPool
+    const reused = Boolean(pooled)
+    if (pooled) {
+      mapPool = null
+      map = pooled.map
+      shell = pooled.shell
+      host.appendChild(shell)
+    } else {
+      shell = document.createElement('div')
+      shell.className = 'map-shell'
+      host.appendChild(shell)
+    }
     try {
-      map = new MaplibreMap({
-        container: container.current,
+      if (!reused) map = new MaplibreMap({
+        container: shell,
         // Each map gets its own copy: MapLibre may mutate the style object it is given.
         style: structuredClone(style),
         center: mapMemory.center ?? BANGKOK,
@@ -639,18 +656,22 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     } catch (error) {
       // No WebGL (or too many live contexts): plain dots instead of an empty frame.
       console.warn('Map could not start, using plain background', error)
+      shell.remove()
       onFail()
       return
     }
-    // The positron style carries its own attribution; add ours only if it ever stops doing so.
-    const styleHasAttribution = Object.values(style.sources ?? {}).some((source) => 'attribution' in source || ('url' in source && String(source.url).includes('openfreemap')))
-    map.addControl(new AttributionControl({ compact: false, customAttribution: styleHasAttribution ? undefined : ATTRIBUTION }), 'bottom-right')
-    map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    map.touchZoomRotate.disableRotation()
+    map = map!
+    if (!reused) {
+      // The positron style carries its own attribution; add ours only if it ever stops doing so.
+      const styleHasAttribution = Object.values(style.sources ?? {}).some((source) => 'attribution' in source || ('url' in source && String(source.url).includes('openfreemap')))
+      map.addControl(new AttributionControl({ compact: false, customAttribution: styleHasAttribution ? undefined : ATTRIBUTION }), 'bottom-right')
+      map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
+      map.touchZoomRotate.disableRotation()
+    }
     mapRef.current = map
     // Dev/test only: lets the e2e tests read the view (e.g. hover must never move the map).
-    if (import.meta.env.DEV) (container.current as HTMLDivElement & { __map?: MaplibreMap }).__map = map
-    let didLoad = false
+    if (import.meta.env.DEV) (host as HTMLDivElement & { __map?: MaplibreMap }).__map = map
+    let didLoad = reused
     let tileLoaded = false
     let tileErrors = 0
     let failed = false
@@ -685,7 +706,7 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
 
     // Keep the canvas sized to its box (sticky side panels, layout shifts, window resizes).
     const resizeObserver = new ResizeObserver(() => map.resize())
-    resizeObserver.observe(container.current)
+    resizeObserver.observe(host)
 
     // Slow tiles with a healthy style never trigger the fallback. Only a style that has not loaded after
     // 15 s of the page being visible does (time while hidden is not counted).
@@ -702,34 +723,35 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     document.addEventListener('visibilitychange', onVisibility)
 
     // A lost WebGL context leaves a blank canvas without an error event.
-    map.on('webglcontextlost', () => fail('WebGL context lost'))
-
-    map.on('data', (event) => {
+    const onContextLost = () => fail('WebGL context lost')
+    const onData = (event: { dataType?: string; tile?: unknown }) => {
       if (event.dataType === 'source' && 'tile' in event && event.tile) tileLoaded = true
-    })
-    map.once('idle', () => { tileLoaded = true })
-
-    map.on('error', (event: ErrorEvent) => {
+    }
+    const onError = (event: ErrorEvent) => {
       // Error events only: a failed style, or tiles that keep failing before any has arrived.
       tileErrors += 1
       if (!didLoad && !map.isStyleLoaded()) fail('style error', event.error?.message)
       else if (!tileLoaded && tileErrors >= 3) fail('tile errors', event.error?.message)
-    })
+    }
+    map.on('webglcontextlost', onContextLost)
+    map.on('data', onData as never)
+    map.on('error', onError)
+    if (reused) tileLoaded = true
+    else map.once('idle', () => { tileLoaded = true })
 
     // style.load fires once the style is parsed, before every tile has arrived, so the camera dots
     // appear immediately instead of waiting for a fully rendered basemap.
     // 'load' = style and first complete render: hand over from the plain dots to the real map.
-    map.once('load', () => { if (!failed) { mapMemory.everLoaded = true; callbacks.current.onReady?.() } })
-    map.on('moveend', () => {
+    if (!reused) map.once('load', () => { if (!failed) { mapMemory.everLoaded = true; callbacks.current.onReady?.() } })
+    const onMoveEnd = () => {
       const centre = map.getCenter()
       mapMemory.center = [centre.lng, centre.lat]
       mapMemory.zoom = map.getZoom()
-    })
+    }
+    map.on('moveend', onMoveEnd)
 
-    map.once('style.load', () => {
-      didLoad = true
-      callbacks.current.onStyleReady?.()
-      map.resize()
+    // Layers are added once per map; a reused map already has them.
+    const addLayers = () => {
       // Camera coverage circles and crash records sit under the outlines and dots.
       map.addSource('rings', { type: 'geojson', data: ringsGeoJson([], 500) })
       map.addLayer({ id: 'rings-fill', type: 'fill', source: 'rings', paint: { 'fill-color': token('--ok'), 'fill-opacity': 0.07 } })
@@ -814,51 +836,93 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         },
         paint: { 'icon-opacity': ['match', ['get', 'tone'], 'muted', 0.25, 0.9] },
       })
-      map.on('mousemove', 'points', (event: MapLayerMouseEvent) => {
+    }
+
+    // Hover / click handlers belong to this page; a reused map drops them when the page goes.
+    const onPointMove = (event: MapLayerMouseEvent) => {
         const feature = event.features?.[0]
         if (!feature) return
         map.getCanvas().style.cursor = 'pointer'
         callbacks.current.onHover?.(String(feature.properties?.pid))
         const card = pointsRef.current.find((point) => point.id === String(feature.properties?.pid))?.card
         showCard((feature.geometry as Point).coordinates as [number, number], card ? cardElement(card) : String(feature.properties?.label ?? ''))
-      })
-      map.on('mouseleave', 'points', () => {
-        map.getCanvas().style.cursor = ''
-        callbacks.current.onHover?.(null)
-        popup.remove()
-      })
-      map.on('click', 'points', (event: MapLayerMouseEvent) => {
-        const feature = event.features?.[0]
-        if (feature) callbacks.current.onSelect?.(String(feature.properties?.pid))
-      })
-      // Areas with an id (e.g. listed districts) are interactive too, under the dots.
-      const overPoint = (event: MapLayerMouseEvent) => map.queryRenderedFeatures(event.point, { layers: ['points'] }).length > 0
-      map.on('mousemove', 'areas-fill', (event: MapLayerMouseEvent) => {
-        const feature = event.features?.find((item) => item.properties?.aid)
-        if (!feature || overPoint(event)) return
-        map.getCanvas().style.cursor = 'pointer'
-        callbacks.current.onHover?.(String(feature.properties?.aid))
-        showCard(event.lngLat, String(feature.properties?.label ?? ''))
-      })
-      map.on('mouseleave', 'areas-fill', () => {
-        map.getCanvas().style.cursor = ''
-        callbacks.current.onHover?.(null)
-        popup.remove()
-      })
-      map.on('click', 'areas-fill', (event: MapLayerMouseEvent) => {
-        const feature = event.features?.find((item) => item.properties?.aid)
-        if (feature && !overPoint(event)) callbacks.current.onSelect?.(String(feature.properties?.aid))
-      })
+    }
+    const onLeave = () => {
+      map.getCanvas().style.cursor = ''
+      callbacks.current.onHover?.(null)
+      popup.remove()
+    }
+    const onPointClick = (event: MapLayerMouseEvent) => {
+      const feature = event.features?.[0]
+      if (feature) callbacks.current.onSelect?.(String(feature.properties?.pid))
+    }
+    // Areas with an id (e.g. listed districts) are interactive too, under the dots.
+    const overPoint = (event: MapLayerMouseEvent) => map.queryRenderedFeatures(event.point, { layers: ['points'] }).length > 0
+    const onAreaMove = (event: MapLayerMouseEvent) => {
+      const feature = event.features?.find((item) => item.properties?.aid)
+      if (!feature || overPoint(event)) return
+      map.getCanvas().style.cursor = 'pointer'
+      callbacks.current.onHover?.(String(feature.properties?.aid))
+      showCard(event.lngLat, String(feature.properties?.label ?? ''))
+    }
+    const onAreaClick = (event: MapLayerMouseEvent) => {
+      const feature = event.features?.find((item) => item.properties?.aid)
+      if (feature && !overPoint(event)) callbacks.current.onSelect?.(String(feature.properties?.aid))
+    }
+    const bind = () => {
+      map.on('mousemove', 'points', onPointMove)
+      map.on('mouseleave', 'points', onLeave)
+      map.on('click', 'points', onPointClick)
+      map.on('mousemove', 'areas-fill', onAreaMove)
+      map.on('mouseleave', 'areas-fill', onLeave)
+      map.on('click', 'areas-fill', onAreaClick)
+    }
+
+    if (reused) {
+      // Same canvas, same tiles: clear the last page's highlight, size to the new box, go.
+      try { map.removeFeatureState({ source: 'points' }) } catch { /* no states yet */ }
+      map.resize()
+      bind()
+      callbacks.current.onStyleReady?.()
+      callbacks.current.onReady?.()
       setLoaded(true)
-    })
+    } else {
+      map.once('style.load', () => {
+        didLoad = true
+        callbacks.current.onStyleReady?.()
+        map.resize()
+        addLayers()
+        bind()
+        setLoaded(true)
+      })
+    }
 
     return () => {
       window.clearInterval(watchdog)
       document.removeEventListener('visibilitychange', onVisibility)
       resizeObserver.disconnect()
       popup.remove()
-      map.remove()
+      map.off('mousemove', 'points', onPointMove)
+      map.off('mouseleave', 'points', onLeave)
+      map.off('click', 'points', onPointClick)
+      map.off('mousemove', 'areas-fill', onAreaMove)
+      map.off('mouseleave', 'areas-fill', onLeave)
+      map.off('click', 'areas-fill', onAreaClick)
+      map.off('webglcontextlost', onContextLost)
+      map.off('data', onData as never)
+      map.off('error', onError)
+      map.off('moveend', onMoveEnd)
       mapRef.current = null
+      if (import.meta.env.DEV) delete (host as HTMLDivElement & { __map?: MaplibreMap }).__map
+      // A healthy map is set aside for the next page instead of being destroyed.
+      if (!failed && didLoad) {
+        if (mapPool) mapPool.map.remove()
+        shell.remove()
+        mapPool = { map, shell }
+      } else {
+        map.remove()
+        shell.remove()
+      }
     }
     // Map is created once; props are applied by the effects below.
     // eslint-disable-next-line react-hooks/exhaustive-deps

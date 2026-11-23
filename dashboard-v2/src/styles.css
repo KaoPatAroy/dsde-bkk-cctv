@@ -1392,3 +1392,6 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .map-key.is-folded .map-key-toggle { padding: 2px 6px; border-radius: 6px; }
 .map-key.is-folded .map-key-toggle:hover, .map-key-toggle:hover { color: var(--text); }
 .map-key.is-folded { padding: 3px 4px; cursor: pointer; }
+
+/* The live map's own box (moved between pages, so it fills whichever map frame holds it). */
+.map-shell { position: absolute; inset: 0; }

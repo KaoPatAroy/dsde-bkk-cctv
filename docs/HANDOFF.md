@@ -91,12 +91,13 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |
 | Human-labelled check frames | 100 (55 day, 15 dusk, 20 night, 10 dawn) | `docs/findings/RQ1_detector_validity.md` |
 | Detectors passing the pre-registered rule | 0 of 6 | same |
-| Motorcycle share: human vs dashboard AI | 31.7% vs 11.7% (night 32.2% vs 3.8%) | same |
-| AI labeller (Codex) agreement with human | ICC 0.72-0.76 (needed 0.9): not used | same |
-| After exploratory correction (24 test frames) | overall motorcycle share within 5 pp for 5 of 6 detectors; per-frame counts still fail | same (Result 4) |
+| Motorcycle share: human vs dashboard AI | 31.5% vs 11.7% (night 31.0% vs 3.8%) | same |
+| Two people on the same 20 frames | motorcycles ICC 0.89, cars 0.83; shares 44% vs 39% (gap people vs AI is about 20 pp) | same |
+| AI labeller (Codex) agreement with human | ICC 0.77-0.79 (needed 0.9): not used | same |
+| After exploratory correction (24 test frames) | overall motorcycle share within 5 pp for 4 of 6 detectors; per-frame counts still fail | same (Result 4) |
 | Rain vs usable photos (A15) | no clear link (median 0.0 pp, 97 cameras) | `docs/reports/A9_context_validity.md` |
-| Where the AI misses most (A15, lead) | primary roads: finds 13% of motorcycles; secondary: 42% (~25 cameras each) | same |
-| Upscaling / newer detectors (5 more setups) | none fixes motorcycles (closest: OWLv2, share -0.8 pp but count error 36%) | `docs/reports/A6d_resolution_and_open_vocab.md` |
+| Where the AI misses most (A15, lead) | primary roads: finds 12% of motorcycles; secondary: 42% (~25 cameras each) | same |
+| Upscaling / newer detectors (5 more setups) | none fixes motorcycles (closest: OWLv2, share -1.3 pp but count error 35%) | `docs/reports/A6d_resolution_and_open_vocab.md` |
 | Cameras to fix first (frozen) | 5: 150, 206 (~14 h longest freeze), 395, 938, 939 | `docs/reports/A3b_camera_health.md` |
 | Cameras whose printed time differs from the file-name time by > 2 min | 20 of 56 readable (10 ~5.5 min ahead, 2 a full hour ahead); file-name time taken as reference, so these are camera clock settings to check | same |
 | Crash records with a camera within 500 m | 26% using 278 cameras (our 100 + 178 from the BMA camera list); our 100 alone 7.8%; motorcycle-involved 41% / 14.6%; counts of records, not risk | `docs/reports/A4b_camera_coverage.md` |

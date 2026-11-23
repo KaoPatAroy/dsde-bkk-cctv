@@ -6,11 +6,11 @@ Reference frames: 100 (human only).
 
 | config | variant | tune/test day frames | moto bias pp / MAE % (test) | car bias pp / MAE % (test) | pass on test | thr car/moto/bus/truck |
 |---|---|---|---|---|---|---|
-| yolo26m-640 | truck_as_car | 31/24 | -1.2 / 76 | 0.4 / 29 | car | 0.25 0.10 0.40 0.10 |
-| yolo26m-tile2x2 | plain | 31/24 | -5.6 / 51 | 3.4 / 33 | none | 0.10 0.10 0.55 0.90 |
-| yolo26x-640 | truck_as_car | 31/24 | -4.3 / 65 | 3.6 / 31 | none | 0.20 0.10 0.25 0.10 |
-| rtdetr-l-640 | plain | 31/24 | -4.9 / 49 | 3.8 / 37 | none | 0.50 0.30 0.55 0.90 |
-| rtdetr-x-640 | truck_as_car | 31/24 | -3.4 / 53 | 1.9 / 26 | car | 0.45 0.25 0.50 0.10 |
-| yolo26m-visdrone-640 | truck_as_car | 31/24 | -1.2 / 50 | -0.6 / 30 | car | 0.40 0.10 0.25 0.10 |
+| yolo26m-640 | truck_as_car | 31/24 | -2.1 / 75 | 0.8 / 30 | car | 0.25 0.10 0.35 0.10 |
+| yolo26m-tile2x2 | plain | 31/24 | -6.2 / 50 | 4.0 / 33 | none | 0.10 0.10 0.45 0.90 |
+| yolo26x-640 | truck_as_car | 31/24 | -5.0 / 64 | 4.1 / 31 | none | 0.20 0.10 0.25 0.10 |
+| rtdetr-l-640 | plain | 31/24 | -5.5 / 48 | 4.3 / 35 | none | 0.45 0.30 0.55 0.90 |
+| rtdetr-x-640 | truck_as_car | 31/24 | -3.9 / 53 | 2.7 / 23 | car | 0.45 0.25 0.45 0.10 |
+| yolo26m-visdrone-640 | truck_as_car | 31/24 | -1.6 / 47 | 0.5 / 31 | none | 0.40 0.10 0.20 0.10 |
 
 Small sample: about 25-30 test day frames; a pass here is a hypothesis to confirm on new labels, not a validated measurement.

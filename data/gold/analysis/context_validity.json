@@ -197,22 +197,22 @@
    "dry": {
     "n_frames": 50,
     "n_cameras": 50,
-    "human_moto_share_pct": 32.4,
+    "human_moto_share_pct": 32.0,
     "human_ci95": [
-     26.67,
-     38.21
+     26.31,
+     37.67
     ],
     "ai_moto_share_pct": 12.7,
     "ai_ci95": [
      8.16,
      17.88
     ],
-    "diff_pp": -19.7,
+    "diff_pp": -19.3,
     "diff_ci95": [
-     -25.03,
-     -14.74
+     -24.6,
+     -14.38
     ],
-    "ai_over_human_moto_count": 0.3,
+    "ai_over_human_moto_count": 0.29,
     "ratio_ci95": [
      0.19,
      0.41
@@ -247,49 +247,49 @@
    "primary": {
     "n_frames": 25,
     "n_cameras": 25,
-    "human_moto_share_pct": 32.2,
+    "human_moto_share_pct": 31.5,
     "human_ci95": [
-     25.38,
-     38.57
+     25.15,
+     37.41
     ],
     "ai_moto_share_pct": 6.2,
     "ai_ci95": [
      2.45,
      10.55
     ],
-    "diff_pp": -26.0,
+    "diff_pp": -25.3,
     "diff_ci95": [
-     -31.27,
-     -20.41
+     -30.23,
+     -19.91
     ],
-    "ai_over_human_moto_count": 0.13,
+    "ai_over_human_moto_count": 0.12,
     "ratio_ci95": [
      0.05,
-     0.21
+     0.2
     ]
    },
    "secondary": {
     "n_frames": 22,
     "n_cameras": 22,
-    "human_moto_share_pct": 30.8,
+    "human_moto_share_pct": 30.6,
     "human_ci95": [
-     22.65,
-     39.83
+     22.6,
+     39.65
     ],
     "ai_moto_share_pct": 15.9,
     "ai_ci95": [
      8.38,
      24.6
     ],
-    "diff_pp": -14.9,
+    "diff_pp": -14.7,
     "diff_ci95": [
-     -21.75,
-     -9.23
+     -21.79,
+     -8.98
     ],
     "ai_over_human_moto_count": 0.42,
     "ratio_ci95": [
      0.24,
-     0.6
+     0.59
     ]
    }
   },
@@ -313,25 +313,25 @@
     "small": {
      "n_frames": 34,
      "n_cameras": 33,
-     "human_moto_share_pct": 23.9,
+     "human_moto_share_pct": 24.4,
      "human_ci95": [
-      17.78,
-      30.05
+      18.31,
+      30.24
      ],
      "ai_moto_share_pct": 8.9,
      "ai_ci95": [
       3.39,
       14.96
      ],
-     "diff_pp": -15.0,
+     "diff_pp": -15.5,
      "diff_ci95": [
-      -19.75,
-      -10.09
+      -19.85,
+      -10.94
      ],
-     "ai_over_human_moto_count": 0.24,
+     "ai_over_human_moto_count": 0.23,
      "ratio_ci95": [
       0.1,
-      0.39
+      0.36
      ],
      "box_area_px2_range": [
       139,
@@ -341,25 +341,25 @@
     "mid": {
      "n_frames": 33,
      "n_cameras": 33,
-     "human_moto_share_pct": 36.9,
+     "human_moto_share_pct": 35.2,
      "human_ci95": [
-      29.13,
-      45.16
+      27.53,
+      43.2
      ],
      "ai_moto_share_pct": 10.7,
      "ai_ci95": [
       6.05,
       15.68
      ],
-     "diff_pp": -26.2,
+     "diff_pp": -24.4,
      "diff_ci95": [
-      -33.49,
-      -18.69
+      -31.61,
+      -17.11
      ],
      "ai_over_human_moto_count": 0.22,
      "ratio_ci95": [
-      0.12,
-      0.33
+      0.13,
+      0.34
      ],
      "box_area_px2_range": [
       410,
@@ -369,25 +369,25 @@
     "large": {
      "n_frames": 33,
      "n_cameras": 32,
-     "human_moto_share_pct": 34.5,
+     "human_moto_share_pct": 34.9,
      "human_ci95": [
-      26.07,
-      42.23
+      26.67,
+      42.48
      ],
      "ai_moto_share_pct": 15.2,
      "ai_ci95": [
       8.64,
       22.6
      ],
-     "diff_pp": -19.4,
+     "diff_pp": -19.7,
      "diff_ci95": [
-      -26.55,
-      -12.18
+      -26.89,
+      -12.59
      ],
-     "ai_over_human_moto_count": 0.3,
+     "ai_over_human_moto_count": 0.29,
      "ratio_ci95": [
       0.15,
-      0.48
+      0.47
      ],
      "box_area_px2_range": [
       781,
@@ -402,10 +402,10 @@
     "n_boot_draws_used": 4000,
     "n_boot_draws_skipped_degenerate": 0,
     "deviation_note": "plan did not say how to handle cameras with 0 human motorcycles (ratio undefined): they are dropped; bootstrap draws with no variation in x or y are skipped",
-    "spearman_rho": 0.17,
+    "spearman_rho": 0.18,
     "ci95": [
-     -0.05,
-     0.39
+     -0.04,
+     0.4
     ]
    }
   },
@@ -414,25 +414,25 @@
     "small": {
      "n_frames": 19,
      "n_cameras": 19,
-     "human_moto_share_pct": 25.9,
+     "human_moto_share_pct": 25.7,
      "human_ci95": [
-      17.7,
-      33.67
+      17.81,
+      32.82
      ],
      "ai_moto_share_pct": 7.4,
      "ai_ci95": [
       1.77,
       14.29
      ],
-     "diff_pp": -18.5,
+     "diff_pp": -18.3,
      "diff_ci95": [
-      -23.67,
-      -12.72
+      -23.32,
+      -12.67
      ],
-     "ai_over_human_moto_count": 0.2,
+     "ai_over_human_moto_count": 0.19,
      "ratio_ci95": [
       0.06,
-      0.35
+      0.34
      ],
      "box_area_px2_range": [
       161,
@@ -442,20 +442,20 @@
     "mid": {
      "n_frames": 18,
      "n_cameras": 18,
-     "human_moto_share_pct": 40.4,
+     "human_moto_share_pct": 38.7,
      "human_ci95": [
-      32.56,
-      48.42
+      30.46,
+      46.95
      ],
      "ai_moto_share_pct": 12.3,
      "ai_ci95": [
       5.62,
       19.67
      ],
-     "diff_pp": -28.1,
+     "diff_pp": -26.3,
      "diff_ci95": [
-      -38.3,
-      -18.29
+      -36.46,
+      -16.45
      ],
      "ai_over_human_moto_count": 0.23,
      "ratio_ci95": [
@@ -470,25 +470,25 @@
     "large": {
      "n_frames": 18,
      "n_cameras": 18,
-     "human_moto_share_pct": 30.4,
+     "human_moto_share_pct": 31.0,
      "human_ci95": [
-      20.38,
-      40.77
+      21.1,
+      41.09
      ],
      "ai_moto_share_pct": 15.8,
      "ai_ci95": [
       7.41,
       25.27
      ],
-     "diff_pp": -14.6,
+     "diff_pp": -15.2,
      "diff_ci95": [
-      -21.94,
-      -7.78
+      -22.59,
+      -8.43
      ],
-     "ai_over_human_moto_count": 0.39,
+     "ai_over_human_moto_count": 0.38,
      "ratio_ci95": [
-      0.2,
-      0.6
+      0.19,
+      0.59
      ],
      "box_area_px2_range": [
       789,
@@ -505,7 +505,7 @@
     "deviation_note": "plan did not say how to handle cameras with 0 human motorcycles (ratio undefined): they are dropped; bootstrap draws with no variation in x or y are skipped",
     "spearman_rho": 0.19,
     "ci95": [
-     -0.11,
+     -0.1,
      0.46
     ]
    }

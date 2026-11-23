@@ -53,7 +53,7 @@ The AI motorcycle counts (yolo26m-640) failed the pre-registered accuracy rule (
 | measure | n cameras | Spearman rho | permutation p |
 |---|---|---|---|
 | AI / human motorcycle count ratio (primary) | 15 | 0.35 | 0.21 |
-| human motorcycle share | 17 | -0.04 | 0.89 |
+| human motorcycle share | 17 | -0.05 | 0.85 |
 | AI motorcycle share | 14 | 0.33 | 0.26 |
 
 n is small and each camera has a single labelled night frame, so these are **too small to conclude anything**; no confidence intervals are computed (only the permutation p), and none of the correlations is distinguishable from zero. They are reported as a null, not dropped. No claim that low road visibility lowers or raises the detector's motorcycle ratio.

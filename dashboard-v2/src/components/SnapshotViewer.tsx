@@ -7,6 +7,7 @@ import { dataUrl } from '../data/client'
 import { dayText } from '../lib/format'
 import { CATEGORY_LABELS } from './quality'
 import { AiTag, DetectorNote } from './ui'
+import { PhotoIssues } from './CameraIssues'
 
 /** Box colours match the boxes drawn on the hourly photos (pipeline/export.py COLORS, BGR there). */
 export const BOX_COLORS: Record<BoxClass, string> = {
@@ -53,7 +54,7 @@ function aiText(slot: SnapSlot) {
  * Every snapshot of one camera-day: the photo of the slot picked in the 10-minute strip (a frame of the
  * day's video), the AI's boxes drawn over usable photos, previous / next, and play through the day.
  */
-export function SnapshotViewer({ day, snap, selected, onSelect, clockNote }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string }) {
+export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [] }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[] }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [shownFrame, setShownFrame] = useState<number | null>(null)
@@ -138,6 +139,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote }: { d
           <span className="snap-clock num">{time ?? '—'}</span>
           <span className="muted">{slot ? `file-name time · slot ${position} of ${snap.slots.length}` : 'Pick a block in the strip above'}</span>
         </div>
+        <PhotoIssues codes={slot ? issues : []} />
         {unusable && slot ? (
           <div className="snap-alert" aria-live="polite">
             <AlertTriangle size={16} aria-hidden="true" />

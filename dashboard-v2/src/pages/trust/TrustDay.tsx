@@ -13,8 +13,8 @@ import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
 import { hourLostNotes, PhotoStrip } from '../../components/PhotoStrip'
 import { useCameraFacts, useShownIssue } from './TrustCamera'
-import { cameraIssues, dayEvidence, hasDayMarks, issueSlot } from '../../data/cameraIssues'
-import { CameraIssuesPanel, IssueMarkLegend, IssueMarkNote, issueLabel, revealMarks } from '../../components/CameraIssues'
+import { cameraIssues, dayDots, dayEvidence, DOT_ORDER, hasDayMarks, hourDots, issueSlot } from '../../data/cameraIssues'
+import { CameraIssuesPanel, IssueDotLegend, IssueMarkLegend, IssueMarkNote, issueLabel, revealMarks } from '../../components/CameraIssues'
 import type { SlotMark } from '../../components/quality'
 import { SnapshotViewer } from '../../components/SnapshotViewer'
 import { useSnapshotDay, type SnapDay } from '../../data/snapshots'
@@ -152,6 +152,10 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
     ? { cells: shownIssue.slots.get(date) ?? new Set(), strong: shownIssue.strongSlots.get(date) ?? new Set(), columns: shownIssue.columns, label: issueLabel(shownIssue) }
     : null
   const shownElsewhere = shownIssue && !mark ? shownIssue : null
+  const dots = dayDots(issues, date)
+  const clockIssue = issues.some((issue) => issue.code === 'clock_setting')
+  // The photo names every issue on its slot, frozen included (the strip leaves frozen to its pattern).
+  const selectedIssues = selected != null ? [...DOT_ORDER.filter((code) => issues.some((issue) => issue.code === code && issue.slots.get(date)?.has(selected))), ...(clockIssue ? ['clock_setting'] : [])] : []
   return (
     <div className="pane-scroll pane-stack">
       <CameraIssuesPanel
@@ -177,8 +181,9 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
               <button type="button" className="button-ghost issue-mark-clear" onClick={() => setShown(null)}>Hide</button>
             </div>
           ) : null}
-          <SlotStrip day={day} mark={mark} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
+          <SlotStrip day={day} mark={mark} dots={dots} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
           <CategoryLegend />
+          <IssueDotLegend issues={issues} unit="slot" />
           {mark ? <IssueMarkLegend unit="slot" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
         </Panel>
       ) : null}
@@ -198,13 +203,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         </Panel>
         {snapDay && day ? (
           <Panel id="day-photos" className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
-            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} />
+            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} />
           </Panel>
         ) : snap.status === 'loading' ? (
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>
         ) : dayFrames.length > 0 ? (
           <Panel id="day-photos" className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
-            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} />
+            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} hourIssues={hourDots(issues, date)} clockIssue={clockIssue} />
           </Panel>
         ) : null}
       </div>

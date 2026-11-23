@@ -65,12 +65,16 @@ export const REASON_LABELS: Record<string, string> = {
   district_total_records: 'District record total',
 }
 
-/** One colour per reason type (Atlas pills, filter chips, detail list). Frozen = the strip's frozen swatch. */
+/** Chip text where the mixed chip colour would be too light to read (WCAG AA on the chip background). */
+export const REASON_TEXT_COLORS: Record<string, string> = { night_visibility: '#854d0e' }
+
+/** One colour per reason type (Atlas pills, filter chips, detail list, issue bars on heatmap / strip).
+ * Frozen = the strip's frozen swatch. Issue colours checked with the dataviz palette validator. */
 export const REASON_COLORS: Record<string, string> = {
   frozen: '#475569',
   clock_setting: '#7c3aed',
   camera_specific_loss: '#be123c',
-  night_visibility: '#1e3a8a',
+  night_visibility: '#ca8a04',
   usable_share: '#15803d',
   no_otp_sensor: '#0f766e',
   primary_road: '#0369a1',

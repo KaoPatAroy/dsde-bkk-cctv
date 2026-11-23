@@ -6,7 +6,7 @@ import { useAppData } from '../AppData'
 import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
 import { usableText } from '../lib/format'
-import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM, REASON_COLORS, SMALL_N, SMALL_N_NOTE } from '../lib/wording'
+import { AI_NOT_VALIDATED, EXPLORATORY_BADGE, METRIC_CLAIM, REASON_COLORS, REASON_TEXT_COLORS, SMALL_N, SMALL_N_NOTE } from '../lib/wording'
 
 export function Card({ children, className = '', as: Tag = 'section', ...rest }: { children: ReactNode; className?: string; as?: 'section' | 'div' | 'article' } & HTMLAttributes<HTMLElement>) {
   return <Tag className={`card ${className}`} {...rest}>{children}</Tag>
@@ -223,7 +223,7 @@ export function PageTitle({ title, sentence, aside }: { title: ReactNode; senten
 export function ReasonChip({ code, label, title }: { code: string; label: string; title?: string }) {
   const color = REASON_COLORS[code] ?? 'var(--neutral)'
   return (
-    <span className="chip reason-chip" style={{ '--rc': color } as CSSProperties} title={title}>
+    <span className="chip reason-chip" style={{ '--rc': color, ...(REASON_TEXT_COLORS[code] ? { '--rc-text': REASON_TEXT_COLORS[code] } : {}) } as CSSProperties} title={title}>
       <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />
       {label}
     </span>

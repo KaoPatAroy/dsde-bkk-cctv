@@ -3,8 +3,8 @@
 // photo link. The mark note (with Hide) and the mark legend sit with the heatmap or strip they explain.
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronRight, X } from 'lucide-react'
-import { dayEvidence, hasDayMarks, hasWeekMarks, type CameraIssue } from '../data/cameraIssues'
-import { REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
+import { dayEvidence, DOT_ORDER, hasDayMarks, hasWeekMarks, PATTERN_ON_STRIP, type CameraIssue } from '../data/cameraIssues'
+import { REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { InfoTip } from './hub'
 import { ReasonChip } from './ui'
 
@@ -99,10 +99,34 @@ export function IssueMarkNote({ issue, text, onClear }: { issue: CameraIssue; te
 export function IssueMarkLegend({ unit, strong, columns }: { unit: 'hour' | 'slot'; strong: boolean; columns: boolean }) {
   return (
     <ul className="legend issue-mark-legend" aria-label="Issue marks">
-      <li><span className="mark-swatch is-marked" aria-hidden="true" />Issue {unit}s (full colour, dark bar)</li>
+      <li><span className="mark-swatch is-marked" aria-hidden="true" />Shown issue's {unit}s (full colour)</li>
       {strong ? <li><span className="mark-swatch is-marked is-marked-strong" aria-hidden="true" />Longest run (dark outline)</li> : null}
       {columns ? <li><span className="mark-col" aria-hidden="true">20</span>Night hours (underlined)</li> : null}
       <li><span className="mark-swatch is-unmarked" aria-hidden="true" />Other {unit}s (faded)</li>
     </ul>
+  )
+}
+
+/** Always under the heatmap / strip of a camera with issues: what each dot colour means. */
+export function IssueDotLegend({ issues, unit }: { issues: CameraIssue[]; unit: 'hour' | 'slot' }) {
+  const dotted = DOT_ORDER.flatMap((code) => issues.filter((issue) => issue.code === code && issue.cells.size > 0))
+  const clock = issues.some((issue) => issue.code === 'clock_setting')
+  if (!dotted.length && !clock) return null
+  return (
+    <ul className="legend issue-dot-legend" aria-label="Camera issue marks">
+      <li className="issue-dot-legend-title">Camera issues ({unit === 'hour' ? "dot in the hour's corner" : 'dot at the top of the slot'}):</li>
+      {dotted.map((issue) => unit === 'slot' && PATTERN_ON_STRIP.has(issue.code)
+        ? <li key={issue.code}><span className="cat-swatch cat-frozen" aria-hidden="true" />{issueLabel(issue)}: the frozen slots themselves</li>
+        : <li key={issue.code}><span className="issue-dot-swatch" style={{ background: REASON_COLORS[issue.code] }} aria-hidden="true" />{issueLabel(issue)}</li>)}
+      {clock ? <li className="muted"><span className="issue-dot-swatch is-hollow" style={{ borderColor: REASON_COLORS.clock_setting }} aria-hidden="true" />Clock setting: every photo, so no dot</li> : null}
+    </ul>
+  )
+}
+
+/** The camera issues on one photo, as chips (snapshot viewer, hourly photos). */
+export function PhotoIssues({ codes, lead = 'Issues on this photo' }: { codes: string[]; lead?: string }) {
+  if (!codes.length) return null
+  return (
+    <p className="photo-issues"><span className="photo-issues-lead">{lead}:</span> {codes.map((code) => <ReasonChip key={code} code={code} label={REASON_LABELS[code] ?? code} />)}</p>
   )
 }

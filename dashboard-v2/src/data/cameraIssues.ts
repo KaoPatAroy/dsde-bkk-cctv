@@ -165,3 +165,33 @@ export function issueSlot(issue: CameraIssue, date: string, within: [number, num
 
 /** Camera reasons that the camera page can point at (?issue=code). */
 export const CAMERA_ISSUE_CODES = new Set(['frozen', 'camera_specific_loss', 'night_visibility', 'clock_setting'])
+
+/** Fixed order of the issue dots (same order everywhere); clock touches every photo, so it has no dot. */
+export const DOT_ORDER = ['frozen', 'camera_specific_loss', 'night_visibility']
+const ordered = (issues: CameraIssue[]) => DOT_ORDER.flatMap((code) => issues.filter((issue) => issue.code === code))
+
+/** Heatmap: issue codes per "date|hour" cell. */
+export function weekDots(issues: CameraIssue[]): Map<string, string[]> {
+  const dots = new Map<string, string[]>()
+  for (const issue of ordered(issues)) for (const key of issue.cells) dots.set(key, [...(dots.get(key) ?? []), issue.code])
+  return dots
+}
+
+/** Day strip: issue codes per slot index on this date. Frozen has no dot here: every frozen-issue slot is a
+ * frozen slot, which the strip already draws with the frozen pattern. */
+export const PATTERN_ON_STRIP = new Set(['frozen'])
+export function dayDots(issues: CameraIssue[], date: string): Map<number, string[]> {
+  const dots = new Map<number, string[]>()
+  for (const issue of ordered(issues).filter((item) => !PATTERN_ON_STRIP.has(item.code))) for (const index of issue.slots.get(date) ?? []) dots.set(index, [...(dots.get(index) ?? []), issue.code])
+  return dots
+}
+
+/** Hourly photos: issue codes per hour on this date. */
+export function hourDots(issues: CameraIssue[], date: string): Record<number, string[]> {
+  const dots: Record<number, string[]> = {}
+  for (const issue of ordered(issues)) {
+    const hours = new Set([...issue.cells].filter((key) => key.startsWith(`${date}|`)).map((key) => Number(key.split('|')[1])))
+    hours.forEach((hour) => { dots[hour] = [...(dots[hour] ?? []), issue.code] })
+  }
+  return dots
+}

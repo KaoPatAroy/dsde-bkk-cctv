@@ -1,3 +1,5 @@
+import { REASON_COLORS, REASON_LABELS } from '../lib/wording'
+import { PhotoIssues } from './CameraIssues'
 import { useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ImageOff } from 'lucide-react'
@@ -29,7 +31,7 @@ export function hourLostNotes(day: DayQuality | undefined): Record<number, strin
   return notes
 }
 
-export function PhotoStrip({ frames, initialHour, hourNotes = {} }: { frames: CameraFrame[]; initialHour?: number; hourNotes?: Record<number, string> }) {
+export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {}, clockIssue = false }: { frames: CameraFrame[]; initialHour?: number; hourNotes?: Record<number, string>; hourIssues?: Record<number, string[]>; clockIssue?: boolean }) {
   const firstWithPhoto = frames.find((frame) => frame.path)?.hour ?? frames[0]?.hour
   const [hour, setHour] = useState<number | undefined>(initialHour ?? (frames.some((frame) => frame.hour === 12 && frame.path) ? 12 : firstWithPhoto))
   const selected = frames.find((frame) => frame.hour === hour) ?? frames[0]
@@ -53,6 +55,7 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {} }: { frames: Ca
         </AnimatePresence>
       </div>
       <div>
+      <PhotoIssues codes={[...(hourIssues[selected.hour] ?? []), ...(clockIssue && selected.path ? ['clock_setting'] : [])]} lead="Camera issues this hour" />
       <p className="thumbs-caption">Number under each photo: motorcycles the AI found <AiTag compact /></p>
       <div className="photo-thumbs" role="group" aria-label="Choose an hour">
         {frames.map((frame) => (
@@ -62,10 +65,11 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {} }: { frames: Ca
             aria-pressed={frame.hour === selected.hour}
             className={`photo-thumb${frame.hour === selected.hour ? ' is-selected' : ''}${frame.path ? '' : ' is-missing'}`}
             onClick={() => setHour(frame.hour)}
-            title={frame.path ? `${hourText(frame.hour)} · ${aiCountText(frame)}` : `${hourText(frame.hour)} · no usable photo${hourNotes[frame.hour] ? ` (${hourNotes[frame.hour]})` : ''}`}
+            title={(frame.path ? `${hourText(frame.hour)} · ${aiCountText(frame)}` : `${hourText(frame.hour)} · no usable photo${hourNotes[frame.hour] ? ` (${hourNotes[frame.hour]})` : ''}`) + (hourIssues[frame.hour]?.length ? ` · issues: ${hourIssues[frame.hour].map((code) => REASON_LABELS[code] ?? code).join(', ')}` : '')}
           >
             {frame.path ? <img src={dataUrl(`data/${frame.path}`)} alt="" width={88} height={72} /> : <span className="thumb-missing"><ImageOff size={14} aria-hidden="true" /></span>}
             <span className="thumb-hour num">{String(frame.hour).padStart(2, '0')}</span>
+            {hourIssues[frame.hour]?.length ? <span className="issue-dots thumb-dots" aria-hidden="true">{hourIssues[frame.hour].map((code) => <i key={code} style={{ background: REASON_COLORS[code] }} />)}</span> : null}
             {frame.path ? <span className="thumb-count num">{frame.aiMotorcycles != null ? `${frame.aiMotorcycles} moto` : '—'}</span> : <span className="thumb-reason">{hourNotes[frame.hour] ?? 'no photo'}</span>}
           </button>
         ))}

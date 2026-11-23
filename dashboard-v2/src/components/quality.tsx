@@ -8,6 +8,14 @@ import { motion } from 'motion/react'
 import { categoryOf, hourCells, HOURS, SLOTS_PER_HOUR, type CameraQuality, type DayQuality, type SlotCategory, type SlotStatus } from '../data/quality'
 import { dayText, hourText, percentText, usableText } from '../lib/format'
 import { NotAvailable } from './ui'
+import { REASON_COLORS, REASON_LABELS } from '../lib/wording'
+
+/** Small coloured dots in a cell, one per camera issue there (colours = the issue chips). */
+function IssueDots({ codes }: { codes?: string[] }) {
+  if (!codes?.length) return null
+  return <span className="issue-dots" aria-hidden="true">{codes.map((code) => <i key={code} style={{ background: REASON_COLORS[code] }} />)}</span>
+}
+const dotsText = (codes?: string[]) => (codes?.length ? ` · issues: ${codes.map((code) => REASON_LABELS[code] ?? code).join(', ')}` : '')
 import { useChartTipApi } from './ChartTip'
 
 export const CATEGORY_LABELS: Record<SlotCategory, string> = {
@@ -74,18 +82,18 @@ function markClass<K>(mark: { cells: Set<K>; strong: Set<K> } | null | undefined
   return mark.strong.has(key) ? ' is-marked is-marked-strong' : mark.cells.has(key) ? ' is-marked' : ' is-unmarked'
 }
 
-export function HeatStrip({ quality, dates, dayHref, mark = null }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string, hour?: number) => string; mark?: HeatMark | null }) {
+export function HeatStrip({ quality, dates, dayHref, mark = null, dots }: { quality: CameraQuality | undefined; dates: string[]; dayHref: (date: string, hour?: number) => string; mark?: HeatMark | null; dots?: Map<string, string[]> }) {
   const navigate = useNavigate()
   const id = useId()
   const [active, setActive] = useState<{ row: number; col: number } | null>(null)
   const byMouse = useRef(false)
   const rows = dates.map((date) => ({ date, day: quality?.days.get(date), cells: hourCells(quality?.days.get(date)) }))
   const current = active ? rows[active.row] : null
-  const detail = current && active ? hourTitle(current.date, current.cells[active.col]) : 'Use the arrow keys or hover a cell for its detail; Enter or click opens that hour of the day.'
+  const detail = current && active ? hourTitle(current.date, current.cells[active.col]) + dotsText(dots?.get(`${current.date}|${current.cells[active.col].hour}`)) : 'Use the arrow keys or hover a cell for its detail; Enter or click opens that hour of the day.'
   const tip = useChartTipApi()
   useEffect(() => {
     const element = active ? document.getElementById(`${id}-${active.row}-${active.col}`) : null
-    if (element && current && active) tip.show(hourTitle(current.date, current.cells[active.col]), element)
+    if (element && current && active) tip.show(hourTitle(current.date, current.cells[active.col]) + dotsText(dots?.get(`${current.date}|${current.cells[active.col].hour}`)), element)
     else tip.hide()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.row, active?.col])
@@ -147,12 +155,13 @@ export function HeatStrip({ quality, dates, dayHref, mark = null }: { quality: C
                   key={cell.hour}
                   id={`${id}-${rowIndex}-${colIndex}`}
                   role="gridcell"
-                  aria-label={`${cell.usable > 0 && cell.usable < cell.planned ? `${cell.usable}/${cell.planned} ` : ''}${hourTitle(date, cell)}${mark?.cells.has(`${date}|${cell.hour}`) ? ` · marked: ${mark.label}` : ''}`}
+                  aria-label={`${cell.usable > 0 && cell.usable < cell.planned ? `${cell.usable}/${cell.planned} ` : ''}${hourTitle(date, cell)}${dotsText(dots?.get(`${date}|${cell.hour}`))}${mark?.cells.has(`${date}|${cell.hour}`) ? ` · marked: ${mark.label}` : ''}`}
                   className={`heat-cell cat-${cell.category}${active?.row === rowIndex && active.col === colIndex ? ' is-active' : ''}${markClass(mark, `${date}|${cell.hour}`)}`}
                   onMouseEnter={() => { byMouse.current = true; setActive({ row: rowIndex, col: colIndex }) }}
                   onClick={(event) => { tip.hide(); markDrillOrigin(rowParts(event.currentTarget, rowIndex)); navigate(dayHref(date, cell.hour)) }}
                 >
                   {cell.usable > 0 && cell.usable < cell.planned ? <span className="heat-count" aria-hidden="true">{cell.usable}/{cell.planned}</span> : null}
+                  <IssueDots codes={dots?.get(`${date}|${cell.hour}`)} />
                 </span>
               ))}
             </div>
@@ -169,18 +178,18 @@ export function HeatStrip({ quality, dates, dayHref, mark = null }: { quality: C
   )
 }
 
-function slotLabel(day: DayQuality, index: number, mark?: SlotMark | null) {
+function slotLabel(day: DayQuality, index: number, mark?: SlotMark | null, dots?: Map<number, string[]>) {
   const slot = day.slots[index]
   const hour = String(HOURS[Math.floor(index / SLOTS_PER_HOUR)]).padStart(2, '0')
   const minute = (index % SLOTS_PER_HOUR) * 10
   const range = `${hour}:${String(minute).padStart(2, '0')}–${hour}:${String(minute + 9).padStart(2, '0')}`
-  const marked = mark?.cells.has(index) ? ` · marked: ${mark.label}` : ''
+  const marked = `${dotsText(dots?.get(index))}${mark?.cells.has(index) ? ` · marked: ${mark.label}` : ''}`
   if (!slot) return `${range} · no planned slot`
   return `${range} · ${CATEGORY_LABELS[categoryOf(slot.status)]} · ${slot.status === 'missing' ? 'expected' : 'photo saved'} ${slot.ts.slice(11, 19)} (file-name time)${marked}`
 }
 
 /** One day's 10-minute slots (06:00–21:59 buckets). One tab stop; arrows move, the line below states the slot. */
-export function SlotStrip({ day, highlight, selected = null, onSelect, mark = null }: { day: DayQuality; highlight?: [number, number]; selected?: number | null; onSelect?: (index: number) => void; mark?: SlotMark | null }) {
+export function SlotStrip({ day, highlight, selected = null, onSelect, mark = null, dots }: { day: DayQuality; highlight?: [number, number]; selected?: number | null; onSelect?: (index: number) => void; mark?: SlotMark | null; dots?: Map<number, string[]> }) {
   const id = useId()
   const [active, setActive] = useState<number | null>(null)
   const slotByMouse = useRef(false)
@@ -188,7 +197,7 @@ export function SlotStrip({ day, highlight, selected = null, onSelect, mark = nu
   const tip = useChartTipApi()
   useEffect(() => {
     const element = active != null ? document.getElementById(`${id}-${active}`) : null
-    if (element && active != null) tip.show(slotLabel(day, active, mark), element)
+    if (element && active != null) tip.show(slotLabel(day, active, mark, dots), element)
     else tip.hide()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active])
@@ -236,21 +245,23 @@ export function SlotStrip({ day, highlight, selected = null, onSelect, mark = nu
                     id={`${id}-${slotIndex}`}
                     role="option"
                     aria-selected={active === slotIndex}
-                    aria-label={slotLabel(day, slotIndex, mark)}
+                    aria-label={slotLabel(day, slotIndex, mark, dots)}
                     className={`slot-cell cat-${categoryOf(slot?.status)}${active === slotIndex ? ' is-active' : ''}${selected === slotIndex ? ' is-selected' : ''}${markClass(mark, slotIndex)}`}
                     onMouseEnter={() => { slotByMouse.current = true; setActive(slotIndex) }}
                     onClick={onSelect && slot ? () => { setActive(slotIndex); onSelect(slotIndex) } : undefined}
                     initial={{ opacity: 0, scaleY: 0.4 }}
                     animate={{ opacity: 1, scaleY: 1 }}
                     transition={{ duration: 0.2, delay: slotIndex * 0.002 }}
-                  />
+                  >
+                    <IssueDots codes={dots?.get(slotIndex)} />
+                  </motion.span>
                 )
               })}
             </div>
           </div>
         ))}
       </div>
-      <p className="cell-detail" aria-live="polite">{active != null ? slotLabel(day, active, mark) : selected != null && onSelect ? `Photo below: ${slotLabel(day, selected, mark)}` : 'Use the arrow keys or hover a block for its status and file-name time.'}</p>
+      <p className="cell-detail" aria-live="polite">{active != null ? slotLabel(day, active, mark, dots) : selected != null && onSelect ? `Photo below: ${slotLabel(day, selected, mark, dots)}` : 'Use the arrow keys or hover a block for its status and file-name time.'}</p>
     </>
   )
 }

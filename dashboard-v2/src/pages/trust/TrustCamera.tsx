@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
-import { cameraIssues, hasWeekMarks, type CameraIssue } from '../../data/cameraIssues'
-import { CameraIssuesPanel, IssueMarkLegend, IssueMarkNote, issueLabel } from '../../components/CameraIssues'
+import { cameraIssues, hasWeekMarks, hourDots, weekDots, type CameraIssue } from '../../data/cameraIssues'
+import { CameraIssuesPanel, IssueDotLegend, IssueMarkLegend, IssueMarkNote, issueLabel } from '../../components/CameraIssues'
 import { COUNT_CLASSES, COUNT_NEAR_M, useTrafficCounts, type CountClass } from '../../data/trafficCounts'
 import { trafficText } from '../../data/cameras'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -103,6 +103,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
     ? { cells: shownIssue.cells, strong: shownIssue.strong, columns: shownIssue.columns, label: issueLabel(shownIssue) }
     : null
   const otherLists = atlasHits.filter(({ queue }) => queue.id !== 'check_camera')
+  const dots = useMemo(() => weekDots(issues), [issues])
   const issueQuery = (hour?: number) => {
     const query = new URLSearchParams()
     if (hour != null) query.set('hour', String(hour))
@@ -126,8 +127,9 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {quality.data ? (
           <>
             {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={shownIssue.evidence} onClear={() => setShown(null)} /> : null}
-            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
+            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dots={dots} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
             <CategoryLegend />
+            <IssueDotLegend issues={issues} unit="hour" />
             {mark ? <IssueMarkLegend unit="hour" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
           </>
         ) : null}
@@ -150,7 +152,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {frames.status === 'loading' ? <LoadingBlock height={200} label="Loading photos…" /> : null}
         {frames.status === 'absent' ? <AbsentBlock what="Hourly photos" /> : null}
         {frames.status === 'ready' && cameraFrames.length === 0 ? <NotAvailable /> : null}
-        {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} hourNotes={hourLostNotes(photoDate ? quality.data?.byCamera.get(camera.cameraId)?.days.get(photoDate) : undefined)} /> : null}
+        {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} hourIssues={photoDate ? hourDots(issues, photoDate) : undefined} clockIssue={issues.some((issue) => issue.code === 'clock_setting')} hourNotes={hourLostNotes(photoDate ? quality.data?.byCamera.get(camera.cameraId)?.days.get(photoDate) : undefined)} /> : null}
       </Panel>
     </div>
   )

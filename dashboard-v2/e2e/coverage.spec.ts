@@ -191,3 +191,15 @@ test('Camera issues are marked without any click: dots + legend on heatmap and s
   await open(page, '/trust/x/124')
   await expect.poll(() => page.locator('.photo-thumb .thumb-dots').count()).toBeGreaterThan(0)
 })
+
+test('Clock setting is a bar over the hours (heatmap) and the slots (day strip); none without the issue', async ({ page }) => {
+  await open(page, '/trust/x/150')
+  await expect(page.locator('#camera-heatmap .issue-span')).toContainText('Clock setting')
+  await expect(page.locator('#camera-heatmap .issue-span')).toContainText('every hour')
+  await expect(page.locator('.heat-cell').first()).toHaveAttribute('aria-label', /Clock setting/)
+  await open(page, '/trust/x/150/2026-08-28')
+  await expect(page.locator('#day-strip .issue-span')).toContainText('every slot')
+  await open(page, '/trust/x/1028')
+  await expect(page.locator('.heat-cell').first()).toBeVisible()
+  await expect(page.locator('.issue-span')).toHaveCount(0)
+})

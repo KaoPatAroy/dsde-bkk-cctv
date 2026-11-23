@@ -3,7 +3,7 @@
 // link); click it to show that issue alone (its cells in full colour, the rest faded). Camera page + day page.
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import { Clock, X } from 'lucide-react'
 import { dayEvidence, DOT_ORDER, hasDayMarks, hasWeekMarks, PATTERN_ON_STRIP, type CameraIssue } from '../data/cameraIssues'
 import { REASON_COLORS, REASON_LABELS, REASON_TEXT_COLORS, SOURCE_LABELS } from '../lib/wording'
 import { ReasonChip } from './ui'
@@ -43,7 +43,7 @@ export function IssueLegend({ issues, scope, shown, onShow, action }: {
   const unit = scope.kind === 'week' ? 'hour' : 'slot'
   return (
     <div className="issue-legend" role="group" aria-label="Camera issues">
-      <span className="issue-legend-title" title={unit === 'hour' ? "Each issue is a dot in the hour's corner." : 'Each issue is a dot at the top of the slot.'}>Camera issues <span className="muted">(dots in the cells; hover for details, click a dotted one to show it)</span>:</span>
+      <span className="issue-legend-title" title={unit === 'hour' ? "Each issue is a dot in the hour's corner." : 'Each issue is a dot at the top of the slot.'}>Camera issues <span className="muted">(dots in the cells{ordered.some((issue) => issue.code === 'clock_setting') ? ', clock as the bar above' : ''}; hover for details, click a dotted one to show it)</span>:</span>
       {ordered.map((issue) => <IssuePill key={issue.code} issue={issue} scope={scope} shown={shown === issue.code} onShow={onShow} action={action?.(issue)} open={openCode === issue.code} onOpen={() => openPill(issue.code)} onClose={(delay) => closePill(issue.code, delay)} />)}
     </div>
   )
@@ -96,7 +96,7 @@ function IssuePill({ issue, scope, shown, onShow, action, open, onOpen, onClose 
         onClick={() => { if (markable) onShow(shown ? null : issue.code) }}
       >
         {patternOnly ? <span className="cat-swatch cat-frozen issue-pill-swatch" aria-hidden="true" />
-          : issue.code === 'clock_setting' ? <span className="issue-dot-swatch is-hollow" style={{ borderColor: color }} aria-hidden="true" />
+          : issue.code === 'clock_setting' ? <Clock size={13} className="issue-pill-clock" style={{ color }} aria-hidden="true" />
             : <span className="reason-dot" aria-hidden="true" />}
         {issueLabel(issue)}
       </button>

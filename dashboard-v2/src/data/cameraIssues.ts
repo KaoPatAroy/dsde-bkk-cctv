@@ -120,7 +120,7 @@ export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; 
       base.evidence = `Usable night hours (${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59) are marked: they count as usable, but the road is hard to see.`
     } else if (reason.code === 'clock_setting') {
       base.photo = { date: photoDay, hour: 12, slot: null, time: null }
-      base.evidence = 'It affects every photo, so no hour is marked: compare the time printed on a photo with its file-name time.'
+      base.evidence = 'It affects every photo: the purple bar over the hours flags it. Compare the time printed on a photo with its file-name time.'
     }
     return base
   })
@@ -144,7 +144,7 @@ export function dayEvidence(issue: CameraIssue, date: string, slotTs?: (index: n
   }
   if (issue.code === 'camera_specific_loss') return on ? 'Slots lost outside the shared outage (any reason, frozen included) are marked.' : `No slot lost outside the shared outage on this day.${elsewhere}`
   if (issue.code === 'night_visibility') return on ? `Usable night slots (${NIGHT_HOURS[0]}:00–${NIGHT_HOURS[NIGHT_HOURS.length - 1]}:59) are marked: they count as usable, but the road is hard to see.` : 'No usable night slot on this day.'
-  if (issue.code === 'clock_setting') return 'It affects every photo: compare the time printed on the photo below with its file-name time.'
+  if (issue.code === 'clock_setting') return 'It affects every photo: the purple bar over the strip flags it. Compare the time printed on the photo below with its file-name time.'
   return issue.evidence
 }
 
@@ -166,7 +166,7 @@ export function issueSlot(issue: CameraIssue, date: string, within: [number, num
 /** Camera reasons that the camera page can point at (?issue=code). */
 export const CAMERA_ISSUE_CODES = new Set(['frozen', 'camera_specific_loss', 'night_visibility', 'clock_setting'])
 
-/** Fixed order of the issue dots (same order everywhere); clock touches every photo, so it has no dot. */
+/** Fixed order of the issue dots (same order everywhere); clock touches every photo, so it is a bar over the time axis instead. */
 export const DOT_ORDER = ['frozen', 'camera_specific_loss', 'night_visibility']
 const ordered = (issues: CameraIssue[]) => DOT_ORDER.flatMap((code) => issues.filter((issue) => issue.code === code))
 

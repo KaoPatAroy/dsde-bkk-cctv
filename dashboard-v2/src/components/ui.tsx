@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
-import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FlaskConical, Info, MapPin, OctagonAlert, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, Clock, ExternalLink, FlaskConical, Info, MapPin, OctagonAlert, Sparkles } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
@@ -224,7 +224,8 @@ export function ReasonChip({ code, label, title }: { code: string; label: string
   const color = REASON_COLORS[code] ?? 'var(--neutral)'
   return (
     <span className="chip reason-chip" style={{ '--rc': color, ...(REASON_TEXT_COLORS[code] ? { '--rc-text': REASON_TEXT_COLORS[code] } : {}) } as CSSProperties} title={title}>
-      <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />
+      {/* Clock setting touches every photo: same clock icon as its bar over the heatmap / strip. */}
+      {code === 'clock_setting' ? <Clock size={12} className="reason-icon" aria-hidden="true" /> : <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />}
       {label}
     </span>
   )

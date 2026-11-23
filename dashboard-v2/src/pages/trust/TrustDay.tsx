@@ -168,7 +168,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
               <button type="button" className="button-ghost issue-mark-clear" onClick={() => setShown(null)}>Hide</button>
             </div>
           ) : null}
-          <SlotStrip day={day} mark={mark} dots={dots} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
+          <SlotStrip day={day} mark={mark} dots={dots} spans={clockIssue ? ['clock_setting'] : []} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
           <CategoryLegend />
           <IssueLegend
             issues={issues}

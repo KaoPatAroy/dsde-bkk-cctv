@@ -1465,3 +1465,12 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .issue-pop-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 2px !important; }
 .issue-pop-hint { color: var(--accent-strong); font-size: 12px; flex-basis: 100%; }
 .issue-pop .explore-link { padding-top: 0; margin-top: 0; font-size: 12.5px; font-weight: 600; color: var(--accent-strong); }
+
+/* Whole-camera issue (clock setting): a flag bar over the time axis, in the issue colour. */
+.issue-span { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; padding: 3px 8px; border-radius: 6px; border-top: 3px solid var(--rc); background: color-mix(in srgb, var(--rc) 9%, #fff); font-size: 12px; line-height: 1.35; color: var(--text-2); }
+.issue-span svg { color: var(--rc); flex: none; }
+.issue-span strong { color: var(--rc); font-weight: 650; white-space: nowrap; }
+.heat-span-row { padding-top: 0; padding-bottom: 0; }
+.heat-span-cell .issue-span { margin: 0; }
+.issue-pill-clock { flex: none; margin-right: 2px; }
+.reason-chip .reason-icon { color: var(--rc); flex: none; }

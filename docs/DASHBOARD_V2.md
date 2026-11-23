@@ -119,7 +119,9 @@ to the day page, which outlines it. Queue links carry `&reason=` where the label
 
 **Camera issues** (`components/CameraIssues.tsx`, `data/cameraIssues.ts`). For a camera on the Atlas list "Check
 this camera", every hour (heatmap) and 10-minute slot (day strip) with an issue carries a small dot in the issue's
-chip colour, always on; on the strip the frozen issue is the frozen pattern itself. Under the heatmap / strip the
+chip colour, always on; on the strip the frozen issue is the frozen pattern itself. Clock setting touches every
+photo, so it is one purple bar with a clock icon over the hour axis / strip (`IssueSpanFlags`), and its chip
+carries the same clock icon everywhere. Under the heatmap / strip the
 legend is a row of issue pills: hover or focus one for its details (what was measured, where it shows, a photo
 link), click it to show that issue alone (its cells in full colour, the rest faded, the week's longest frozen
 run outlined in ink, night hours underlined) with a note (own Hide). The shown issue is `?issue=<code>` in the

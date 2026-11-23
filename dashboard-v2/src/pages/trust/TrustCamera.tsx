@@ -117,7 +117,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {quality.data ? (
           <>
             {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={shownIssue.evidence} onClear={() => setShown(null)} /> : null}
-            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dots={dots} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
+            <HeatStrip quality={stats} dates={quality.data.dates} mark={mark} dots={dots} spans={issues.some((issue) => issue.code === 'clock_setting') ? ['clock_setting'] : []} dayHref={(date, hour) => trustPath(district, camera.cameraId, date) + issueQuery(hour)} />
             <CategoryLegend />
             <IssueLegend
               issues={issues}

@@ -281,6 +281,9 @@ export function PipelinePage() {
   const [hovered, setHovered] = useState<string | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  // While the flow re-zooms (box opened or closed) the old width briefly overflows: hide the sideways
+  // scrollbar for the length of the transition so it never flashes.
+  const [settling, setSettling] = useState(false)
   const [heights, setHeights] = useState<Heights>(new Map())
   const nodeId = pathParts(location.pathname)[1] ?? null
   const selected = nodeId ? NODE_BY_ID.get(nodeId) ?? null : null
@@ -295,16 +298,18 @@ export function PipelinePage() {
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
-    return () => observer.disconnect()
+    setSettling(true)
+    const timer = window.setTimeout(() => setSettling(false), 460)
+    return () => { observer.disconnect(); window.clearTimeout(timer) }
   }, [selected != null])
 
   // If the flow still does not fit (very narrow window), scroll it so the opened box sits in view, without dragging.
   useEffect(() => {
     const element = wrapRef.current
-    if (!element || !selected || element.scrollWidth <= element.clientWidth + 1) return
+    if (!element || !selected || settling || element.scrollWidth <= element.clientWidth + 1) return
     const centre = (selected.x + boxW / 2) * scale
     element.scrollTo({ left: Math.max(0, centre - element.clientWidth / 2), behavior: reduce ? 'auto' : 'smooth' })
-  }, [selected, scale, reduce])
+  }, [selected, scale, reduce, settling])
 
   // Measure each box (unscaled layout size) whenever its text can change.
   useLayoutEffect(() => {
@@ -368,7 +373,7 @@ export function PipelinePage() {
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
         <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views.">
           <PipeLegend />
-          <div ref={wrapRef} className="pipe-wrap" style={{ height: CANVAS.height * scale + 12 }}>
+          <div ref={wrapRef} className={`pipe-wrap${settling ? ' is-settling' : ''}`} style={{ height: CANVAS.height * scale + 12 }}>
             <div className="pipe-sizer" style={{ width: CANVAS.width * scale, height: CANVAS.height * scale }} aria-hidden="true" />
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>
               <span className="pipe-lane pipe-lane-layers" style={{ top: 8 }}>

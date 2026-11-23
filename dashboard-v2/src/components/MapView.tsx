@@ -1,6 +1,6 @@
 // Light basemap (OpenFreeMap positron, no API key) with camera dots. Falls back to a plain background
 // with dots when the style cannot be loaded. Selection flies to the point; focus changes fit the bounds.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   AttributionControl,
   LngLatBounds,
@@ -17,6 +17,8 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
+import { Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { GoogleMapsLink } from './ui'
 
 setWorkerUrl(workerUrl)
 
@@ -131,12 +133,53 @@ interface MapViewProps {
   maxSelectZoom?: number
   /** Outlines drawn under the dots: 'hover' = the row under the pointer (strong), 'current' = the open district (light). */
   areas?: MapArea[]
+  /** Small dots under everything: crash records (red = farther than the cover distance, grey = covered). */
+  records?: MapRecord[]
+  /** Circles of `ringMeters` around these points (camera coverage), drawn under the records. */
+  rings?: Array<{ latitude: number; longitude: number }>
+  ringMeters?: number
   /** Whether traffic arrows start on (default true). A change resets the viewer's own toggle. */
   arrowsDefault?: boolean
   /** One line under the arrow toggle, e.g. why the open camera has no arrow. */
   arrowNote?: string
   ariaLabel: string
   height?: number | string
+  /** Title of the side panel shown when the map is expanded (default: "On this map"). */
+  panelTitle?: string
+}
+
+export interface MapRecord {
+  latitude: number
+  longitude: number
+  covered: boolean
+  /** In the district being looked at (full colour); others are faded. */
+  focus: boolean
+}
+
+function recordsGeoJson(records: MapRecord[] | undefined): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: (records ?? []).map((record) => ({
+      type: 'Feature', properties: { covered: record.covered, focus: record.focus },
+      geometry: { type: 'Point', coordinates: [record.longitude, record.latitude] },
+    })),
+  }
+}
+
+/** A circle of `meters` around each point, as polygons (64 corners; fine at city scale). */
+function ringsGeoJson(rings: Array<{ latitude: number; longitude: number }> | undefined, meters: number): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: (rings ?? []).map((ring) => {
+      const dLat = meters / 111320
+      const dLon = meters / (111320 * Math.cos((ring.latitude * Math.PI) / 180))
+      const coords = Array.from({ length: 65 }, (_, i) => {
+        const a = (i / 64) * Math.PI * 2
+        return [ring.longitude + dLon * Math.cos(a), ring.latitude + dLat * Math.sin(a)]
+      })
+      return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [coords] } }
+    }),
+  }
 }
 
 export interface MapArea {
@@ -202,6 +245,49 @@ export function MapView(props: MapViewProps) {
   // Once the style has loaded the map is healthy: drop the 'Loading map…' label, keep the dots until tiles render.
   const [styleReady, setStyleReady] = useState(false)
 
+  // Expand = the same map over the whole window (Esc or the button closes it); the canvas follows its box.
+  const [expanded, setExpanded] = useState(false)
+  const frameRef = useRef<HTMLDivElement>(null)
+  const fromRect = useRef<DOMRect | null>(null)
+  const [placeholder, setPlaceholder] = useState<number | null>(null)
+  const reduceMotion = useReducedMotion()
+  const toggleExpand = () => {
+    const element = frameRef.current
+    if (!element) return
+    fromRect.current = element.getBoundingClientRect()
+    setPlaceholder(expanded ? null : fromRect.current.height)
+    setExpanded(!expanded)
+  }
+  // The map grows out of its card (and shrinks back into it): animate from the old box to the new one.
+  useLayoutEffect(() => {
+    const element = frameRef.current
+    const from = fromRect.current
+    fromRect.current = null
+    if (!element || !from || reduceMotion) return
+    const to = element.getBoundingClientRect()
+    if (!to.width || !to.height) return
+    element.animate(
+      [
+        { transformOrigin: 'top left', transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width}, ${from.height / to.height})` },
+        { transformOrigin: 'top left', transform: 'none' },
+      ],
+      { duration: 340, easing: 'cubic-bezier(0.2, 0, 0, 1)' },
+    )
+  }, [expanded, reduceMotion])
+  useEffect(() => {
+    if (!expanded) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      const element = frameRef.current
+      if (element) fromRect.current = element.getBoundingClientRect()
+      setPlaceholder(null)
+      setExpanded(false)
+    }
+    window.addEventListener('keydown', onKey)
+    document.body.classList.add('has-map-expanded')
+    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('has-map-expanded') }
+  }, [expanded])
+
   useEffect(() => {
     let cancelled = false
     loadStyle()
@@ -211,7 +297,14 @@ export function MapView(props: MapViewProps) {
   }, [])
 
   return (
-    <div className="map-frame" style={{ height: props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
+    <>
+    {placeholder != null ? <div className="map-placeholder" style={{ height: placeholder }} aria-hidden="true" /> : null}
+    <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role="region" aria-label={props.ariaLabel}>
+      {expanded ? <MapSidePanel {...props} /> : null}
+      <button type="button" className="map-expand" onClick={toggleExpand} aria-pressed={expanded} title={expanded ? 'Back to the page (Esc)' : 'Show the map full screen'}>
+        {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
+        <span>{expanded ? 'Close' : 'Expand'}</span>
+      </button>
       {mode === 'map' && style ? <MaplibreCanvas {...shown} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
@@ -233,10 +326,65 @@ export function MapView(props: MapViewProps) {
       ) : null}
       {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
     </div>
+    </>
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+/** Side panel of the expanded map (Google-Maps style): the selected place, a search box and every place listed. */
+function MapSidePanel({ points, selectedId, hoveredId, focusIds, onSelect, onHover, panelTitle }: MapViewProps) {
+  const [query, setQuery] = useState('')
+  const inFocus = focusIds && focusIds.length ? points.filter((point) => focusIds.includes(point.id)) : points
+  const needle = query.trim().toLowerCase()
+  const shown = needle ? inFocus.filter((point) => `${point.card?.id ?? ''} ${point.card?.name ?? ''} ${point.label}`.toLowerCase().includes(needle)) : inFocus
+  const selected = points.find((point) => point.id === selectedId) ?? null
+  return (
+    <aside className="map-side" aria-label="Places on this map">
+      <div className="map-side-head">
+        <h2>{panelTitle ?? 'On this map'}</h2>
+        <span className="muted num">{inFocus.length} place{inFocus.length === 1 ? '' : 's'}</span>
+      </div>
+      <label className="map-side-search">
+        <Search size={14} aria-hidden="true" />
+        <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find by number or name" aria-label="Find a place on this map" />
+        {query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear"><X size={13} aria-hidden="true" /></button> : null}
+      </label>
+      {selected ? (
+        <div className="map-side-selected">
+          <span className="map-side-kicker">Selected</span>
+          <strong>{selected.card?.id ?? selected.label.split(' · ')[0]}</strong>
+          {selected.card?.name ? <span className="map-side-name">{selected.card.name}</span> : null}
+          {selected.card?.status ? <span className="map-side-status"><span className="map-side-dot" style={{ background: TONE_COLORS[selected.card.status.tone] }} />{selected.card.status.value}{selected.card.status.detail ? <span className="muted"> · {selected.card.status.detail}</span> : null}</span> : null}
+          {selected.card?.scope ? <span className="muted map-side-small">{selected.card.scope}</span> : null}
+          {selected.card?.traffic ? <span className="map-side-small">{selected.card.traffic}</span> : null}
+          {!selected.card ? <span className="map-side-small">{selected.label.split(' · ').slice(1).join(' · ')}</span> : null}
+          <GoogleMapsLink latitude={selected.latitude} longitude={selected.longitude} compact />
+        </div>
+      ) : null}
+      <ul className="map-side-list">
+        {shown.map((point) => (
+          <li key={point.id}>
+            <button
+              type="button"
+              className={`map-side-row${point.id === selectedId ? ' is-selected' : ''}${point.id === hoveredId ? ' is-hovered' : ''}`}
+              onMouseEnter={() => onHover?.(point.id)}
+              onMouseLeave={() => onHover?.(null)}
+              onClick={() => onSelect?.(point.id)}
+            >
+              <span className="map-side-dot" style={{ background: TONE_COLORS[point.tone] }} aria-hidden="true" />
+              <span className="map-side-row-main">
+                <strong>{point.card?.id ?? point.label.split(' · ')[0]}</strong>
+                <span className="map-side-row-sub">{point.card ? [point.card.name, point.card.status?.value].filter(Boolean).join(' · ') : point.label.split(' · ').slice(1).join(' · ')}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+        {shown.length === 0 ? <li className="muted map-side-empty">Nothing matches “{query}”.</li> : null}
+      </ul>
+    </aside>
+  )
+}
+
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -330,6 +478,21 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
       didLoad = true
       callbacks.current.onStyleReady?.()
       map.resize()
+      // Camera coverage circles and crash records sit under the outlines and dots.
+      map.addSource('rings', { type: 'geojson', data: ringsGeoJson([], 500) })
+      map.addLayer({ id: 'rings-fill', type: 'fill', source: 'rings', paint: { 'fill-color': token('--ok'), 'fill-opacity': 0.07 } })
+      map.addLayer({ id: 'rings-line', type: 'line', source: 'rings', paint: { 'line-color': token('--ok'), 'line-width': 0.8, 'line-opacity': 0.45 } })
+      map.addSource('records', { type: 'geojson', data: recordsGeoJson([]) })
+      map.addLayer({
+        id: 'records-dots',
+        type: 'circle',
+        source: 'records',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['case', ['get', 'covered'], 1.4, 2], 14, ['case', ['get', 'covered'], 3, 4.5]],
+          'circle-color': ['case', ['get', 'covered'], token('--slate-400'), token('--bad')],
+          'circle-opacity': ['case', ['get', 'focus'], 0.85, 0.22],
+        },
+      })
       // District outlines sit under the dots, so a highlighted area never hides a camera.
       map.addSource('areas', { type: 'geojson', data: areasGeoJson([]) })
       map.addLayer({
@@ -428,6 +591,18 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     if (!map || !loaded) return
     ;(map.getSource('points') as GeoJSONSource | undefined)?.setData(toGeoJson(points))
   }, [points, loaded])
+
+  // Crash records + coverage circles
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    ;(map.getSource('records') as GeoJSONSource | undefined)?.setData(recordsGeoJson(records))
+  }, [records, loaded])
+  useEffect(() => {
+    const map = mapRef.current
+    if (!map || !loaded) return
+    ;(map.getSource('rings') as GeoJSONSource | undefined)?.setData(ringsGeoJson(rings, ringMeters))
+  }, [rings, ringMeters, loaded])
 
   // District outlines
   useEffect(() => {

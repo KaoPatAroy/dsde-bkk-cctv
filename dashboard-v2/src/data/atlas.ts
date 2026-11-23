@@ -118,7 +118,25 @@ export function useAtlas() {
 }
 
 interface RawCoveragePoints {
-  records?: Array<{ lat: number; lon: number; district?: string | null; covered_500?: boolean }>
+  cover_m?: number
+  records?: Array<{ lat: number; lon: number; district?: string | null; covered_500?: boolean; dist_m?: number }>
+  cameras?: Array<{ lat: number; lon: number; source?: string }>
+}
+
+/** One MOT crash record (counts only, never risk): `covered` = within cover_m of any of the 278 cameras. */
+export interface CrashRecord {
+  latitude: number
+  longitude: number
+  district: string | null
+  covered: boolean
+  distM: number | null
+}
+
+export interface Coverage {
+  markers: Map<string, DistrictMarker>
+  records: CrashRecord[]
+  cameras: Array<{ latitude: number; longitude: number }>
+  coverM: number
 }
 
 export interface DistrictMarker {
@@ -128,7 +146,7 @@ export interface DistrictMarker {
 }
 
 /** District → centre of its crash records (an approximate marker for district items, which have no coordinates). */
-function mapDistrictMarkers(raw: RawCoveragePoints): Map<string, DistrictMarker> {
+function districtMarkers(raw: RawCoveragePoints): Map<string, DistrictMarker> {
   const sums = new Map<string, { lat: number; lon: number; n: number }>()
   for (const record of raw.records ?? []) {
     if (!record.district || !Number.isFinite(record.lat) || !Number.isFinite(record.lon)) continue
@@ -141,6 +159,19 @@ function mapDistrictMarkers(raw: RawCoveragePoints): Map<string, DistrictMarker>
   return new Map([...sums].map(([district, sum]) => [district, { latitude: sum.lat / sum.n, longitude: sum.lon / sum.n, nRecords: sum.n }]))
 }
 
-export function useDistrictMarkers() {
-  return useResource<RawCoveragePoints, Map<string, DistrictMarker>>('data/coverage_points.json', mapDistrictMarkers)
+function mapCoverage(raw: RawCoveragePoints): Coverage {
+  const ok = (lat: unknown, lon: unknown) => Number.isFinite(lat) && Number.isFinite(lon)
+  return {
+    markers: districtMarkers(raw),
+    records: (raw.records ?? []).filter((record) => ok(record.lat, record.lon)).map((record) => ({
+      latitude: record.lat, longitude: record.lon, district: record.district ?? null, covered: Boolean(record.covered_500), distM: Number.isFinite(record.dist_m) ? record.dist_m! : null,
+    })),
+    cameras: (raw.cameras ?? []).filter((camera) => ok(camera.lat, camera.lon)).map((camera) => ({ latitude: camera.lat, longitude: camera.lon })),
+    coverM: raw.cover_m ?? 500,
+  }
+}
+
+/** coverage_points.json: district markers, crash records and the 278 camera points. */
+export function useCoverage() {
+  return useResource<RawCoveragePoints, Coverage>('data/coverage_points.json', mapCoverage)
 }

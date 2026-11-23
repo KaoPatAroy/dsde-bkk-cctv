@@ -16,7 +16,7 @@ import { CategoryLegend, HeatStrip } from '../../components/quality'
 import { PhotoStrip } from '../../components/PhotoStrip'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
 import { MiniStack } from '../../components/micro'
-import { AbsentBlock, AiTag, LoadingBlock, NotAvailable } from '../../components/ui'
+import { AbsentBlock, AiTag, GoogleMapsLink, LoadingBlock, NotAvailable } from '../../components/ui'
 
 function useCameraFacts(camera: Camera) {
   const findings = useFindings()
@@ -40,7 +40,7 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="thai">{camera.nameTh}</span></>}
         answer={stats ? `${usableText(camera.usablePercentage)} of ${intText(stats.planned)} planned slots gave a usable photo.` : `${usableText(camera.usablePercentage)} of planned slots gave a usable photo.`}
-        aside={<><p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>{trafficText(camera) || (camera.detailTh ?? '').startsWith('รถ') ? <p className="meta-line traffic-line" title="The camera list's own text, as given (the Thai is cut short in the source). It describes the traffic, not where the lens points."><strong>Traffic:</strong> {camera.detailTh ? <span className="thai">{camera.detailTh}</span> : null}{camera.detailTh && camera.detailEn ? ' · ' : null}{camera.detailEn}</p> : null}<AiTag /></>}
+        aside={<><p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>{trafficText(camera) || (camera.detailTh ?? '').startsWith('รถ') ? <p className="meta-line traffic-line" title="The camera list's own text, as given (the Thai is cut short in the source). It describes the traffic, not where the lens points."><strong>Traffic:</strong> {camera.detailTh ? <span className="thai">{camera.detailTh}</span> : null}{camera.detailTh && camera.detailEn ? ' · ' : null}{camera.detailEn}</p> : null}<span className="head-actions"><GoogleMapsLink latitude={camera.latitude} longitude={camera.longitude} /><AiTag /></span></>}
       />
       <KpiStrip cols={4}>
         <KpiTile label="Usable slots" value={usableText(camera.usablePercentage)} meta={level ? READINESS_LABELS[level] : undefined} tone={level === 'low' ? 'bad' : level === 'medium' ? 'warn' : undefined} />

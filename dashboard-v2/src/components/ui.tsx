@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
-import { AlertTriangle, ArrowRight, CheckCircle2, FlaskConical, Info, OctagonAlert, Sparkles } from 'lucide-react'
+import { AlertTriangle, ArrowRight, CheckCircle2, ExternalLink, FlaskConical, Info, MapPin, OctagonAlert, Sparkles } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useFindings } from '../data/findings'
 import { READINESS_LABELS, readinessLevel, roundHalfUp, type ReadinessLevel } from '../lib/readiness'
@@ -227,5 +227,18 @@ export function ReasonChip({ code, label, title }: { code: string; label: string
       <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />
       {label}
     </span>
+  )
+}
+
+/** Google Maps pin at a point (opens in a new tab; only the coordinates are sent). */
+export function googleMapsUrl(latitude: number, longitude: number): string {
+  return `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`
+}
+
+export function GoogleMapsLink({ latitude, longitude, label = 'Open in Google Maps', compact = false }: { latitude: number; longitude: number; label?: string; compact?: boolean }) {
+  return (
+    <a className={`gmaps-link${compact ? ' is-compact' : ''}`} href={googleMapsUrl(latitude, longitude)} target="_blank" rel="noopener noreferrer" title="Opens Google Maps in a new tab at this point">
+      <MapPin size={14} aria-hidden="true" />{label}<ExternalLink size={12} aria-hidden="true" />
+    </a>
   )
 }

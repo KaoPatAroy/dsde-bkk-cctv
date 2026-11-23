@@ -1,19 +1,19 @@
 // Evidence-Gap Atlas (#82). One screen: header + one answer line, three queue tiles that switch the queue,
 // then a split pane: compact list (one line per item, reason filter, keyboard nav) and, on the right, the
 // map, the selected item's full reasons, and the caveats. URL: ?queue=&item=. Reason texts are verbatim.
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
-import { useAtlas, useDistrictMarkers, type AtlasItem, type AtlasQueue } from '../data/atlas'
+import { useAtlas, useCoverage, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
-import { MapView, type MapArea, type MapPoint } from '../components/MapView'
+import { MapView, type MapArea, type MapPoint, type MapRecord } from '../components/MapView'
 import { useDistrictShapes } from '../data/districts'
 import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
-import { AiTag, Card, LoadingBlock, ReasonChip } from '../components/ui'
+import { AiTag, Card, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
 
 const MAX_CHIPS = 2
 
@@ -48,9 +48,13 @@ function caveatText(caveat: string, queues: AtlasQueue[]) {
   })
 }
 
+/** Context-only reason codes: shown as a sentence in the detail, never as a pill or filter. */
+const NO_PILL = new Set(['district_total_records'])
+const pills = (item: AtlasItem) => item.reasons.filter((reason) => !NO_PILL.has(reason.code))
+
 function reasonFrequency(queue: AtlasQueue) {
   const counts = new Map<string, number>()
-  queue.items.forEach((item) => item.reasons.forEach((reason) => counts.set(reason.code, (counts.get(reason.code) ?? 0) + 1)))
+  queue.items.forEach((item) => item.reasons.forEach((reason) => { if (!NO_PILL.has(reason.code)) counts.set(reason.code, (counts.get(reason.code) ?? 0) + 1) }))
   return [...counts].sort((a, b) => b[1] - a[1]).map(([code, n], index) => ({ code, n, className: `rc-${Math.min(index, 3)}` }))
 }
 
@@ -70,7 +74,7 @@ function downloadQueue(queue: AtlasQueue) {
 
 export function AtlasPage() {
   const atlas = useAtlas()
-  const markers = useDistrictMarkers()
+  const coverage = useCoverage()
   const shapes = useDistrictShapes()
   const findings = useFindings()
   const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
@@ -105,11 +109,20 @@ export function AtlasPage() {
       if (item.latitude != null && item.longitude != null) {
         return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'accent', label: `${itemTitle(item)} · ${item.name} · ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}` }]
       }
-      const marker = item.kind === 'district' ? markers.data?.get(item.id) : undefined
+      const marker = item.kind === 'district' ? coverage.data?.markers.get(item.id) : undefined
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · approximate marker (centre of its crash records)` }] : []
     })
-  }, [visible, markers.data])
+  }, [visible, coverage.data])
+
+  // Far-from-camera list: every crash record (red = more than 500 m from any of the 278 cameras) and the
+  // cameras' 500 m circles, so the uncovered area is visible. The open or hovered district is in full colour.
+  const crashLayer = queue?.id === 'data_gap' && coverage.data ? coverage.data : null
+  const focusDistrict = queue?.items.find((item) => item.id === (hovered ?? selected?.id))?.name ?? null
+  const records: MapRecord[] | undefined = useMemo(() => crashLayer?.records.map((record) => ({
+    latitude: record.latitude, longitude: record.longitude, covered: record.covered,
+    focus: focusDistrict ? record.district === focusDistrict : !record.covered,
+  })), [crashLayer, focusDistrict])
 
   // District queue: the real district outline (light for the selected one, strong for the row under the pointer).
   const areas: MapArea[] = useMemo(() => {
@@ -264,42 +277,90 @@ export function AtlasPage() {
                 const position = queue.items.indexOf(item) + 1
                 const isSelected = item.id === selected?.id
                 return (
+                  <Fragment key={item.id}>
                   <div
-                    key={item.id}
                     id={`atlas-row-${item.id}`}
                     role="option"
                     aria-selected={isSelected}
                     aria-label={`${position}. ${itemTitle(item)} ${item.name}: ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}`}
                     className={`atlas-row${narrows ? '' : ' no-chips'}${isSelected ? ' is-selected' : ''}${hovered === item.id ? ' is-hovered' : ''}`}
                     onMouseEnter={() => setHovered(item.id)}
-                    onClick={() => { select(item.id); listRef.current?.focus({ preventScroll: true }) }}
+                    aria-expanded={isSelected}
+                    onClick={() => { select(isSelected ? null : item.id); listRef.current?.focus({ preventScroll: true }) }}
                   >
                     <span className="atlas-pos num">{position}</span>
                     <span className="atlas-id">{itemTitle(item)}</span>
                     <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : districtLine(item)}</span>
                     {narrows ? (
                       <span className="atlas-chips">
-                        {item.reasons.slice(0, MAX_CHIPS).map((reason) => <ReasonChip key={reason.code} code={reason.code} label={REASON_SHORT[reason.code] ?? reasonLabel(reason.code)} title={reasonLabel(reason.code)} />)}
-                        {item.reasons.length > MAX_CHIPS ? <span className="chip chip-count" title={item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')} aria-label={`Also: ${item.reasons.slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')}`}>+{item.reasons.length - MAX_CHIPS}</span> : null}
+                        {pills(item).slice(0, MAX_CHIPS).map((reason) => <ReasonChip key={reason.code} code={reason.code} label={REASON_SHORT[reason.code] ?? reasonLabel(reason.code)} title={reasonLabel(reason.code)} />)}
+                        {pills(item).length > MAX_CHIPS ? <span className="chip chip-count" title={pills(item).slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')} aria-label={`Also: ${pills(item).slice(MAX_CHIPS).map((reason) => reasonLabel(reason.code)).join(', ')}`}>+{pills(item).length - MAX_CHIPS}</span> : null}
                       </span>
                     ) : null}
                     <ChevronRight size={15} className="atlas-chevron" aria-hidden="true" />
                   </div>
+                  {isSelected ? (
+                    <div
+                      ref={detailRef}
+                      className="atlas-row-detail"
+                      tabIndex={-1}
+                      role="region"
+                      aria-label={`${itemTitle(item)}: reasons`}
+                      onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); listRef.current?.focus() } }}
+                    >
+                      <header className="panel-head">
+                        <div className="panel-titles">
+                          <h2 className="panel-title">{itemTitle(item)} <span className="thai muted">{item.kind === 'camera' ? item.name : ''}</span></h2>
+                          <p className="panel-sub">Position {queue.items.indexOf(item) + 1} of {queue.items.length} in this queue · {item.reasons.length} reason{item.reasons.length === 1 ? '' : 's'}</p>
+                        </div>
+                        {item.kind === 'camera' && cameras?.byId.has(item.id) ? (
+                          <span className="detail-go detail-actions">{item.latitude != null && item.longitude != null ? <GoogleMapsLink latitude={item.latitude} longitude={item.longitude} compact /> : null}<Link className="explore-link" to={cameraPath(cameras, item.id)}>Open in Trust <ArrowRight size={14} aria-hidden="true" /></Link></span>
+                        ) : null}
+                        {item.kind === 'district' && cameras?.byDistrict.has(item.id) ? (
+                          <Link className="explore-link detail-go" to={trustPath(item.id)}>Open in Trust ({cameras.byDistrict.get(item.id)?.length} study camera{cameras.byDistrict.get(item.id)?.length === 1 ? '' : 's'}) <ArrowRight size={14} aria-hidden="true" /></Link>
+                        ) : null}
+                        {item.kind === 'district' && cameras && !cameras.byDistrict.has(item.id) ? <span className="muted detail-go">No study camera in this district</span> : null}
+                      </header>
+                      <ul className="reason-detail">
+                        {item.reasons.map((reason) => (
+                          <li key={reason.code}>
+                            {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
+                            <span className="reason-text">{reason.text}</span>
+                            <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
+                          </li>
+                        ))}
+                      </ul>
+                      {item.surveyRank != null ? <p className="survey-detail">Survey rank {item.surveyRank} (not validated; context only, not a reason for the listing) <AiTag compact /></p> : null}
+                      {item.kind === 'district' ? <p className="muted detail-note">{CRASH_NOTE}</p> : null}
+                    </div>
+                  ) : null}
+                  </Fragment>
                 )
               })}
             </div>
           </Panel>
         </div>
 
-        <aside className="fit-right atlas-right" aria-label="Map, selected item and caveats">
+        <aside className="fit-right atlas-right" aria-label="Map and caveats">
           <Panel
             className="atlas-map"
             title="Map"
-            sub={queue.id === 'data_gap' ? 'Approximate district markers (centre of each district’s crash records); hover for the district name' : `${points.length} cameras in this view`}
+            sub={queue.id === 'data_gap' ? 'One dot per MOT crash record 2025-26 (a count, not risk)' : `${points.length} cameras in this view`}
             tools={(
               <ul className="legend legend-compact" aria-label="Map key">
-                <li><span className="legend-dot map-key-item" aria-hidden="true" />{queue.id === 'data_gap' ? 'District (approx.)' : 'Camera in this queue'}</li>
-                <li><span className="legend-dot map-key-selected" aria-hidden="true" />Selected</li>
+                {queue.id === 'data_gap' ? (
+                  <>
+                    <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash &gt; 500 m from a camera</li>
+                    <li><span className="legend-dot map-key-near" aria-hidden="true" />Within 500 m</li>
+                    <li><span className="legend-dot map-key-ring" aria-hidden="true" />Camera 500 m</li>
+                    <li><span className="legend-dot map-key-item" aria-hidden="true" />District (approx.)</li>
+                  </>
+                ) : (
+                  <>
+                    <li><span className="legend-dot map-key-item" aria-hidden="true" />Camera in this queue</li>
+                    <li><span className="legend-dot map-key-selected" aria-hidden="true" />Selected</li>
+                  </>
+                )}
               </ul>
             )}
           >
@@ -309,49 +370,17 @@ export function AtlasPage() {
               hoveredId={hovered}
               focusIds={[]}
               areas={areas}
+              records={records}
+              rings={crashLayer?.cameras}
+              ringMeters={crashLayer?.coverM}
               onHover={setHovered}
               onSelect={(id) => select(id)}
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
+              panelTitle={queueTitle(queue)}
               height="100%"
             />
           </Panel>
-          <section
-            ref={detailRef}
-            className="panel atlas-detail-panel"
-            tabIndex={-1}
-            aria-label={selected ? `${itemTitle(selected)}: reasons` : 'Selected item'}
-            onKeyDown={(event) => { if (event.key === 'Escape') { event.preventDefault(); listRef.current?.focus() } }}
-          >
-            {selected ? (
-              <>
-                <header className="panel-head">
-                  <div className="panel-titles">
-                    <h2 className="panel-title">{itemTitle(selected)} <span className="thai muted">{selected.kind === 'camera' ? selected.name : ''}</span></h2>
-                    <p className="panel-sub">Position {queue.items.indexOf(selected) + 1} of {queue.items.length} in this queue · {selected.reasons.length} reason{selected.reasons.length === 1 ? '' : 's'}</p>
-                  </div>
-                  {selected.kind === 'camera' && cameras?.byId.has(selected.id) ? (
-                    <Link className="explore-link detail-go" to={cameraPath(cameras, selected.id)}>Open in Trust <ArrowRight size={14} aria-hidden="true" /></Link>
-                  ) : null}
-                  {selected.kind === 'district' && cameras?.byDistrict.has(selected.id) ? (
-                    <Link className="explore-link detail-go" to={trustPath(selected.id)}>Open in Trust ({cameras.byDistrict.get(selected.id)?.length} study camera{cameras.byDistrict.get(selected.id)?.length === 1 ? '' : 's'}) <ArrowRight size={14} aria-hidden="true" /></Link>
-                  ) : null}
-                  {selected.kind === 'district' && cameras && !cameras.byDistrict.has(selected.id) ? <span className="muted detail-go">No study camera in this district</span> : null}
-                </header>
-                <ul className="reason-detail">
-                  {selected.reasons.map((reason) => (
-                    <li key={reason.code}>
-                      <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />
-                      <span className="reason-text">{reason.text}</span>
-                      <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
-                    </li>
-                  ))}
-                </ul>
-                {selected.surveyRank != null ? <p className="survey-detail">Survey rank {selected.surveyRank} (not validated; context only, not a reason for the listing) <AiTag compact /></p> : null}
-                {selected.kind === 'district' ? <p className="muted detail-note">{CRASH_NOTE}</p> : null}
-              </>
-            ) : <p className="muted detail-empty">Select a row (or a map dot) to see its reasons and sources.</p>}
-          </section>
           {/* Folded by default: one line until opened, so it never takes the space of the list or the map. */}
           <details className="panel caveats-fold">
             <summary>

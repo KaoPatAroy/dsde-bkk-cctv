@@ -21,6 +21,14 @@ npm run dev
 
 Run `npm run build` before submitting dashboard changes.
 
+## GitHub Pages deployment
+
+In the repository's **Settings → Pages**, set **Source** to **GitHub Actions**.
+The **Deploy dashboard to GitHub Pages** workflow builds `dashboard/dist` with
+the committed `public/data/` whenever dashboard files change on `main`. For the
+first deployment, you can also run the workflow from the **Actions** tab on `main`.
+The deployment job links to the published site.
+
 ## Map tiles
 
 The demo map uses the public `vector.openstreetmap.org` tile service with OpenStreetMap

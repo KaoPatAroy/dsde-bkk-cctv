@@ -44,8 +44,10 @@ Details, caching and runtimes: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Setup (dashboard)
 
+[Dashboard on GitHub Pages](https://kaopataroy.github.io/dsde-bkk-cctv/) is available once Pages is enabled and the first deployment succeeds.
+
 Pages, what each shows and the build order: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).
-Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
+Local builds and deployments both use the committed data in `dashboard/public/data/`. See the [dashboard README](dashboard/README.md) for local setup and deployment.
 
 ## Web data sources
 Six scraped sources, what they contain and where they flow: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).

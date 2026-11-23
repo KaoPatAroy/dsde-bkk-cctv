@@ -73,6 +73,44 @@ Measured on the development machine (RTX 4060 Ti, ingest/quality limited to 4 wo
 
 A full cold run additionally pays ingest for all 61k files and GPU detection of all usable frames (see `docs/reports/A6_detection_run.md` for throughput); detection resumes per chunk if interrupted. The pilot validation reports problems by design (the contract expects 100 cameras), so it is non-fatal in pilot mode.
 
+## Final end-to-end run (24 Nov 2026)
+
+The record for the handoff: the whole pipeline was re-run from the raw images and the cached web responses, and
+it reproduced every committed output.
+
+**What was run** (main at `6ecc48c`; ultralytics 8.4.211, torch 2.14.1+cu126, Prefect 3.9.2, polars 2.1.0):
+
+```bash
+python -m uv run python -m pipeline.flows --cams all --force     # every step forced, no step cache
+```
+
+`--force` ignores the step caches, but detection still resumes from finished chunks in `data/silver/_parts/`. To
+make detection cold too, the chunk folder was set aside (renamed, not deleted) and GPU detection was run again on
+its own (`detect.run_default()`). Web data came from the raw cache (`--refresh-web` not used: nothing was fetched
+again).
+
+**Result: identical outputs.** Every bronze and silver table matched the pre-run copy row for row. All committed
+gold tables and contract JSON matched in value; the only differences were timestamps (`generated_at`) and line
+endings. `validate_contract` passed.
+
+| Step | Time | Output (rows) |
+|---|---|---|
+| ingest | 69 s | inventory 61,319 files; slots 62,813 planned 10-minute slots |
+| quality | 595 s | frame_metrics 61,319; frame_quality 62,813; camera_quality 100 |
+| detect (cold GPU, RTX 4060 Ti) | 11 min 31 s (627 s inference, 96 images/s) | 824,664 detections on 60,208 usable frames, 0 decode failures; identical to the earlier run |
+| frame_counts | 0.6 s | 60,208 frames |
+| 8 scrapers (parallel, from cache) | 2-17 s each; bma_rain 550 s (903 station-days parsed) | rain 260,064 five-minute rows (21,801 gauge-hours, 129 gauges); OSM 100; land use 100; crashes 4,752; OTP 15,774 rows (162 cameras); BMA camera list 238; districts 50; BMA traffic counts 338 rows (145 intersections) |
+| enrich | 1.6 s | camera_context 100; camera_hourly_rain 11,200 |
+| aggregate | 0.3 s | camera_hourly_mix 11,200; camera_summary 100; counted ok frames = quality ok frames for all 100 cameras |
+| analysis | 155 s | street types 3; rain effect 4 dates; count-next list 20 (of 100 scored); coverage 278 cameras, 4,752 records |
+| export | 92 s | 14 contract JSON files, 100 thumbnails, 10,577 hourly photos (of 11,200 camera-hours; the rest have no usable frame) |
+| validate_contract | 6 s | OK |
+| **Flow total** | **16 min 45 s** (detection resumed from chunks) | Prefect flow state Completed; all 18 tasks Completed |
+
+A fully cold run is therefore about 28 minutes on this machine: the 16 min 45 s flow plus about 11.5 min of GPU
+detection. Two `ConnectionResetError` lines from asyncio on Windows appear when Prefect's temporary server shuts
+down; they are harmless and did not affect any task.
+
 ## Viewing the run in the Prefect UI
 
 ```bash

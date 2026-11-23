@@ -89,6 +89,7 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Blank white PNG files named .jpg | 504 | same |
 | Web sources | 8 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries, BMA traffic counts 2026 at 145 intersections); every source feeds a result or a stated limit: land use = limit (83% commercial cameras), OTP + BMA counts = count-by-hand list (cameras with no official count within 150 m: 66, top 20 listed) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
 | Dashboard data (contract 0.9.0) | camera list, hourly mix, quality per slot, findings, Atlas; hourly photos with AI boxes for all 7 days; traffic counts near each camera. Every-snapshot videos are optional (not in the repo) | `data/contract/schema.md` |
+| End-to-end rerun (24 Nov 2026) | whole pipeline re-run from raw images: about 28 min on one PC (RTX 4060 Ti), every output identical to the committed one | `docs/PIPELINE.md` |
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |
 | Human-labelled check frames | 100 (55 day, 15 dusk, 20 night, 10 dawn) | `docs/findings/RQ1_detector_validity.md` |
 | Detectors passing the pre-registered rule | 0 of 6 | same |

@@ -4,7 +4,7 @@ For the dashboard owners (Boomudm and Ponsesuto) and the presentation team. The 
 (PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The **story is told in the
 slides**; the dashboard shows **real data only**. It reflects the new topic by putting the validation data
 (AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`
-(contract: `data/contract/schema.md`, currently 0.6.0).
+(contract: `data/contract/schema.md`, currently 0.8.0).
 
 ## Page map with chart details
 

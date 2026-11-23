@@ -38,7 +38,7 @@ CPU_WORKERS = 4  # process-pool size for ingest/quality (machine budget)
 SCRAPER_RETRIES = 2
 SCRAPER_RETRY_DELAYS = [10, 60]  # seconds, backoff per retry
 SCRAPERS = ["bma_cctv_registry", "bma_rain", "osm", "ldd_landuse", "mot_trams", "otp_traffic",
-            "bma_districts"]
+            "bma_districts", "bma_traffic_counts"]
 SCRAPER_OUTPUTS = {
     "bma_cctv_registry": ["bma_cctv_registry.parquet"],
     "bma_rain": ["bma_rain_stations.parquet", "bma_rain_5min.parquet", "bma_rain_hourly.parquet"],
@@ -47,6 +47,7 @@ SCRAPER_OUTPUTS = {
     "mot_trams": ["mot_trams.parquet"],
     "otp_traffic": ["otp_traffic.parquet", "otp_traffic_cameras.parquet"],
     "bma_districts": ["bma_districts.parquet"],
+    "bma_traffic_counts": ["bma_traffic_counts.parquet", "bma_traffic_points.parquet"],
 }
 
 

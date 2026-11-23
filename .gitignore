@@ -21,8 +21,12 @@ __pycache__/
 .ruff_cache/
 
 # --- node / dashboard ---
+# every-snapshot videos (contract 0.8.0, ~1 GB): rebuilt by `python -m pipeline.snapshots`; not committed while hosting is open
+dashboard/public/data/snaps/
 node_modules/
 dashboard/dist/
+dashboard-v2/playwright-report/
+dashboard-v2/test-results/
 .vercel/
 
 # --- local tooling / secrets ---

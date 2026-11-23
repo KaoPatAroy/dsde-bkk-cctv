@@ -1,7 +1,7 @@
 """Spatial join: one row per camera with road / land-use / amenity / rain-gauge / crash / OTP context.
 
 Inputs (data/silver/, built by pipeline.sources.*): osm_camera, ldd_landuse, bma_rain_*, mot_trams,
-otp_traffic_cameras. Outputs (committed, small): data/gold/camera_context.parquet and
+otp_traffic_cameras, bma_traffic_points (optional: BMA intersection counts 2026). Outputs (committed, small): data/gold/camera_context.parquet and
 data/gold/camera_hourly_rain.parquet. All distances in metres (EPSG:32647).
 
 Run: python -m pipeline.enrich
@@ -122,6 +122,17 @@ def build() -> tuple[pd.DataFrame, pd.DataFrame]:
     ctx["otp_mean_volume_day"] = np.where(m, otp.mean_volume_day.values[oi], np.nan)
     ctx["otp_mean_vc_day"] = np.where(m, otp.mean_vc_day.values[oi], np.nan)
 
+    # BMA intersection counts 2026 (Jan-Jul; not the study week; no motorcycle class)
+    bma_path = SILVER / "bma_traffic_points.parquet"
+    if bma_path.exists():
+        bma = pd.read_parquet(bma_path)
+        bx, by = _to_m.transform(bma.lon.values, bma.lat.values)
+        bi, bd = nearest(xy, np.column_stack([bx, by]))
+        ctx["bma_count_point"] = bma.point.values[bi]
+        ctx["bma_count_crossroads"] = bma.crossroads.values[bi]
+        ctx["bma_count_dist_m"] = bd.round(0)
+        ctx["bma_count_match"] = bd <= OTP_MATCH_M
+
     # Camera x date x hour rain: nearest gauge WITH data for that hour (any station with coords)
     h = hourly.copy()
     h["date"] = h.hour_start.dt.date.astype(str)
@@ -175,6 +186,8 @@ def main() -> None:
     print("land_use_dominant_nonroad_200m:", ctx.land_use_dominant_nonroad_200m.value_counts().to_dict())
     print(f"crashes_500m: median {ctx.crashes_500m.median()}, max {ctx.crashes_500m.max()}, zero {(ctx.crashes_500m == 0).sum()}")
     print(f"otp matches <=150 m: {ctx.otp_match_id.notna().sum()}")
+    if "bma_count_match" in ctx:
+        print(f"BMA 2026 count points <=150 m: {int(ctx.bma_count_match.sum())}")
     print(f"gauge distance m: median {ctx.rain_station_dist_m.median():.0f}, max {ctx.rain_station_dist_m.max():.0f}")
     print(f"hours with rain data {rain.rain_mm.notna().mean():.1%}; wet hours {rain.is_rain.mean():.1%}")
     print(f"unique nearest gauges used: {ctx.nearest_rain_station_id.nunique()}")

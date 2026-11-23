@@ -289,6 +289,12 @@ def main() -> None:
         for c in cameras[:5] for h in range(6, 22)
     ]
     _write("camera_frames.json", frames)
+    # MOCK week of photos (contract 0.7.0): the 28 Aug rows plus the same thumbnail on 2 more days.
+    frames_week = frames + [
+        {**f, "date": day, "ts": f["ts"].replace("2026-08-28", day) if f["ts"] else None}
+        for day in ("2026-08-25", "2026-08-31") for f in frames
+    ]
+    _write("camera_frames_week.json", frames_week)
     # MOCK coverage layer: a few points around the first cameras
     cov_recs = [{"lat": round(c["lat"] + 0.004 * (i % 3 - 1), 5), "lon": round(c["lon"] + 0.004, 5),
                  "moto_involved": i % 2 == 0, "dist_m": 300.0 + 200 * (i % 3), "covered_500": 300 + 200 * (i % 3) <= 500,

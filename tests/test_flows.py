@@ -103,7 +103,7 @@ def test_flow_wiring_order(data_dir, monkeypatch):
     seq = [o for o in order if not o.startswith("scrape_")]
     assert seq == ["ingest_task", "quality_task", "detect_task", "active_detector_task",
                    "frame_counts_task",
-                   "enrich:7", "aggregate_task", "analysis_task", "export", "validate:True"]
+                   "enrich:8", "aggregate_task", "analysis_task", "export", "validate:True"]
     assert {o for o in order if o.startswith("scrape_")} == {f"scrape_{s}" for s in flows.SCRAPERS}
     assert set(res["scrapers"]) == {f"scrape_{s}" for s in flows.SCRAPERS}
 

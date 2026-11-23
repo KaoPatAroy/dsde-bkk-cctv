@@ -1,6 +1,7 @@
 # Checks every pull request and every push to main.
 #   python:    ruff + pytest + contract validation (mocks and the committed dashboard data)
 #   dashboard: npm ci + npm run build (type check + Vite build)
+#   dashboard_v2: same for the new app in dashboard-v2/ (it reads its data from dashboard/public)
 # Each job only runs when its files changed (paths filter below).
 name: CI
 
@@ -25,6 +26,7 @@ jobs:
     outputs:
       python: ${{ steps.filter.outputs.python }}
       dashboard: ${{ steps.filter.outputs.dashboard }}
+      dashboard_v2: ${{ steps.filter.outputs.dashboard_v2 }}
     steps:
       - uses: actions/checkout@v4
       - uses: dorny/paths-filter@v3
@@ -45,6 +47,10 @@ jobs:
               - '.github/workflows/ci.yml'
             dashboard:
               - 'dashboard/**'
+              - '.github/workflows/ci.yml'
+            dashboard_v2:
+              - 'dashboard-v2/**'
+              - 'dashboard/public/**'  # dashboard-v2 reads its data from here (Vite publicDir)
               - '.github/workflows/ci.yml'
 
   python:
@@ -86,3 +92,31 @@ jobs:
           cache-dependency-path: dashboard/package-lock.json
       - run: npm ci --no-audit --no-fund
       - run: npm run build
+
+  dashboard_v2:
+    needs: changes
+    if: needs.changes.outputs.dashboard_v2 == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: dashboard-v2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: dashboard-v2/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      # UAT e2e: real clicks on the real pages (dev server + committed data). Snapshot videos are not committed,
+      # so the snapshot-viewer test skips itself here and the hourly-photo fallback is checked instead.
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: dashboard-v2/playwright-report
+          retention-days: 7

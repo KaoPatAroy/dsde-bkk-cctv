@@ -208,6 +208,42 @@ def _camera_extra(r, where, errs) -> None:
     _shares(r, where, errs)
 
 
+SNAP = {"camera_id": "s", "date": "s", "video": "s", "fps": "i", "width": "i", "height": "i", "box_scale": "i",
+        "classes": "[s]", "slots": "list"}
+SNAP_SLOT = {"ts": "s", "status": "s", "frame": "i?", "boxes": "list?", "ai_vehicles": "i?", "ai_motorcycles": "i?"}
+
+
+def check_snap_index(obj, where: str, d: Path, errs: list[str]) -> None:
+    """One snaps/{camera}/{date}.json: shape, video present, frames 0..n-1 in order, boxes only on ok photos."""
+    check_obj(obj, SNAP, where, errs)
+    if not isinstance(obj, dict) or not isinstance(obj.get("slots"), list):
+        return
+    if isinstance(obj.get("video"), str) and not (d / obj["video"]).exists():
+        errs.append(f"{where}: video {obj['video']} missing")
+    expected, last_ts = 0, ""
+    for i, s in enumerate(obj["slots"]):
+        w = f"{where}.slots[{i}]"
+        check_obj(s, SNAP_SLOT, w, errs)
+        if not isinstance(s, dict):
+            continue
+        if s.get("status") not in STATUSES:
+            errs.append(f"{w}: status {s.get('status')!r} unknown")
+        if isinstance(s.get("ts"), str):
+            if s["ts"] <= last_ts:
+                errs.append(f"{w}: ts not after the slot before")
+            if s["ts"][:10] != obj.get("date"):
+                errs.append(f"{w}: ts not on the index date")
+            last_ts = s["ts"]
+        if s.get("frame") is not None:
+            if s["frame"] != expected:
+                errs.append(f"{w}: frame {s['frame']} out of order (expected {expected})")
+            expected = (s["frame"] if isinstance(s["frame"], int) else expected) + 1
+        if s.get("boxes") is not None and (s.get("status") != "ok" or s.get("frame") is None):
+            errs.append(f"{w}: boxes on a slot without a usable photo")
+        if s.get("status") == "missing" and s.get("frame") is not None:
+            errs.append(f"{w}: missing slot has a frame")
+
+
 def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
     """expect_mock: True for mocks, False for a real export, None = do not check."""
     errs: list[str] = []
@@ -376,6 +412,41 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: hour outside study window")
 
         check_rows(cf, FRAMES, "camera_frames.json", errs, f_extra)
+    if (d / "camera_frames_week.json").exists():  # added in contract 0.7.0
+        week = load("camera_frames_week.json")
+
+        def w_extra(r, where, e):
+            if r.get("path") and not (d / r["path"]).exists():
+                e.append(f"{where}: image {r['path']} missing")
+            if r.get("path") is None and any(r.get(k) is not None for k in ("ts", "ai_vehicles")):
+                e.append(f"{where}: no image but ts/counts set")
+            if isinstance(r.get("hour"), int) and not config.HOUR_START <= r["hour"] <= config.HOUR_END:
+                e.append(f"{where}: hour outside study window")
+            if isinstance(r.get("date"), str) and not config.DATE_START <= r["date"] <= config.DATE_END:
+                e.append(f"{where}: date outside study week")
+            if r.get("path") and isinstance(r.get("ts"), str) and r["ts"][:10] != r.get("date"):
+                e.append(f"{where}: ts not on its date")
+
+        check_rows(week, FRAMES, "camera_frames_week.json", errs, w_extra)
+    if (d / "traffic_counts.json").exists():  # added in contract 0.9.0
+        tc = load("traffic_counts.json")
+        if not isinstance(tc, list):
+            errs.append("traffic_counts.json: top level must be an array")
+        else:
+            for i, r in enumerate(tc[:200]):
+                check_obj(r, {"camera_id": "s", "otp": "dict", "bma": "dict"}, f"traffic_counts[{i}]", errs)
+                shares = (r.get("bma") or {}).get("shares") or {}
+                vals = [v for v in shares.values() if isinstance(v, (int, float))]
+                if vals and abs(sum(vals) - 1) > 0.02:
+                    errs.append(f"traffic_counts[{i}]: bma shares sum to {sum(vals):.3f}, not 1")
+    snaps = sorted((d / "snaps").glob("*/*.json")) if (d / "snaps").is_dir() else []
+    if snaps:  # added in contract 0.8.0 (optional)
+        se = _Errs()
+        for p in snaps:
+            check_snap_index(json.loads(p.read_text(encoding="utf-8")), p.relative_to(d).as_posix(), d, se)
+        errs.extend(se)
+        if se.dropped:
+            errs.append(f"snaps: {se.dropped} more problems not shown")
     if (d / "findings.json").exists():  # added in contract 0.3.0
         fi = load("findings.json")
         check_obj(fi, FINDINGS, "findings.json", errs)

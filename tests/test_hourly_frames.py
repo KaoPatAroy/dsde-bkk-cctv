@@ -41,3 +41,27 @@ def test_validator_camera_frames(tmp_path):
     (tmp_path / "camera_frames.json").write_text(json.dumps(bad))
     msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
     assert "missing" in msgs and "no image but" in msgs and "outside study window" in msgs
+
+
+def test_frame_rel_path_keeps_one_day_paths():
+    assert export.frame_rel_path("915", export.FRAMES_DATE, 7) == "frames/915/07.jpg"
+    assert export.frame_rel_path("915", "2026-08-27", 17) == "frames/915/2026-08-27/17.jpg"
+    assert export.FRAMES_DATES[0] == "2026-08-25" and export.FRAMES_DATES[-1] == "2026-08-31"
+    assert len(export.FRAMES_DATES) == 7
+
+
+def test_validator_camera_frames_week(tmp_path):
+    from tests.test_aggregate import _write_set
+
+    _write_set(tmp_path)
+    (tmp_path / "frames" / "1" / "2026-08-27").mkdir(parents=True)
+    (tmp_path / "frames" / "1" / "2026-08-27" / "17.jpg").write_bytes(b"x")
+    good = [{"camera_id": "1", "date": "2026-08-27", "hour": 17, "path": "frames/1/2026-08-27/17.jpg",
+             "ts": "2026-08-27T17:30:00", "ai_vehicles": 3, "ai_motorcycles": 1}]
+    (tmp_path / "camera_frames_week.json").write_text(json.dumps(good))
+    assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
+    bad = [{**good[0], "ts": "2026-08-28T17:30:00"}, {**good[0], "date": "2026-09-01", "path": None, "ts": None,
+                                                       "ai_vehicles": None, "ai_motorcycles": None}]
+    (tmp_path / "camera_frames_week.json").write_text(json.dumps(bad))
+    msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
+    assert "ts not on its date" in msgs and "outside study week" in msgs

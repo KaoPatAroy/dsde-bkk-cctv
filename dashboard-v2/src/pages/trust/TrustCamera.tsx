@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { COUNT_CLASSES, COUNT_NEAR_M, useTrafficCounts, type CountClass } from '../../data/trafficCounts'
 import { trafficText } from '../../data/cameras'
 import { Link } from 'react-router-dom'
 import type { Camera } from '../../data/cameras'
@@ -92,6 +93,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
           <p className="panel-foot">{health?.reasons.length ? `Camera health, whole week: ${health.reasons.join(' · ')}` : ''}{clock ? `${health?.reasons.length ? ' · ' : ''}${CLOCK_NOTE}` : ''}</p>
         ) : null}
       </Panel>
+      <TrafficCountsPanel camera={camera} />
       <Panel
         title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'}
         sub={photoDays.length > 1 ? "Pick a day, then an hour: the usable frame closest to half past each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
@@ -109,5 +111,54 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
         {cameraFrames.length > 0 ? <PhotoStrip key={photoDate ?? 'none'} frames={cameraFrames} /> : null}
       </Panel>
     </div>
+  )
+}
+
+const COUNT_LABELS: Record<CountClass, string> = { car: 'Car', van: 'Van', bus: 'Bus', minibus: 'Minibus', truck: 'Truck', three_wheeler: '3-wheeler' }
+
+function countDates(first: string | null, last: string | null, nDays: number | null) {
+  if (!first) return ''
+  const range = last && last !== first ? `${dayText(first)}–${dayText(last)} 2026` : `${dayText(first)} 2026`
+  return `counted on ${nDays ?? 1} day${nDays === 1 ? '' : 's'}, ${range}`
+}
+
+/** Real traffic counts near the camera from two outside sources; neither is the photo week. */
+function TrafficCountsPanel({ camera }: { camera: Camera }) {
+  const counts = useTrafficCounts()
+  const row = counts.data?.get(camera.cameraId)
+  if (!row) return null
+  const otpNear = row.otp.distM != null && row.otp.distM <= COUNT_NEAR_M
+  const bmaNear = row.bma.distM != null && row.bma.distM <= COUNT_NEAR_M
+  const shares = COUNT_CLASSES.map((cls) => ({ cls, value: row.bma.shares[cls] ?? 0 })).filter((part) => part.value > 0)
+  return (
+    <Panel title="Traffic counts nearby" sub="Real counts by other teams near this camera, for context. Neither is the photo week (25–31 Aug 2026).">
+      <ul className="tc-list">
+        <li className={otpNear ? 'is-near' : ''}>
+          <span className="tc-source">OTP sensor 2022</span>
+          <span className="tc-where">{row.otp.name ?? 'Not available'}</span>
+          <span className={`tc-dist num${otpNear ? ' is-near' : ''}`}>{row.otp.distM != null ? `${intText(row.otp.distM)} m` : '—'}</span>
+          <span className="tc-when muted">hourly, 5–11 Sep 2022</span>
+        </li>
+        <li className={bmaNear ? 'is-near' : ''}>
+          <span className="tc-source">BMA count 2026</span>
+          <span className="tc-where thai">{row.bma.crossroads ?? 'Not available'}</span>
+          <span className={`tc-dist num${bmaNear ? ' is-near' : ''}`}>{row.bma.distM != null ? `${intText(row.bma.distM)} m` : '—'}</span>
+          <span className="tc-when muted">{countDates(row.bma.firstDate, row.bma.lastDate, row.bma.nDays)}</span>
+        </li>
+      </ul>
+      {bmaNear && shares.length ? (
+        <div className="tc-mix">
+          <p className="tc-mix-title">Vehicle mix in the BMA count at {row.bma.crossroads} <span className="muted">(no motorcycle class in this count)</span></p>
+          <div className="tc-bar" role="img" aria-label={shares.map((part) => `${COUNT_LABELS[part.cls]} ${Math.round(part.value * 100)}%`).join(', ')}>
+            {shares.map((part) => <span key={part.cls} className={`tc-seg tc-${part.cls}`} style={{ flexGrow: part.value }} title={`${COUNT_LABELS[part.cls]} ${Math.round(part.value * 100)}%`} />)}
+          </div>
+          <ul className="tc-legend">
+            {shares.map((part) => <li key={part.cls}><span className={`tc-swatch tc-${part.cls}`} aria-hidden="true" />{COUNT_LABELS[part.cls]} <span className="num">{Math.round(part.value * 100)}%</span></li>)}
+          </ul>
+        </div>
+      ) : (
+        <p className="muted tc-note">{otpNear || bmaNear ? '' : `No count within ${COUNT_NEAR_M} m, so neither describes this camera's own road. `}A count within {COUNT_NEAR_M} m is treated as the same road.</p>
+      )}
+    </Panel>
   )
 }

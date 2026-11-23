@@ -20,6 +20,7 @@ import { PageHeader, Panel } from '../../components/hub'
 import { AiTag, evalDetectorText, MetricClaim } from '../../components/ui'
 import { NotFoundPage } from '../NotFoundPage'
 import { CANVAS, EDGES, NODE_BY_ID, NODES, OUT_X, SOURCE_VIEWS, viewSources, type PipeNode } from './model'
+import { COUNT_NEAR_M, useTrafficCounts } from '../../data/trafficCounts'
 
 type Numbers = Array<[string, ReactNode]>
 
@@ -28,6 +29,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
   const findings = useFindings()
   const quality = useQuality()
   const atlas = useAtlas()
+  const counts = useTrafficCounts()
   return useMemo(() => {
     const out = new Map<string, { short: string; numbers: Numbers }>()
     const list = cameras?.list ?? []
@@ -106,9 +108,20 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     ])
     const countByHand = queue('count_by_hand')
     const qualify = countByHand?.summary.match(/of (\d+) that qualify, cap (\d+)/)
-    set('src_otp', countByHand ? `${countByHand.items.length} count sites` : '…', [
+    // Cameras with a real traffic count within 150 m (same rule as the Atlas count-by-hand queue).
+    const rows = counts.data ? [...counts.data.values()] : []
+    const otpNear = rows.filter((row) => row.otp.distM != null && row.otp.distM <= COUNT_NEAR_M).length
+    const bmaNear = rows.filter((row) => row.bma.distM != null && row.bma.distM <= COUNT_NEAR_M).length
+    const eitherNear = rows.filter((row) => (row.otp.distM ?? Infinity) <= COUNT_NEAR_M || (row.bma.distM ?? Infinity) <= COUNT_NEAR_M).length
+    set('src_otp', counts.data ? `near ${otpNear} cameras` : '…', [
+      ['Study cameras with an OTP sensor within 150 m', counts.data ? intText(otpNear) : 'Not available'],
+      ['…with an OTP sensor or a BMA 2026 count within 150 m', counts.data ? intText(eitherNear) : 'Not available'],
       ['Cameras in the count-by-hand queue', countByHand ? `${countByHand.items.length} listed${qualify ? ` (${qualify[1]} qualify, cap ${qualify[2]})` : ''}` : 'Not available'],
-      ['…with no OTP sensor within 150 m', intText(countByHand ? countByHand.items.filter((item) => item.reasons.some((reason) => reason.code === 'no_otp_sensor')).length : null)],
+    ])
+    set('src_bma_counts', counts.data ? `near ${bmaNear} cameras` : '…', [
+      ['Study cameras with a BMA 2026 count within 150 m', counts.data ? intText(bmaNear) : 'Not available'],
+      ['Counted months', 'Jan–Jul 2026 (no August yet)'],
+      ['Motorcycles', 'Not counted in this source'],
     ])
     set('src_registry', coverage?.nCamerasUnion != null ? `${coverage.nCamerasUnion} cameras` : '…', [
       ['Camera set for coverage', cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? 'Not available'],
@@ -124,7 +137,7 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     set('atlas', atlas.data ? atlas.data.queues.map((item) => item.items.length).join(' · ') : '…', (atlas.data?.queues ?? []).map((item): [string, ReactNode] => [queueTitle(item), intText(item.items.length)]))
     set('exploratory', 'AI output', [])
     return out
-  }, [meta, cameras, modelEval, findings.data, quality.data, atlas.data])
+  }, [meta, cameras, modelEval, findings.data, quality.data, atlas.data, counts.data])
 }
 
 const { boxW } = CANVAS

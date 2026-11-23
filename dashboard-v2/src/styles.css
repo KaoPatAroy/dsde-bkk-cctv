@@ -1255,3 +1255,28 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .map-key-ring { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ok); background-color: color-mix(in srgb, var(--ok) 12%, transparent); }
 
 .pipe-wrap.is-settling { overflow-x: hidden; }
+
+/* Trust camera page: traffic counts nearby (OTP 2022, BMA 2026). */
+.tc-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tc-list li { display: grid; grid-template-columns: 130px minmax(0, 1fr) 70px minmax(0, 1.1fr); gap: 10px; align-items: baseline; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.tc-list li.is-near { background: var(--ok-soft); }
+.tc-source { font-weight: 650; }
+.tc-where { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-dist { text-align: right; font-weight: 600; color: var(--text-2); }
+.tc-dist.is-near { color: var(--ok); }
+.tc-when { font-size: 12px; }
+.tc-mix { margin-top: 10px; }
+.tc-mix-title { margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+.tc-bar { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.tc-seg { min-width: 3px; }
+.tc-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-2); }
+.tc-legend li { display: flex; align-items: center; gap: 5px; }
+.tc-swatch { width: 10px; height: 10px; border-radius: 2px; }
+.tc-car { background: rgb(40 140 230); }
+.tc-van { background: #0e7490; }
+.tc-bus { background: rgb(60 190 60); }
+.tc-minibus { background: #65a30d; }
+.tc-truck { background: rgb(230 50 50); }
+.tc-three_wheeler { background: #64748b; }
+.tc-note { margin: 8px 0 0; font-size: 12px; }
+@media (max-width: 1100px) { .tc-list li { grid-template-columns: 1fr auto; } .tc-when, .tc-where { grid-column: 1 / -1; } }

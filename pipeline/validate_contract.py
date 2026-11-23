@@ -428,6 +428,17 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 e.append(f"{where}: ts not on its date")
 
         check_rows(week, FRAMES, "camera_frames_week.json", errs, w_extra)
+    if (d / "traffic_counts.json").exists():  # added in contract 0.9.0
+        tc = load("traffic_counts.json")
+        if not isinstance(tc, list):
+            errs.append("traffic_counts.json: top level must be an array")
+        else:
+            for i, r in enumerate(tc[:200]):
+                check_obj(r, {"camera_id": "s", "otp": "dict", "bma": "dict"}, f"traffic_counts[{i}]", errs)
+                shares = (r.get("bma") or {}).get("shares") or {}
+                vals = [v for v in shares.values() if isinstance(v, (int, float))]
+                if vals and abs(sum(vals) - 1) > 0.02:
+                    errs.append(f"traffic_counts[{i}]: bma shares sum to {sum(vals):.3f}, not 1")
     snaps = sorted((d / "snaps").glob("*/*.json")) if (d / "snaps").is_dir() else []
     if snaps:  # added in contract 0.8.0 (optional)
         se = _Errs()

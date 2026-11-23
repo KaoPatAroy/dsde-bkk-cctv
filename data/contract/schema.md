@@ -183,6 +183,13 @@ The `.mp4` (H.264) holds every decodable photo of that camera-day in time order 
 | slots[].boxes | int[][] \| null | `[class_code, x1, y1, x2, y2]` at the active count threshold, usable (`ok`) photos only — detector output, not validated |
 | slots[].ai_vehicles / ai_motorcycles | int \| null | box counts (car+motorcycle+bus+truck / motorcycle); `null` unless `ok` with a photo |
 
+## `traffic_counts.json` (added in contract 0.9.0) — traffic counts near each camera (context, not the study week)
+One row per camera: `camera_id`; `otp` = nearest OTP CCTV traffic sensor (`name`, `dist_m`, `period`
+`"2022-09-05..2022-09-11"`); `bma` = nearest BMA intersection count 2026 (`crossroads`, `roads`, `dist_m`, `n_days`,
+`first_date`, `last_date`, `shares` = fraction of counted vehicles per class `car`, `van`, `bus`, `minibus`, `truck`,
+`three_wheeler`, summed over the 07-09, 09-17 and 17-19 bands). Neither source is 25-31 Aug 2026; BMA counts have
+**no motorcycle class**. Use within 150 m only; show as context, never as this week's traffic. Absent file = layer not built.
+
 ## `coverage_points.json` (added in contract 0.5.0) — crash-record coverage map layer
 One object: `cover_m` (500), `claim` (show it with the layer), `records[]` (one per MOT crash record 2025-26:
 `lat`, `lon`, `moto_involved` bool, `dist_m` = metres to the nearest camera, `covered_500` bool, `district`
@@ -204,6 +211,7 @@ Absent file = atlas not computed.
 One representative frame per camera (later: with detection boxes drawn).
 
 ## Changelog (recent)
+- 0.9.0: `traffic_counts.json` added (OTP 2022 + BMA 2026 counts near each camera); count-by-hand needs neither within 150 m.
 - 0.8.0: `snaps/{camera_id}/{date}.json` + `.mp4` added (every snapshot; optional, not committed).
 - 0.7.0: `camera_frames_week.json` added (hourly photos for all 7 days; `camera_frames.json` unchanged).
 - 0.6.0: `atlas.json` added (A20).

@@ -58,3 +58,23 @@ def test_validator_snap_index(tmp_path):
     msgs = "\n".join(validate_contract.validate_dir(tmp_path, expect_mock=False))
     for part in ("video snaps/1/nope.mp4 missing", "missing slot has a frame", "out of order", "boxes on a slot"):
         assert part in msgs, part
+
+
+def test_bma_counts_clean_and_validator(tmp_path):
+    from pipeline.sources import bma_traffic_counts as b
+    from tests.test_aggregate import _write_set
+
+    df = b.clean([{"Date": "2026-05-08T00:00:00", "Crossroads": "X (5 May)", "Road": "R", "Lat.": 13.7, "Lon.": " 100.5 ",
+                   "Car_7-9": " 1,000 ", "Car_9-17": 2000, "Car_17-19": "-", "Van_7-9": 500, "Bus_9-17": " -   "}], "May")
+    assert df.loc[0, "car"] == 3000 and df.loc[0, "van"] == 500 and df.loc[0, "bus"] == 0
+    pts = b.point_summary(df)
+    assert pts.loc[0, "crossroads"] == "X" and abs(pts.loc[0, "share_car"] - 3000 / 3500) < 1e-3
+
+    _write_set(tmp_path)
+    good = [{"camera_id": "1", "otp": {"name": "a", "dist_m": 10.0, "period": "2022"},
+             "bma": {"dist_m": 20.0, "shares": {"car": 0.7, "van": 0.3}}}]
+    (tmp_path / "traffic_counts.json").write_text(json.dumps(good))
+    assert validate_contract.validate_dir(tmp_path, expect_mock=False) == []
+    good[0]["bma"]["shares"]["car"] = 0.2
+    (tmp_path / "traffic_counts.json").write_text(json.dumps(good))
+    assert any("shares sum" in m for m in validate_contract.validate_dir(tmp_path, expect_mock=False))

@@ -153,12 +153,16 @@ def queue_check_camera(gold: Path, info: dict[str, dict]) -> dict:
 
 def queue_count_by_hand(gold: Path, info: dict[str, dict]) -> dict:
     summ = pl.read_parquet(gold / "camera_summary.parquet").select("camera_id", "ai_ready_pct")
-    ctx = pl.read_parquet(gold / "camera_context.parquet").select("camera_id", "road_class", "otp_dist_m")
+    ctx_all = pl.read_parquet(gold / "camera_context.parquet")
+    if "bma_count_dist_m" not in ctx_all.columns:  # BMA counts not fetched: OTP alone decides
+        ctx_all = ctx_all.with_columns(pl.lit(None, dtype=pl.Float64).alias("bma_count_dist_m"), pl.lit(None, dtype=pl.String).alias("bma_count_crossroads"))
+    ctx = ctx_all.select("camera_id", "road_class", "otp_dist_m", "bma_count_dist_m", "bma_count_crossroads")
     sp_p = gold / "analysis" / "survey_priority.parquet"
     ranks = {r["camera_id"]: int(r["rank"]) for r in pl.read_parquet(sp_p).to_dicts()} if sp_p.exists() else {}
     df = summ.join(ctx, on="camera_id", how="inner").filter(
         (pl.col("ai_ready_pct") >= USABLE_MIN)
-        & (pl.col("otp_dist_m").is_null() | (pl.col("otp_dist_m") > OTP_NEAR_M)))
+        & (pl.col("otp_dist_m").is_null() | (pl.col("otp_dist_m") > OTP_NEAR_M))
+        & (pl.col("bma_count_dist_m").is_null() | (pl.col("bma_count_dist_m") > OTP_NEAR_M)))
     rows = df.to_dicts()
     rows.sort(key=lambda r: (r["road_class"] not in PRIMARY_CLASSES, -r["ai_ready_pct"], _cam_key(r["camera_id"])))
     n_eligible = len(rows)
@@ -168,8 +172,11 @@ def queue_count_by_hand(gold: Path, info: dict[str, dict]) -> dict:
         rs = [_reason("usable_share", f"{r['ai_ready_pct']:.1%} of this camera's slots gave a usable frame, "
                       "so a hand count can be compared with the snapshots.", "RQ0", round(r["ai_ready_pct"], 4))]
         d = _num(r["otp_dist_m"])
-        rs.append(_reason("no_otp_sensor", "No OTP 2022 traffic sensor within 150 m"
-                          + (f" (nearest {d:.0f} m)." if d is not None else "."), "A4", d))
+        b = _num(r["bma_count_dist_m"])
+        text = "No traffic count within 150 m: OTP 2022 sensor" + (f" nearest {d:.0f} m" if d is not None else " not found")
+        if b is not None:
+            text += f"; BMA 2026 intersection count nearest {b:.0f} m ({r['bma_count_crossroads']})"
+        rs.append(_reason("no_otp_sensor", text + ".", "A4", d))
         if r["road_class"] in PRIMARY_CLASSES:
             rs.append(_reason("primary_road", f"On a {r['road_class']} road, where the AI found only "
                               "12 of 95 hand-counted motorcycles (exploratory lead).", "A9", r["road_class"]))
@@ -181,7 +188,8 @@ def queue_count_by_hand(gold: Path, info: dict[str, dict]) -> dict:
     return {
         "id": "count_by_hand", "title": "Count here by hand", "user": "OTP / BMA traffic planners",
         "summary": f"{len(items)} cameras listed (of {n_eligible} that qualify, cap {QUEUE2_CAP}): "
-                   "usable share at least 90% and no OTP sensor within 150 m, primary/trunk roads first. "
+                   "usable share at least 90% and no traffic count within 150 m (OTP 2022 sensor or BMA 2026 "
+                   "intersection count), primary/trunk roads first. "
                    "Built from non-detector facts only; survey_rank is NOT_VALIDATED context.",
         "items": items,
     }

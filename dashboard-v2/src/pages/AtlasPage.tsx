@@ -20,7 +20,7 @@ const MAX_CHIPS = 2
 /** One-word reason names for the queue tiles' count line. */
 const REASON_SHORT: Record<string, string> = {
   frozen: 'Frozen', clock_setting: 'Clock', night_visibility: 'Dark night', camera_specific_loss: 'Camera loss',
-  usable_share: 'Usable', no_otp_sensor: 'No OTP', primary_road: 'Primary road',
+  usable_share: 'Usable', no_otp_sensor: 'No count nearby', primary_road: 'Primary road',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
 }
 

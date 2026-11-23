@@ -59,7 +59,7 @@ export const REASON_LABELS: Record<string, string> = {
   camera_specific_loss: 'Camera-specific loss',
   night_visibility: 'Dark night view (screening)',
   usable_share: 'Usable photos',
-  no_otp_sensor: 'No OTP traffic sensor nearby',
+  no_otp_sensor: 'No traffic count nearby',
   primary_road: 'Primary road',
   uncovered_records: 'Records > 500 m from cameras',
   district_total_records: 'District record total',

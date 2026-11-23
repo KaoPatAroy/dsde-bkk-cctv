@@ -116,7 +116,11 @@ test('Validation: the answer leads, and tabs switch the view', async ({ page }) 
 
 test('Crash map: show only our 100 cameras, then open one in Trust from the map panel', async ({ page }) => {
   await open(page, '/atlas?queue=data_gap')
+  // The crash map opens with only our 100 cameras; the other BMA cameras are one chip away.
   const bma = page.locator('.map-group-chip', { hasText: 'Other BMA cameras' })
+  await expect(bma).toHaveAttribute('aria-pressed', 'false')
+  await bma.click()
+  await expect(bma).toHaveAttribute('aria-pressed', 'true')
   await bma.click()
   await expect(bma).toHaveAttribute('aria-pressed', 'false')
   await expect(page.locator('.map-group-chip', { hasText: 'Our 100 cameras' })).toHaveAttribute('aria-pressed', 'true')
@@ -127,4 +131,45 @@ test('Crash map: show only our 100 cameras, then open one in Trust from the map 
   await page.locator('.map-side-row', { hasText: 'CAM-915' }).click()
   await expect(page).toHaveURL(/#\/trust\/.+\/915/)
   await expect(page.locator('h1')).toContainText('CAM-915')
+})
+
+
+type ViewMap = { loaded: () => boolean; isMoving: () => boolean; getCenter: () => { lng: number; lat: number }; getZoom: () => number }
+
+test('Maps: hovering dots and areas never moves the map', async ({ page }) => {
+  for (const hash of ['/atlas?queue=data_gap', '/trust', '/atlas?queue=check_camera']) {
+    await open(page, hash)
+    const canvas = page.locator('.map-canvas').first()
+    await expect(canvas).toBeVisible()
+    await page.waitForFunction(() => {
+      const map = (document.querySelector('.map-canvas') as (HTMLElement & { __map?: ViewMap }) | null)?.__map
+      return Boolean(map && map.loaded() && !map.isMoving())
+    }, undefined, { timeout: 20_000 })
+    await page.waitForTimeout(900)
+    const view = () => page.evaluate(() => {
+      const map = (document.querySelector('.map-canvas') as HTMLElement & { __map: ViewMap }).__map
+      const c = map.getCenter()
+      return [Number(c.lng.toFixed(5)), Number(c.lat.toFixed(5)), Number(map.getZoom().toFixed(3))]
+    })
+    const before = await view()
+    const box = (await canvas.boundingBox())!
+    for (let i = 0; i < 12; i += 1) {
+      await page.mouse.move(box.x + box.width * (0.15 + 0.06 * i), box.y + box.height * (0.25 + 0.04 * (i % 6)), { steps: 3 })
+      await page.waitForTimeout(80)
+    }
+    await page.waitForTimeout(900)
+    expect(await view(), `map moved on hover at ${hash}`).toEqual(before)
+  }
+})
+
+test('Maps: one standard key; arrows start off on overview maps; crash map opens uncluttered', async ({ page }) => {
+  for (const hash of ['/trust', '/atlas?queue=check_camera']) {
+    await open(page, hash)
+    await expect(page.locator('.map-key-items')).toContainText('Camera, 95%+ usable')
+    await expect(page.locator('.map-arrow-toggle')).toContainText('off')
+  }
+  await open(page, '/atlas?queue=data_gap')
+  await expect(page.locator('.map-group-chip', { hasText: 'Other BMA cameras' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.map-group-chip', { hasText: 'Crashes within 500 m' })).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.locator('.map-key-items')).toContainText('District on this list')
 })

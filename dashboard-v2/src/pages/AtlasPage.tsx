@@ -11,7 +11,9 @@ import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { MapView, type MapArea, type MapPoint, type MapRecord } from '../components/MapView'
-import { shapeCentre, useDistrictShapes } from '../data/districts'
+import { cameraPoint, districtPoint, otherBmaCameraPoint } from '../components/mapPoints'
+import { useCameraDirections } from '../data/directions'
+import { useDistrictShapes } from '../data/districts'
 import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
 
@@ -75,6 +77,7 @@ function downloadQueue(queue: AtlasQueue) {
 export function AtlasPage() {
   const atlas = useAtlas()
   const coverage = useCoverage()
+  const directions = useCameraDirections()
   const shapes = useDistrictShapes()
   const findings = useFindings()
   const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
@@ -104,43 +107,44 @@ export function AtlasPage() {
   const narrows = frequency.some((part) => part.n < (queue?.items.length ?? 0))
   const visible = useMemo(() => (queue ? queue.items.filter((item) => !reasonFilter || item.reasons.some((reason) => reason.code === reasonFilter)) : []), [queue, reasonFilter])
 
+  // Map dots follow the one map standard (components/mapPoints): cameras by usable level, districts in blue.
   const itemPoints: MapPoint[] = useMemo(() => {
     return visible.flatMap((item): MapPoint[] => {
-      if (item.latitude != null && item.longitude != null) {
-        return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'accent', label: `${itemTitle(item)} · ${item.name} · ${item.reasons.map((reason) => reasonLabel(reason.code)).join(', ')}` }]
+      const reasons = pills(item).map((reason) => REASON_SHORT[reason.code] ?? reasonLabel(reason.code)).join(', ')
+      if (item.kind === 'camera') {
+        const camera = cameras?.byId.get(item.id)
+        if (camera) return [cameraPoint(camera, directions, { note: `On this list: ${reasons}`, clickHint: 'Click: show its reasons in the list' })]
+        if (item.latitude == null || item.longitude == null) return []
+        return [{ id: item.id, latitude: item.latitude, longitude: item.longitude, tone: 'neutral', label: `${itemTitle(item)} · ${item.name} · ${reasons}` }]
       }
-      // District marker: the centre of its outline; without an outline, the centre of its crash records.
-      const shape = item.kind === 'district' ? shapes?.get(item.name) : undefined
-      const marker = item.kind === 'district' ? (shape ? shapeCentre(shape) : null) ?? coverage.data?.markers.get(item.id) : undefined
-      const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
-      return marker ? [{ id: item.id, latitude: marker.latitude, longitude: marker.longitude, tone: 'accent', label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · district centre` }] : []
+      // Districts are shown as their blue area (see `areas`), not as a dot; without an outline, a dot at the
+      // centre of its crash records so the district is still on the map.
+      if (shapes?.get(item.name)) return []
+      const centre = coverage.data?.markers.get(item.id) ?? null
+      return centre ? [districtPoint(item.id, item.name, centre, 'Crash records far from cameras', 'Click: show its reasons in the list')] : []
     })
-  }, [visible, coverage.data, shapes])
+  }, [visible, coverage.data, shapes, cameras, directions])
 
-  // Crash map: the 278 cameras behind the 500 m circles are points too. Study cameras (green) open in Trust;
-  // the other BMA-list cameras (grey) have no photos in this project, so they only say what they are.
+  // Crash map: the 278 cameras behind the 500 m circles are points too. Our cameras (usable-level colours)
+  // open in Trust; the other BMA-list cameras have no photos in this project, so they only say what they are.
   const cameraPoints: MapPoint[] = useMemo(() => {
     if (queue?.id !== 'data_gap' || !coverage.data) return []
     const study = cameras?.list ?? []
     let registryN = 0
     return coverage.data.cameras.map((camera): MapPoint => {
       if (camera.source === 'study') {
-        const match = study.reduce<{ id: string; name: string; d: number } | null>((best, candidate) => {
+        const match = study.reduce<{ camera: (typeof study)[number]; d: number } | null>((best, candidate) => {
           const d = Math.hypot((candidate.latitude - camera.latitude) * 111320, (candidate.longitude - camera.longitude) * 108000)
-          return !best || d < best.d ? { id: candidate.cameraId, name: candidate.nameTh ?? '', d } : best
+          return !best || d < best.d ? { camera: candidate, d } : best
         }, null)
-        if (match && match.d < 60) {
-          return { id: `cam:${match.id}`, group: 'study', latitude: camera.latitude, longitude: camera.longitude, tone: 'high', label: `${cameraLabel(match.id)} · ${match.name} · study camera, click to open it in Trust`,
-            card: { id: cameraLabel(match.id), name: match.name, status: { value: 'Study camera', detail: 'click to open in Trust', tone: 'high' }, scope: '500 m circle = near a camera' } }
-        }
+        if (match && match.d < 60) return cameraPoint(match.camera, directions, { idPrefix: 'cam:', group: 'study', clickHint: 'Click: open this camera in Trust' })
       }
       registryN += 1
-      return { id: `bma:${registryN}`, group: 'bma', latitude: camera.latitude, longitude: camera.longitude, tone: 'muted', label: 'BMA camera list · not one of our 100 (no photos in this project)',
-        card: { id: 'BMA camera', name: 'From the BMA camera list', status: { value: 'Not in our 100', detail: 'no photos in this project', tone: 'muted' }, scope: '500 m circle = near a camera' } }
+      return otherBmaCameraPoint(`bma:${registryN}`, camera.latitude, camera.longitude, 'bma')
     })
-  }, [queue, coverage.data, cameras])
+  }, [queue, coverage.data, cameras, directions])
   const points = useMemo(() => [...itemPoints, ...cameraPoints], [itemPoints, cameraPoints])
-  // Frame the listed items (the districts), not every camera behind the circles.
+  // Crash map: frame the listed districts' areas, not every camera behind the circles.
   const focusIds = useMemo(() => (cameraPoints.length ? itemPoints.map((point) => point.id) : []), [itemPoints, cameraPoints.length])
   const onMapSelect = (id: string) => {
     if (id.startsWith('cam:')) { if (cameras) navigate(cameraPath(cameras, id.slice(4))) }
@@ -152,21 +156,21 @@ export function AtlasPage() {
   const crashLayer = queue?.id === 'data_gap' && coverage.data ? coverage.data : null
   const focusDistrict = queue?.items.find((item) => item.id === (hovered ?? selected?.id))?.name ?? null
   const records: MapRecord[] | undefined = useMemo(() => crashLayer?.records.map((record) => ({
-    latitude: record.latitude, longitude: record.longitude, covered: record.covered,
+    latitude: record.latitude, longitude: record.longitude, covered: record.covered, group: record.covered ? 'near' : undefined,
     focus: focusDistrict ? record.district === focusDistrict : !record.covered,
   })), [crashLayer, focusDistrict])
 
-  // District queue: the real district outline (light for the selected one, strong for the row under the pointer).
+  // District list: every listed district is a blue area (stronger when selected, strongest under the pointer).
   const areas: MapArea[] = useMemo(() => {
     if (!shapes || !queue) return []
-    const outline = (id: string | null | undefined, kind: MapArea['kind']): MapArea[] => {
-      const item = id ? queue.items.find((candidate) => candidate.id === id) : undefined
-      const shape = item?.kind === 'district' ? shapes.get(item.name) : undefined
-      return shape ? [{ shape, kind }] : []
-    }
-    if (hovered && hovered === selected?.id) return outline(hovered, 'hover')
-    return [...outline(selected?.id, 'current'), ...outline(hovered, 'hover')]
-  }, [shapes, queue, selected, hovered])
+    return visible.flatMap((item): MapArea[] => {
+      const shape = item.kind === 'district' ? shapes.get(item.name) : undefined
+      if (!shape) return []
+      const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
+      const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
+      return [{ shape, kind, id: item.id, label: `${item.name}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''} · click for its reasons` }]
+    })
+  }, [shapes, queue, visible, selected, hovered])
 
   // An opened row brings its details into view inside the scrolling list (no hunting below the fold).
   useEffect(() => {
@@ -185,6 +189,8 @@ export function AtlasPage() {
     }, 60)
     return () => window.clearTimeout(timer)
   }, [selected])
+
+  const focusAreas = queue?.id === 'data_gap' && areas.length > 0
 
   const select = (id: string | null) => {
     const next = new URLSearchParams(params)
@@ -397,27 +403,24 @@ export function AtlasPage() {
           <Panel
             className="atlas-map"
             title="Map"
-            sub={queue.id === 'data_gap' ? 'One dot per MOT crash record 2025-26 (a count, not risk)' : `${points.length} cameras in this view`}
-            tools={(
-              <ul className="legend legend-compact" aria-label="Map key">
-                {queue.id === 'data_gap' ? null : (
-                  <>
-                    <li><span className="legend-dot map-key-item" aria-hidden="true" />Camera in this queue</li>
-                    <li><span className="legend-dot map-key-selected" aria-hidden="true" />Selected</li>
-                  </>
-                )}
-              </ul>
-            )}
+            sub={queue.id === 'data_gap' ? 'One small dot per MOT crash record 2025-26 (a count, not risk)' : `${points.length} cameras in this list`}
           >
             <MapView
               points={points}
               selectedId={selected?.id ?? null}
               hoveredId={hovered}
               focusIds={focusIds}
+              focusAreas={focusAreas}
               areas={areas}
               records={records}
               rings={crashLayer?.cameras.map((camera) => ({ ...camera, group: camera.source === 'study' ? 'study' : 'bma' }))}
-              groups={crashLayer ? [{ id: 'study', label: 'Our 100 cameras', tone: 'high' }, { id: 'bma', label: 'Other BMA cameras', tone: 'muted' }] : undefined}
+              groups={crashLayer ? [
+                { id: 'study', label: 'Our 100 cameras', tone: 'neutral' },
+                { id: 'bma', label: 'Other BMA cameras', tone: 'muted', defaultOn: false },
+                { id: 'near', label: 'Crashes within 500 m', tone: 'muted', defaultOn: false },
+              ] : undefined}
+              arrowsDefault={false}
+              keyLabels={crashLayer ? { muted: 'Other BMA camera (not in our 100)' } : undefined}
               ringMeters={crashLayer?.coverM}
               ringCentres={false}
               onHover={setHovered}
@@ -425,15 +428,6 @@ export function AtlasPage() {
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               panelTitle={queueTitle(queue)}
-              legend={queue.id === 'data_gap' ? (
-                <ul className="legend legend-compact map-key-list" aria-label="Map key">
-                  <li><span className="legend-dot map-key-far" aria-hidden="true" />Crash record &gt; 500 m from a camera</li>
-                  <li><span className="legend-dot map-key-near" aria-hidden="true" />Crash record within 500 m</li>
-                  <li><span className="legend-dot map-key-camera" aria-hidden="true" />Our camera (click to open), 500 m circle</li>
-                  <li><span className="legend-dot map-key-bma" aria-hidden="true" />Other BMA camera, 500 m circle</li>
-                  <li><span className="legend-dot map-key-item" aria-hidden="true" />District (centre of the district, not a camera)</li>
-                </ul>
-              ) : undefined}
               height="100%"
             />
           </Panel>

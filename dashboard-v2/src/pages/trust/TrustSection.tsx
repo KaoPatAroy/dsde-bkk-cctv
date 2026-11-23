@@ -3,17 +3,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppData } from '../../AppData'
-import { NO_DISTRICT, normaliseCameraQuery, trafficText } from '../../data/cameras'
+import { NO_DISTRICT, normaliseCameraQuery } from '../../data/cameras'
 import { NO_ARROW_TEXT, useCameraDirections } from '../../data/directions'
+import { cameraPoint, HOUR_KEY_LABELS } from '../../components/mapPoints'
 import { useQuality } from '../../data/quality'
-import { readinessLevel, READINESS_LABELS } from '../../lib/readiness'
-import { hourParam, usableText, windowText } from '../../lib/format'
+import { readinessLevel } from '../../lib/readiness'
+import { hourParam, windowText } from '../../lib/format'
 import { windowStats } from '../../data/derived'
 import { cameraLabel, pathParts, trustPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
 import { MapView, type MapArea, type MapPoint } from '../../components/MapView'
 import { useDistrictShapes } from '../../data/districts'
-import { LoadingBlock, ReadinessLegend } from '../../components/ui'
+import { LoadingBlock } from '../../components/ui'
 import { readWindow, TrustCityHeader, TrustCityPane } from './TrustCity'
 import { TrustDistrictHeader, TrustDistrictPane } from './TrustDistrict'
 import { TrustCameraHeader, TrustCameraPane } from './TrustCamera'
@@ -25,15 +26,6 @@ import { NotFoundPage } from '../NotFoundPage'
 const LEVEL_SHORT: Record<'high' | 'medium' | 'low', string> = { high: '95%+ usable', medium: '85–95% usable', low: 'under 85%' }
 
 /** Map key in hour view (see the points note): same dot colours, slot words instead of percentages. */
-function HourLegend() {
-  return (
-    <ul className="legend legend-compact" aria-label="Slots usable in this hour">
-      <li><span className="legend-dot level-bg-high" aria-hidden="true" />All usable</li>
-      <li><span className="legend-dot level-bg-medium" aria-hidden="true" />Some lost</li>
-      <li><span className="legend-dot level-bg-low" aria-hidden="true" />None usable</li>
-    </ul>
-  )
-}
 
 export function TrustSection() {
   const location = useLocation()
@@ -65,6 +57,7 @@ export function TrustSection() {
   const camera = cameraId ? cameras?.byId.get(cameraId) ?? null : null
   const districtCameras = district ? cameras?.byDistrict.get(district) ?? null : null
 
+  // Map dots follow the one map standard (components/mapPoints); only the window and filter are Trust's own.
   const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((item) => {
     const weekLevel = readinessLevel(item.usablePercentage)
     const stats = slotWindow.day ? windowStats(quality.data?.byCamera.get(item.cameraId), slotWindow.day, slotWindow.hour, slotWindow.hourEnd) : null
@@ -74,33 +67,15 @@ export function TrustSection() {
     const hourView = slotWindow.hour != null
     const level = hourView ? (stats?.planned ? (stats.ok === stats.planned ? 'high' : stats.ok === 0 ? 'low' : 'medium') : null) : readinessLevel(value)
     const dimmed = (hoveredDistrict != null && (item.district ?? NO_DISTRICT) !== hoveredDistrict) || (levelFilter != null && weekLevel !== levelFilter)
-    const scope = slotWindow.day ? ` on ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}${stats && slotWindow.hour != null ? ` (${stats.ok} of ${stats.planned} slots)` : ''}` : ''
-    return {
-      id: item.cameraId,
-      latitude: item.latitude,
-      longitude: item.longitude,
-      tone: dimmed ? 'muted' : level ?? 'neutral',
-      bearing: directions?.get(item.cameraId)?.bearing ?? undefined,
-      card: {
-        id: cameraLabel(item.cameraId),
-        name: item.nameTh,
-        status: {
-          value: hourView && stats ? `${stats.ok} of ${stats.planned} slots usable` : `${usableText(value)} usable`,
-          detail: level && !hourView ? `in the ${READINESS_LABELS[level].replace(' usable', '')} group` : undefined,
-          tone: level ?? 'neutral',
-        },
-        scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : 'Whole data week',
-        traffic: trafficText(item) ?? undefined,
-        arrow: (() => {
-          const direction = directions?.get(item.cameraId)
-          if (!direction) return undefined
-          return direction.bearing != null
-            ? { on: true, text: 'Arrow: approx. traffic direction, not the lens view' }
-            : { on: false, text: `No arrow: ${NO_ARROW_TEXT[direction.reason ?? 'not_on_osm']}` }
-        })(),
-      },
-      label: `${cameraLabel(item.cameraId)} · ${item.nameTh} · ${usableText(value)} usable${scope}${level && !hourView ? ` (${READINESS_LABELS[level]})` : ''}${trafficText(item) ? ` · Traffic: ${trafficText(item)}` : ''}`,
-    }
+    return cameraPoint(item, directions, {
+      value,
+      level,
+      statusValue: hourView && stats ? `${stats.ok} of ${stats.planned} slots usable` : undefined,
+      statusDetail: hourView ? '' : undefined,
+      scope: slotWindow.day ? `On ${windowText(slotWindow.day, slotWindow.hour, slotWindow.hourEnd)}` : undefined,
+      dimmed,
+      clickHint: 'Click: open this camera',
+    })
   }), [cameras, hoveredDistrict, levelFilter, slotWindow.day, slotWindow.hour, slotWindow.hourEnd, quality.data, directions])
 
   // District outline: the row under the pointer at city level; the open district below it.
@@ -154,7 +129,7 @@ export function TrustSection() {
           <DrillTransition routeKey={location.pathname} depth={depth}>{pane}</DrillTransition>
         </div>
         <aside className="fit-right" aria-label="Camera map">
-          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? citySub} tools={slotWindow.hour != null ? <HourLegend /> : <ReadinessLegend compact />}>
+          <Panel className="fit-map pane-card" title="Map" sub={camera ? cameraLabel(camera.cameraId) : district ?? citySub}>
             <MapView
               points={points}
               focusIds={focusIds}
@@ -167,6 +142,7 @@ export function TrustSection() {
               hoveredId={hoveredCamera}
               onHover={setHoveredCamera}
               onSelect={(id) => navigate(trustPath(cameras.byId.get(id)?.district ?? NO_DISTRICT, id, slotWindow.day ?? undefined) + (slotWindow.day && slotWindow.hour != null ? `?hour=${hourParam(slotWindow.hour, slotWindow.hourEnd)}` : ''))}
+              keyLabels={slotWindow.hour != null ? { ...HOUR_KEY_LABELS, muted: 'Camera outside the filter (faded)' } : { muted: 'Camera outside the filter (faded)' }}
               ariaLabel="Map of study cameras coloured by usable-photo level"
               height="100%"
             />

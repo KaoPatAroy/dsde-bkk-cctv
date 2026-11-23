@@ -10,16 +10,18 @@ import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts
 import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
 import { cameraSetText, countRatioPhrase, countRatioText, dayText, fractionToPercent, hourParam, hourText, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
-import { readinessLevel, READINESS_LABELS } from '../lib/readiness'
+import { readinessLevel } from '../lib/readiness'
 import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_NOUNS, QUEUE_SHORT, queueBreakdown, queueCountText, queueTitle } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
 import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
+import { cameraPoint } from '../components/mapPoints'
+import { useCameraDirections } from '../data/directions'
 import { MapView, type MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
 import { useChartTipApi } from '../components/ChartTip'
 import { BandTrack } from './validation/shared'
-import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, ReadinessLegend, SmallN, UsableValue } from '../components/ui'
+import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, SmallN, UsableValue } from '../components/ui'
 
 const VIEWS = [{ id: 'glance', label: 'At a glance' }, { id: 'breakdowns', label: 'Breakdowns' }] as const
 type ViewId = (typeof VIEWS)[number]['id']
@@ -258,10 +260,9 @@ export function OverviewPage() {
     return items.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || b.count - a.count)
   }, [cameras, data, worstDay, runs, outages, queues])
 
-  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => {
-    const level = readinessLevel(camera.usablePercentage)
-    return { id: camera.cameraId, latitude: camera.latitude, longitude: camera.longitude, tone: level ?? 'neutral', label: `${cameraLabel(camera.cameraId)} · ${usableText(camera.usablePercentage)} usable${level ? ` (${READINESS_LABELS[level]})` : ''}` }
-  }), [cameras])
+  // Same camera dots as every other map (components/mapPoints).
+  const directions = useCameraDirections()
+  const points: MapPoint[] = useMemo(() => (cameras?.list ?? []).map((camera) => cameraPoint(camera, directions, { clickHint: 'Click: open this camera in Trust' })), [cameras, directions])
 
   const bands = BAND_ORDER.map((name) => data?.bands.find((band) => band.band === name)).filter((band) => band != null)
   const allBand = data?.bands.find((band) => band.band === 'all') ?? null
@@ -479,9 +480,8 @@ export function OverviewPage() {
             ) : (
               <>
                 <div className="fit-map">
-                  <MapView points={points} focusIds={[]} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
+                  <MapView points={points} focusIds={[]} arrowsDefault={false} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
                 </div>
-                <ReadinessLegend compact />
               </>
             )}
           </Panel>

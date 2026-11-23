@@ -1,0 +1,82 @@
+// Coverage gaps from the feature audit: header search, Trust filters and day navigation, photo day picker,
+// Atlas CSV + caveats, Pipeline "go to the result", help panel. Real clicks on the real pages.
+import { expect, test, type Page } from '@playwright/test'
+
+async function open(page: Page, hash: string) {
+  await page.goto(`/#${hash}`)
+  await expect(page.locator('h1').first()).toBeVisible()
+}
+
+test('Header search: typing a camera number opens that camera', async ({ page }) => {
+  await open(page, '/')
+  const search = page.getByRole('combobox', { name: /Find a camera/ }).or(page.getByLabel(/Find a camera/)).first()
+  await search.fill('395')
+  await search.press('Enter')
+  await expect(page).toHaveURL(/#\/trust\/.+\/395/)
+  await expect(page.locator('h1')).toContainText('CAM-395')
+})
+
+test('Help: "How to read" opens and closes', async ({ page }) => {
+  await open(page, '/')
+  await page.getByRole('button', { name: /How to read/ }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+})
+
+test('Trust city: a level filter narrows the camera list', async ({ page }) => {
+  await open(page, '/trust?view=cameras')
+  const chip = page.locator('.filter-chip', { hasText: 'Under 85% usable' })
+  await chip.click()
+  await expect(page).toHaveURL(/level=low/)
+  await expect(chip).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.filter-chip', { hasText: 'All' }).first().click()
+  await expect(page).not.toHaveURL(/level=/)
+})
+
+test('Day page: previous / next day keeps the camera and changes the date', async ({ page }) => {
+  await open(page, '/trust/x/395/2026-08-28')
+  await page.getByRole('link', { name: /29 Aug/ }).first().click()
+  await expect(page).toHaveURL(/395\/2026-08-29/)
+  await page.getByRole('link', { name: /28 Aug/ }).first().click()
+  await expect(page).toHaveURL(/395\/2026-08-28/)
+})
+
+test('Camera page: the photo day picker switches the hourly photos', async ({ page }) => {
+  await open(page, '/trust/x/395')
+  const picker = page.locator('.photo-days')
+  await expect(picker).toBeVisible()
+  await picker.getByRole('button', { name: /27 Aug/ }).click()
+  await expect(page.getByText(/Hourly photos, .*27 Aug/)).toBeVisible()
+  await expect(page.locator('.photo-figure img').first()).toHaveAttribute('src', /frames\/395\/2026-08-27\//)
+})
+
+test('Atlas: CSV downloads the list; caveats open and close', async ({ page }) => {
+  await open(page, '/atlas?queue=check_camera')
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: /CSV/ }).click()])
+  expect(download.suggestedFilename()).toMatch(/atlas-check_camera\.csv/)
+  const caveats = page.locator('details.caveats-fold')
+  await caveats.locator('summary').click()
+  await expect(caveats).toHaveAttribute('open', '')
+  await caveats.locator('summary').click()
+  await expect(caveats).not.toHaveAttribute('open', '')
+})
+
+test('Pipeline: "Go to the result" leads to the matching page', async ({ page }) => {
+  await open(page, '/pipeline/src_bma_counts')
+  await page.locator('#pipe-detail').getByRole('link', { name: /Go to the result/ }).click()
+  await expect(page).toHaveURL(/#\/atlas\?queue=count_by_hand/)
+})
+
+test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {
+  await open(page, '/')
+  await page.getByRole('button', { name: 'Breakdowns', exact: true }).click()
+  const card = page.locator('.panel', { hasText: 'Cameras by usable level' })
+  await expect(card.locator('.map-frame')).toBeVisible()
+  await expect(card.locator('.map-key-items')).toContainText('Camera, 95%+ usable')
+  await card.getByRole('button', { name: 'Table', exact: true }).click()
+  await expect(card.locator('table')).toBeVisible()
+  await card.getByRole('button', { name: 'Chart', exact: true }).click()
+  await expect(card.locator('.map-frame')).toBeVisible()
+})

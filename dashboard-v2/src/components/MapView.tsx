@@ -19,6 +19,7 @@ import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'g
 import { useReducedMotion } from 'motion/react'
 import { Maximize2, Minimize2, Search, X } from 'lucide-react'
 import { GoogleMapsLink } from './ui'
+import { MAP_KEY_LABELS } from './mapPoints'
 
 setWorkerUrl(workerUrl)
 
@@ -45,8 +46,12 @@ export interface MapCard {
   name: string
   status?: { value: string; detail?: string; tone: MapTone }
   scope?: string
+  /** Extra line, e.g. why the place is on a list. */
+  note?: string
   traffic?: string
   arrow?: { on: boolean; text: string }
+  /** What a click does (bottom of the card). */
+  clickHint?: string
 }
 
 function cardElement(card: MapCard): HTMLElement {
@@ -69,6 +74,7 @@ function cardElement(card: MapCard): HTMLElement {
     root.append(status)
   }
   if (card.scope) root.append(make('div', 'mc-scope', card.scope))
+  if (card.note) root.append(make('div', 'mc-note', card.note))
   if (card.traffic || card.arrow) {
     const section = make('div', 'mc-section')
     section.append(make('div', 'mc-label', 'Traffic (camera note)'))
@@ -76,6 +82,7 @@ function cardElement(card: MapCard): HTMLElement {
     if (card.arrow) section.append(make('div', `mc-arrow${card.arrow.on ? '' : ' is-off'}`, card.arrow.text))
     root.append(section)
   }
+  if (card.clickHint) root.append(make('div', 'mc-click', card.clickHint))
   return root
 }
 
@@ -129,6 +136,8 @@ interface MapViewProps {
   hoveredId?: string | null
   /** Ids to frame; the map fits these whenever the set changes. Empty = all points. */
   focusIds?: string[]
+  /** Frame the listed areas instead of the points (e.g. the districts on a list). */
+  focusAreas?: boolean
   onSelect?: (id: string) => void
   onHover?: (id: string | null) => void
   /** Highest zoom a selection flies to (e.g. district markers stay at district level). */
@@ -153,12 +162,16 @@ interface MapViewProps {
   /** Map key drawn inside the map (bottom-left), so it never squeezes the card header; also shown expanded. */
   legend?: ReactNode
   /** Layers the viewer can switch on and off (chips on the map; points and circles with that `group`). */
-  groups?: Array<{ id: string; label: string; tone: MapTone }>
+  groups?: Array<{ id: string; label: string; tone: MapTone; defaultOn?: boolean }>
+  /** Key text overrides per tone (default MAP_KEY_LABELS); the key itself is drawn from what is on the map. */
+  keyLabels?: Partial<Record<MapTone, string>>
 }
 
 export interface MapRecord {
   latitude: number
   longitude: number
+  /** Optional layer (see MapViewProps.groups). */
+  group?: string
   covered: boolean
   /** In the district being looked at (full colour); others are faded. */
   focus: boolean
@@ -192,13 +205,27 @@ function ringsGeoJson(rings: Array<{ latitude: number; longitude: number }> | un
 
 export interface MapArea {
   shape: Feature<Polygon | MultiPolygon>
-  kind: 'hover' | 'current'
+  /** listed = on the page's list (light), current = selected, hover = under the pointer (strongest). */
+  kind: 'hover' | 'current' | 'listed'
+  /** With an id the area is interactive: hover shows `label`, a click selects it (onHover / onSelect). */
+  id?: string
+  label?: string
+}
+
+function areaCentre(area: MapArea): { latitude: number; longitude: number } {
+  const coords: number[][] = []
+  const geometry = area.shape.geometry
+  const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+  polygons.forEach((polygon) => polygon[0].forEach((point) => coords.push(point)))
+  const xs = coords.map((point) => point[0])
+  const ys = coords.map((point) => point[1])
+  return { longitude: (Math.min(...xs) + Math.max(...xs)) / 2, latitude: (Math.min(...ys) + Math.max(...ys)) / 2 }
 }
 
 function areasGeoJson(areas: MapArea[] | undefined): FeatureCollection {
   return {
     type: 'FeatureCollection',
-    features: (areas ?? []).map((area) => ({ ...area.shape, properties: { kind: area.kind } })),
+    features: (areas ?? []).map((area) => ({ ...area.shape, properties: { kind: area.kind, aid: area.id ?? null, label: area.label ?? '' } })),
   }
 }
 
@@ -240,20 +267,19 @@ function arrowImage(): { width: number; height: number; data: Uint8Array } | nul
 
 export function MapView(props: MapViewProps) {
   // The viewer's toggle wins until the default changes (e.g. city view off, drilled-in views on).
-  const arrowsDefault = props.arrowsDefault ?? true
+  // One rule for every map: arrows start off; a page turns them on only when drilled into one place.
+  const arrowsDefault = props.arrowsDefault ?? false
   const [arrowChoice, setArrowChoice] = useState<{ base: boolean; on: boolean } | null>(null)
   const showArrows = arrowChoice && arrowChoice.base === arrowsDefault ? arrowChoice.on : arrowsDefault
   const setShowArrows = (on: boolean) => setArrowChoice({ base: arrowsDefault, on })
-  const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set())
-  const toggleGroup = (id: string) => setHiddenGroups((current) => {
-    const next = new Set(current)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    return next
-  })
+  // Layer chips: the page sets what each map shows by default (its purpose); the viewer's own clicks win.
+  const [groupChoice, setGroupChoice] = useState<Record<string, boolean>>({})
+  const hiddenGroups = useMemo(() => new Set((props.groups ?? []).filter((group) => !(groupChoice[group.id] ?? group.defaultOn ?? true)).map((group) => group.id)), [props.groups, groupChoice])
+  const toggleGroup = (id: string) => setGroupChoice((current) => ({ ...current, [id]: hiddenGroups.has(id) }))
   const visiblePoints = useMemo(() => (hiddenGroups.size ? props.points.filter((point) => !point.group || !hiddenGroups.has(point.group)) : props.points), [props.points, hiddenGroups])
   const visibleRings = useMemo(() => (hiddenGroups.size && props.rings ? props.rings.filter((ring) => !ring.group || !hiddenGroups.has(ring.group)) : props.rings), [props.rings, hiddenGroups])
-  const filtered = { ...props, points: visiblePoints, rings: visibleRings }
+  const visibleRecords = useMemo(() => (hiddenGroups.size && props.records ? props.records.filter((record) => !record.group || !hiddenGroups.has(record.group)) : props.records), [props.records, hiddenGroups])
+  const filtered = { ...props, points: visiblePoints, rings: visibleRings, records: visibleRecords }
   const hasArrows = props.points.some((point) => point.bearing != null)
   const shown = hasArrows && !showArrows ? { ...filtered, points: visiblePoints.map((point) => ({ ...point, bearing: undefined })) } : filtered
   const [mode, setMode] = useState<'loading' | 'map' | 'fallback'>('loading')
@@ -322,7 +348,7 @@ export function MapView(props: MapViewProps) {
       {props.groups?.length ? (
         <div className="map-groups" role="group" aria-label="Show on the map">
           {props.groups.map((group) => {
-            const n = props.points.filter((point) => point.group === group.id).length
+            const n = props.points.filter((point) => point.group === group.id).length || (props.records ?? []).filter((record) => record.group === group.id).length
             const on = !hiddenGroups.has(group.id)
             return (
               <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
@@ -357,17 +383,58 @@ export function MapView(props: MapViewProps) {
         </button>
       ) : null}
       {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
-      {props.legend ? <div className="map-legend-overlay">{props.legend}</div> : null}
+      <MapKey points={shown.points} selectedId={props.selectedId} records={shown.records} rings={shown.rings} areas={props.areas} arrows={hasArrows && showArrows} labels={props.keyLabels} groups={props.groups} extra={props.legend} />
     </div>
     </>
   )
 }
 
+const KEY_ORDER: MapTone[] = ['high', 'medium', 'low', 'neutral', 'accent', 'muted']
+
+/**
+ * The map key, built from what is on the map (one standard for every map): the dot tones present, the
+ * selected ring, crash records, coverage circles and arrows. Folds to one line with the Key button.
+ */
+function MapKey({ points, selectedId, records, rings, areas, arrows, labels, groups, extra }: {
+  points: MapPoint[]; selectedId?: string | null; records?: MapRecord[]; rings?: Array<{ latitude: number; longitude: number }>; areas?: MapArea[]
+  arrows: boolean; labels?: Partial<Record<MapTone, string>>; groups?: Array<{ id: string; label: string; tone: MapTone }>; extra?: ReactNode
+}) {
+  const [open, setOpen] = useState(true)
+  const tones = new Set(points.map((point) => point.tone))
+  const label = (tone: MapTone) => labels?.[tone] ?? groups?.find((group) => group.tone === tone && tone === 'muted')?.label ?? MAP_KEY_LABELS[tone]
+  const items: Array<{ key: string; dot: ReactNode; text: string }> = []
+  KEY_ORDER.filter((tone) => tones.has(tone)).forEach((tone) => items.push({ key: tone, dot: <span className="mk-dot" style={{ background: TONE_COLORS[tone] }} />, text: label(tone) }))
+  if (selectedId && points.some((point) => point.id === selectedId)) items.push({ key: 'selected', dot: <span className="mk-dot mk-selected" />, text: 'Selected' })
+  if (areas?.some((area) => area.kind === 'listed')) items.push({ key: 'area', dot: <span className="mk-dot mk-area" />, text: 'District on this list (click to open)' })
+  if (records?.some((record) => !record.covered)) items.push({ key: 'far', dot: <span className="mk-dot mk-small" style={{ background: TONE_COLORS.low }} />, text: 'Crash record > 500 m from a camera' })
+  if (records?.some((record) => record.covered)) items.push({ key: 'near', dot: <span className="mk-dot mk-small mk-near" />, text: 'Crash record within 500 m' })
+  if (rings?.length) items.push({ key: 'ring', dot: <span className="mk-dot mk-ring" />, text: '500 m around a camera' })
+  if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Approx. traffic direction' })
+  if (!items.length && !extra) return null
+  return (
+    <div className={`map-key${open ? '' : ' is-folded'}`}>
+      <button type="button" className="map-key-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>Key</button>
+      {open ? (
+        <ul className="map-key-items" aria-label="Map key">
+          {items.map((item) => <li key={item.key}>{item.dot}{item.text}</li>)}
+        </ul>
+      ) : null}
+      {open && extra ? <div className="map-key-extra">{extra}</div> : null}
+    </div>
+  )
+}
+
 /** Side panel of the expanded map (Google-Maps style): the selected place, a search box and every place listed. */
-function MapSidePanel({ points, selectedId, hoveredId, onSelect, onHover, panelTitle, groups }: MapViewProps) {
+function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelect, onHover, panelTitle, groups }: MapViewProps) {
   const [query, setQuery] = useState('')
-  // Every place on the map, ungrouped ones first, then each layer in its chip order.
-  const order = (point: MapPoint) => (point.group ? 1 + (groups?.findIndex((group) => group.id === point.group) ?? 0) : 0)
+  // Interactive areas (e.g. listed districts) are places too.
+  const seen = new Set<string>()
+  const areaPlaces: MapPoint[] = (areas ?? []).filter((area) => area.id && !seen.has(area.id) && seen.add(area.id)).map((area) => ({
+    id: area.id!, ...areaCentre(area), tone: 'accent', group: '__areas', label: area.label ?? area.id!,
+  }))
+  const points = [...areaPlaces, ...mapPoints]
+  // Every place on the map: areas first, then ungrouped points, then each layer in its chip order.
+  const order = (point: MapPoint) => (point.group === '__areas' ? -1 : point.group ? 1 + (groups?.findIndex((group) => group.id === point.group) ?? 0) : 0)
   const inFocus = [...points].sort((a, b) => order(a) - order(b))
   const needle = query.trim().toLowerCase()
   const shown = needle ? inFocus.filter((point) => `${point.card?.id ?? ''} ${point.card?.name ?? ''} ${point.label}`.toLowerCase().includes(needle)) : inFocus
@@ -398,7 +465,7 @@ function MapSidePanel({ points, selectedId, hoveredId, onSelect, onHover, panelT
       <ul className="map-side-list">
         {shown.map((point, index) => (
           <li key={point.id}>
-            {point.group && point.group !== shown[index - 1]?.group ? <span className="map-side-group">{groups?.find((group) => group.id === point.group)?.label ?? point.group}</span> : null}
+            {point.group && point.group !== shown[index - 1]?.group ? <span className="map-side-group">{point.group === '__areas' ? 'Districts on this list' : groups?.find((group) => group.id === point.group)?.label ?? point.group}</span> : null}
             <button
               type="button"
               className={`map-side-row${point.id === selectedId ? ' is-selected' : ''}${point.id === hoveredId ? ' is-hovered' : ''}`}
@@ -420,7 +487,7 @@ function MapSidePanel({ points, selectedId, hoveredId, onSelect, onHover, panelT
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -460,6 +527,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.touchZoomRotate.disableRotation()
     mapRef.current = map
+    // Dev/test only: lets the e2e tests read the view (e.g. hover must never move the map).
+    if (import.meta.env.DEV) (container.current as HTMLDivElement & { __map?: MaplibreMap }).__map = map
     let didLoad = false
     let tileLoaded = false
     let tileErrors = 0
@@ -547,13 +616,13 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         id: 'areas-fill',
         type: 'fill',
         source: 'areas',
-        paint: { 'fill-color': token('--accent'), 'fill-opacity': ['match', ['get', 'kind'], 'hover', 0.14, 0.05] },
+        paint: { 'fill-color': token('--accent'), 'fill-opacity': ['match', ['get', 'kind'], 'hover', 0.2, 'current', 0.16, 'listed', 0.08, 0.05] },
       })
       map.addLayer({
         id: 'areas-line',
         type: 'line',
         source: 'areas',
-        paint: { 'line-color': token('--accent'), 'line-width': ['match', ['get', 'kind'], 'hover', 2, 1.25], 'line-opacity': ['match', ['get', 'kind'], 'hover', 0.9, 0.55] },
+        paint: { 'line-color': token('--accent'), 'line-width': ['match', ['get', 'kind'], 'hover', 2.4, 'current', 2.4, 1.25], 'line-opacity': ['match', ['get', 'kind'], 'hover', 0.95, 'current', 0.9, 0.6] },
       })
       map.addSource('points', { type: 'geojson', data: toGeoJson([]) })
       const arrow = arrowImage()
@@ -618,6 +687,24 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
         const feature = event.features?.[0]
         if (feature) callbacks.current.onSelect?.(String(feature.properties?.pid))
       })
+      // Areas with an id (e.g. listed districts) are interactive too, under the dots.
+      const overPoint = (event: MapLayerMouseEvent) => map.queryRenderedFeatures(event.point, { layers: ['points'] }).length > 0
+      map.on('mousemove', 'areas-fill', (event: MapLayerMouseEvent) => {
+        const feature = event.features?.find((item) => item.properties?.aid)
+        if (!feature || overPoint(event)) return
+        map.getCanvas().style.cursor = 'pointer'
+        callbacks.current.onHover?.(String(feature.properties?.aid))
+        popup.setLngLat(event.lngLat).setText(String(feature.properties?.label ?? '')).addTo(map)
+      })
+      map.on('mouseleave', 'areas-fill', () => {
+        map.getCanvas().style.cursor = ''
+        callbacks.current.onHover?.(null)
+        popup.remove()
+      })
+      map.on('click', 'areas-fill', (event: MapLayerMouseEvent) => {
+        const feature = event.features?.find((item) => item.properties?.aid)
+        if (feature && !overPoint(event)) callbacks.current.onSelect?.(String(feature.properties?.aid))
+      })
       setLoaded(true)
     })
 
@@ -677,11 +764,19 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, onSelect, onH
   }, [selectedId, hoveredId, indexById, loaded, points])
 
   // Framing: fit the focus set when it changes; fly to the selection when it changes.
-  const focusKey = (focusIds ?? []).join('|') + `#${points.length}`
+  // Framing depends only on WHICH places are framed, never on hover or selection styling, so hovering a
+  // dot or an area never moves the map.
+  const listedAreas = (areas ?? []).filter((area) => area.id)
+  const focusKey = (focusIds ?? []).join('|') + `#${points.length}` + (focusAreas ? `#a${[...new Set(listedAreas.map((area) => area.id))].sort().join('|')}` : '')
   useEffect(() => {
     const map = mapRef.current
     if (!map || !loaded) return
-    const focus = (focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points)
+    const areaCorners = focusAreas ? listedAreas.flatMap((area) => {
+      const geometry = area.shape.geometry
+      const polygons = geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates
+      return polygons.flatMap((polygon) => polygon[0].map(([longitude, latitude]) => ({ latitude, longitude })))
+    }) : []
+    const focus = (areaCorners.length ? areaCorners : focusIds && focusIds.length > 0 ? points.filter((point) => focusIds.includes(point.id)) : points)
       .filter((point) => Number.isFinite(point.latitude) && Number.isFinite(point.longitude))
     if (focus.length === 0) return
     map.resize()

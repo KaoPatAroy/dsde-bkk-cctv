@@ -4,22 +4,22 @@
  "by_class": [
   {
    "class": "car",
-   "precision": 0.8245614035087719,
-   "recall": 0.6811594202898551,
-   "f1": 0.746031746031746,
-   "support": 69,
-   "count_mae_pct_day": 34.50292397660819,
-   "share_bias_pp_day": 12.81818181818182,
+   "precision": 0.7584345479082322,
+   "recall": 0.6867335562987738,
+   "f1": 0.7191697191697192,
+   "support": 82,
+   "count_mae_pct_day": 35.81661891117478,
+   "share_bias_pp_day": 12.789661319073083,
    "passed": false,
    "selected": false
   },
   {
    "class": "motorcycle",
    "precision": 0.5,
-   "recall": 0.10526315789473684,
+   "recall": 0.05263157894736842,
    "f1": 0.17391304347826086,
-   "support": 38,
-   "count_mae_pct_day": 78.99999999999999,
+   "support": 47,
+   "count_mae_pct_day": 79.41176470588235,
    "share_bias_pp_day": -23.238636363636367,
    "passed": false,
    "selected": false
@@ -31,7 +31,7 @@
    "f1": null,
    "support": 0,
    "count_mae_pct_day": 175.00000000000003,
-   "share_bias_pp_day": 1.6704545454545454,
+   "share_bias_pp_day": 1.6989750445632799,
    "passed": false,
    "selected": false
   },
@@ -48,10 +48,10 @@
   },
   {
    "class": "person",
-   "precision": 0.09090909090909091,
+   "precision": 0.29545454545454547,
    "recall": 0.3333333333333333,
-   "f1": 0.14285714285714288,
-   "support": 3,
+   "f1": 0.27142857142857146,
+   "support": 6,
    "count_mae_pct_day": 525.0,
    "share_bias_pp_day": null,
    "passed": null,
@@ -73,19 +73,19 @@
   {
    "lighting": "day",
    "class": "car",
-   "precision": 0.8571428571428571,
-   "recall": 0.6923076923076923,
-   "f1": 0.7659574468085107,
-   "count_mae_pct": 34.50292397660819,
-   "share_bias_pp": 12.81818181818182
+   "precision": 0.8035714285714286,
+   "recall": 0.6794871794871795,
+   "f1": 0.7359198998748436,
+   "count_mae_pct": 35.81661891117478,
+   "share_bias_pp": 12.789661319073083
   },
   {
    "lighting": "day",
    "class": "motorcycle",
    "precision": 0.5,
-   "recall": 0.1111111111111111,
+   "recall": 0.05555555555555555,
    "f1": 0.1818181818181818,
-   "count_mae_pct": 78.99999999999999,
+   "count_mae_pct": 79.41176470588235,
    "share_bias_pp": -23.238636363636367
   },
   {
@@ -95,7 +95,7 @@
    "recall": null,
    "f1": null,
    "count_mae_pct": 175.00000000000003,
-   "share_bias_pp": 1.6704545454545454
+   "share_bias_pp": 1.6989750445632799
   },
   {
    "lighting": "day",
@@ -127,20 +127,20 @@
   {
    "lighting": "dusk",
    "class": "car",
-   "precision": 0.8235294117647058,
-   "recall": 0.5185185185185185,
-   "f1": 0.6363636363636364,
-   "count_mae_pct": 34.920634920634924,
-   "share_bias_pp": 11.905790838375111
+   "precision": 0.7117647058823529,
+   "recall": 0.6342592592592593,
+   "f1": 0.6515151515151514,
+   "count_mae_pct": 36.434108527131784,
+   "share_bias_pp": 12.583612040133787
   },
   {
    "lighting": "dusk",
    "class": "motorcycle",
    "precision": 0.3333333333333333,
-   "recall": 0.058823529411764705,
+   "recall": 0.029411764705882353,
    "f1": 0.1,
-   "count_mae_pct": 80.0,
-   "share_bias_pp": -14.628349178910975
+   "count_mae_pct": 81.13207547169812,
+   "share_bias_pp": -15.342809364548495
   },
   {
    "lighting": "dusk",
@@ -149,7 +149,7 @@
    "recall": null,
    "f1": null,
    "count_mae_pct": 100.0,
-   "share_bias_pp": -1.1235955056179776
+   "share_bias_pp": -1.0869565217391304
   },
   {
    "lighting": "dusk",
@@ -163,10 +163,10 @@
   {
    "lighting": "dusk",
    "class": "person",
-   "precision": 0.14285714285714285,
+   "precision": 0.5714285714285714,
    "recall": 0.5,
-   "f1": 0.22222222222222224,
-   "count_mae_pct": 225.0,
+   "f1": 0.4444444444444444,
+   "count_mae_pct": 333.33333333333337,
    "share_bias_pp": null
   },
   {
@@ -184,8 +184,8 @@
    "precision": 0.7,
    "recall": 1.0,
    "f1": 0.8235294117647058,
-   "count_mae_pct": 39.02439024390244,
-   "share_bias_pp": 26.369168356997974
+   "count_mae_pct": 39.75903614457831,
+   "share_bias_pp": 23.607496095783446
   },
   {
    "lighting": "night",
@@ -193,8 +193,8 @@
    "precision": null,
    "recall": 0.0,
    "f1": null,
-   "count_mae_pct": 94.11764705882354,
-   "share_bias_pp": -26.36916835699797
+   "count_mae_pct": 93.33333333333333,
+   "share_bias_pp": -23.607496095783446
   },
   {
    "lighting": "night",
@@ -218,9 +218,9 @@
    "lighting": "night",
    "class": "person",
    "precision": 0.0,
-   "recall": null,
-   "f1": null,
-   "count_mae_pct": 50.0,
+   "recall": 0.0,
+   "f1": 0.0,
+   "count_mae_pct": 38.46153846153846,
    "share_bias_pp": null
   },
   {
@@ -238,8 +238,8 @@
    "precision": 0.8888888888888888,
    "recall": 0.8888888888888888,
    "f1": 0.8888888888888888,
-   "count_mae_pct": 20.833333333333336,
-   "share_bias_pp": 23.54312354312355
+   "count_mae_pct": 22.448979591836736,
+   "share_bias_pp": 25.151515151515156
   },
   {
    "lighting": "dawn",
@@ -247,8 +247,8 @@
    "precision": 1.0,
    "recall": 0.5,
    "f1": 0.6666666666666666,
-   "count_mae_pct": 77.77777777777777,
-   "share_bias_pp": -27.680652680652678
+   "count_mae_pct": 72.41379310344828,
+   "share_bias_pp": -28.484848484848484
   },
   {
    "lighting": "dawn",
@@ -256,8 +256,8 @@
    "precision": null,
    "recall": null,
    "f1": null,
-   "count_mae_pct": 100.0,
-   "share_bias_pp": 4.137529137529137
+   "count_mae_pct": 33.333333333333336,
+   "share_bias_pp": 3.3333333333333335
   },
   {
    "lighting": "dawn",
@@ -288,8 +288,8 @@
   }
  ],
  "inter_annotator": {
-  "n_overlap": 0,
-  "count_agreement": null
+  "n_overlap": 20,
+  "count_agreement": 0.6375
  },
  "config": "rtdetr-x-640",
  "conf_threshold": 0.55,

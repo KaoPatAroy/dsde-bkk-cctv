@@ -1,7 +1,7 @@
 {
  "status": "exploratory",
  "plan_fixed": "2026-11-16",
- "generated": "2026-11-16T17:20:39",
+ "generated": "2026-11-24T00:17:17",
  "region": {
   "rows_from_frac": 0.45,
   "cols_frac": [
@@ -193,10 +193,10 @@
     "camera_id": "150",
     "n_labelled_night_frames": 1,
     "score": 0.1992655805751498,
-    "human_moto": 2.0,
+    "human_moto": 1.5,
     "ai_moto": 0.0,
     "ai_over_human": 0.0,
-    "human_share": 0.2222222222222222,
+    "human_share": 0.15,
     "ai_share": 0.0
    },
    {
@@ -303,10 +303,10 @@
     "camera_id": "599",
     "n_labelled_night_frames": 1,
     "score": 0.21492016634248176,
-    "human_moto": 9.0,
+    "human_moto": 7.0,
     "ai_moto": 1.0,
-    "ai_over_human": 0.1111111111111111,
-    "human_share": 0.3333333333333333,
+    "ai_over_human": 0.14285714285714285,
+    "human_share": 0.27450980392156865,
     "ai_share": 0.07692307692307693
    },
    {
@@ -337,8 +337,8 @@
   },
   "human_share": {
    "n": 17,
-   "rho": -0.037,
-   "p_perm": 0.8874
+   "rho": -0.049,
+   "p_perm": 0.8492
   },
   "ai_share": {
    "n": 14,

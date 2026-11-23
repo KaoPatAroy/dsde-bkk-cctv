@@ -1,6 +1,7 @@
 """RQ1 figure: motorcycle share of visible vehicles, human labels vs the dashboard detector.
 
-Human = Kao's 100 blind frames (labeling/labels/kao). Detector = yolo26m-640 at conf 0.25, the setting
+Human = the 100 blind human frames: Kao's count, or on the 20 shared frames the mean of both labellers
+(the same reference as the pre-registered verdict in analysis.eval_detector). Detector = yolo26m-640 at conf 0.25, the setting
 the current dashboard numbers come from (data/silver/eval_candidates/yolo26m-640.parquet).
 Writes docs/findings/figures/rq1_moto_gap.png, data/gold/eval/rq1_bootstrap.json (camera-level bootstrap
 95% intervals: cameras are resampled, not frames, so the interval reflects camera-to-camera variation)
@@ -21,7 +22,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import polars as pl
 
-from labeling.common import LABELS_DIR, read_manifest
+from labeling.common import LABELER_NAMES, LABELS_DIR, read_manifest
 from labeling.sample import lighting_band
 from pipeline import config
 
@@ -35,14 +36,22 @@ BOOT_OUT = config.GOLD / "eval" / "rq1_bootstrap.json"
 N_BOOT, SEED = 4000, 20261116
 
 
+def human_counts(labels_dir=LABELS_DIR) -> dict[str, dict[str, float]]:
+    """Per frame: the mean count over every labeller who finished it; a frame anyone marks unusable is dropped."""
+    done: dict[str, list[dict]] = {}
+    for name in LABELER_NAMES:
+        for p in (labels_dir / name).glob("*.json"):
+            r = json.loads(p.read_text(encoding="utf-8"))
+            if r.get("done"):
+                done.setdefault(r["frame_id"], []).append(r)
+    return {f: {c: float(np.mean([r["counts"][c] for r in rs])) for c in rs[0]["counts"]}
+            for f, rs in done.items() if not any(r["unusable"] for r in rs)}
+
+
 def frame_rows() -> list[dict]:
     """Per human-labelled frame: camera, lighting band, human and detector vehicle counts [car, moto, bus, truck]."""
     man = {r["frame_id"]: r for r in read_manifest()}
-    labs = {}
-    for p in (LABELS_DIR / "kao").glob("*.json"):
-        r = json.loads(p.read_text(encoding="utf-8"))
-        if r.get("done") and not r.get("unusable"):
-            labs[r["frame_id"]] = r["counts"]
+    labs = human_counts()
     det = pl.read_parquet(config.SILVER / "eval_candidates" / "yolo26m-640.parquet").filter(
         (pl.col("conf") >= CONF) & pl.col("class_name").is_in(VEHICLES))
     cnt: dict[str, dict[str, int]] = {}
@@ -102,11 +111,7 @@ def bootstrap(rows: list[dict], n_boot: int = N_BOOT, seed: int = SEED) -> list[
 
 def table() -> list[dict]:
     man = {r["frame_id"]: r for r in read_manifest()}
-    labs = {}
-    for p in (LABELS_DIR / "kao").glob("*.json"):
-        r = json.loads(p.read_text(encoding="utf-8"))
-        if r.get("done") and not r.get("unusable"):
-            labs[r["frame_id"]] = r["counts"]
+    labs = human_counts()
     det = pl.read_parquet(config.SILVER / "eval_candidates" / "yolo26m-640.parquet").filter(
         (pl.col("conf") >= CONF) & pl.col("class_name").is_in(VEHICLES))
     per_path = det.group_by("path", "class_name").len()

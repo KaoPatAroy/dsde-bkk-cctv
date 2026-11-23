@@ -2,7 +2,7 @@
 
 Plan: GitHub issue #64, written and fixed on 16 Nov 2026 **before** running. All results are reported, including the empty ones. Code: `analysis/context_validity.py`. Numbers: `data/gold/analysis/context_validity.json`.
 
-**Status: exploratory.** Small samples, one human labeller, rain measured at the nearest gauge (median 848 m from the camera, `gauge_dist_median_m` in the JSON), association only. We ran many comparisons without correcting for it, so we make **no significance claims**. Where two confidence intervals (CI) overlap, read it as "no clear difference", not as "the same". Every CI is a 95% camera bootstrap (cameras are resampled, not frames, 4,000 draws, fixed seed).
+**Status: exploratory.** Small samples, mostly one human labeller (a second person counted 20 of the 100 frames; there the reference is the mean of both), rain measured at the nearest gauge (median 848 m from the camera, `gauge_dist_median_m` in the JSON), association only. We ran many comparisons without correcting for it, so we make **no significance claims**. Where two confidence intervals (CI) overlap, read it as "no clear difference", not as "the same". Every CI is a 95% camera bootstrap (cameras are resampled, not frames, 4,000 draws, fixed seed).
 
 Rain here means the nearest gauge reported at least 0.5 mm in that camera-hour. A missing photo is not zero traffic.
 
@@ -25,18 +25,18 @@ Sensitivity, leaving out the shared 27 Aug 06-08h outage: usable mean +0.31 pp (
 
 ## R2. Is the AI's motorcycle miss worse in rain, or on some road types?
 
-Kao's 100 human-counted frames against `yolo26m-640` at confidence 0.25, **daytime frames only** (55 frames, one per camera). Share = motorcycles as a percentage of visible cars, motorcycles, buses and trucks. Gap = AI share minus human share. Ratio = AI motorcycle count divided by human motorcycle count.
+The 100 human-counted frames (Kao; mean of both labellers on the 20 shared frames) against `yolo26m-640` at confidence 0.25, **daytime frames only** (55 frames, one per camera). Share = motorcycles as a percentage of visible cars, motorcycles, buses and trucks. Gap = AI share minus human share. Ratio = AI motorcycle count divided by human motorcycle count.
 
 | Group | Frames / cameras | Human share | AI share | Gap (pp) | AI/human count |
 |---|---|---|---|---|---|
-| Dry | 50 / 50 | 32.4% (26.7-38.2) | 12.7% (8.2-17.9) | -19.7 (-25.0 to -14.7) | 0.30 (0.19-0.41) |
+| Dry | 50 / 50 | 32.0% (26.3-37.7) | 12.7% (8.2-17.9) | -19.3 (-24.6 to -14.4) | 0.29 (0.19-0.41) |
 | Rain | 5 / 5 | 27.9% (14.3-33.3) | 3.2% (0.0-12.0) | -24.6 (-31.5 to -9.8) | 0.06 (0.00-0.40) |
-| Primary road | 25 / 25 | 32.2% (25.4-38.6) | 6.2% (2.5-10.6) | -26.0 (-31.3 to -20.4) | 0.13 (0.05-0.21) |
-| Secondary road | 22 / 22 | 30.8% (22.7-39.8) | 15.9% (8.4-24.6) | -14.9 (-21.8 to -9.2) | 0.42 (0.24-0.60) |
+| Primary road | 25 / 25 | 31.5% (25.1-37.4) | 6.2% (2.5-10.6) | -25.3 (-30.2 to -19.9) | 0.12 (0.05-0.20) |
+| Secondary road | 22 / 22 | 30.6% (22.6-39.6) | 15.9% (8.4-24.6) | -14.7 (-21.8 to -9.0) | 0.42 (0.24-0.59) |
 
 Other road classes have too few frames to report estimates: tertiary 6 frames / 6 cameras, trunk 2 / 2.
 
-**Plain reading:** rain vs dry: only 5 rainy daytime frames, so the CIs overlap widely; **no clear difference**, and we cannot say anything about rain. Road type: on primary roads the AI found about 1 in 8 motorcycles, on secondary roads about 2 in 5; the CIs separate for the ratio (0.05-0.21 vs 0.24-0.60) but overlap for the share gap (-31 to -20 vs -22 to -9). Road class is confounded with view distance, traffic density and camera placement, there are only 22-25 cameras per group, and we made several comparisons, so this is a lead to test, not a finding. Both road types still show the AI far below the human count.
+**Plain reading:** rain vs dry: only 5 rainy daytime frames, so the CIs overlap widely; **no clear difference**, and we cannot say anything about rain. Road type: on primary roads the AI found about 1 in 8 motorcycles, on secondary roads about 2 in 5; the CIs separate for the ratio (0.05-0.20 vs 0.24-0.59) but overlap for the share gap (-30 to -20 vs -22 to -9). Road class is confounded with view distance, traffic density and camera placement, there are only 22-25 cameras per group, and we made several comparisons, so this is a lead to test, not a finding. Both road types still show the AI far below the human count.
 
 ## R3. Do far views make the AI miss more motorcycles?
 
@@ -44,20 +44,20 @@ View-distance proxy: each camera's median daytime vehicle box area (px^2, from t
 
 | Box-area tertile (px^2 range) | Frames / cameras | Human share | AI share | Gap (pp) | AI/human count |
 |---|---|---|---|---|---|
-| Small / far (139-394) | 34 / 33 | 23.9% | 8.9% | -15.0 (-19.8 to -10.1) | 0.24 (0.10-0.39) |
-| Mid (410-761) | 33 / 33 | 36.9% | 10.7% | -26.2 (-33.5 to -18.7) | 0.22 (0.12-0.33) |
-| Large / near (781-4,876) | 33 / 32 | 34.5% | 15.2% | -19.4 (-26.6 to -12.2) | 0.30 (0.15-0.48) |
+| Small / far (139-394) | 34 / 33 | 24.4% | 8.9% | -15.5 (-19.9 to -10.9) | 0.23 (0.10-0.36) |
+| Mid (410-761) | 33 / 33 | 35.2% | 10.7% | -24.4 (-31.6 to -17.1) | 0.22 (0.13-0.34) |
+| Large / near (781-4,876) | 33 / 32 | 34.9% | 15.2% | -19.7 (-26.9 to -12.6) | 0.29 (0.15-0.47) |
 
-Camera-level Spearman correlation between box area and the AI/human motorcycle ratio (79 of the 98 cameras; the 19 with no human-counted motorcycle have an undefined ratio and are dropped, and bootstrap draws with no variation are skipped; this handling was not in the plan and is a deviation, recorded in the JSON): rho = +0.17 (95% CI -0.05 to +0.39).
+Camera-level Spearman correlation between box area and the AI/human motorcycle ratio (79 of the 98 cameras; the 19 with no human-counted motorcycle have an undefined ratio and are dropped, and bootstrap draws with no variation are skipped; this handling was not in the plan and is a deviation, recorded in the JSON): rho = +0.18 (95% CI -0.04 to +0.40).
 
-Extra check (not in the plan, labelled as a sensitivity): the same split on daytime frames only gives a ratio of 0.20, 0.23 and 0.39 for small, mid and large (CIs 0.06-0.35, 0.10-0.41, 0.20-0.60) and rho = +0.19 (CI -0.11 to +0.46) over 49 cameras.
+Extra check (not in the plan, labelled as a sensitivity): the same split on daytime frames only gives a ratio of 0.19, 0.23 and 0.38 for small, mid and large (CIs 0.06-0.34, 0.10-0.41, 0.19-0.59) and rho = +0.19 (CI -0.10 to +0.46) over 49 cameras.
 
-**Plain reading:** on all labelled frames there is no consistent trend: the ratio is 0.24, 0.22, 0.30 (the largest-box tertile is highest) but all intervals overlap and the Spearman CI includes zero, so we see **no clear difference**. A monotone rise from far to near (0.20, 0.23, 0.39) appears only in the day-only sensitivity, and its intervals overlap too. The AI misses most motorcycles at every view distance; far views are not the only explanation. Note the "far" tertile also has the lowest human motorcycle share, so the gap in pp is smaller there for a mechanical reason.
+**Plain reading:** on all labelled frames there is no consistent trend: the ratio is 0.23, 0.22, 0.29 (the largest-box tertile is highest) but all intervals overlap and the Spearman CI includes zero, so we see **no clear difference**. A monotone rise from far to near (0.19, 0.23, 0.38) appears only in the day-only sensitivity, and its intervals overlap too. The AI misses most motorcycles at every view distance; far views are not the only explanation. Note the "far" tertile also has the lowest human motorcycle share, so the gap in pp is smaller there for a mechanical reason.
 
 ## Caveats
 
 - Exploratory, plan fixed beforehand; small n for R2 (5 rainy frames) and R3 (about 33 cameras per tertile, 1-2 frames per camera).
-- One labeller (Kao); no second-rater check on these 100 frames.
+- Mostly one labeller (Kao): a second person counted only 20 of the 100 frames (motorcycle ICC 0.89 between the two), a coarse check.
 - Rain is the nearest gauge (median 848 m away), an hourly flag at 0.5 mm; it can misclassify a camera-hour in either direction.
 - Association only. Road class, view distance and lighting are tangled together (for example primary roads may also have farther views), so none of these splits isolates a cause.
 - Multiple comparisons without correction; no significance claims.

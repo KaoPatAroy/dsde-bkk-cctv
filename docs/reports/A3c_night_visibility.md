@@ -17,7 +17,7 @@ Which cameras pass the quality gate at night but show little of the road?
 
   (RMS contrast of the road region, scaled down by the share crushed to black or blown out). Higher = more of the road visible in the snapshot.
 - **Validation:** 20-frame contact sheet (10 highest and 10 lowest camera scores, each camera shown by its night frame whose own score is closest to the camera median, shuffled with a fixed seed, labelled with a letter only, key in a separate file). Spearman between camera score and eye rank.
-- **Night motorcycle ratio:** Spearman at camera level between the score and the night motorcycle measure, for cameras with a human-labelled night frame (hour >= 19; Kao's labels + yolo26m-640 at conf 0.25, as in `analysis/rq1_figure.py`). **Caveat: the yolo26m-640 motorcycle counts failed the pre-registered accuracy rule (RQ1) and are not validated; the AI/human ratio and AI share below are exploratory.** Primary measure = AI/human motorcycle count ratio (pooled over the camera's labelled night frames; undefined if the human count is 0). Secondary: human motorcycle share, AI motorcycle share. Permutation p-value (10,000, fixed seed).
+- **Night motorcycle ratio:** Spearman at camera level between the score and the night motorcycle measure, for cameras with a human-labelled night frame (hour >= 19; human labels, mean of both labellers on the shared frames, + yolo26m-640 at conf 0.25, as in `analysis/rq1_figure.py`). **Caveat: the yolo26m-640 motorcycle counts failed the pre-registered accuracy rule (RQ1) and are not validated; the AI/human ratio and AI share below are exploratory.** Primary measure = AI/human motorcycle count ratio (pooled over the camera's labelled night frames; undefined if the human count is 0). Secondary: human motorcycle share, AI motorcycle share. Permutation p-value (10,000, fixed seed).
 
 ## Results
 
@@ -53,7 +53,7 @@ The AI motorcycle counts (yolo26m-640) failed the pre-registered accuracy rule (
 | measure | n cameras | Spearman rho | permutation p |
 |---|---|---|---|
 | AI / human motorcycle count ratio (primary) | 15 | 0.35 | 0.21 |
-| human motorcycle share | 17 | -0.04 | 0.89 |
+| human motorcycle share | 17 | -0.05 | 0.85 |
 | AI motorcycle share | 14 | 0.33 | 0.26 |
 
 n is small and each camera has a single labelled night frame, so these are **too small to conclude anything**; no confidence intervals are computed (only the permutation p), and none of the correlations is distinguishable from zero. They are reported as a null, not dropped. No claim that low road visibility lowers or raises the detector's motorcycle ratio.

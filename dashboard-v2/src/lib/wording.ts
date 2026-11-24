@@ -20,17 +20,17 @@ export const PP_NOTE = 'pp = percentage points.'
 export const RAIN_WARNING = {
   title: "Why we don't report a rain effect",
   inside: "Inside the AI's error",
-  notSmaller: "Not smaller than the AI's miss",
+  notSmaller: "Not clearly smaller than the AI's miss",
   noComparison: 'No comparison',
-  /** change, miss = rounded absolute values from the data, in points. */
-  summary: (change: number, miss: number) => `Motorcycle share: ${change} points in rain vs ${miss} points missed`,
+  /** change = rain minus dry (signed), miss = absolute; both from the data, in points. */
+  summary: (change: number, miss: number) => `Motorcycle share: ${Math.round(Math.abs(change))} points ${change < 0 ? 'lower' : 'higher'} in rain vs ${Math.round(Math.abs(miss))} points missed`,
   barChange: 'Rain minus dry',
   barMiss: 'AI minus people, day',
   /** Screen-reader text of one bar: its label, value and 95% range. */
   barLabel: (label: string, value: string, range: string | null) => `${label}: ${value}${range ? `, 95% range ${range}` : ''}`,
   /** The full sentences, for the folded notes. */
   takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} points of the motorcycle share people see. A ${change}-point change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
-  fallback: "This change is not smaller than the AI's own miss on day photos, so it stays a lead until people check rain photos.",
+  fallback: "This change is not clearly smaller than the AI's own miss on day photos, so it stays a lead until people check rain photos.",
   photoQuality: (verdict: string) => `Photo quality in rain: ${verdict}`,
   exampleLink: (label: string) => `See a rain photo: ${label}`,
   notes: (nCameras: number, qualityCameras: number | null) => [
@@ -50,8 +50,8 @@ export const RAIN_TILE = {
   tipLabel: 'About usable photos in rain',
   sub: (nCameras: number | null, filtered: boolean) => `rain vs dry hours · ${nCameras != null ? `${nCameras} cameras` : 'cameras not available'}${filtered ? ' · not filtered' : ''}`,
   /** The answer first, then what it is. */
-  tip: (verdict: string, mean: string, range: string | null, median: string) =>
-    `${verdict}: mean ${mean}${range ? `, 95% range ${range}` : ''}, median ${median}. Photo quality, not AI output. Same camera and hour, whole week. ${RAIN_DEFINITION} ${RAIN_NOTE}`,
+  tip: (verdict: string, mean: string, range: string | null) =>
+    `${verdict}: mean ${mean}${range ? `, 95% range ${range}` : ''}. Photo quality, not AI output. Same camera and hour. ${RAIN_DEFINITION} ${RAIN_NOTE}`,
 }
 
 /** Hour page: one short line beside the photo; what "nearest gauge" means is in the tip. */

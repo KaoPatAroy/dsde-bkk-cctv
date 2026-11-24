@@ -29,7 +29,7 @@ test('Exploratory rain view: short answer, two bars, two arrow links, the long t
   const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
   await expect(card).toBeVisible()
   await expect(card.locator('.rain-answer')).toHaveText("Inside the AI's error")
-  await expect(card).toContainText('2 points in rain vs 20 points missed')
+  await expect(card).toContainText('2 points lower in rain vs 20 points missed')
   await expect(card.locator('.bar-row')).toHaveCount(2)
   await expect(card).toContainText('−2.2 points')
   await expect(card).toContainText('−19.6 points')

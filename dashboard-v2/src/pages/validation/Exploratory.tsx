@@ -183,7 +183,7 @@ function RainView() {
         <Card>
           <CardHeader title={RAIN_WARNING.title} aside={<><ExploratoryBadge /><AiTag compact /></>} />
           <p className="measure-big rain-answer">{missRange == null ? RAIN_WARNING.noComparison : inside ? RAIN_WARNING.inside : RAIN_WARNING.notSmaller}</p>
-          <p className="measure-range">{RAIN_WARNING.summary(Math.round(Math.abs(change)), Math.round(Math.abs(miss)))}</p>
+          <p className="measure-range">{RAIN_WARNING.summary(change, miss)}</p>
           <RainBars rows={[
             { key: 'change', label: RAIN_WARNING.barChange, value: change, range: allRow.ci },
             { key: 'miss', label: RAIN_WARNING.barMiss, value: miss, range: missRange },

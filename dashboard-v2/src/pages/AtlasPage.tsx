@@ -58,6 +58,13 @@ const ORDER_RULES: Record<string, string> = {
   data_gap: 'Most crash records far from cameras first',
 }
 
+/** One line under the expanded map's panel title: what the list is for and how it is sorted. */
+const PANEL_PURPOSE: Record<string, string> = {
+  check_camera: 'Cameras to check · most reasons first',
+  data_gap: 'Districts to cover · most crash records far from cameras first',
+  count_by_hand: 'Cameras to count by hand · in work order',
+}
+
 /** Context-only reason codes: shown as a sentence in the detail, never as a pill or filter. */
 const NO_PILL = new Set(['district_total_records'])
 const pills = (item: AtlasItem) => item.reasons.filter((reason) => !NO_PILL.has(reason.code))
@@ -258,6 +265,38 @@ export function AtlasPage() {
   const stat = queue.id === 'data_gap' ? queue.outsideScheduleShare : null
   const otherLists = (item: AtlasItem) => (item.kind === 'camera' ? queues.filter((other) => other.id !== queue.id && other.items.some((entry) => entry.id === item.id)) : [])
 
+  // The reasons of one item (district cameras, reason list, survey rank): shown under the opened row and,
+  // when the map is expanded, inside the map's side panel (same content, one source).
+  const reasonsBody = (item: AtlasItem) => (
+    <>
+    {item.kind === 'district' ? (() => {
+      const shape = shapes?.get(item.name)
+      if (!shape || !cameras) return null
+      const ours = cameras.list.filter((camera) => insideShape(shape, camera.latitude, camera.longitude))
+      const others = (coverage.data?.cameras ?? []).filter((camera) => camera.source !== 'study' && insideShape(shape, camera.latitude, camera.longitude)).length
+      return (
+        <p className="district-cams">
+          <strong>Cameras inside:</strong>{' '}
+          {ours.length ? ours.map((camera) => <Link key={camera.cameraId} className="chip chip-link" to={cameraPath(cameras, camera.cameraId)}>{cameraLabel(camera.cameraId)}</Link>) : <span className="muted">none of our 100</span>}
+          <span className="muted"> · {others} other BMA camera{others === 1 ? '' : 's'} (no photos in this project)</span>
+        </p>
+      )
+    })() : null}
+    <ul className="reason-detail">
+      {item.reasons.map((reason) => (
+        <li key={reason.code}>
+          {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
+          <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}</span>
+          <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
+          {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows <ArrowRight size={13} aria-hidden="true" /></Link> : null}
+        </li>
+      ))}
+    </ul>
+    {item.surveyRank != null ? <p className="survey-detail">Survey rank {item.surveyRank} (not validated; context only, not a reason for the listing) <AiTag compact /></p> : null}
+    {item.kind === 'district' ? <p className="muted detail-note">{CRASH_NOTE}</p> : null}
+    </>
+  )
+
   return (
     <div className="fit-page">
       <div className="fit-head">
@@ -389,31 +428,7 @@ export function AtlasPage() {
                           <Link className="explore-link detail-go" to={trustPath(item.id)}>Open the district ({cameras.byDistrict.get(item.id)?.length} of our cameras) <ArrowRight size={14} aria-hidden="true" /></Link>
                         ) : null}
                       </header>
-                      {item.kind === 'district' ? (() => {
-                        const shape = shapes?.get(item.name)
-                        if (!shape || !cameras) return null
-                        const ours = cameras.list.filter((camera) => insideShape(shape, camera.latitude, camera.longitude))
-                        const others = (coverage.data?.cameras ?? []).filter((camera) => camera.source !== 'study' && insideShape(shape, camera.latitude, camera.longitude)).length
-                        return (
-                          <p className="district-cams">
-                            <strong>Cameras inside:</strong>{' '}
-                            {ours.length ? ours.map((camera) => <Link key={camera.cameraId} className="chip chip-link" to={cameraPath(cameras, camera.cameraId)}>{cameraLabel(camera.cameraId)}</Link>) : <span className="muted">none of our 100</span>}
-                            <span className="muted"> · {others} other BMA camera{others === 1 ? '' : 's'} (no photos in this project)</span>
-                          </p>
-                        )
-                      })() : null}
-                      <ul className="reason-detail">
-                        {item.reasons.map((reason) => (
-                          <li key={reason.code}>
-                            {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
-                            <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}</span>
-                            <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
-                            {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows <ArrowRight size={13} aria-hidden="true" /></Link> : null}
-                          </li>
-                        ))}
-                      </ul>
-                      {item.surveyRank != null ? <p className="survey-detail">Survey rank {item.surveyRank} (not validated; context only, not a reason for the listing) <AiTag compact /></p> : null}
-                      {item.kind === 'district' ? <p className="muted detail-note">{CRASH_NOTE}</p> : null}
+                      {reasonsBody(item)}
                     </div>
                   ) : null}
                   </Fragment>
@@ -452,6 +467,9 @@ export function AtlasPage() {
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               panelTitle={queueTitle(queue)}
+              panelPurpose={PANEL_PURPOSE[queue.id] ?? ORDER_RULES[queue.id] ?? 'In work order'}
+              renderDetail={(id) => { const item = queue.items.find((entry) => entry.id === id); return item ? reasonsBody(item) : null }}
+              onClear={() => select(null)}
               height="100%"
             />
           </Panel>

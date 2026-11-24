@@ -1567,3 +1567,41 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
   .fit-page.hub-overview { height: auto; }
   .hub-overview .fit-grow { flex: none; min-height: 540px; }
 }
+
+/* Expanded map side panel: purpose line, in-panel exit, compact card (~120 px), detail view, key spacing. */
+.map-side-head { align-items: flex-start; padding: 12px 12px 8px 16px; }
+.map-side-titles { min-width: 0; flex: 1; }
+.map-side-titles h2 { overflow-wrap: anywhere; }
+.map-side-purpose { margin: 2px 0 0; font-size: 12px; line-height: 1.35; color: var(--text-3); }
+.map-side-exit { flex-shrink: 0; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); color: var(--text-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.map-side-exit:hover { background: var(--surface-2); color: var(--text); }
+.map-side-exit kbd { font: inherit; font-size: 10.5px; padding: 0 4px; border-radius: 4px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-3); }
+.map-side button:focus-visible, .map-side input:focus-visible, .map-side-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.place-card { gap: 2px; padding: 8px 10px; }
+.pc-line { display: flex; align-items: center; gap: 7px; min-height: 24px; }
+.pc-line .place-card-title { font-size: 14px; }
+.pc-status { font-size: 13px; font-weight: 600; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-text { display: block; font-size: 12px; line-height: 1.4; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pc-clamp { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.pc-more-body { display: flex; flex-direction: column; gap: 2px; margin: 2px 0; padding: 6px 8px; border-radius: 8px; background: var(--card); font-size: 12px; line-height: 1.4; max-height: 120px; overflow: auto; }
+.place-card-actions { margin-top: 4px; flex-wrap: nowrap; }
+.place-card-actions .place-card-action { padding: 2px 10px; min-height: 26px; }
+.place-card-actions .gmaps-link.is-compact { min-height: 26px; padding: 2px 8px; align-self: center; }
+.place-card.is-floating .place-card-actions { flex-wrap: wrap; }
+.map-side-detail { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--border); }
+.map-side-back { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin: 8px 12px 0; padding: 4px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); font: inherit; font-size: 13px; font-weight: 600; color: var(--accent-strong); cursor: pointer; }
+.map-side-back:hover { background: var(--surface-2); }
+.map-side-detail-body { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; flex: 1; min-height: 0; overflow: auto; padding: 10px 16px 14px; }
+.map-side-detail-title { margin: 0; font-size: 15px; font-weight: 650; }
+.map-side-detail-content { width: 100%; }
+.map-side-detail-content .reason-detail { gap: 10px; }
+.map-side-detail-content .reason-detail li { grid-template-columns: minmax(0, 1fr); }
+.map-side-detail-content .reason-source { grid-column: 1; }
+.map-side-detail-content .reason-go { grid-column: 1; }
+.map-side-row.is-selected { box-shadow: inset 3px 0 0 var(--accent); }
+/* Key: stays right of the panel with room on the right edge, and wraps instead of running under the controls. */
+.map-frame.is-expanded .map-key { max-width: calc(100% - min(340px, 40%) - 24px - 24px); }
+@media (max-width: 1100px) {
+  .map-frame.is-expanded .map-key { font-size: 11.5px; padding-right: 8px; }
+  .map-frame.is-expanded .map-key-items { gap: 2px 9px; }
+}

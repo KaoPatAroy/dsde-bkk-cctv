@@ -66,7 +66,7 @@ export function cameraPoint(camera: Camera, directions: Map<string, CameraDirect
         : undefined,
       action: options.action,
     },
-    label: `${cameraLabel(camera.cameraId)} · ${camera.nameTh} · ${statusValue}${options.scope ? ` · ${options.scope}` : ''}${level ? ` (${READINESS_LABELS[level]})` : ''}${options.note ? ` · ${options.note}` : ''}${traffic ? ` · Traffic: ${traffic}` : ''}`,
+    label: `${cameraLabel(camera.cameraId)} · ${camera.nameTh} · ${statusValue}${options.scope ? ` · ${options.scope}` : ''}${level ? ` (${READINESS_LABELS[level]})` : ''}${options.note ? ` · ${options.note}` : ''}${traffic ? ` · Camera note: ${traffic}` : ''}`,
   }
 }
 

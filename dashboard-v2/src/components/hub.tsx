@@ -1,6 +1,6 @@
 // Hub primitives (pattern borrowed from the user's admin hub, not its code): one KPI tile, one panel
 // header, an info tip, a details disclosure and the page header. Every page uses these.
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
 import { GLOSSARY } from '../lib/wording'
@@ -20,6 +20,38 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
   const button = useRef<HTMLButtonElement>(null)
   const place = () => { const box = button.current?.getBoundingClientRect(); if (box) setStart(box.right < 300) }
   const open = hover || focus || pinned
+  const pop = useRef<HTMLSpanElement>(null)
+  // Keep the pop inside the window and inside every ancestor that clips it (e.g. a scrolling side column):
+  // shift it sideways, shrink it if the room is narrower than it, and flip it above when there is no room below.
+  useLayoutEffect(() => {
+    const node = pop.current
+    if (!open || !node) return
+    node.style.transform = ''
+    node.style.top = ''
+    node.style.bottom = ''
+    node.style.maxWidth = ''
+    node.style.maxHeight = ''
+    node.style.overflowY = ''
+    const margin = 8
+    const bound = { left: margin, top: margin, right: window.innerWidth - margin, bottom: window.innerHeight - margin }
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = getComputedStyle(parent)
+      if (style.overflowX === 'visible' && style.overflowY === 'visible') continue
+      const box = parent.getBoundingClientRect()
+      if (style.overflowX !== 'visible') { bound.left = Math.max(bound.left, box.left + 4); bound.right = Math.min(bound.right, box.right - 4) }
+      if (style.overflowY !== 'visible') { bound.top = Math.max(bound.top, box.top + 4); bound.bottom = Math.min(bound.bottom, box.bottom - 4) }
+    }
+    const room = bound.right - bound.left
+    if (node.getBoundingClientRect().width > room) node.style.maxWidth = `${room}px`
+    const rect = node.getBoundingClientRect()
+    const dx = rect.left < bound.left ? bound.left - rect.left : rect.right > bound.right ? bound.right - rect.right : 0
+    if (dx) node.style.transform = `translateX(${dx}px)`
+    if (rect.bottom > bound.bottom && node.parentElement) {
+      const anchor = node.parentElement.getBoundingClientRect()
+      if (anchor.top - bound.top >= rect.height + 4) { node.style.top = 'auto'; node.style.bottom = '22px' }
+      else { node.style.maxHeight = `${Math.max(120, bound.bottom - rect.top)}px`; node.style.overflowY = 'auto' }
+    }
+  }, [open, start])
   const close = () => { setHover(false); setFocus(false); setPinned(false) }
   return (
     <span className="info-tip" onMouseEnter={() => { place(); setHover(true) }} onMouseLeave={() => setHover(false)}>
@@ -38,7 +70,7 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
         {children}
         <Info size={13} aria-hidden="true" />
       </button>
-      {open ? <span role="tooltip" id={id} className={`info-tip-pop${start ? ' is-start' : ''}`}>{text}</span> : null}
+      {open ? <span ref={pop} role="tooltip" id={id} className={`info-tip-pop${start ? ' is-start' : ''}`}>{text}</span> : null}
     </span>
   )
 }
@@ -71,6 +103,8 @@ export interface KpiTileProps {
   to?: string
   tone?: 'good' | 'warn' | 'bad'
   tip?: ReactNode
+  /** Accessible name of the tip button (default "More information"). */
+  tipLabel?: string
   /** Small chip in the label row (e.g. the AI tag). */
   flag?: ReactNode
   active?: boolean
@@ -79,7 +113,7 @@ export interface KpiTileProps {
 }
 
 /** The one metric tile. With `to` (or `onClick`) the whole tile is the click target. */
-export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, flag, active, onClick, ariaLabel }: KpiTileProps) {
+export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, tipLabel, flag, active, onClick, ariaLabel }: KpiTileProps) {
   const body = (
     <>
       <span className="kpi-label"><span className="kpi-name">{label}</span>{to || onClick ? <ArrowRight size={13} className="kpi-arrow" aria-hidden="true" /> : null}</span>
@@ -97,7 +131,7 @@ export function KpiTile({ label, value, meta, sub, spark, to, tone, tip, flag, a
         <button type="button" className="kpi-open" onClick={onClick} aria-pressed={active} title={ariaLabel}>{body}</button>
       ) : <div className="kpi-open">{body}</div>}
       {spark ? <span className="kpi-spark" aria-hidden="true">{spark}</span> : null}
-      {flag || tip ? <span className="kpi-flag">{flag}{tip ? <InfoTip text={tip} /> : null}</span> : null}
+      {flag || tip ? <span className="kpi-flag">{flag}{tip ? <InfoTip text={tip} label={tipLabel} /> : null}</span> : null}
     </div>
   )
 }

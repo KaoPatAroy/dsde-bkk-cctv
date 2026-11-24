@@ -9,7 +9,7 @@ import type { Resource } from '../../data/client'
 import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lostStatusCounts, outageInHours, outageWindowText } from '../../data/derived'
 import { rainUsableVerdict, useFindings } from '../../data/findings'
 import { categoryOf, FIRST_HOUR, LAST_HOUR, type QualityIndex } from '../../data/quality'
-import { dayText, intText, ppText, rangeText, usableText, windowText } from '../../lib/format'
+import { dayText, intText, pointsText, rangeText, usableText, windowText } from '../../lib/format'
 import { NOT_AVAILABLE_TEXT, RAIN_TILE } from '../../lib/wording'
 import { READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../../lib/readiness'
 import { atlasPath } from '../../routes'
@@ -175,7 +175,8 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             label={RAIN_TILE.label}
             value={rainVerdict ? <span className={rainClear ? undefined : 'kpi-text-value'}>{rainVerdict.text}</span> : <NotAvailable />}
             sub={RAIN_TILE.sub(rainUsable.nCameras, Boolean(level))}
-            tip={RAIN_TILE.tip(ppText(rainUsable.medianPercentagePoints) ?? NOT_AVAILABLE_TEXT, ppText(rainUsable.meanPercentagePoints) ?? NOT_AVAILABLE_TEXT, rainRange ? rangeText(rainRange, ' pp') : null, rainClear)}
+            tipLabel={RAIN_TILE.tipLabel}
+            tip={RAIN_TILE.tip(rainVerdict ? (rainClear ? rainVerdict.text : RAIN_TILE.noChange) : NOT_AVAILABLE_TEXT, pointsText(rainUsable.meanPercentagePoints) ?? NOT_AVAILABLE_TEXT, rainRange ? rangeText(rainRange, ' points') : null, pointsText(rainUsable.medianPercentagePoints) ?? NOT_AVAILABLE_TEXT)}
           />
         ) : null}
       </KpiStrip>

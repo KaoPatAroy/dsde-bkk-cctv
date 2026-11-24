@@ -14,7 +14,7 @@ test('Trust city shows the usable-photos-in-rain tile', async ({ page }) => {
   const tile = page.locator('.kpi', { hasText: 'Usable photos in rain' })
   await expect(tile).toBeVisible()
   await expect(tile).toContainText('No clear change')
-  await expect(tile).toContainText('rain vs dry · 97 cameras')
+  await expect(tile).toContainText('rain vs dry hours · 97 cameras')
   await expect(tile.locator('.tag-ai')).toHaveCount(0)
 })
 
@@ -136,4 +136,53 @@ test('without snapshot videos the hourly photo fallback shows the rain line and 
   await strip.getByRole('button', { name: /^08/ }).click()
   await expect(line).not.toContainText('13.5 mm')
   await expect(line).toContainText(/(No rain|mm rain|not available)/)
+})
+
+/** Open a tip and check that its pop lies inside the window and inside every ancestor that clips it. */
+async function expectTipInside(page: import('@playwright/test').Page, button: import('@playwright/test').Locator) {
+  await button.scrollIntoViewIfNeeded()
+  await button.click()
+  const pop = page.locator('.info-tip-pop')
+  await expect(pop).toBeVisible()
+  const result = await pop.evaluate((node) => {
+    const rect = node.getBoundingClientRect()
+    const slack = 1
+    const problems: string[] = []
+    if (rect.left < -slack || rect.top < -slack || rect.right > window.innerWidth + slack || rect.bottom > window.innerHeight + slack) problems.push(`viewport ${JSON.stringify(rect)}`)
+    for (let parent = node.parentElement; parent && parent !== document.body; parent = parent.parentElement) {
+      const style = getComputedStyle(parent)
+      const box = parent.getBoundingClientRect()
+      if (style.overflowX !== 'visible' && (rect.left < box.left - slack || rect.right > box.right + slack)) problems.push(`x-clip ${parent.className}`)
+      if (style.overflowY !== 'visible' && (rect.top < box.top - slack || rect.bottom > box.bottom + slack)) problems.push(`y-clip ${parent.className}`)
+    }
+    return problems
+  })
+  expect(result).toEqual([])
+}
+
+for (const width of [1440, 1024, 390]) {
+  test(`rain tip on the hour page stays on screen at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    await page.goto(RAINY)
+    const button = page.locator('.snap-rain').getByRole('button', { name: 'About this rain reading' })
+    await expect(button).toBeVisible({ timeout: 20_000 })
+    await expectTipInside(page, button)
+  })
+}
+
+for (const width of [1440, 390]) {
+  test(`Trust rain tile tip stays on screen at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
+    await page.goto('/#/trust')
+    const tile = page.locator('.kpi', { hasText: 'Usable photos in rain' })
+    await expectTipInside(page, tile.getByRole('button', { name: 'About usable photos in rain' }))
+  })
+}
+
+test('the warning card keeps the metric claim and the association note visible', async ({ page }) => {
+  await page.goto('/#/validation/exploratory/rain')
+  const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
+  await expect(card.locator('.metric-claim')).toBeVisible()
+  await expect(card.locator('.note')).toContainText('not a causal effect')
+  await expect(card.getByRole('img', { name: /Rain minus dry: .*95% range/ })).toBeVisible()
 })

@@ -2,7 +2,7 @@
 import { CloudRain } from 'lucide-react'
 import type { Camera } from '../data/cameras'
 import { rainKey, useRainHourly } from '../data/rainHourly'
-import { RAIN_DEFINITION, RAIN_GAUGE_NOTE, RAIN_LINE, RAIN_MIN_MM, gaugeDistanceText } from '../lib/wording'
+import { RAIN_LINE, RAIN_MIN_MM, gaugeDistanceText } from '../lib/wording'
 import { InfoTip } from './hub'
 
 export function RainLine({ camera, date, hour }: { camera: Camera; date: string; hour: number | null }) {
@@ -18,8 +18,8 @@ export function RainLine({ camera, date, hour }: { camera: Camera; date: string;
     <p className="snap-rain">
       <CloudRain size={14} aria-hidden="true" />
       <span className="snap-rain-text">
-        {text}{!loading && !unavailable && distance ? <span className="snap-rain-dist"> · {RAIN_LINE.gaugeDistance(distance)}</span> : null}
-        <InfoTip label={RAIN_LINE.tipLabel} text={<>{RAIN_LINE.tipLead} {gauge ? <>{RAIN_LINE.gauge(gauge)} </> : null}{RAIN_GAUGE_NOTE} {RAIN_DEFINITION}</>} />
+        <span className={loading || unavailable ? undefined : 'snap-rain-amount'}>{text}</span>{!loading && !unavailable && distance ? <span className="snap-rain-dist"> · {RAIN_LINE.gaugeDistance(distance)}</span> : null}
+        <InfoTip label={RAIN_LINE.tipLabel} text={RAIN_LINE.tip(gauge)} />
       </span>
     </p>
   )

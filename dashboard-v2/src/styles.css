@@ -541,7 +541,7 @@ a.kpi-open:hover { text-decoration: none; }
 .info-tip-btn { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 999px; border: 0; background: transparent; color: var(--text-4); cursor: help; padding: 0; }
 .info-tip-btn:hover, .info-tip-btn:focus-visible { color: var(--accent-strong); background: var(--accent-faint); }
 .info-tip-btn.has-text { width: auto; height: var(--pill-h); padding: 0 6px; gap: 4px; display: inline-flex; align-items: center; font: inherit; font-size: var(--fs-xs); color: var(--text-3); cursor: pointer; }
-.info-tip-pop { position: absolute; z-index: 70; top: 22px; right: -8px; width: 260px; background: var(--text); color: var(--surface-2); font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2); white-space: normal; font-weight: 400; text-align: left; }
+.info-tip-pop { max-width: calc(100vw - 32px); position: absolute; z-index: 70; top: 22px; right: -8px; width: 260px; background: var(--text); color: var(--surface-2); font-size: 12px; line-height: 1.45; padding: 8px 10px; border-radius: 8px; box-shadow: 0 8px 24px rgba(17, 24, 39, 0.2); white-space: normal; font-weight: 400; text-align: left; }
 
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-head h1 { font-size: 22px; line-height: 1.25; }
@@ -1109,6 +1109,8 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .rain-answer { margin: 4px 0 0; }
 .rain-bars { margin-top: 12px; }
 .rain-bars .bar-row { grid-template-columns: 150px minmax(0, 1fr) 90px; }
+.rain-links .inline-go { min-height: 24px; margin-top: 0; }
+.snap-rain-amount { color: var(--text); font-weight: 500; }
 .rain-links { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--text-2); }
 .card-sub { text-wrap: pretty; }
 .kpi-value .kpi-text-value { font-size: 18px; line-height: 1.3; }

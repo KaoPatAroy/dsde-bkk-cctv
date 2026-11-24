@@ -1767,3 +1767,49 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
 /* Layer chip for a hollow-ring layer (other BMA cameras): the same ring as on the map; dashed when the layer is hidden. */
 .map-group-dot.is-ring { background: var(--card); border-color: var(--text-4); }
 .map-group-chip[aria-pressed="false"] .map-group-dot.is-ring { border-style: dashed; background: transparent; }
+
+/* ---- Full-screen photo (Trust day / hour page) ---- */
+/* The stage adds no box in the normal page; in full screen it is the area the photo is fitted into. */
+.snap-stage { display: contents; }
+.snap-figure.is-zoomable, .photo-frame img.is-zoomable { cursor: zoom-in; }
+.photo-frame { position: relative; display: block; }
+.photo-full-btn { position: absolute; top: 8px; right: 8px; z-index: 3; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 32px; min-height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid rgb(255 255 255 / 0.75); background: rgb(15 23 42 / 0.78); color: #fff; font: inherit; font-size: 12px; font-weight: 600; line-height: 1; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.4); }
+.photo-full-btn:hover { background: rgb(15 23 42 / 0.95); }
+.photo-full-btn:focus-visible { outline: 2px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px var(--accent-strong); }
+
+body.has-photo-full { overflow: hidden; }
+body.has-photo-full .drill-pane { transform: none !important; }
+body.has-photo-full .photo-card-body { container-type: normal; }
+
+.snap-viewer .snap-photo.is-full, .photo-full-shell {
+  position: fixed; inset: 0; z-index: 300; margin: 0; width: auto; height: auto; max-width: none;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
+  background: #0b1220; color: #e2e8f0; border-radius: 0; box-shadow: none; overflow: visible; outline: none;
+}
+.snap-photo.is-full .snap-alert-bar { grid-row: 1; }
+.snap-photo.is-full .snap-stage, .photo-full-shell .snap-stage { display: grid; grid-row: 2; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+.snap-viewer .snap-photo.is-full .snap-stage .snap-figure, .photo-full-shell .snap-stage .snap-figure {
+  position: relative; flex: none; align-self: auto; width: min(100cqw, calc(100cqh * var(--ar))); height: auto; aspect-ratio: var(--ar);
+  border-radius: 0; box-shadow: none; background: #111827;
+}
+.snap-photo.is-full .snap-figure video, .photo-full-figure img { image-rendering: auto; }
+.photo-full-figure img { display: block; width: 100%; height: 100%; object-fit: fill; }
+.photo-full-shell .snap-missing, .snap-photo.is-full .snap-missing { padding-top: 16px; color: #cbd5e1; background: none; }
+
+.photo-full-bar { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; padding: 8px 14px; background: #0f172a; border-top: 1px solid rgb(255 255 255 / 0.16); font-size: 13px; color: #e2e8f0; }
+.photo-full-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; }
+.photo-full-fact { display: inline-flex; align-items: center; gap: 6px; }
+.photo-full-fact strong { color: #fff; font-weight: 650; }
+.photo-full-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.photo-full-ctl { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.5); background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
+.photo-full-ctl:hover:not(:disabled) { background: rgb(255 255 255 / 0.14); }
+.photo-full-ctl:disabled { opacity: 0.5; cursor: default; }
+.photo-full-ctl[aria-pressed="true"] { background: rgb(255 255 255 / 0.2); }
+.photo-full-ctl:focus-visible, .photo-full-toggle:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+.photo-full-ctl kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 4px; color: #cbd5e1; }
+.photo-full-toggle { cursor: pointer; }
+.photo-full-toggle input { width: 16px; height: 16px; accent-color: #60a5fa; margin: 0; }
+.photo-full-bar .snap-rain { margin: 0; color: #cbd5e1; font-size: 13px; }
+.photo-full-bar .snap-rain-amount { color: #fff; }
+.photo-full-bar .info-tip-btn { color: #cbd5e1; min-width: 24px; min-height: 24px; }
+.photo-full-bar .info-tip-pop { border: 1px solid rgb(255 255 255 / 0.4); }

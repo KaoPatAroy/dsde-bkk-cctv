@@ -235,3 +235,24 @@ export function queueCountText(queueId: string, n: number, fallback: string): st
   const nouns = QUEUE_NOUNS[queueId]
   return nouns ? `${n} ${n === 1 ? nouns[0] : nouns[1]}` : `${n} ${fallback}`
 }
+
+/** Full-screen photo (Trust day / hour page): short labels only. */
+export const PHOTO_FULL = {
+  open: 'Full screen',
+  openLabel: 'View the photo full screen',
+  openTitle: 'View the photo full screen (F)',
+  close: 'Close',
+  closeLabel: 'Close full screen (Esc)',
+  closeTitle: 'Close (Esc or F)',
+  dialogLabel: (what: string) => `Full-screen photo: ${what}`,
+  boxes: 'AI boxes',
+  prev: 'Prev',
+  next: 'Next',
+  prevHour: 'Prev hour',
+  nextHour: 'Next hour',
+  play: 'Play',
+  pause: 'Pause',
+  noPhoto: 'No photo',
+  usable: 'Usable',
+  controls: 'Photo controls',
+} as const

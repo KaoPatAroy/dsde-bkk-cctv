@@ -295,7 +295,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
       ) : null}
       {fit && snapDay && day ? (
         <Panel id="day-photos" className="is-tight photo-card" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next or the Left / Right arrow keys, or play the day." bodyClassName="photo-card-body">
-          <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} extra={lostTimes} rain={rainLine} />
+          <SnapshotViewer cameraId={camera.cameraId} day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} extra={lostTimes} rain={rainLine} />
         </Panel>
       ) : (
       <div className="grid12">
@@ -314,7 +314,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         </Panel>
         {snapDay && day ? (
           <Panel id="day-photos" className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next or the Left / Right arrow keys, or play the day.">
-            <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} rain={rainLine} />
+            <SnapshotViewer cameraId={camera.cameraId} day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} rain={rainLine} />
           </Panel>
         ) : snap.status === 'loading' ? (
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>

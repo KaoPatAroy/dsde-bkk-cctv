@@ -9,6 +9,9 @@ import { dayText } from '../lib/format'
 import { CATEGORY_LABELS } from './quality'
 import { AiTag, DetectorNote } from './ui'
 import { PhotoIssues } from './CameraIssues'
+import { FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
+import { cameraLabel } from '../routes'
+import { PHOTO_FULL } from '../lib/wording'
 
 /**
  * Box colours use the shared vehicle-class tokens (the same colour per class as the exploratory bars), so a car
@@ -59,7 +62,7 @@ function aiText(slot: SnapSlot) {
  * Every snapshot of one camera-day: the photo of the slot picked in the 10-minute strip (a frame of the
  * day's video), the AI's boxes drawn over usable photos, previous / next, and play through the day.
  */
-export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [], extra, rain }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[]; extra?: ReactNode; rain?: ReactNode }) {
+export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [], extra, rain, cameraId }: { cameraId?: string; day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[]; extra?: ReactNode; rain?: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [shownFrame, setShownFrame] = useState<number | null>(null)
@@ -67,6 +70,14 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
   const [playing, setPlaying] = useState(false)
   const slot = slotAt(day, snap, selected)
   const frame = slot?.frame ?? null
+  // Full screen: the same photo box (and the same <video>) grows to fill the window, so nothing reloads or loses its place.
+  const photoRoot = useRef<HTMLDivElement>(null)
+  const full = usePhotoFullscreen(photoRoot, (event) => {
+    if (event.key !== ' ' || event.shiftKey) return
+    if ((event.target as HTMLElement | null)?.closest?.('button, input, a, select, textarea')) return
+    event.preventDefault()
+    setPlaying((value) => !value)
+  })
 
   // Seek the paused video to the slot's frame (the middle of its second, so the decoder lands on it).
   useEffect(() => {
@@ -130,14 +141,16 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
       if (event.key === 'ArrowLeft' && previous != null) { event.preventDefault(); setPlaying(false); onSelect(previous) }
       if (event.key === 'ArrowRight' && next != null) { event.preventDefault(); setPlaying(false); onSelect(next) }
     }}>
-      <div className={`snap-photo${unusable ? (fault ? ' is-unusable' : ' is-nophoto') : ''}${reserveAlert ? ' reserve-alert' : ''}`}>
+      <div ref={photoRoot} className={`snap-photo${full.open ? ' is-full' : ''}${unusable ? (fault ? ' is-unusable' : ' is-nophoto') : ''}${reserveAlert ? ' reserve-alert' : ''}`}
+        {...(full.open ? { role: 'dialog', 'aria-modal': true, tabIndex: -1, 'aria-label': PHOTO_FULL.dialogLabel(`${cameraId ? `${cameraLabel(cameraId)}, ` : ''}${dayText(snap.slots[0]?.ts.slice(0, 10) ?? '')} ${time ?? ''}`.trim()) } : {})}>
       {unusable ? (
         <div className={`snap-alert-bar${fault ? '' : ' is-nophoto'}`} role="status">
           {noPhoto ? <ImageOff size={15} aria-hidden="true" /> : <AlertTriangle size={15} aria-hidden="true" />}
           <span><strong>{noPhoto ? 'No photo' : 'Not usable'}</strong> · {statusLabel}</span>
         </div>
       ) : null}
-      <figure className="snap-figure" style={{ aspectRatio: `${snap.width} / ${snap.height}`, '--ar': snap.width / snap.height } as CSSProperties}>
+      <div className="snap-stage">
+      <figure className={`snap-figure${full.open ? '' : ' is-zoomable'}`} onClick={full.open ? undefined : full.openFull} style={{ aspectRatio: `${snap.width} / ${snap.height}`, '--ar': snap.width / snap.height } as CSSProperties}>
         <video
           ref={video}
           src={dataUrl(`data/${snap.video}`)}
@@ -161,7 +174,33 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <div className="snap-missing"><ImageOff size={28} aria-hidden="true" /><span>{STATUS_NOTES[slot.status] ?? STATUS_NOTES.missing}</span></div>
         ) : null}
         {frame != null && !ready ? <div className="snap-loading">Loading the day's photos…</div> : null}
+        {full.open ? null : <FullscreenButton buttonRef={full.buttonRef} onOpen={full.openFull} />}
       </figure>
+      </div>
+      {full.open ? (
+        <FullBar
+          onClose={() => full.closeFull()}
+          facts={(
+            <>
+              <span className="photo-full-fact"><strong>{cameraId ? cameraLabel(cameraId) : 'Camera'}</strong> · {dayText(snap.slots[0]?.ts.slice(0, 10) ?? '')}</span>
+              <span className="photo-full-fact num"><strong>{time ?? '—'}</strong></span>
+              {slot ? <span className="photo-full-fact">{noPhoto ? PHOTO_FULL.noPhoto : statusLabel}</span> : null}
+              {slot && frame != null && slot.aiVehicles != null ? <span className="photo-full-fact">{slot.aiVehicles} vehicle{slot.aiVehicles === 1 ? '' : 's'} <AiTag compact /></span> : null}
+              {rain}
+            </>
+          )}
+        >
+          <button type="button" className="photo-full-ctl" disabled={previous == null} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />{PHOTO_FULL.prev}</button>
+          <button type="button" className="photo-full-ctl" aria-pressed={playing} disabled={selected == null || (next == null && !playing)} onClick={() => setPlaying((value) => !value)}>
+            {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{playing ? PHOTO_FULL.pause : PHOTO_FULL.play}
+          </button>
+          <button type="button" className="photo-full-ctl" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">{PHOTO_FULL.next}<ChevronRight size={16} aria-hidden="true" /></button>
+          <label className="photo-full-ctl photo-full-toggle">
+            <input type="checkbox" checked={showBoxes && Boolean(slot) && slot?.status === 'ok' && frame != null} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
+            <span>{PHOTO_FULL.boxes}</span>
+          </label>
+        </FullBar>
+      ) : null}
       </div>
 
       <div className="snap-side">

@@ -181,9 +181,10 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
         ) : (
           <p className="snap-note" aria-live="polite">{slot ? STATUS_NOTES[slot.status] ?? '' : ''}</p>
         )}
-        {rain}
         {slot && aiText(slot) ? <p className="snap-ai">{aiText(slot)} <AiTag compact /></p> : null}
         {clockNote && frame != null ? <p className="snap-clock-note"><strong>The time printed on the photo can differ:</strong> {clockNote}</p> : null}
+        {/* Hour context after the photo's own readout (status, AI count, clock). */}
+        {rain}
 
         <div className="snap-controls" role="group" aria-label="Move between slots">
           <button type="button" className="button-ghost" disabled={previous == null} title={previous == null ? 'First photo of the day' : 'Previous photo (Left arrow)'} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />Prev</button>

@@ -21,7 +21,7 @@ export const RAIN_WARNING = {
   title: "Why we don't report a rain effect",
   /** miss, change = rounded absolute pp values from the data. */
   takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} pp of the motorcycle share people see. A ${change} pp change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
-  fallback: 'The AI failed the people check, so this change is a lead, not a finding.',
+  fallback: "This change is as large as the AI's own miss on day photos, so it stays a lead until people check rain photos.",
   changeLabel: 'AI: change in motorcycle share in rain hours',
   missLabel: "AI's own motorcycle miss, day photos (AI minus people)",
   range: (text: string) => `95% range ${text}`,
@@ -48,7 +48,11 @@ export const RAIN_LINE = {
   loading: 'Rain at the nearest gauge: loading…',
   distance: (distance: string) => `Gauge ${distance} away`,
   tipLabel: 'About this rain reading',
+  gauge: (name: string) => `Gauge: ${name}.`,
 }
+
+/** Shown in place of a value that the data does not have (never 0). */
+export const NOT_AVAILABLE_TEXT = 'not available'
 
 /** "726 m" under 1 km, "1.5 km" from 1 km up; null when unknown. */
 export function gaugeDistanceText(meters: number | null | undefined): string | null {

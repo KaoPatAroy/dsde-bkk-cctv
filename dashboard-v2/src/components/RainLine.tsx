@@ -20,7 +20,7 @@ export function RainLine({ camera, date, hour }: { camera: Camera; date: string;
     <p className="snap-rain">
       <CloudRain size={14} aria-hidden="true" />
       <span className="snap-rain-body">
-        <span className="snap-rain-text">{text}<InfoTip label={RAIN_LINE.tipLabel} text={<>{gauge ? <>Gauge: {gauge}. </> : null}{RAIN_GAUGE_NOTE} {RAIN_DEFINITION}</>} /></span>
+        <span className="snap-rain-text">{text}<InfoTip label={RAIN_LINE.tipLabel} text={<>{gauge ? <>{RAIN_LINE.gauge(gauge)} </> : null}{RAIN_GAUGE_NOTE} {RAIN_DEFINITION}</>} /></span>
         {!loading && distance ? <span className="snap-rain-dist">{RAIN_LINE.distance(distance)}</span> : null}
       </span>
     </p>

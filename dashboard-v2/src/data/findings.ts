@@ -1,6 +1,6 @@
 // findings.json, Raw → camel (mapper ported from ui/82-atlas-redesign `useFindings.ts`).
 import { ppText } from '../lib/format'
-import { RAIN_TILE } from '../lib/wording'
+import { NOT_AVAILABLE_TEXT, RAIN_TILE } from '../lib/wording'
 import { useResource } from './client'
 
 export type FindingBandName = 'day' | 'dusk' | 'night' | 'dawn' | 'all'
@@ -316,7 +316,7 @@ export function rainUsableVerdict(rain: RainUsableFinding | null): { clear: bool
   const range = rain?.meanCi95 ?? null
   if (!rain || rain.meanPercentagePoints == null || !range) return null
   const clear = range[0] > 0 || range[1] < 0
-  return { clear, text: clear ? ppText(rain.meanPercentagePoints) ?? 'not available' : RAIN_TILE.noChange }
+  return { clear, text: clear ? ppText(rain.meanPercentagePoints) ?? NOT_AVAILABLE_TEXT : RAIN_TILE.noChange }
 }
 
 export function useFindings() {

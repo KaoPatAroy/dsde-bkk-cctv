@@ -240,7 +240,6 @@ export function queueCountText(queueId: string, n: number, fallback: string): st
 
 /** Full-screen photo (Trust day / hour page): short labels only. */
 export const PHOTO_FULL = {
-  open: 'Full screen',
   openLabel: 'View the photo full screen',
   openTitle: 'View the photo full screen (F)',
   close: 'Close',

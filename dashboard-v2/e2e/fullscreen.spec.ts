@@ -12,7 +12,6 @@ test.beforeEach(async ({ page }) => {
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: /Full-screen photo/ })
 const openButton = (page: Page) => page.getByRole('button', { name: 'View the photo full screen' })
-const figure = (page: Page) => (SNAPS ? page.locator('.snap-figure').first() : page.locator('.photo-figure img'))
 const fullFigure = (page: Page) => dialog(page).locator(SNAPS ? '.snap-figure' : '.photo-full-figure')
 
 async function ready(page: Page, url: string) {
@@ -47,7 +46,7 @@ test('F opens and closes; the close button closes; clicking the photo opens', as
   await page.keyboard.press('f')
   await expect(dialog(page)).toHaveCount(0)
   await expect(openButton(page)).toBeFocused()
-  await figure(page).click({ position: { x: 40, y: 150 } })
+  await openButton(page).click({ position: { x: 40, y: 150 } })
   await expect(dialog(page)).toBeVisible()
   await dialog(page).getByRole('button', { name: /Close full screen/ }).click()
   await expect(dialog(page)).toHaveCount(0)
@@ -295,14 +294,20 @@ test('the hour page has no page scroll and shows the whole photo at 1440x900, bu
     const photo = await box(page, '.snap-figure')
     expect(photo.y + photo.height).toBeLessThanOrEqual(900)
   }
+  // The whole photo is the button; its corner icon only shows on hover or keyboard focus.
   const button = await box(page, '.photo-full-btn')
-  expect(button.width).toBeGreaterThanOrEqual(32)
-  expect(button.height).toBeGreaterThanOrEqual(32)
   const photo = await box(page, SNAPS ? '.snap-figure' : '.photo-figure img')
-  // Top-right of the photo, inside it.
-  expect(button.x + button.width).toBeLessThanOrEqual(photo.x + photo.width + 0.5)
-  expect(button.y).toBeGreaterThanOrEqual(photo.y)
-  expect(button.x + button.width).toBeGreaterThan(photo.x + photo.width - 40)
+  for (const side of ['x', 'y', 'width', 'height'] as const) expect(Math.abs(button[side] - photo[side])).toBeLessThanOrEqual(3)
+  const icon = page.locator('.photo-full-icon')
+  await page.mouse.move(5, 5)
+  await expect(icon).toHaveCSS('opacity', '0')
+  await openButton(page).hover()
+  await expect(icon).toHaveCSS('opacity', '1')
+  const corner = await box(page, '.photo-full-icon')
+  expect(corner.width).toBeGreaterThanOrEqual(32)
+  expect(corner.x + corner.width).toBeLessThanOrEqual(photo.x + photo.width + 0.5)
+  expect(corner.y).toBeGreaterThanOrEqual(photo.y)
+  await page.mouse.move(5, 5)
   // Opening and closing leaves the page as it was.
   await page.keyboard.press('f')
   await page.keyboard.press('f')

@@ -158,12 +158,11 @@ export function usePhotoFullscreen(rootRef: RefObject<HTMLElement | null>, onKey
   return { open, openFull, closeFull: close, buttonRef }
 }
 
-/** The "Full screen" control on the photo (top-right, over the picture). */
+/** The photo itself is the full-screen button; a small corner icon shows on hover, on focus and on touch screens. */
 export function FullscreenButton({ buttonRef, onOpen }: { buttonRef: RefObject<HTMLButtonElement | null>; onOpen: () => void }) {
   return (
     <button ref={buttonRef} type="button" className="photo-full-btn" onClick={(event) => { event.stopPropagation(); onOpen() }} aria-label={PHOTO_FULL.openLabel} aria-keyshortcuts="F" title={PHOTO_FULL.openTitle}>
-      <Maximize2 size={15} aria-hidden="true" />
-      <span>{PHOTO_FULL.open}</span>
+      <span className="photo-full-icon"><Maximize2 size={16} aria-hidden="true" /></span>
     </button>
   )
 }

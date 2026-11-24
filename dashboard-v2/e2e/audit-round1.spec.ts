@@ -91,8 +91,9 @@ test('L1: at 390 px the expanded panel is a full-width sheet and the page does n
   await page.locator('.map-expand').first().click()
   await expect(page.locator('.map-frame.is-expanded .map-side')).toBeVisible()
   expect(await noSideScroll()).toBe(true)
+  // Measure once the panel has settled: right after the click it can still be at its smaller opening size.
+  await expect.poll(async () => (await page.locator('.map-side').boundingBox())?.width ?? 0).toBeGreaterThan(340)
   const panel = (await page.locator('.map-side').boundingBox())!
-  expect(panel.width).toBeGreaterThan(340)
   expect(panel.x + panel.width).toBeLessThanOrEqual(390)
   const title = (await page.locator('.map-side-head h2').boundingBox())!
   expect(title.height).toBeLessThan(60)

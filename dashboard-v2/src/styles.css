@@ -401,12 +401,9 @@ p { margin: 0; }
 
 /* ---------- Dialog + not found ---------- */
 .dialog-backdrop { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.28); display: grid; place-items: center; z-index: 50; padding: 16px; }
-.dialog { background: var(--card); border-radius: 16px; width: min(640px, 100%); max-height: 85vh; overflow-y: scroll; padding: 22px 26px; box-shadow: 0 20px 50px rgba(17, 24, 39, 0.18); }
-/* Scroll cue: a classic (always visible) thin scrollbar, plus a fade pinned to the bottom edge while more text follows. */
-.dialog::-webkit-scrollbar { width: 10px; }
-.dialog::-webkit-scrollbar-track { background: var(--surface-2); border-radius: 0 16px 16px 0; }
-.dialog::-webkit-scrollbar-thumb { background: var(--slate-400); border-radius: 5px; border: 2px solid var(--surface-2); }
-.dialog::after { content: ''; display: block; position: sticky; bottom: -22px; height: 40px; margin: 0 -26px -40px; background: linear-gradient(to bottom, transparent, var(--card) 85%); pointer-events: none; }
+.dialog { background: var(--card); border-radius: 16px; width: min(640px, 100%); max-height: 85vh; overflow-y: scroll; padding: 22px 26px; box-shadow: 0 20px 50px rgba(17, 24, 39, 0.18); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+/* Scroll cue: a thin always-on scrollbar plus a tall fade pinned to the bottom edge while more text follows. */
+.dialog::after { content: ''; display: block; position: sticky; bottom: -22px; height: 64px; margin: 0 -26px -64px; background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--card) 75%); pointer-events: none; }
 .dialog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
 .dialog-header .icon-button { width: 34px; padding: 0; justify-content: center; }
 .help-list { margin: 0; display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
@@ -1547,4 +1544,12 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
   .hub-overview .att-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 6px; row-gap: 2px; }
   .hub-overview .att-title { grid-column: 1 / -1; grid-row: 2; }
   .hub-overview .att-count { grid-column: 3; grid-row: 1; }
+}
+/* Overview at 1024-1279: a smaller lead line, and the page scrolls instead of clipping the heatmap card. */
+@media (min-width: 1024px) and (max-width: 1100px) {
+  .hub-overview .page-answer { font-size: 17px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .fit-page.hub-overview { height: auto; }
+  .hub-overview .fit-grow { flex: none; min-height: 540px; }
 }

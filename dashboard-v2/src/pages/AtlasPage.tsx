@@ -24,13 +24,17 @@ const MAX_CHIPS = 2
 /** One-word reason names for the queue tiles' count line. */
 const REASON_SHORT: Record<string, string> = {
   clock_setting: 'Clock', night_visibility: 'Dark night',
-  usable_share: 'Usable', no_otp_sensor: 'No count nearby',
+  usable_share: 'Usable',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
 }
 
 function reasonLabel(code: string) {
   return REASON_LABELS[code] ?? code
 }
+
+/** A list card's title with its arrow: the last word and the arrow never break apart. */
+const titleHead = (title: string) => (title.includes(' ') ? `${title.slice(0, title.lastIndexOf(' '))} ` : '')
+const titleTail = (title: string) => title.slice(title.lastIndexOf(' ') + 1)
 
 function itemTitle(item: AtlasItem) {
   return item.kind === 'camera' ? cameraLabel(item.id) : item.name
@@ -185,7 +189,7 @@ export function AtlasPage() {
       if (!shape) return []
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
-      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} crash records > 500 m from the nearest camera · ${cameraSet}` : ''}` }]
+      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} records > 500 m from a camera · ${cameraSet}` : ''}` }]
     })
   }, [shapes, queue, visible, selected, hovered, cameraSet])
 
@@ -288,7 +292,7 @@ export function AtlasPage() {
           {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
           <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}</span>
           <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
-          {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows <ArrowRight size={13} aria-hidden="true" /></Link> : null}
+          {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows: {reasonLabel(reason.code)} <ArrowRight size={13} aria-hidden="true" /></Link> : null}
         </li>
       ))}
     </ul>
@@ -302,7 +306,7 @@ export function AtlasPage() {
       <div className="fit-head">
         <PageHeader
           title="What should be checked next?"
-          answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}. Pick a list, then an item to see why it is on it.`}
+          answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}. Pick a list, then an item to see why it is listed.`}
           aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} /><ExploratoryBadge />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
         <div className={`atlas-qcards${stat?.value != null ? ' has-stat' : ''}`} role="group" aria-label="Lists">
@@ -316,7 +320,7 @@ export function AtlasPage() {
                 <button type="button" className="atlas-qcard-open" aria-pressed={active} onClick={() => navigate(atlasPath(candidate.id))}>
                   <span className="atlas-qcard-count num">{candidate.items.length}</span>
                   <span className="atlas-qcard-body">
-                    <span className="atlas-qcard-title">{queueTitle(candidate)}<ArrowRight size={13} aria-hidden="true" /></span>
+                    <span className="atlas-qcard-title">{titleHead(queueTitle(candidate))}<span className="atlas-qcard-tail">{titleTail(queueTitle(candidate))}<ArrowRight size={13} aria-hidden="true" /></span></span>
                     <span className="atlas-qcard-for">{noun ? `${noun} · ` : ''}for {candidate.user}</span>
                     {!every && parts.length > 1 ? (
                       <span className="atlas-qcard-bar" aria-hidden="true">
@@ -398,7 +402,7 @@ export function AtlasPage() {
                   >
                     <span className="atlas-pos num">{position}</span>
                     <span className="atlas-id">{itemTitle(item)}{item.kind === 'district' && englishName(item.name) ? <span className="atlas-en">{englishName(item.name)}</span> : null}</span>
-                    <span className="atlas-name thai" title={item.name}>{item.kind === 'camera' ? item.name : districtLine(item)}{otherLists(item).map((other) => <span key={other.id} className="also-badge" title={`Also on the list ${queueTitle(other)}`}>also: {queueTitle(other)}</span>)}</span>
+                    <span className="atlas-name" title={item.name}><span className="atlas-name-text thai">{item.kind === 'camera' ? item.name : districtLine(item)}</span>{otherLists(item).map((other) => <span key={other.id} className="chip also-badge" title={`Also on the list ${queueTitle(other)}`}>also: {queueTitle(other)}</span>)}</span>
                     {narrows ? (
                       <span className="atlas-chips">
                         {pills(item).slice(0, MAX_CHIPS).map((reason) => <ReasonChip key={reason.code} code={reason.code} label={REASON_SHORT[reason.code] ?? reasonLabel(reason.code)} title={reasonLabel(reason.code)} />)}

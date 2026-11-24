@@ -12,7 +12,7 @@ import { cameraLabel } from '../routes'
 import type { MapPoint, MapTone } from './MapView'
 
 /** Short level words for cards (the week levels). */
-const LEVEL_GROUP: Record<ReadinessLevel, string> = { high: '95%+ level', medium: '85–95% level', low: 'under 85% level' }
+const LEVEL_GROUP: Record<ReadinessLevel, string> = { high: '95%+ level', medium: '85–95% level', low: 'Under 85% level' }
 
 /** The one label for opening a camera's own page, on every map and list. */
 export const OPEN_CAMERA = 'Open camera page'

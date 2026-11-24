@@ -331,6 +331,7 @@ export function MapView(props: MapViewProps) {
   useEffect(() => { setPicked(null); setDismissed(null) }, [props.selectedId])
   const panelSelected = picked ?? (props.selectedId && props.selectedId !== dismissed ? props.selectedId : null)
   // The card's close: clear the map pick and the page's selection alike (one click, never a fallback card).
+  useEffect(() => { if (detailId && detailId !== panelSelected) setDetailId(null) }, [panelSelected, detailId])
   const clearSelection = () => {
     setPicked(null)
     setDetailId(null)
@@ -385,12 +386,37 @@ export function MapView(props: MapViewProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // Expanding pushes one history entry, so the browser Back button closes the full-screen map (and closing it
+  // another way takes that entry off again).
+  const pushed = useRef(false)
+  const pushedLength = useRef(0)
+  const expandedRef = useRef(false)
+  expandedRef.current = expanded
+  const detailRef = useRef<string | null>(null)
+  detailRef.current = detailId
+  const collapse = (viaHistory = false) => {
+    const element = frameRef.current
+    if (element) fromRect.current = element.getBoundingClientRect()
+    setPlaceholder(null)
+    setExpanded(false)
+    if (pushed.current) {
+      pushed.current = false
+      // Only when our entry is still the newest one (the page may have pushed its own since).
+      if (!viaHistory && window.history.length === pushedLength.current) window.history.back()
+    }
+  }
+  const collapseRef = useRef(collapse)
+  collapseRef.current = collapse
   const toggleExpand = () => {
     const element = frameRef.current
     if (!element) return
+    if (expanded) { collapse(); return }
     fromRect.current = element.getBoundingClientRect()
-    setPlaceholder(expanded ? null : fromRect.current.height)
-    setExpanded(!expanded)
+    setPlaceholder(fromRect.current.height)
+    setExpanded(true)
+    window.history.pushState({ ...(window.history.state ?? {}), mapFull: true }, '')
+    pushed.current = true
+    pushedLength.current = window.history.length
   }
   // The map grows out of its card (and shrinks back into it): animate from the old box to the new one.
   useLayoutEffect(() => {
@@ -433,13 +459,15 @@ export function MapView(props: MapViewProps) {
         return
       }
       if (event.key !== 'Escape') return
-      if (frame) fromRect.current = frame.getBoundingClientRect()
-      setPlaceholder(null)
-      setExpanded(false)
+      // First Esc leaves a place's detail view (back to the list); the next one closes the map.
+      if (detailRef.current) { setDetailId(null); return }
+      collapseRef.current()
     }
+    const onPop = () => { if (pushed.current && expandedRef.current) collapseRef.current(true) }
     window.addEventListener('keydown', onKey)
+    window.addEventListener('popstate', onPop)
     document.body.classList.add('has-map-expanded')
-    return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('has-map-expanded') }
+    return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop); document.body.classList.remove('has-map-expanded') }
   }, [expanded])
 
   // The chip toolbar is a solid strip along the top edge; the basemap starts below it (--tb-h), so chips never cover place names.
@@ -472,10 +500,13 @@ export function MapView(props: MapViewProps) {
     <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role={expanded ? 'dialog' : 'region'} aria-modal={expanded || undefined} aria-label={expanded ? `Full-screen map: ${props.panelTitle ?? props.ariaLabel}` : props.ariaLabel}>
       {expanded ? <MapSidePanel {...shown} selectedId={panelSelected} picked={picked} onPick={pick} onClose={clearSelection} onExit={toggleExpand} detailId={detailId} onDetail={setDetailId} /> : null}
       {!expanded && picked ? <PlaceCard place={placeById(picked, shown.points, props.areas)} onAction={props.onSelect} onClose={() => pick(null)} floating /> : null}
-      <button ref={expandRef} type="button" className="map-expand" onClick={toggleExpand} aria-label={expanded ? 'Close the full-screen map (Esc)' : 'Expand the map to full screen'} title={expanded ? 'Back to the page (Esc)' : 'Show the map full screen'}>
-        {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
-        <span>{expanded ? 'Close (Esc)' : 'Expand'}</span>
-      </button>
+      {/* One close control when the side panel is shown: the panel's own. The map's button only expands. */}
+      {expanded ? null : (
+        <button ref={expandRef} type="button" className="map-expand" onClick={toggleExpand} aria-label="Expand the map to full screen" title="Show the map full screen">
+          <Maximize2 size={15} aria-hidden="true" />
+          <span>Expand</span>
+        </button>
+      )}
       {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} barOn={barOn} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
@@ -509,9 +540,10 @@ export function MapView(props: MapViewProps) {
               </button>
             ) : null}
           </div>
-          {hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note">{props.arrowNote}</p> : null}
         </div>
       ) : null}
+      {/* The note floats under the toolbar (never inside it), so the bar stays one row and the panel and frame never shift. */}
+      {hasToolbar && hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note" role="status">{props.arrowNote}</p> : null}
       <MapKey points={shown.points} selectedId={props.selectedId} records={shown.records} rings={shown.rings} areas={props.areas} arrows={hasArrows && showArrows} labels={props.keyLabels} groups={props.groups} extra={props.legend} />
     </div>
     </>
@@ -536,7 +568,7 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   KEY_ORDER.filter((tone) => tones.has(tone)).forEach((tone) => items.push({ key: tone, dot: <span className="mk-dot" style={{ background: TONE_COLORS[tone] }} />, text: label(tone) }))
   if (selectedId && points.some((point) => point.id === selectedId)) items.push({ key: 'selected', dot: <span className="mk-dot mk-selected" />, text: 'Selected' })
   if (areas?.some((area) => area.kind === 'listed')) items.push({ key: 'area', dot: <span className="mk-dot mk-area" />, text: 'District on this list (click to open)' })
-  if (records?.some((record) => !record.covered)) items.push({ key: 'far', dot: <span className="mk-dot mk-small" style={{ background: TONE_COLORS.low }} />, text: 'Crash record > 500 m from a camera' })
+  if (records?.some((record) => !record.covered)) items.push({ key: 'far', dot: <span className="mk-dot mk-small" style={{ background: token('--record-far') }} />, text: 'Crash record > 500 m from a camera' })
   if (records?.some((record) => record.covered)) items.push({ key: 'near', dot: <span className="mk-dot mk-small mk-near" />, text: 'Crash record within 500 m' })
   if (rings?.length) items.push({ key: 'ring', dot: <span className="mk-dot mk-ring" />, text: '500 m around a camera' })
   if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Road direction (approx.)' })
@@ -601,7 +633,7 @@ function PlaceCard({ place, onAction, onClose, floating = false }: { place: Plac
       ) : null}
       <div className="place-card-actions">
         {place.action && onAction ? <button type="button" className="button-primary place-card-action" onClick={() => onAction(place.id)}>{place.action}</button> : null}
-        <GoogleMapsLink latitude={place.latitude} longitude={place.longitude} label="Google Maps" compact />
+        <GoogleMapsLink latitude={place.latitude} longitude={place.longitude} compact />
       </div>
     </div>
   )
@@ -622,13 +654,19 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   // Every place on the map: areas first, then ungrouped points, then each layer in its chip order.
   const order = (point: MapPoint) => (point.group === '__areas' ? -1 : point.group ? 1 + (groups?.findIndex((group) => group.id === point.group) ?? 0) : 0)
   const inFocus = [...points].sort((a, b) => order(a) - order(b))
+  // The count says what the list shows: districts first, then the camera dots on the map (not one lump of "places").
+  const nAreas = areaPlaces.length
+  const countText = nAreas
+    ? `${nAreas} district${nAreas === 1 ? '' : 's'}${mapPoints.length ? ` · ${mapPoints.length} camera${mapPoints.length === 1 ? '' : 's'} on the map` : ''}`
+    : `${inFocus.length} place${inFocus.length === 1 ? '' : 's'}`
   const needle = query.trim().toLowerCase()
   const shown = needle ? inFocus.filter((point) => `${point.card?.id ?? ''} ${point.card?.name ?? ''} ${point.label}`.toLowerCase().includes(needle)) : inFocus
   const selectedId2 = picked ?? selectedId ?? null
   const selected = selectedId2 ? placeById(selectedId2, mapPoints, areas) : null
   const openArea = picked ? (areas ?? []).find((area) => area.id === picked) : undefined
   const inside = openArea ? mapPoints.filter((point) => insideArea(openArea, point.latitude, point.longitude)) : []
-  const detail = detailId && renderDetail ? renderDetail(detailId) : null
+  // The detail belongs to the selected place: when the selection changes (Back, another row) it is dropped.
+  const detail = detailId && detailId === selectedId2 && renderDetail ? renderDetail(detailId) : null
   const detailPlace = detail ? placeById(detailId!, mapPoints, areas) : null
   const inDetail = Boolean(detail && detailPlace)
   // The card's action: tell the page (it keeps the selection in its URL) and, when the page has a detail for
@@ -662,7 +700,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
       <div className="map-side-head">
         <div className="map-side-titles">
           <h2>{panelTitle ?? 'On this map'}</h2>
-          <p className="map-side-purpose">{panelPurpose ?? 'Pick a place to see its card'} · <span className="num">{inFocus.length} place{inFocus.length === 1 ? '' : 's'}</span></p>
+          <p className="map-side-purpose">{panelPurpose ?? 'Pick a place to see its card'} · <span className="num">{countText}</span></p>
         </div>
         <button type="button" className="map-side-exit" onClick={onExit} title="Back to the page (Esc)"><Minimize2 size={13} aria-hidden="true" />Close <kbd>Esc</kbd></button>
       </div>
@@ -748,7 +786,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
   const sidePadding = () => {
     const frame = container.current?.closest('.map-frame')
     const side = frame?.querySelector<HTMLElement>('.map-side')
-    return frame?.classList.contains('is-expanded') && side ? side.offsetWidth + 24 : 0
+    // On a phone the panel is a bottom sheet over the full width: nothing to centre around on the left.
+    return frame?.classList.contains('is-expanded') && side && side.offsetWidth < frame.clientWidth * 0.7 ? side.offsetWidth + 24 : 0
   }
 
   useEffect(() => {
@@ -903,7 +942,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         source: 'records',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 9, ['case', ['get', 'covered'], 1.4, 2], 14, ['case', ['get', 'covered'], 3, 4.5]],
-          'circle-color': ['case', ['get', 'covered'], token('--slate-400'), token('--bad')],
+          // Crash records are not a status: dark slate (far) and light slate (near), never the status red.
+          'circle-color': ['case', ['get', 'covered'], token('--slate-400'), token('--record-far')],
           'circle-opacity': ['case', ['get', 'focus'], 0.85, 0.22],
         },
       })

@@ -10,12 +10,16 @@ import { CATEGORY_LABELS } from './quality'
 import { AiTag, DetectorNote } from './ui'
 import { PhotoIssues } from './CameraIssues'
 
-/** Box colours match the boxes drawn on the hourly photos (pipeline/export.py COLORS, BGR there). */
+/**
+ * Box colours use the shared vehicle-class tokens (the same colour per class as the exploratory bars), so a car
+ * box is never the accent blue and no class box is red. (The hourly photos' baked-in boxes come from the
+ * pipeline's own palette.)
+ */
 export const BOX_COLORS: Record<BoxClass, string> = {
-  car: 'rgb(40 140 230)',
-  motorcycle: 'rgb(255 140 30)',
-  bus: 'rgb(60 190 60)',
-  truck: 'rgb(230 50 50)',
+  car: 'var(--class-car)',
+  motorcycle: 'var(--class-moto)',
+  bus: 'var(--class-bus)',
+  truck: 'var(--class-truck)',
   person: 'rgb(200 200 200)',
 }
 const BOX_LABELS: Record<BoxClass, string> = { car: 'Car', motorcycle: 'Motorcycle', bus: 'Bus', truck: 'Truck', person: 'Person' }
@@ -48,7 +52,7 @@ export function stepSlot(day: DayQuality, from: number, step: 1 | -1): number | 
 
 function aiText(slot: SnapSlot) {
   if (slot.aiVehicles == null) return null
-  return `AI: ${slot.aiVehicles} vehicle${slot.aiVehicles === 1 ? '' : 's'} · ${slot.aiMotorcycles ?? 0} motorcycle${slot.aiMotorcycles === 1 ? '' : 's'}`
+  return `AI: ${slot.aiVehicles} vehicle${slot.aiVehicles === 1 ? '' : 's'} (${slot.aiMotorcycles ?? 0} motorcycle${slot.aiMotorcycles === 1 ? '' : 's'})`
 }
 
 /**
@@ -125,7 +129,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <svg className="snap-boxes" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             {slot.boxes.map((box, index) => (
               <rect key={index} x={box.x1 * 1000} y={box.y1 * 1000} width={(box.x2 - box.x1) * 1000} height={(box.y2 - box.y1) * 1000}
-                stroke={BOX_COLORS[box.cls]} strokeWidth={box.cls === 'person' ? 1.2 : 2} vectorEffect="non-scaling-stroke" fill="none" />
+                style={{ stroke: BOX_COLORS[box.cls] }} strokeWidth={box.cls === 'person' ? 1.2 : 2} vectorEffect="non-scaling-stroke" fill="none" />
             ))}
           </svg>
         ) : null}
@@ -157,11 +161,11 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
         {clockNote && frame != null ? <p className="snap-clock-note"><strong>The time printed on the photo can differ:</strong> {clockNote}</p> : null}
 
         <div className="snap-controls" role="group" aria-label="Move between slots">
-          <button type="button" className="button-ghost" disabled={previous == null} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />Prev</button>
+          <button type="button" className="button-ghost" disabled={previous == null} title={previous == null ? 'First photo of the day' : 'Previous photo (Left arrow)'} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />Prev</button>
           <button type="button" className="button-ghost snap-play" aria-pressed={playing} disabled={selected == null || (next == null && !playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{playing ? 'Pause' : 'Play the day'}
           </button>
-          <button type="button" className="button-ghost" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">Next<ChevronRight size={16} aria-hidden="true" /></button>
+          <button type="button" className="button-ghost" disabled={next == null} title={next == null ? 'Last photo of the day' : 'Next photo (Right arrow)'} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">Next<ChevronRight size={16} aria-hidden="true" /></button>
         </div>
 
         <label className="snap-toggle">

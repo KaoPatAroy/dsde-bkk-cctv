@@ -1,13 +1,13 @@
-import { useCallback, useMemo } from 'react'
+import { useCallback, useEffect, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useZoomFromOrigin } from '../../lib/drillZoom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
-import { lostStatusCounts, windowStats } from '../../data/derived'
+import { lostStatusCounts, outageText, sharedOutage, windowStats } from '../../data/derived'
 import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
-import { dayText, hourText, usableText, windowText } from '../../lib/format'
+import { dayText, hourParam, hourText, usableText, windowText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
 import { cameraLabel, trustPath } from '../../routes'
 import { CATEGORY_LABELS, CategoryLegend, SlotStrip } from '../../components/quality'
@@ -52,20 +52,30 @@ function lostSlotRuns(slots: Array<Slot | null>): LostRun[] {
   return runs
 }
 
-/** Default photo: in the opened hour (else 12:00–12:59), the slot with a photo closest to half past. */
+/**
+ * Default photo: a usable slot (status ok). In the opened hour the one closest to half past; without an hour,
+ * the usable slot nearest midday. Falls back to any frame (an opened lost hour shows its own photo), then any slot.
+ */
 function defaultSlot(day: DayQuality, snap: SnapDay | null, hour: number | null): number | null {
   const hasPhoto = (index: number) => {
     const slot = day.slots[index]
     if (!slot) return false
     return snap ? snap.byTs.get(slot.ts)?.frame != null : slot.status === 'ok'
   }
-  const pick = (h: number) => {
+  const usable = (index: number) => day.slots[index]?.status === 'ok' && hasPhoto(index)
+  const inHour = (h: number, test: (index: number) => boolean) => {
     const start = (h - HOURS[0]) * SLOTS_PER_HOUR
-    const order = [3, 2, 4, 1, 5, 0].map((offset) => start + offset)
-    return order.find(hasPhoto) ?? null
+    return [3, 2, 4, 1, 5, 0].map((offset) => start + offset).find(test) ?? null
   }
-  const first = pick(hour ?? 12)
-  if (first != null) return first
+  if (hour != null) {
+    const own = inHour(hour, usable) ?? inHour(hour, hasPhoto)
+    if (own != null) return own
+  }
+  const byMidday = [...HOURS].sort((a, b) => Math.abs(a - 12) - Math.abs(b - 12) || a - b)
+  for (const h of byMidday) {
+    const found = inHour(h, usable)
+    if (found != null) return found
+  }
   const any = day.slots.findIndex((_, index) => hasPhoto(index))
   return any >= 0 ? any : day.slots.findIndex(Boolean)
 }
@@ -73,6 +83,38 @@ function defaultSlot(day: DayQuality, snap: SnapDay | null, hour: number | null)
 /** URL key in local file-name time, e.g. 1305. */
 function slotParam(slot: Slot): string {
   return slot.ts.slice(11, 16).replace(':', '')
+}
+
+function slotInHour(index: number, hour: number, hourEnd: number | null): boolean {
+  const h = HOURS[0] + Math.floor(index / SLOTS_PER_HOUR)
+  return h >= hour && h <= (hourEnd ?? hour)
+}
+
+/**
+ * The slot the URL asks for (?slot=HHMM). A value that is not a planned slot of this day, or lies outside the
+ * opened hour, snaps to the nearest planned slot in that hour (else of the day); `bad` tells the page to rewrite
+ * the URL to the slot it really shows.
+ */
+function resolveSlotParam(day: DayQuality, raw: string | null, hour: number | null, hourEnd: number | null): { index: number | null; bad: boolean } {
+  if (raw == null) return { index: null, bad: false }
+  const inRange = (index: number) => {
+    if (hour == null) return true
+    const h = HOURS[0] + Math.floor(index / SLOTS_PER_HOUR)
+    return h >= hour && h <= (hourEnd ?? hour)
+  }
+  const exact = day.slots.findIndex((slot) => slot && slotParam(slot) === raw)
+  if (exact >= 0 && inRange(exact)) return { index: exact, bad: false }
+  const asked = /^\d{4}$/.test(raw) ? Number(raw.slice(0, 2)) * 60 + Number(raw.slice(2)) : null
+  const minutes = (slot: Slot) => Number(slot.ts.slice(11, 13)) * 60 + Number(slot.ts.slice(14, 16))
+  let best: number | null = null
+  let bestGap = Infinity
+  for (let index = 0; index < day.slots.length; index += 1) {
+    const slot = day.slots[index]
+    if (!slot || !inRange(index)) continue
+    const gap = asked == null ? index : Math.abs(minutes(slot) - asked)
+    if (gap < bestGap) { best = index; bestGap = gap }
+  }
+  return { index: best, bad: true }
 }
 
 function useDay(camera: Camera, date: string, quality: Resource<QualityIndex>) {
@@ -100,7 +142,7 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? ` · ${hourLabel}` : ''}</span></>}
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
-          ? opened ? `${opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'No planned slot'} in this hour · whole day ${dayAnswer}.` : `${dayAnswer}.`
+          ? opened ? <><strong className="answer-lead">{opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'No planned slot'} in this hour</strong><span className="answer-rest"> · whole day {dayAnswer}.</span></> : `${dayAnswer}.`
           : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
@@ -143,9 +185,30 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
       const next = new URLSearchParams(current)
       next.set('slot', slotParam(slot))
       if (issue) next.set('issue', issue)
+      // Stepping or picking a slot in another hour moves the opened hour with it, so the URL never names a photo outside its hour.
+      if (hour != null) {
+        const slotHour = HOURS[0] + Math.floor(slotIndex / SLOTS_PER_HOUR)
+        if (slotHour < hour || slotHour > (hourEnd ?? hour)) next.set('hour', hourParam(slotHour))
+      }
       return next
     }, { replace: true })
-  }, [day, setParams])
+  }, [day, hour, hourEnd, setParams])
+  // A ?slot= that is not a planned slot (or lies outside the opened hour) snaps to the nearest slot in that
+  // hour, and the URL is rewritten to the slot that is shown.
+  const slotRaw = params.get('slot')
+  const resolved = useMemo(() => (day ? resolveSlotParam(day, slotRaw, hour, hourEnd) : { index: null, bad: false }), [day, slotRaw, hour, hourEnd])
+  useEffect(() => {
+    if (!resolved.bad) return
+    const slot = resolved.index != null ? day?.slots[resolved.index] : null
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      if (slot) next.set('slot', slotParam(slot))
+      else next.delete('slot')
+      return next
+    }, { replace: true })
+  }, [resolved, day, setParams])
+  // A network-wide outage this day (every camera dark at once) is named, so its "Missing" slots are not read as this camera's fault.
+  const outage = useMemo(() => (quality.data && day ? sharedOutage(quality.data, date) : null), [quality.data, day, date])
   // Opened from the camera heatmap: the clicked day row expands into this day's 10-minute strip.
   useZoomFromOrigin('.fit-page', '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
@@ -156,7 +219,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const snapDay = snap.status === 'ready' ? snap.data : null
   const shownForSlot = issues.find((issue) => issue.code === shown) ?? null
   const issueStart = shownForSlot && day ? issueSlot(shownForSlot, date, hour != null ? [hour, hourEnd ?? hour] : null) : null
-  const picked = day?.slots.findIndex((slot) => slot && slotParam(slot) === params.get('slot')) ?? -1
+  const picked = resolved.index ?? -1
   const selected = day ? (picked >= 0 ? picked : issueStart ?? defaultSlot(day, snapDay, hour)) : null
   const photosPanel = Boolean(snapDay) || snap.status === 'loading' || dayFrames.length > 0
   const district = camera.district ?? 'District not available'
@@ -194,7 +257,12 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   return (
     <div className={`pane-scroll pane-stack${fit ? ' is-hourfit' : ''}`}>
       {day ? (
-        <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}</span>}>
+        <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}{outage ? <> <strong className="outage-note">{outageText(outage, false)}</strong></> : null}</span>}>
+          {hour != null && selected != null && !slotInHour(selected, hour, hourEnd) ? (
+            <div className="issue-mark-note is-elsewhere" role="status">
+              <span className="issue-mark-text">No photo in {hourText(hour)}–{hourText((hourEnd ?? hour) + 1)} on this day, so the photo shown is from {day.slots[selected]?.ts.slice(11, 16)}. Not available, not zero vehicles.</span>
+            </div>
+          ) : null}
           {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}
           {shownElsewhere ? (
             <div className="issue-mark-note is-elsewhere" role="status">
@@ -223,7 +291,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         </Panel>
       ) : null}
       {fit && snapDay && day ? (
-        <Panel id="day-photos" className="is-tight photo-card" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day." bodyClassName="photo-card-body">
+        <Panel id="day-photos" className="is-tight photo-card" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next or the Left / Right arrow keys, or play the day." bodyClassName="photo-card-body">
           <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} extra={lostTimes} />
         </Panel>
       ) : (
@@ -242,7 +310,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           )}
         </Panel>
         {snapDay && day ? (
-          <Panel id="day-photos" className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day.">
+          <Panel id="day-photos" className="c-8" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next or the Left / Right arrow keys, or play the day.">
             <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} />
           </Panel>
         ) : snap.status === 'loading' ? (

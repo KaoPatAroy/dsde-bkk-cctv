@@ -7,7 +7,7 @@ import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas, useCoverage, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
-import { cameraSetText, downloadCsv, fractionToPercent, rangeText } from '../lib/format'
+import { cameraSetText, downloadCsv, fractionToPercent } from '../lib/format'
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { CAMERA_ISSUE_CODES, PLAIN_REASON } from '../data/cameraIssues'
@@ -17,13 +17,14 @@ import { useCameraDirections } from '../data/directions'
 import { insideShape, useDistrictShapes } from '../data/districts'
 import { GlossaryTip, InfoTip, KpiTile, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, ExploratoryBadge, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
+import { NotFoundPage } from './NotFoundPage'
 
 const MAX_CHIPS = 2
 
 /** One-word reason names for the queue tiles' count line. */
 const REASON_SHORT: Record<string, string> = {
-  frozen: 'Frozen', clock_setting: 'Clock', night_visibility: 'Dark night', camera_specific_loss: 'Camera loss',
-  usable_share: 'Usable', no_otp_sensor: 'No count nearby', primary_road: 'Primary road',
+  clock_setting: 'Clock', night_visibility: 'Dark night',
+  usable_share: 'Usable', no_otp_sensor: 'No count nearby',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
 }
 
@@ -54,7 +55,6 @@ function caveatText(caveat: string, queues: AtlasQueue[]) {
 /** How each list is ordered (atlas.py), said above the list so "1" has a meaning. */
 const ORDER_RULES: Record<string, string> = {
   check_camera: 'Most reasons first, then camera number',
-  count_by_hand: 'Primary and trunk roads first, then the highest usable share',
   data_gap: 'Most crash records far from cameras first',
 }
 
@@ -89,7 +89,7 @@ export function AtlasPage() {
   const shapes = useDistrictShapes()
   const englishName = (thai: string) => String(shapes?.get(thai)?.properties?.name_en ?? '').replace(/ District$/, '')
   const findings = useFindings()
-  const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy)
+  const cameraSet = cameraSetText(findings.data?.coverage?.nCamerasUnion, findings.data?.coverage?.nCamerasStudy) ?? 'our study cameras + BMA list'
   const { cameras } = useAppData()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
@@ -98,7 +98,8 @@ export function AtlasPage() {
   const detailRef = useRef<HTMLDivElement>(null)
 
   const queues = atlas.data?.queues ?? []
-  const queue = queues.find((candidate) => candidate.id === params.get('queue')) ?? queues[0] ?? null
+  const queueParam = params.get('queue')
+  const queue = queues.find((candidate) => candidate.id === queueParam) ?? queues[0] ?? null
   const itemId = params.get('item')
   const selected = queue?.items.find((item) => item.id === itemId) ?? null
   const frequency = useMemo(() => (queue ? reasonFrequency(queue) : []), [queue])
@@ -177,9 +178,9 @@ export function AtlasPage() {
       if (!shape) return []
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
-      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} crash records > 500 m from any camera` : ''}` }]
+      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} crash records > 500 m from the nearest camera · ${cameraSet}` : ''}` }]
     })
-  }, [shapes, queue, visible, selected, hovered])
+  }, [shapes, queue, visible, selected, hovered, cameraSet])
 
   // An opened row brings its details into view inside the scrolling list (no hunting below the fold).
   useEffect(() => {
@@ -227,9 +228,10 @@ export function AtlasPage() {
     )
   }
 
-  // Unknown queue or item in the URL → canonical URL (default queue, bad item dropped).
-  const queueParam = params.get('queue')
-  if ((queueParam && queueParam !== queue.id) || (itemId && !selected) || (reasonParam && !reasonFilter)) {
+  if ((queueParam != null && queueParam !== queue.id) || (itemId != null && !selected)) {
+    return <NotFoundPage message="This Atlas list or item is not in this data." back={{ label: 'Back to Atlas', to: atlasPath() }} />
+  }
+  if (reasonParam && !reasonFilter) {
     return <Navigate to={atlasPath(queue.id, selected?.id)} replace />
   }
   // An item the active reason filter hides is dropped, so list and detail always agree.
@@ -266,7 +268,7 @@ export function AtlasPage() {
         />
         <div className={`atlas-qcards${stat?.value != null ? ' has-stat' : ''}`} role="group" aria-label="Lists">
           {queues.map((candidate) => {
-            const parts = reasonFrequency(candidate)
+            const parts = reasonFrequency(candidate).filter((part) => candidate.id !== 'count_by_hand' || part.code !== 'primary_road')
             const every = parts.length > 0 && parts.every((part) => part.n === candidate.items.length)
             const noun = QUEUE_NOUNS[candidate.id]?.[candidate.items.length === 1 ? 0 : 1] ?? ''
             const active = candidate.id === queue.id
@@ -283,7 +285,7 @@ export function AtlasPage() {
                       </span>
                     ) : null}
                     <span className="atlas-qcard-chips">
-                      {every ? <span className="atlas-qcard-every">{parts.length === 1 ? 'Each one:' : `Each one meets all ${parts.length}:`}</span> : null}
+                      {every ? <span className="atlas-qcard-every">{candidate.id === 'count_by_hand' ? 'Both required:' : parts.length === 1 ? 'Each one:' : `Each one meets all ${parts.length}:`}</span> : null}
                       {parts.map((part) => <ReasonChip key={part.code} code={part.code} label={every ? (REASON_SHORT[part.code] ?? reasonLabel(part.code)) : `${REASON_SHORT[part.code] ?? reasonLabel(part.code)} ${part.n}`} />)}
                     </span>
                   </span>
@@ -294,10 +296,10 @@ export function AtlasPage() {
           })}
           {stat?.value != null ? (
             <KpiTile
-              label="Outside snapshot hours"
+              label="Outside planned snapshot hours"
               value={fractionToPercent(stat.value)}
-              meta={`near ${stat.nCameras ?? "…"} study cameras`}
-              tip={`Share of crash records near study cameras whose recorded time is outside the planned snapshot schedule (06:00-21:59)${stat.ci95 ? `; 95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras` : ''}.`}
+              meta={`near ${stat.nCameras ?? '…'} study cameras`}
+              tip={stat.text ?? "Share of crash records near study cameras outside the planned snapshot schedule."}
             />
           ) : null}
         </div>
@@ -311,11 +313,11 @@ export function AtlasPage() {
             sub={queue.id === 'data_gap'
               ? (
                 <span className="queue-sub">
-                  Most crash records more than 500 m from any camera
-                  <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from any of the ${cameraSet ?? 'cameras in the coverage set'}. A count of records, not risk. Not missing camera data: a listed district's study cameras can still give usable photos.`} />
+                  {`Most crash records beyond 500 m · ${cameraSet}`}
+                  <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from the nearest mapped camera. Coverage uses ${cameraSet}. A listed district's study cameras can still give usable photos.`} />
                 </span>
               )
-              : `${ORDER_RULES[queue.id] ?? 'In work order'} · click a row for its reasons`}
+              : `${queue.id === 'count_by_hand' ? queue.summary.split('. ')[0] : ORDER_RULES[queue.id] ?? 'In work order'} · click a row for its reasons`}
             tools={<button type="button" className="button-ghost" onClick={() => downloadQueue(queue, visible)} title={`Download the ${visible.length} rows shown as a CSV file`}><Download size={14} aria-hidden="true" /> CSV ({visible.length})</button>}
           >
             {/* The reason filter only shows when some chip narrows the list (not every item has every reason). */}
@@ -330,7 +332,7 @@ export function AtlasPage() {
               </div>
             ) : null}
             <div className={`atlas-table-head${narrows ? '' : ' no-chips'}`} aria-hidden="true">
-              <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>{queue.items[0]?.kind === 'district' ? 'Crash records > 500 m from any camera' : 'Name'}</span>{narrows ? <span>Reasons</span> : null}<span />
+              <span>#</span><span>{queue.items[0]?.kind === 'district' ? 'District' : 'Camera'}</span><span>{queue.items[0]?.kind === 'district' ? 'Crash records outside coverage' : 'Name'}</span>{narrows ? <span>Reasons</span> : null}<span />
             </div>
             <div
               ref={listRef}
@@ -425,7 +427,7 @@ export function AtlasPage() {
           <Panel
             className="atlas-map"
             title="Map"
-            sub={queue.id === 'data_gap' ? 'One small dot per MOT crash record 2025-26 (a count, not risk)' : reasonFilter ? `${points.length} cameras with ${reasonLabel(reasonFilter).toLowerCase()}` : `${points.length} cameras in this list`}
+            sub={queue.id === 'data_gap' ? `MOT crash records, 2025–26 · coverage by ${cameraSet}` : reasonFilter ? `${points.length} cameras with ${reasonLabel(reasonFilter).toLowerCase()}` : `${points.length} cameras in this list`}
           >
             <MapView
               points={points}

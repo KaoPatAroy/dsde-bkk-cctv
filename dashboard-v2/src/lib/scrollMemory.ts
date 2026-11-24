@@ -8,7 +8,9 @@ const saved = new Map<string, number[]>()
 
 export function useScrollMemory(): void {
   const location = useLocation()
-  const key = location.pathname + location.search
+  const params = new URLSearchParams(location.search)
+  params.delete('slot') // Stepping through a day's photos keeps the same scroll position.
+  const key = `${location.pathname}?${params}`
   const keyRef = useRef(key)
   keyRef.current = key
 

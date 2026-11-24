@@ -27,12 +27,12 @@ const TERMS = ['detector', 'photo / frame', 'usable frames', 'labeller', 'count 
 export function ValHeader({ tab = null }: { tab?: ValTab | null }) {
   const findings = useFindings()
   const verdict = findings.data?.verdict ?? null
-  const day = findings.data?.bands.find((band) => band.band === 'day') ?? null
-  const phrase = day ? countRatioPhrase(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) : null
+  const all = findings.data?.bands.find((band) => band.band === 'all') ?? null
+  const phrase = all ? countRatioPhrase(all.aiMotorcyclesPerFrame, all.humanMotorcyclesPerFrame) : null
   let answer: string
   if (verdict) {
     const lead = verdict.detectorsPassing === 0 ? 'Not yet: ' : ''
-    answer = `${lead}${verdict.detectorsPassing} of ${verdict.detectorsTested} AI detectors passed the rule set in advance.${phrase ? ` In daytime the AI finds ${phrase}.` : ''}`
+    answer = `${lead}${verdict.detectorsPassing} of ${verdict.detectorsTested} AI detectors passed the rule set in advance.${phrase ? ` On the labelled photos the AI finds ${phrase}.` : ''}`
   } else answer = findings.status === 'loading' ? ' ' : 'Verdict not available.'
   return (
     <header className="val-head">

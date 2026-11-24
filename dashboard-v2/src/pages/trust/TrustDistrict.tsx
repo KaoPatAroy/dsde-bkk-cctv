@@ -55,7 +55,7 @@ export function TrustDistrictHeader({ district, cameras, quality }: { district: 
 export function TrustDistrictPane({ cameras, quality, onHoverCamera, hoveredCamera }: { cameras: Camera[]; quality: Resource<QualityIndex>; onHoverCamera: (id: string | null) => void; hoveredCamera: string | null }) {
   const sorted = [...cameras].sort((a, b) => a.usablePercentage - b.usablePercentage)
   return (
-    <Panel className="pane-card" title={`Cameras (${cameras.length})`} sub="Click a header to sort, a row to open the camera.">
+    <Panel className="pane-card is-fit-content" title={`Cameras (${cameras.length})`} sub="Click a header to sort, a row to open the camera.">
       <div className="pane-scroll">
         <CameraTable cameras={sorted} quality={quality.data} hovered={hoveredCamera} onHover={onHoverCamera} showDistrict={false} />
       </div>

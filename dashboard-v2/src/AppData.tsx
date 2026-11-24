@@ -7,6 +7,7 @@ interface AppData {
   cameras: CameraIndex | null
   modelEval: ModelEval | null
   camerasStatus: 'loading' | 'ready' | 'absent'
+  retryCameras?: () => void
   /** Rule: `model_eval.selected !== true` → every AI number is "AI output — not validated". */
   aiValidated: boolean
 }
@@ -22,6 +23,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     cameras: cameras.data,
     modelEval: modelEval.data,
     camerasStatus: cameras.status,
+    retryCameras: cameras.retry,
     aiValidated: modelEval.data?.selected === true && modelEval.data.synthetic !== true,
   }
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>

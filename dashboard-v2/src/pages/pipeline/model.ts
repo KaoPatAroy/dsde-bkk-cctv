@@ -56,14 +56,15 @@ export const SOURCE_VIEWS: Record<string, string[]> = {
 
 // 7 columns of 150 px boxes with 36 px gaps, then the dashboard-view column after a ~115 px gap so the
 // five Export -> view arrows have room to fan out.
-export const CANVAS = { width: 1550, height: 580, boxW: 150, boxH: 64 }
+// Dashboard-view boxes are wider (outW) so their "Built by / Data from" lines wrap to two lines, never cut.
+export const CANVAS = { width: 1600, height: 620, boxW: 150, boxH: 64, outW: 196 }
 const COL = 186
 const colX = (index: number) => 10 + index * COL
 /** 8 outside sources share the width before the dashboard-view column (168 px apart, 18 px gaps). */
 const srcX = (index: number) => 10 + index * 168
 
 export const OUT_X = 1390
-const outY = (index: number) => 54 + index * 102
+const outY = (index: number) => 50 + index * 121
 
 export const NODES: PipeNode[] = [
   { id: 'images', lane: 'pipeline', layer: 'raw', title: 'CCTV snapshots', tag: 'input', x: colX(0), y: 78, does: 'BMA CCTV still images, one about every 10 minutes per camera, 06–21 h.', inputs: ['cctv_images/ (read-only)'], outputs: ['file list → ingest'], go: { label: 'Go to the result: the cameras in Trust', to: '/trust' }, links: ['ingest'], terms: ['BMA'] },

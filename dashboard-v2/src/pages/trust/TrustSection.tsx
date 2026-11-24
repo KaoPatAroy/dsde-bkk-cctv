@@ -14,7 +14,7 @@ import { cameraLabel, pathParts, trustPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
 import { MapView, type MapArea, type MapPoint } from '../../components/MapView'
 import { useDistrictShapes } from '../../data/districts'
-import { LoadingBlock } from '../../components/ui'
+import { AbsentBlock, LoadingBlock } from '../../components/ui'
 import { readWindow, TrustCityHeader, TrustCityPane } from './TrustCity'
 import { TrustDistrictHeader, TrustDistrictPane } from './TrustDistrict'
 import { TrustCameraHeader, TrustCameraPane } from './TrustCamera'
@@ -30,7 +30,7 @@ const LEVEL_SHORT: Record<'high' | 'medium' | 'low', string> = { high: '95%+ usa
 export function TrustSection() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { cameras, camerasStatus } = useAppData()
+  const { cameras, camerasStatus, retryCameras } = useAppData()
   const quality = useQuality()
   const shapes = useDistrictShapes()
   const directions = useCameraDirections()
@@ -85,7 +85,7 @@ export function TrustSection() {
   }, [shapes, district, hoveredDistrict])
 
   if (camerasStatus === 'loading') return <LoadingBlock height={480} />
-  if (!cameras) return <NotFoundPage message="Camera list not available." />
+  if (!cameras) return <AbsentBlock what="Camera list (cameras.json)" onRetry={retryCameras} />
 
   // Unknown district / camera → friendly not found; camera under the wrong district → canonical URL.
   if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (${cameras.list.length} cameras).`} />

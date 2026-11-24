@@ -1,4 +1,4 @@
-// The answer, read at a glance: people vs AI on the same daytime photos (two headline numbers with bars),
+// The answer, read at a glance: people vs AI on the same labelled photos (all hours) (two headline numbers with bars),
 // the pre-set rule as a scorecard, four short "how we checked" steps, and one card per detail view.
 // Fine print sits in hover titles and folded notes, never in the main flow.
 import { Link } from 'react-router-dom'
@@ -63,20 +63,20 @@ export function AnswerView() {
       <div className="grid12">
         <Panel
           className="c-8"
-          title={day ? `People vs AI · the same ${day.nFrames} daytime photos` : 'People vs AI · the same daytime photos'}
-          tools={<><SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} /><AiTag compact /></>}
+          title={all ? `People vs AI · the same ${all.nFrames} labelled photos` : 'People vs AI · the same labelled photos'}
+          tools={<><SourceChip detector="site" photos={all ? `${all.nFrames} photos, all hours` : 'all photos'} /><AiTag compact /></>}
         >
           <PeopleAiLegend whiskers />
-          {day ? (
+          {all ? (
             <div className="measure-pair">
-              <CountMeasure band={day} />
-              <ShareMeasure band={day} />
+              <CountMeasure band={all} />
+              <ShareMeasure band={all} />
             </div>
-          ) : <NotAvailable>Day results not available.</NotAvailable>}
+          ) : <NotAvailable>Results not available.</NotAvailable>}
           <MetricClaim />
           <FoldNotes>
-            {day ? <MeasureNotes band={day} /> : null}
-            <SourceLine photos={day ? <>{day.nFrames} daytime photos from {day.nCameras ?? '…'} cameras, counted by people</> : <NotAvailable />} detector="site" />
+            {all ? <MeasureNotes band={all} /> : null}
+            <SourceLine photos={all ? <>{all.nFrames} photos from {all.nCameras ?? '…'} cameras, dawn to night, counted by people</> : <NotAvailable />} detector="site" />
           </FoldNotes>
         </Panel>
 
@@ -156,7 +156,7 @@ export function AnswerView() {
           ) : null}
           {worstRoad?.ratio != null ? (
             <Link to={validationPath('day', true)} className="next-card" title={`${meta?.detectorName ?? 'AI'} · ${day ? `${day.nFrames} day photos` : 'day photos'} (count ratio)`}>
-              <span className="next-label">By road</span>
+              <span className="next-label">By road <ExploratoryBadge /></span>
               <span className="next-value num">{ofTen(worstRoad.ratio)} of 10</span>
               <span className="next-sub">{`found on ${roadClassLabel(worstRoad.group).toLowerCase()}s · ${worstRoad.nCameras ?? '…'} cameras`}<SmallN n={worstRoad.nCameras} /></span>
               <ArrowRight size={15} className="next-arrow" aria-hidden="true" />

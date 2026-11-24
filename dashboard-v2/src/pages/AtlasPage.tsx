@@ -15,8 +15,8 @@ import { MapView, type MapArea, type MapPoint, type MapRecord } from '../compone
 import { cameraPoint, districtPoint, otherBmaCameraPoint, OPEN_CAMERA } from '../components/mapPoints'
 import { useCameraDirections } from '../data/directions'
 import { insideShape, useDistrictShapes } from '../data/districts'
-import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
-import { AiTag, Card, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
+import { GlossaryTip, InfoTip, KpiTile, PageHeader, Panel } from '../components/hub'
+import { AiTag, Card, ExploratoryBadge, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
 
 const MAX_CHIPS = 2
 
@@ -262,9 +262,9 @@ export function AtlasPage() {
         <PageHeader
           title="What should be checked next?"
           answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}. Pick a list, then an item to see why it is on it.`}
-          aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
+          aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} /><ExploratoryBadge />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
-        <div className="atlas-qcards" role="group" aria-label="Lists">
+        <div className={`atlas-qcards${stat?.value != null ? ' has-stat' : ''}`} role="group" aria-label="Lists">
           {queues.map((candidate) => {
             const parts = reasonFrequency(candidate)
             const every = parts.length > 0 && parts.every((part) => part.n === candidate.items.length)
@@ -292,6 +292,14 @@ export function AtlasPage() {
               </div>
             )
           })}
+          {stat?.value != null ? (
+            <KpiTile
+              label="Outside snapshot hours"
+              value={fractionToPercent(stat.value)}
+              meta={`near ${stat.nCameras ?? "…"} study cameras`}
+              tip={`Share of crash records near study cameras whose recorded time is outside the planned snapshot schedule (06:00-21:59)${stat.ci95 ? `; 95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras` : ''}.`}
+            />
+          ) : null}
         </div>
       </div>
 
@@ -305,12 +313,6 @@ export function AtlasPage() {
                 <span className="queue-sub">
                   Most crash records more than 500 m from any camera
                   <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from any of the ${cameraSet ?? 'cameras in the coverage set'}. A count of records, not risk. Not missing camera data: a listed district's study cameras can still give usable photos.`} />
-                  {stat?.value != null ? (
-                    <span className="queue-stat-chip">
-                      <strong className="num">{fractionToPercent(stat.value)}</strong> outside snapshot hours
-                      <InfoTip label="About this number" text={`Share of crash records near study cameras whose recorded time is outside the planned snapshot schedule (06:00-21:59)${stat.ci95 ? `; 95% range ${rangeText([stat.ci95[0] * 100, stat.ci95[1] * 100])}, ${stat.nCameras ?? '…'} cameras` : ''}.`} />
-                    </span>
-                  ) : null}
                 </span>
               )
               : `${ORDER_RULES[queue.id] ?? 'In work order'} · click a row for its reasons`}

@@ -1559,14 +1559,16 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 
 /* Trust day page, photos ready: head, strip and photo cards share the viewport height with no scroll (>= 1100 px).
    Below 1100 px the page keeps its responsive layout and may scroll. */
-.lost-pop { position: relative; font-size: 12px; }
-.lost-pop > summary { list-style: none; cursor: pointer; color: var(--text-3); padding: 2px 8px; border: 1px solid var(--border); border-radius: 999px; white-space: nowrap; }
-.lost-pop > summary::-webkit-details-marker { display: none; }
-.lost-pop > summary:hover, .lost-pop[open] > summary { color: var(--accent-strong); border-color: var(--accent); }
-.lost-pop-body { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(420px, 90vw); display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 6px 20px rgb(17 24 39 / 0.14); }
-.lost-pop-body p { margin: 0; font-size: 12px; line-height: 1.4; }
-.legend-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; }
-.legend-row .legend { margin: 0; }
+.legend-flat { display: contents; }
+.lost-times { display: flex; flex-direction: column; gap: 6px; min-width: 0; font-size: 13px; }
+.lost-times-title { font-size: 13px; font-weight: 600; margin: 0; }
+.lost-times-body { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+.lost-times-body p { margin: 0; font-size: 12px; line-height: 1.4; }
+.lost-times-body .slot-times { max-height: none; overflow: visible; }
+.snap-extra { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.legend-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 18px; margin-top: 4px; }
+.legend-row .legend, .legend-row .issue-legend { margin: 0; }
+.legend-row .issue-legend-title .muted { display: none; }
 @media (min-width: 1100px) {
   .fit-head.is-day { gap: 6px; }
   .fit-head.is-day .page-head h1 { font-size: 20px; }
@@ -1582,8 +1584,8 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
   .panel.is-tight .panel-head { margin-bottom: 6px; }
   .panel.is-tight .panel-titles { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
   .panel.is-tight .panel-sub { margin-top: 0; }
-  .is-hourfit .slot-cell { height: 30px; }
-  .is-hourfit .slot-strip { row-gap: 0; }
+  .is-hourfit .slot-cell { height: clamp(34px, calc(34px + (100vh - 800px) * 0.2), 56px); }
+  .is-hourfit .slot-strip { row-gap: 6px; }
   .is-hourfit .cell-detail { margin-top: 4px; min-height: 18px; }
   .is-hourfit .issue-legend { margin-top: 4px; }
   .photo-card-body { flex: 1; min-height: 0; }
@@ -1593,10 +1595,16 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
   .photo-card-body { container-type: size; }
   .photo-card .snap-photo { --alert: 0px; }
   .photo-card .snap-photo.is-unusable, .photo-card .snap-photo.is-nophoto { --alert: 34px; }
-  .photo-card .snap-figure { --ph: min(calc(100cqh - var(--alert)), calc(62cqw / var(--ar))); flex: none; height: var(--ph); width: calc(var(--ph) * var(--ar)); align-self: flex-start; }
+  .photo-card .snap-figure { --ph: min(calc(100cqh - var(--alert)), calc(58cqw / var(--ar))); flex: none; height: var(--ph); width: calc(var(--ph) * var(--ar)); align-self: flex-start; }
   .photo-card .snap-figure video { position: absolute; inset: 0; }
-  .photo-card .snap-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 18px; align-content: start; align-items: start; min-height: 0; overflow: auto; }
-  .photo-card .snap-side > .snap-time, .photo-card .snap-side > .snap-note, .photo-card .snap-side > .snap-alert, .photo-card .snap-side > .snap-ai, .photo-card .snap-side > .photo-issues, .photo-card .snap-side > .snap-clock-note { grid-column: 1; }
-  .photo-card .snap-side > .snap-controls, .photo-card .snap-side > .snap-toggle, .photo-card .snap-side > .snap-legend, .photo-card .snap-side > :last-child { grid-column: 2; }
+  .photo-card .snap-viewer.has-extra { grid-template-columns: auto minmax(240px, 330px) minmax(0, 1fr); }
+  .photo-card .snap-side { display: flex; flex-direction: column; gap: clamp(8px, calc(8px + (100vh - 800px) * 0.06), 16px); min-height: 0; overflow: auto; }
+  .photo-card .snap-side > * { grid-column: auto !important; }
   .photo-card .snap-note { min-height: 0; }
+  .photo-card .snap-clock { font-size: 28px; }
+  .photo-card .snap-controls .button-ghost { min-height: 34px; }
+  .photo-card .lost-times, .photo-card .lost-times-title, .photo-card .lost-times-body .slot-times { font-size: 14px; }
+  .photo-card .lost-times-body .slot-times li { padding: clamp(4px, calc(4px + (100vh - 800px) * 0.04), 8px) 0; }
+  .photo-card .lost-times-body p { font-size: 13px; }
+  .photo-card .snap-extra { border-left: 1px solid var(--border); padding-left: 16px; overflow: auto; }
 }

@@ -100,7 +100,7 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? ` · ${hourLabel}` : ''}</span></>}
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
-          ? opened ? `${hourLabel}: ${opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'no planned slot'} · whole day ${dayAnswer}.` : `${dayAnswer}.`
+          ? opened ? `${opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'No planned slot'} in this hour · whole day ${dayAnswer}.` : `${dayAnswer}.`
           : 'No planned slots for this camera on this day: not available.'}
         aside={(
           <div className="day-nav">
@@ -173,10 +173,9 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   // Photos ready: the cards (head, strip, photo) share the viewport height with no scroll at >= 1100 px.
   const fit = Boolean(snapDay && day)
   const lostTimes = (
-    <details className="lost-pop">
-      <summary>Lost slot times (file-name time){runs.length ? ` · ${runs.length} run${runs.length === 1 ? '' : 's'}` : ''}</summary>
-      <div className="lost-pop-body">
-        <p className="muted">Times are the file-name time of the first and last photo in each run; the strip names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped.</p>
+    <div className="lost-times">
+      <h3 className="lost-times-title">Lost slot times (file-name time)</h3>
+      <div className="lost-times-body">
         {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
           <ul className="slot-times">
             {runs.map((run) => (
@@ -188,9 +187,9 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
             ))}
           </ul>
         )}
-        <p className="muted">{CLOCK_NOTE}</p>
+        <p className="muted">Times are the file-name time of the first and last photo in each run; the strip names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped.</p>
       </div>
-    </details>
+    </div>
   )
   return (
     <div className={`pane-scroll pane-stack${fit ? ' is-hourfit' : ''}`}>
@@ -205,7 +204,8 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
             </div>
           ) : null}
           <SlotStrip day={day} mark={mark} dots={dots} spans={clockIssue ? ['clock_setting'] : []} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
-          {fit ? <div className="legend-row"><CategoryLegend />{lostTimes}</div> : <CategoryLegend />}
+          <div className={fit ? 'legend-row' : 'legend-flat'}>
+          <CategoryLegend />
           <IssueLegend
             issues={issues}
             scope={{ kind: 'day', date, slotTs: (index) => day.slots[index]?.ts }}
@@ -218,12 +218,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
               return null
             }}
           />
+          </div>
           {mark ? <IssueMarkLegend unit="slot" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
         </Panel>
       ) : null}
       {fit && snapDay && day ? (
         <Panel id="day-photos" className="is-tight photo-card" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day." bodyClassName="photo-card-body">
-          <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} />
+          <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} extra={lostTimes} />
         </Panel>
       ) : (
       <div className="grid12">

@@ -1813,3 +1813,6 @@ body.has-photo-full .photo-card-body { container-type: normal; }
 .photo-full-bar .snap-rain-amount { color: #fff; }
 .photo-full-bar .info-tip-btn { color: #cbd5e1; min-width: 24px; min-height: 24px; }
 .photo-full-bar .info-tip-pop { border: 1px solid rgb(255 255 255 / 0.4); }
+
+.photo-full-key { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: #cbd5e1; }
+.photo-full-key li { display: inline-flex; align-items: center; gap: 5px; }

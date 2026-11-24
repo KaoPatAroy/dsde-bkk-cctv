@@ -169,9 +169,10 @@ export function FullscreenButton({ buttonRef, onOpen }: { buttonRef: RefObject<H
 }
 
 /** The slim bar under the photo in full screen: facts on the left, controls on the right. */
-export function FullBar({ facts, children, onClose }: { facts: ReactNode; children?: ReactNode; onClose: () => void }) {
+export function FullBar({ facts, children, onClose, legend }: { facts: ReactNode; children?: ReactNode; onClose: () => void; legend?: ReactNode }) {
   return (
     <div className="photo-full-bar">
+      {legend}
       <div className="photo-full-facts">{facts}</div>
       <div className="photo-full-controls" role="group" aria-label={PHOTO_FULL.controls}>
         {children}
@@ -180,5 +181,16 @@ export function FullBar({ facts, children, onClose }: { facts: ReactNode; childr
         </button>
       </div>
     </div>
+  )
+}
+
+/** Colour key for the boxes drawn on the photo (same swatches as the day viewer's legend). */
+export function BoxKey({ items }: { items: Array<{ label: string; color: string }> }) {
+  return (
+    <ul className="photo-full-key" aria-label="Box colours">
+      {items.map((item) => (
+        <li key={item.label}><span className="snap-swatch" style={{ borderColor: item.color }} aria-hidden="true" />{item.label}</li>
+      ))}
+    </ul>
   )
 }

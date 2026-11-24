@@ -9,7 +9,7 @@ import { dayText } from '../lib/format'
 import { CATEGORY_LABELS } from './quality'
 import { AiTag, DetectorNote } from './ui'
 import { PhotoIssues } from './CameraIssues'
-import { FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
+import { BoxKey, FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
 import { cameraLabel } from '../routes'
 import { PHOTO_FULL } from '../lib/wording'
 
@@ -180,12 +180,13 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
       {full.open ? (
         <FullBar
           onClose={() => full.closeFull()}
+          legend={showBoxes && slot?.status === 'ok' && frame != null && onFrame && slot.boxes?.length ? <BoxKey items={(Object.keys(BOX_COLORS) as BoxClass[]).map((cls) => ({ label: BOX_LABELS[cls], color: BOX_COLORS[cls] }))} /> : null}
           facts={(
             <>
               <span className="photo-full-fact"><strong>{cameraId ? cameraLabel(cameraId) : 'Camera'}</strong> · {dayText(snap.slots[0]?.ts.slice(0, 10) ?? '')}</span>
               <span className="photo-full-fact num"><strong>{time ?? '—'}</strong></span>
               {slot ? <span className="photo-full-fact">{noPhoto ? PHOTO_FULL.noPhoto : statusLabel}</span> : null}
-              {slot && frame != null && slot.aiVehicles != null ? <span className="photo-full-fact">{slot.aiVehicles} vehicle{slot.aiVehicles === 1 ? '' : 's'} <AiTag compact /></span> : null}
+              {slot && frame != null && aiText(slot) ? <span className="photo-full-fact">{aiText(slot)} <AiTag compact /></span> : null}
               {rain}
             </>
           )}

@@ -10,9 +10,18 @@ import { CATEGORY_SHORT } from './quality'
 import { dataUrl } from '../data/client'
 import { dayText, hourText } from '../lib/format'
 import { AiTag, DetectorNote } from './ui'
-import { FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
+import { BoxKey, FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
 import { cameraLabel } from '../routes'
 import { PHOTO_FULL } from '../lib/wording'
+
+/** Colours of the boxes baked into the hourly photos: COLORS in pipeline/export.py (stored BGR), shown as RGB. */
+const BAKED_BOX_KEY = [
+  { label: 'Car', color: 'rgb(40, 140, 230)' },
+  { label: 'Motorcycle', color: 'rgb(255, 140, 30)' },
+  { label: 'Bus', color: 'rgb(60, 190, 60)' },
+  { label: 'Truck', color: 'rgb(230, 50, 50)' },
+  { label: 'Person', color: 'rgb(200, 200, 200)' },
+]
 
 function aiCountText(frame: CameraFrame) {
   if (frame.aiVehicles == null) return 'AI count: Not available'
@@ -89,12 +98,13 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {
           </div>
           <FullBar
             onClose={() => full.closeFull()}
+            legend={selected.path ? <BoxKey items={BAKED_BOX_KEY} /> : null}
             facts={(
               <>
                 <span className="photo-full-fact"><strong>{cameraLabel(selected.cameraId)}</strong> · {dayText(selected.date)}</span>
                 <span className="photo-full-fact num"><strong>{selected.ts ? selected.ts.slice(11, 16) : hourText(selected.hour)}</strong></span>
                 <span className="photo-full-fact">{selected.path ? PHOTO_FULL.usable : PHOTO_FULL.noPhoto}</span>
-                {selected.path && selected.aiVehicles != null ? <span className="photo-full-fact">{selected.aiVehicles} vehicle{selected.aiVehicles === 1 ? '' : 's'} <AiTag compact /></span> : null}
+                {selected.path && selected.aiVehicles != null ? <span className="photo-full-fact">{aiCountText(selected)} <AiTag compact /></span> : null}
                 {rain ? rain(selected.hour) : null}
               </>
             )}

@@ -190,7 +190,41 @@ test('a blank slot says so in full screen', async ({ page }) => {
   }
 })
 
-for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+test('the bar keeps the AI count with motorcycles and a colour key while boxes show', async ({ page }) => {
+  await ready(page, USABLE)
+  await page.keyboard.press('f')
+  const bar = dialog(page).locator('.photo-full-bar')
+  const key = bar.getByRole('list', { name: 'Box colours' })
+  if (SNAPS) {
+    await expect(bar).toContainText('AI: 5 vehicles (0 motorcycles)')
+    await expect(bar.locator('.tag-ai')).toBeVisible()
+    await expect(key.locator('li')).toHaveText(['Car', 'Motorcycle', 'Bus', 'Truck', 'Person'])
+    // Same swatch colours as the day viewer's own legend.
+    const own = await page.locator('.snap-legend .snap-swatch').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderTopColor))
+    const inBar = await key.locator('.snap-swatch').evaluateAll((nodes) => nodes.map((node) => getComputedStyle(node).borderTopColor))
+    expect(inBar).toEqual(own)
+    const strip = await key.boundingBox()
+    expect(strip!.height).toBeLessThan(40)
+    await dialog(page).getByLabel('AI boxes').uncheck()
+    await expect(key).toHaveCount(0)
+    await dialog(page).getByLabel('AI boxes').check()
+    await expect(key).toBeVisible()
+  } else {
+    await expect(bar).toContainText(/AI: \d+ vehicles? · \d+ motorcycles?/)
+    await expect(bar.locator('.tag-ai')).toBeVisible()
+    await expect(key.locator('li')).toHaveText(['Car', 'Motorcycle', 'Bus', 'Truck', 'Person'])
+  }
+})
+
+test('no colour key on a blank slot', async ({ page }) => {
+  await page.goto(BLANK)
+  await expect(page.locator('.photo-card, .photo-strip').first()).toBeVisible()
+  await page.keyboard.press('f')
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page).getByRole('list', { name: 'Box colours' })).toHaveCount(0)
+})
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
   test(`the photo fits the window at ${size.width}x${size.height}`, async ({ page }) => {
     await page.setViewportSize(size)
     await ready(page, USABLE)

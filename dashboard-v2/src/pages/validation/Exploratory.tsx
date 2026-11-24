@@ -5,10 +5,12 @@ import { Link, useNavigate } from 'react-router-dom'
 import { median } from 'd3-array'
 import { useAppData } from '../../AppData'
 import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
-import { useFindings } from '../../data/findings'
-import { fractionToPercent, ppText, rangeText } from '../../lib/format'
+import { rainUsableVerdict, useFindings } from '../../data/findings'
+import { rainKey, useRainHourly } from '../../data/rainHourly'
+import { dayText, fractionToPercent, ppText, rangeText } from '../../lib/format'
+import { ArrowRight } from 'lucide-react'
 import { trustPath } from '../../routes'
-import { CLASS_LABELS, GLOSSARY, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { CLASS_LABELS, GLOSSARY, PP_NOTE, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
@@ -122,6 +124,9 @@ function StreetTypesView() {
   )
 }
 
+/** A rainy hour a viewer can open and check (its gauge mm is read from the data). */
+const RAIN_EXAMPLE = { cameraId: '938', date: '2026-08-29', hour: 15, slot: '1530' }
+
 const RAIN_DOMAIN: [number, number] = [0, 20]
 const RAIN_TICKS = [0, 5, 10, 15, 20]
 
@@ -136,26 +141,42 @@ function RainView() {
   // Warning example: the AI's own motorcycle miss (day photos, people vs AI) against the change it reports in rain.
   const change = allRow?.differencePp ?? null
   const miss = dayBand ? dayBand.aiMotorcycleSharePercentage - dayBand.humanMotorcycleSharePercentage : null
-  const ratio = change != null && miss != null && change !== 0 ? Math.round(Math.abs(miss) / Math.abs(change)) : null
+  const inside = change != null && miss != null && Math.abs(change) < Math.abs(miss)
+  const rainVerdict = rainUsableVerdict(findings.data?.rainUsable ?? null)
+  const rainUsable = findings.data?.rainUsable ?? null
+  const hourly = useRainHourly()
+  const { cameras } = useAppData()
+  const exampleMm = hourly.data?.get(rainKey(RAIN_EXAMPLE.cameraId, RAIN_EXAMPLE.date, RAIN_EXAMPLE.hour)) ?? null
+  const examplePath = `${cameraPath(cameras, RAIN_EXAMPLE.cameraId, RAIN_EXAMPLE.date)}?hour=${RAIN_EXAMPLE.hour}&slot=${RAIN_EXAMPLE.slot}`
 
   return (
     <>
       {allRow && change != null && miss != null ? (
         <Card>
-          <CardHeader title="Why we don't report a rain effect" sub="Two numbers from the same AI, side by side. pp = percentage points." aside={<><ExploratoryBadge /><AiTag compact /></>} />
+          <CardHeader title="Why we don't report a rain effect" aside={<><ExploratoryBadge /><AiTag compact /></>} />
+          {inside ? <p className="rain-compare-line">{`Even on day photos the AI misses about ${Math.round(Math.abs(miss))} pp of the motorcycle share people see. A ${Math.round(Math.abs(change))} pp change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`} <span className="rain-pp">{PP_NOTE}</span></p> : null}
           <div className="rain-compare">
             <div className="rain-compare-item">
               <p className="measure-big num">{ppText(change)}</p>
-              <p className="measure-q">AI: change in motorcycle share in rain hours{allRow.ci ? ` · 95% range ${rangeText(allRow.ci, ' pp')}` : ''}</p>
+              <p className="measure-q">AI: change in motorcycle share in rain hours</p>
+              {allRow.ci ? <p className="rain-range">95% range {rangeText(allRow.ci, ' pp')}</p> : null}
             </div>
             <div className="rain-compare-item">
               <p className="measure-big num">{ppText(miss)}</p>
-              <p className="measure-q">AI&apos;s own motorcycle miss, day photos (AI minus people){dayBand?.differenceCi95 ? ` · 95% range ${rangeText(dayBand.differenceCi95, ' pp')}` : ''}</p>
+              <p className="measure-q">AI&apos;s own motorcycle miss, day photos (AI minus people)</p>
+              {dayBand?.differenceCi95 ? <p className="rain-range">95% range {rangeText(dayBand.differenceCi95, ' pp')}</p> : null}
             </div>
           </div>
-          {ratio != null && ratio >= 1 ? <p className="rain-compare-line">The AI&apos;s miss is about {ratio}× bigger than the change it reports. The drop may be the AI missing more motorcycles in rain, not fewer riders; this data can&apos;t tell them apart.</p> : null}
+          <ul className="rain-links">
+            {rainVerdict && rainUsable ? (
+              <li>Photo quality in rain: {rainVerdict.text.toLowerCase()} ({rainUsable.nCameras ?? 'n/a'} cameras{rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? `, a different set from the ${allRow.nCameras} here` : ''}) <Link className="explore-link" to={trustPath()}>Trust <ArrowRight size={14} aria-hidden="true" /></Link></li>
+            ) : null}
+            {exampleMm != null ? (
+              <li>Look at a rainy hour: <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} ({exampleMm.toFixed(1)} mm at the gauge) <ArrowRight size={14} aria-hidden="true" /></Link></li>
+            ) : null}
+          </ul>
           <FoldNotes>
-            <p>pp = percentage points. Change: rain minus dry hours, same camera and hour, {allRow.nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in people-checked day photos, AI minus people. {RAIN_NOTE}</p>
+            <p>{PP_NOTE} Change: rain minus dry hours, same camera and hour, {allRow.nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in usable people-checked day photos, AI minus people. {RAIN_NOTE}</p>
           </FoldNotes>
         </Card>
       ) : null}
@@ -206,7 +227,6 @@ function RainView() {
         </Card>
       ) : null}
 
-      <p className="rain-photo-link">Photo quality in rain: <Link className="explore-link" to={trustPath()}>see Trust</Link>.</p>
     </>
   )
 }

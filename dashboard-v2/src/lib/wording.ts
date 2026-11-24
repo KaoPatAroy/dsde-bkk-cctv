@@ -14,6 +14,16 @@ export const RAIN_MIN_MM = 0.5
 export const RAIN_DEFINITION = 'Rain = nearest BMA gauge, at least 0.5 mm in the hour.'
 export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera. Rain is very local, so the road in the photo may look dry or wet.'
 
+export const PP_NOTE = 'pp = percentage points.'
+export const RAIN_LINE = {
+  rain: (mm: number) => `Rain at the nearest gauge: ${mm.toFixed(1)} mm in this hour`,
+  dry: 'No rain at the nearest gauge in this hour',
+  missing: 'Rain at the nearest gauge: not available',
+  loading: 'Rain at the nearest gauge: loading…',
+  distance: (distance: string) => `gauge ${distance} away`,
+  tipLabel: 'About this rain reading',
+}
+
 /** "726 m" under 1 km, "1.5 km" from 1 km up; null when unknown. */
 export function gaugeDistanceText(meters: number | null | undefined): string | null {
   if (meters == null || !Number.isFinite(meters)) return null

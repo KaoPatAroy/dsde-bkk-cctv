@@ -7,10 +7,10 @@ import { useAppData } from '../../AppData'
 import type { CameraIndex } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lostStatusCounts, outageInHours, outageWindowText } from '../../data/derived'
-import { useFindings } from '../../data/findings'
+import { rainUsableVerdict, useFindings } from '../../data/findings'
 import { categoryOf, FIRST_HOUR, LAST_HOUR, type QualityIndex } from '../../data/quality'
 import { dayText, intText, ppText, rangeText, usableText, windowText } from '../../lib/format'
-import { RAIN_DEFINITION, RAIN_NOTE } from '../../lib/wording'
+import { PP_NOTE, RAIN_DEFINITION, RAIN_NOTE } from '../../lib/wording'
 import { READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../../lib/readiness'
 import { atlasPath } from '../../routes'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
@@ -80,8 +80,8 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   // Photo quality in rain hours: a whole-week, whole-network number, so it is hidden when a day or hour window is open.
   const rainUsable = !day ? findings.data?.rainUsable ?? null : null
   const rainRange = rainUsable?.meanCi95 ?? null
-  const rainClear = rainRange != null && (rainRange[0] > 0 || rainRange[1] < 0)
-  const rainValue = rainUsable?.meanPercentagePoints != null && rainRange ? (rainClear ? ppText(rainUsable.meanPercentagePoints) : 'No clear change') : null
+  const rainVerdict = rainUsableVerdict(rainUsable)
+  const rainClear = rainVerdict?.clear ?? false
   // A loss that hit (almost) every camera at once, named on the camera tile too.
   const outageShort = outage ? `shared outage ${outage.from}–${outage.to} (${outage.nDark === outage.nCameras ? 'every camera' : `${outage.nDark} of ${outage.nCameras} cameras`})` : null
   const cameraSub = [scope, outageShort].filter(Boolean).join(' · ') || undefined
@@ -173,10 +173,10 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         {rainUsable ? (
           <KpiTile
             label="Usable photos in rain"
-            value={rainValue ?? <NotAvailable />}
+            value={rainVerdict ? <span className={rainClear ? undefined : 'kpi-text-value'}>{rainVerdict.text}</span> : <NotAvailable />}
             meta="rain vs dry hours, same camera and hour"
             sub={`${rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras not available'} · whole week${level ? ', all cameras' : ''}`}
-            tip={`Photo quality only, not AI output. Median change ${ppText(rainUsable.medianPercentagePoints) ?? 'not available'}; mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainRange ? ` (95% range ${rangeText(rainRange, ' pp')})` : ''}. pp = percentage points. ${rainClear ? '' : 'The range includes 0, so no clear change. '}${RAIN_DEFINITION} ${RAIN_NOTE}`}
+            tip={`Photo quality only, not AI output. Median change ${ppText(rainUsable.medianPercentagePoints) ?? 'not available'}; mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainRange ? ` (95% range ${rangeText(rainRange, ' pp')})` : ''}. ${PP_NOTE} ${rainClear ? '' : 'The range includes 0, so no clear change. '}${RAIN_DEFINITION} ${RAIN_NOTE}`}
           />
         ) : null}
       </KpiStrip>

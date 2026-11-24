@@ -19,18 +19,30 @@ test('Trust city hides the rain tile when an hour window is open', async ({ page
   await expect(page.locator('.kpi', { hasText: 'Usable photos in rain' })).toHaveCount(0)
 })
 
-test('Exploratory rain view: both numbers, the ratio sentence, and a link instead of the old card', async ({ page }) => {
+test('Exploratory rain view: takeaway first, both numbers, no ratio, links inside the card', async ({ page }) => {
   await page.goto('/#/validation/exploratory/rain')
   const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
   await expect(card).toBeVisible()
   await expect(card).toContainText('−2.2 pp')
   await expect(card).toContainText('−19.6 pp')
-  await expect(card).toContainText(/about 9× bigger than the change it reports/)
+  // The takeaway sentence is the first thing under the title, before the figures.
+  const takeaway = card.locator('.rain-compare-line')
+  await expect(takeaway).toContainText('misses about 20 pp')
+  await expect(takeaway).toContainText('A 2 pp change in rain sits inside that error')
+  const text = (await takeaway.textContent()) ?? ''
+  expect(text).not.toContain('×')
+  expect(text.toLowerCase()).not.toContain('rider')
+  expect(await takeaway.evaluate((el) => !!(el.compareDocumentPosition(document.querySelector('.rain-compare')!) & Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true)
+  // The old usable-photos card is gone; its number lives on Trust, with the camera-set difference named here.
   await expect(page.getByText('Usable photos in rain hours')).toHaveCount(0)
   await expect(page.getByText('median change in usable photos')).toHaveCount(0)
-  const link = page.getByRole('link', { name: 'see Trust' })
-  await expect(link).toBeVisible()
-  await link.click()
+  await expect(card).toContainText('Photo quality in rain: no clear change (97 cameras, a different set from the 92 here)')
+  const example = card.getByRole('link', { name: /CAM-938/ })
+  await expect(example).toBeVisible({ timeout: 20_000 })
+  await expect(example).toContainText('12.5 mm at the gauge')
+  expect(await example.getAttribute('href')).toBe(`#/trust/${encodeURIComponent('บางกะปิ')}/938/2026-08-29?hour=15&slot=1530`)
+  const trust = card.getByRole('link', { name: /^Trust/ })
+  await trust.click()
   await expect(page).toHaveURL(/#\/trust$/)
   // The dry-vs-rain chart is still there.
   await page.goto('/#/validation/exploratory/rain')
@@ -42,6 +54,11 @@ test('rainy hour page names the rain and the gauge distance', async ({ page }) =
   const line = page.locator('.snap-rain')
   await expect(line).toContainText('13.5 mm', { timeout: 20_000 })
   await expect(line).toContainText('726 m')
+  // No live region (it would announce on every slot step), and it reads after the photo-status message.
+  expect(await line.getAttribute('aria-live')).toBeNull()
+  expect(await line.locator('[aria-live]').count()).toBe(0)
+  const after = await page.locator('.snap-note').evaluate((note) => !!(note.compareDocumentPosition(document.querySelector('.snap-rain')!) & Node.DOCUMENT_POSITION_FOLLOWING))
+  expect(after).toBe(true)
 })
 
 test('dry hour page says there is no rain at the nearest gauge', async ({ page }) => {

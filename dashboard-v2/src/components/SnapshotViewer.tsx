@@ -169,7 +169,6 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <span className="snap-clock num">{time ?? '—'}</span>
           <span className="muted">{slot ? `file-name time · slot ${position} of ${snap.slots.length}` : 'Pick a block in the strip above'}</span>
         </div>
-        {rain}
         <PhotoIssues codes={slot ? issues : []} />
         {unusable && slot ? (
           <div className={`snap-alert${fault ? '' : ' is-neutral'}`} aria-live="polite">
@@ -182,6 +181,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
         ) : (
           <p className="snap-note" aria-live="polite">{slot ? STATUS_NOTES[slot.status] ?? '' : ''}</p>
         )}
+        {rain}
         {slot && aiText(slot) ? <p className="snap-ai">{aiText(slot)} <AiTag compact /></p> : null}
         {clockNote && frame != null ? <p className="snap-clock-note"><strong>The time printed on the photo can differ:</strong> {clockNote}</p> : null}
 

@@ -33,10 +33,10 @@
   --slate-600: #475569;
   --map-bg: #f4f5f2;
   /* Vehicle classes: the two non-status category hues (blue, green) for the two big classes; buses and trucks use two labelled slates (owner palette bans other hues) */
-  --class-moto: #2563eb;
+  --class-moto: #ea580c; /* orange: never the accent blue (3.6:1 on white for a box stroke) */
   --class-car: #16a34a;
   --class-bus: #334155;
-  --class-truck: #94a3b8;
+  --class-truck: #64748b; /* 4.8:1 on white */
   /* Slot categories: usable green; missing grey hatch; blank light grey; frozen slate dots; other faults red */
   --cat-ok: #86efac;
   --cat-missing-line: #9ca3af;
@@ -364,10 +364,10 @@ p { margin: 0; }
 .share-bar { display: flex; height: 28px; border-radius: 6px; overflow: hidden; background: var(--bg); }
 .share-seg { display: flex; align-items: center; padding: 0 8px; font-size: 12px; white-space: nowrap; overflow: hidden; }
 .share-seg + .share-seg { border-left: 2px solid var(--card); }
-.seg-moto { background: var(--class-moto); color: var(--card); }
+.seg-moto { background: var(--class-moto); color: var(--text); }
 .seg-car { background: var(--class-car); color: var(--card); }
 .seg-bus { background: var(--class-bus); color: var(--card); }
-.seg-truck { background: var(--class-truck); color: var(--text); }
+.seg-truck { background: var(--class-truck); color: var(--card); }
 .strip-track { position: relative; height: 26px; }
 .strip-dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: rgba(37, 99, 235, 0.45); border: 1px solid var(--card); padding: 0; cursor: pointer; }
 .strip-dot:hover, .strip-dot.is-hovered { background: var(--accent-strong); transform: scale(1.4); z-index: 2; }
@@ -1132,7 +1132,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .snap-figure.is-nophoto .snap-missing { padding-top: 40px; }
 .snap-controls { display: grid; grid-template-columns: auto 1fr auto; }
 .snap-controls .button-ghost { justify-content: center; white-space: nowrap; }
-.snap-legend li:last-child .snap-swatch { border-color: #9ca3af !important; }
+.snap-legend li:last-child .snap-swatch { border-color: var(--text) !important; border-style: dashed; }
 .snap-toggle input:disabled + * , .snap-toggle:has(input:disabled) { color: var(--text-3); cursor: default; }
 
 /* Atlas list cards: big count left, title + who + coloured reason counts right; no empty space. */
@@ -1713,4 +1713,32 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
   /* The top bar's links wrap instead of pushing the page 4 px wider than the screen. */
   .main-nav { flex-wrap: wrap; max-width: 100%; }
   .main-nav a { padding: 6px 10px; }
+}
+
+/* ---- Audit round 2 ---- */
+/* Detail heading one step below the panel title (which stays the only top title). */
+.detail-title { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+/* Titles and lead lines balance their lines; time ranges never split. */
+.panel-title, .page-answer, .page-head h1, .map-side-head h2 { text-wrap: balance; }
+.nowrap { white-space: nowrap; }
+/* Hour page: the hour's answer is the lead (18 px); the camera / day / hour line is a small kicker above it. */
+.fit-head.is-hour .page-head h1 { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.fit-head.is-hour .page-head .page-answer { font-size: 18px; line-height: 1.3; margin-top: 2px; }
+.fit-head.is-hour .page-answer .answer-lead { font-weight: 700; }
+/* Hollow ring = a camera that is not one of the filled statuses (other BMA camera, or outside a filter). */
+.map-side-dot.is-ring, .mc-dot.is-ring, .mk-ring-dot { background: var(--card) !important; box-shadow: inset 0 0 0 2px var(--text-4); }
+/* Blank, frozen and missing slots keep the strip's neutral look on the note too; red is for corrupt / blurred only. */
+.snap-alert.is-neutral { background: var(--neutral-soft); border-color: var(--border-strong); color: var(--text-2); }
+/* Photo column: the photo box never changes size between slots (room for the alert bar is always kept on a day with lost slots). */
+@media (min-width: 1100px) {
+  .photo-card .snap-photo.reserve-alert { --alert: 34px; }
+  #day-strip .panel-sub { min-height: 2.8em; }
+}
+/* Phone width (390): photo, info and lost-slot times stack in one column. */
+@media (max-width: 600px) {
+  .snap-viewer, .snap-viewer.has-extra { grid-template-columns: minmax(0, 1fr); }
+  .snap-side { grid-template-columns: minmax(0, 1fr); }
+  .snap-side > * { grid-column: 1 !important; }
+  .snap-controls { grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; }
+  .snap-extra { border-left: 0; padding-left: 0; }
 }

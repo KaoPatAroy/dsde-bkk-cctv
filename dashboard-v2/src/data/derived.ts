@@ -1,7 +1,7 @@
 // Numbers computed in the browser from the contract files (no new data). Each function says its source.
 import type { Camera } from './cameras'
 import type { CameraHealthFinding } from './findings'
-import { emptyCounts, FIRST_HOUR, HOURS, SLOTS_PER_HOUR, type CameraQuality, type QualityIndex, type SlotStatus } from './quality'
+import { emptyCounts, FIRST_HOUR, HOURS, SLOTS_PER_DAY, SLOTS_PER_HOUR, type CameraQuality, type QualityIndex, type SlotStatus } from './quality'
 import { readinessLevel, type ReadinessLevel } from '../lib/readiness'
 import { dayText, hourText, intText } from '../lib/format'
 
@@ -159,6 +159,63 @@ export function sharedOutage(quality: QualityIndex, date: string, firstHour = FI
   }
   if (start == null || end == null) return null
   return { date, firstHour: start, lastHour: end, ...darkShare(start, end) }
+}
+
+export interface OutageWindow {
+  date: string
+  /** First and last 10-minute bin of the window, "06:00" and "08:49" (the bin's last minute). */
+  from: string
+  to: string
+  /** Cameras with a planned slot in the window / of those, cameras with no usable photo anywhere in it. */
+  nCameras: number
+  nDark: number
+}
+
+/**
+ * The shared outage of one day, read from the data in 10-minute bins: a bin is dark when at least `minShare`
+ * (95%) of the cameras planned in it have no usable photo. The window is the first run of two or more dark
+ * bins in a row (the end is the last minute of the last dark bin). null when there is none.
+ */
+export function sharedOutageWindow(quality: QualityIndex, date: string, minShare = 0.95): OutageWindow | null {
+  const cameras = [...quality.byCamera.values()].map((camera) => camera.days.get(date)?.slots ?? [])
+  const dark: boolean[] = Array.from({ length: SLOTS_PER_DAY }, (_, bin) => {
+    let planned = 0
+    let lost = 0
+    for (const slots of cameras) {
+      const slot = slots[bin]
+      if (!slot) continue
+      planned += 1
+      if (slot.status !== 'ok') lost += 1
+    }
+    return planned > 0 && lost / planned >= minShare
+  })
+  let first = -1
+  let last = -1
+  for (let bin = 0; bin < dark.length; bin += 1) {
+    if (dark[bin] && first < 0) first = bin
+    if (dark[bin]) last = bin
+    if (!dark[bin] && first >= 0) { if (last - first >= 1) break; first = -1; last = -1 }
+  }
+  if (first < 0 || last - first < 1) return null
+  const clock = (bin: number, plus = 0) => {
+    const minutes = (FIRST_HOUR * SLOTS_PER_HOUR + bin) * 10 + plus
+    return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
+  }
+  let nCameras = 0
+  let nDark = 0
+  for (const slots of cameras) {
+    const inside = slots.slice(first, last + 1)
+    if (!inside.some(Boolean)) continue
+    nCameras += 1
+    if (!inside.some((slot) => slot?.status === 'ok')) nDark += 1
+  }
+  return { date, from: clock(first), to: clock(last, 9), nCameras, nDark }
+}
+
+/** "06:00–08:49: 97 of 100 cameras had no usable photo at the same time: a shared outage, not zero traffic." */
+export function outageWindowText(outage: OutageWindow): string {
+  const who = outage.nDark === outage.nCameras ? `every camera (${outage.nDark} of ${outage.nCameras})` : `${outage.nDark} of ${outage.nCameras} cameras`
+  return `${outage.from}–${outage.to}: ${who} had no usable photo at the same time: a shared outage, not zero traffic.`
 }
 
 /** "27 Aug 06:00–08:00: every camera (100 of 100) had no usable photo at the same time: a shared outage, not zero traffic." */

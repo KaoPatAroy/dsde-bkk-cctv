@@ -71,6 +71,7 @@ function cardElement(card: MapCard): HTMLElement {
     const status = make('div', 'mc-status')
     const dot = make('span', 'mc-dot')
     dot.style.background = TONE_COLORS[card.status.tone]
+    if (card.status.tone === 'muted') dot.classList.add('is-ring')
     status.append(dot, make('strong', 'mc-value', card.status.value))
     if (card.status.detail) status.append(make('span', 'mc-detail', card.status.detail))
     root.append(status)
@@ -565,7 +566,7 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   const tones = new Set(points.map((point) => point.tone))
   const label = (tone: MapTone) => labels?.[tone] ?? groups?.find((group) => group.tone === tone && tone === 'muted')?.label ?? MAP_KEY_LABELS[tone]
   const items: Array<{ key: string; dot: ReactNode; text: string }> = []
-  KEY_ORDER.filter((tone) => tones.has(tone)).forEach((tone) => items.push({ key: tone, dot: <span className="mk-dot" style={{ background: TONE_COLORS[tone] }} />, text: label(tone) }))
+  KEY_ORDER.filter((tone) => tones.has(tone)).forEach((tone) => items.push({ key: tone, dot: <span className={`mk-dot${tone === 'muted' ? ' mk-ring-dot' : ''}`} style={{ background: TONE_COLORS[tone] }} />, text: label(tone) }))
   if (selectedId && points.some((point) => point.id === selectedId)) items.push({ key: 'selected', dot: <span className="mk-dot mk-selected" />, text: 'Selected' })
   if (areas?.some((area) => area.kind === 'listed')) items.push({ key: 'area', dot: <span className="mk-dot mk-area" />, text: 'District on this list (click to open)' })
   if (records?.some((record) => !record.covered)) items.push({ key: 'far', dot: <span className="mk-dot mk-small" style={{ background: token('--record-far') }} />, text: 'Crash record > 500 m from a camera' })
@@ -610,22 +611,22 @@ function PlaceCard({ place, onAction, onClose, floating = false }: { place: Plac
   const card = place.card
   const title = card?.id ?? place.label.split(' · ')[0]
   const rest = card ? '' : place.label.split(' · ').slice(1).join(' · ')
-  const hasMore = Boolean(card?.scope || card?.status?.detail || card?.traffic || card?.arrow)
+  const hasMore = Boolean(card?.scope || card?.status?.detail || (card?.status && !floating) || card?.traffic || card?.arrow)
   return (
     <div className={`place-card${floating ? ' is-floating' : ''}`} role="region" aria-label={`Selected: ${title}`}>
       <div className="pc-line">
-        {card?.status ? <span className="map-side-dot" style={{ background: TONE_COLORS[card.status.tone] }} aria-hidden="true" /> : null}
+        {card?.status ? <span className={`map-side-dot${card.status.tone === 'muted' ? ' is-ring' : ''}`} style={{ background: TONE_COLORS[card.status.tone] }} aria-hidden="true" /> : null}
         <strong className="place-card-title">{title}</strong>
-        {card?.status ? <span className="pc-status">{card.status.value}</span> : null}
+        {card?.status && floating ? <span className="pc-status">{card.status.value}</span> : null}
         {hasMore ? <button type="button" className="place-card-close pc-more-toggle" aria-expanded={more} aria-label="More about this place" title="More about this place" onClick={() => setMore(!more)}><Info size={14} aria-hidden="true" /></button> : null}
         {onClose ? <button type="button" className="place-card-close" onClick={onClose} aria-label="Clear the selection" title="Clear the selection"><X size={14} aria-hidden="true" /></button> : null}
       </div>
       {card?.name ? <span className="pc-text thai" title={card.name}>{card.name}</span> : null}
-      {card?.note ? <span className="pc-text pc-note" title={card.note}>{card.note}</span> : null}
+      {card?.note ? <span className="pc-text pc-note pc-clamp" title={card.note}>{card.note}</span> : null}
       {rest ? <span className="pc-text pc-clamp" title={rest}>{rest}</span> : null}
       {more && card ? (
         <div className="pc-more-body">
-          {card.status?.detail ? <span>{card.status.detail}</span> : null}
+          {card.status && !floating ? <span><strong>{card.status.value}</strong>{card.status.detail ? ` · ${card.status.detail}` : ''}</span> : card.status?.detail ? <span>{card.status.detail}</span> : null}
           {card.scope ? <span className="muted">{card.scope}</span> : null}
           {card.traffic ? <span>Camera note: {card.traffic}</span> : null}
           {card.arrow ? <span className="muted">{card.arrow.text}</span> : null}
@@ -678,7 +679,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
     const aside = asideRef.current
     if (aside) {
       if (inDetail) aside.querySelector<HTMLElement>('.map-side-back')?.focus({ preventScroll: true })
-      else if (previousDetail.current) aside.querySelector<HTMLElement>('.map-side-row.is-selected, .place-card-action')?.focus({ preventScroll: true })
+      else if (previousDetail.current) (aside.querySelector<HTMLElement>('.map-side-row.is-selected') ?? aside.querySelector<HTMLElement>('.place-card-action'))?.focus({ preventScroll: true })
     }
     previousDetail.current = inDetail ? detailId : null
   }, [inDetail, detailId])
@@ -737,7 +738,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
                   onMouseLeave={() => onHover?.(null)}
                   onClick={() => onPick(point.id === picked && point.group === '__areas' ? null : point.id)}
                 >
-                  <span className="map-side-dot" style={{ background: TONE_COLORS[point.tone] }} aria-hidden="true" />
+                  <span className={`map-side-dot${point.tone === 'muted' ? ' is-ring' : ''}`} style={{ background: TONE_COLORS[point.tone] }} aria-hidden="true" />
                   <span className="map-side-row-main">
                     <strong>{point.card?.id ?? point.label.split(' · ')[0]}</strong>
                     <span className="map-side-row-sub">{rowSub(point)}</span>
@@ -750,7 +751,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
                     {inside.map((camera) => (
                       <li key={camera.id}>
                         <button type="button" data-id={camera.id} className={`map-side-row is-nested${camera.id === selectedId2 ? ' is-selected' : ''}${camera.id === hoveredId ? ' is-hovered' : ''}`} aria-current={camera.id === selectedId2 ? 'true' : undefined} title={rowTitle(camera)} onMouseEnter={() => onHover?.(camera.id)} onMouseLeave={() => onHover?.(null)} onClick={() => onPick(camera.id)}>
-                          <span className="map-side-dot" style={{ background: TONE_COLORS[camera.tone] }} aria-hidden="true" />
+                          <span className={`map-side-dot${camera.tone === 'muted' ? ' is-ring' : ''}`} style={{ background: TONE_COLORS[camera.tone] }} aria-hidden="true" />
                           <span className="map-side-row-main">
                             <strong>{camera.card?.id ?? camera.label.split(' · ')[0]}</strong>
                             <span className="map-side-row-sub">{camera.card ? rowSub(camera) : camera.label}</span>
@@ -981,9 +982,10 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
         source: 'points',
         paint: {
           'circle-radius': ['case', ['boolean', ['feature-state', 'selected'], false], 7.5, ['boolean', ['feature-state', 'hover'], false], 7, 5],
-          'circle-color': ['match', ['get', 'tone'], ...(Object.keys(TONE_TOKENS) as MapTone[]).flatMap((tone) => [tone, TONE_COLORS[tone]]), token('--neutral')] as unknown as ExpressionSpecification,
-          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], token('--text'), token('--card')],
-          'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, 1.5],
+          // Muted (other BMA camera, or outside a filter) is a hollow ring, so the filled grey only ever means 85-95% usable.
+          'circle-color': ['match', ['get', 'tone'], ...(Object.keys(TONE_TOKENS) as MapTone[]).flatMap((tone) => [tone, tone === 'muted' ? token('--card') : TONE_COLORS[tone]]), token('--neutral')] as unknown as ExpressionSpecification,
+          'circle-stroke-color': ['case', ['boolean', ['feature-state', 'selected'], false], token('--text'), ['==', ['get', 'tone'], 'muted'], token('--text-4'), token('--card')],
+          'circle-stroke-width': ['case', ['boolean', ['feature-state', 'selected'], false], 2.5, ['==', ['get', 'tone'], 'muted'], 1.8, 1.5],
           'circle-radius-transition': { duration: reduce ? 0 : 200 },
         },
       })
@@ -1213,7 +1215,11 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
       return
     }
     if (!point) return
-    const inView = map.getBounds().contains([point.longitude, point.latitude])
+    // "In view" means in the part of the map you can see: not under the side panel, not at the very edge.
+    const left = sidePadding()
+    const pixel = map.project([point.longitude, point.latitude])
+    const { clientWidth, clientHeight } = map.getContainer()
+    const inView = pixel.x >= left + 24 && pixel.x <= clientWidth - 24 && pixel.y >= 24 && pixel.y <= clientHeight - 24
     const target = Math.min(maxSelectZoom ?? 13.5, Math.max(map.getZoom(), 13.5))
     // Already framed: in view and close enough. With a maxSelectZoom cap, closer than the cap also re-flies (out to it).
     const tooClose = maxSelectZoom != null && map.getZoom() > maxSelectZoom + 0.05
@@ -1281,8 +1287,8 @@ function FallbackDots({ points, selectedId, hoveredId, focusIds, onSelect, onHov
               cx={x(point.longitude)}
               cy={y(point.latitude)}
               r={active ? 1.8 : 1.2}
-              fill={TONE_COLORS[point.tone]}
-              stroke={point.id === selectedId ? token('--text') : token('--card')}
+              fill={point.tone === 'muted' ? token('--card') : TONE_COLORS[point.tone]}
+              stroke={point.id === selectedId ? token('--text') : point.tone === 'muted' ? token('--text-4') : token('--card')}
               strokeWidth={0.4}
               onMouseEnter={() => onHover?.(point.id)}
               onMouseLeave={() => onHover?.(null)}

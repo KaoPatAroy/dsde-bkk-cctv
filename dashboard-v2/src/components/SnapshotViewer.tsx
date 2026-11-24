@@ -20,7 +20,7 @@ export const BOX_COLORS: Record<BoxClass, string> = {
   motorcycle: 'var(--class-moto)',
   bus: 'var(--class-bus)',
   truck: 'var(--class-truck)',
-  person: 'rgb(200 200 200)',
+  person: '#111827',
 }
 const BOX_LABELS: Record<BoxClass, string> = { car: 'Car', motorcycle: 'Motorcycle', bus: 'Bus', truck: 'Truck', person: 'Person' }
 
@@ -93,12 +93,36 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
 
   const previous = selected != null ? stepSlot(day, selected, -1) : null
   const next = selected != null ? stepSlot(day, selected, 1) : null
+  // Left / Right step the photos from anywhere on the page, unless typing, another control already handled
+  // the key, or a map dialog is open.
+  const stepKeys = useRef({ previous, next, onSelect })
+  stepKeys.current = { previous, next, onSelect }
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (document.body.classList.contains('has-map-expanded')) return
+      const target = event.target as HTMLElement | null
+      if (target?.closest('input, textarea, select, [contenteditable], [role="listbox"], [role="slider"], .map-frame')) return
+      const { previous: before, next: after, onSelect: select } = stepKeys.current
+      const to = event.key === 'ArrowLeft' ? before : after
+      if (to == null) return
+      event.preventDefault()
+      setPlaying(false)
+      select(to)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const category = slot ? categoryOf(slot.status) : null
   const onFrame = frame != null && shownFrame === frame
   const time = slot ? slot.ts.slice(11, 16) : null
   const position = slot ? snap.slots.indexOf(slot) + 1 : 0
   const unusable = Boolean(slot && category && category !== 'ok')
   const noPhoto = Boolean(slot && frame == null)
+  // Red only for a real fault (corrupt or blurred file); blank, frozen and missing slots keep the strip's neutral look.
+  const fault = unusable && category === 'other' && !noPhoto
+  const reserveAlert = day.counts.ok < day.planned
   const statusLabel = slot && category ? (slot.status === 'missing' ? CATEGORY_LABELS.missing : CATEGORY_LABELS[category]) : ''
 
   return (
@@ -106,9 +130,9 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
       if (event.key === 'ArrowLeft' && previous != null) { event.preventDefault(); setPlaying(false); onSelect(previous) }
       if (event.key === 'ArrowRight' && next != null) { event.preventDefault(); setPlaying(false); onSelect(next) }
     }}>
-      <div className={`snap-photo${unusable ? (noPhoto ? ' is-nophoto' : ' is-unusable') : ''}`}>
+      <div className={`snap-photo${unusable ? (fault ? ' is-unusable' : ' is-nophoto') : ''}${reserveAlert ? ' reserve-alert' : ''}`}>
       {unusable ? (
-        <div className={`snap-alert-bar${noPhoto ? ' is-nophoto' : ''}`} role="status">
+        <div className={`snap-alert-bar${fault ? '' : ' is-nophoto'}`} role="status">
           {noPhoto ? <ImageOff size={15} aria-hidden="true" /> : <AlertTriangle size={15} aria-hidden="true" />}
           <span><strong>{noPhoto ? 'No photo' : 'Not usable'}</strong> · {statusLabel}</span>
         </div>
@@ -129,7 +153,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <svg className="snap-boxes" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true">
             {slot.boxes.map((box, index) => (
               <rect key={index} x={box.x1 * 1000} y={box.y1 * 1000} width={(box.x2 - box.x1) * 1000} height={(box.y2 - box.y1) * 1000}
-                style={{ stroke: BOX_COLORS[box.cls] }} strokeWidth={box.cls === 'person' ? 1.2 : 2} vectorEffect="non-scaling-stroke" fill="none" />
+                style={{ stroke: BOX_COLORS[box.cls] }} strokeWidth={box.cls === 'person' ? 1.4 : 2} strokeDasharray={box.cls === 'person' ? '4 3' : undefined} vectorEffect="non-scaling-stroke" fill="none" />
             ))}
           </svg>
         ) : null}
@@ -147,7 +171,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
         </div>
         <PhotoIssues codes={slot ? issues : []} />
         {unusable && slot ? (
-          <div className="snap-alert" aria-live="polite">
+          <div className={`snap-alert${fault ? '' : ' is-neutral'}`} aria-live="polite">
             <AlertTriangle size={16} aria-hidden="true" />
             <div>
               <strong>Not used for counting</strong>

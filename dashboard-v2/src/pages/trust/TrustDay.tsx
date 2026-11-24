@@ -5,7 +5,7 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import type { Camera } from '../../data/cameras'
 import type { Resource } from '../../data/client'
 import { useCameraFrames } from '../../data/exploratory'
-import { lostStatusCounts, outageText, sharedOutage, windowStats } from '../../data/derived'
+import { lostStatusCounts, outageWindowText, sharedOutageWindow, windowStats } from '../../data/derived'
 import { categoryOf, type QualityIndex, type Slot, type SlotCategory } from '../../data/quality'
 import { dayText, hourParam, hourText, usableText, windowText } from '../../lib/format'
 import { CLOCK_NOTE, MISSING_NOTE } from '../../lib/wording'
@@ -138,9 +138,9 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
   const longest = runs.reduce<LostRun | null>((best, run) => (!best || run.n > best.n ? run : best), null)
   const lost = day ? lostStatusCounts(day.counts) : []
   return (
-    <div className="fit-head is-day">
+    <div className={`fit-head is-day${opened ? ' is-hour' : ''}`}>
       <PageHeader
-        title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? ` · ${hourLabel}` : ''}</span></>}
+        title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? <> · <span className="nowrap">{hourLabel}</span></> : null}</span></>}
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
           ? opened ? <><strong className="answer-lead">{opened.planned ? `${opened.ok} of ${opened.planned} slots usable` : 'No planned slot'} in this hour</strong><span className="answer-rest"> · whole day {dayAnswer}.</span></> : `${dayAnswer}.`
           : 'No planned slots for this camera on this day: not available.'}
@@ -208,7 +208,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
     }, { replace: true })
   }, [resolved, day, setParams])
   // A network-wide outage this day (every camera dark at once) is named, so its "Missing" slots are not read as this camera's fault.
-  const outage = useMemo(() => (quality.data && day ? sharedOutage(quality.data, date) : null), [quality.data, day, date])
+  const outage = useMemo(() => (quality.data && day ? sharedOutageWindow(quality.data, date) : null), [quality.data, day, date])
   // Opened from the camera heatmap: the clicked day row expands into this day's 10-minute strip.
   useZoomFromOrigin('.fit-page', '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
@@ -257,7 +257,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   return (
     <div className={`pane-scroll pane-stack${fit ? ' is-hourfit' : ''}`}>
       {day ? (
-        <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}{outage ? <> <strong className="outage-note">{outageText(outage, false)}</strong></> : null}</span>}>
+        <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}{outage ? <> <strong className="outage-note">{outageWindowText(outage)}</strong></> : null}</span>}>
           {hour != null && selected != null && !slotInHour(selected, hour, hourEnd) ? (
             <div className="issue-mark-note is-elsewhere" role="status">
               <span className="issue-mark-text">No photo in {hourText(hour)}–{hourText((hourEnd ?? hour) + 1)} on this day, so the photo shown is from {day.slots[selected]?.ts.slice(11, 16)}. Not available, not zero vehicles.</span>

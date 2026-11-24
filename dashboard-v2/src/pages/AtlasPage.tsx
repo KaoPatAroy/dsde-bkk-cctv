@@ -290,7 +290,7 @@ export function AtlasPage() {
       {item.reasons.map((reason) => (
         <li key={reason.code}>
           {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
-          <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}</span>
+          <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}{reason.code === 'camera_specific_loss' ? <span className="muted"> Network-wide outage here means a 10-minute window in which at least 20% of cameras lost their photos (the pipeline&apos;s rule).</span> : null}</span>
           <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
           {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows: {reasonLabel(reason.code)} <ArrowRight size={13} aria-hidden="true" /></Link> : null}
         </li>
@@ -422,7 +422,7 @@ export function AtlasPage() {
                     >
                       <header className="panel-head">
                         <div className="panel-titles">
-                          <h2 className="panel-title">{itemTitle(item)} <span className="thai muted">{item.kind === 'camera' ? item.name : ''}</span></h2>
+                          <h3 className="detail-title">{itemTitle(item)} <span className="thai muted">{item.kind === 'camera' ? item.name : ''}</span></h3>
                           <p className="panel-sub">Position {queue.items.indexOf(item) + 1} of {queue.items.length} in this queue · {item.reasons.length} reason{item.reasons.length === 1 ? '' : 's'}</p>
                         </div>
                         {item.kind === 'camera' && cameras?.byId.has(item.id) ? (

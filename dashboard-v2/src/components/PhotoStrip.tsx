@@ -1,6 +1,6 @@
 import { REASON_COLORS, REASON_LABELS } from '../lib/wording'
 import { PhotoIssues } from './CameraIssues'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { ImageOff } from 'lucide-react'
 import type { CameraFrame } from '../data/exploratory'
@@ -31,7 +31,7 @@ export function hourLostNotes(day: DayQuality | undefined): Record<number, strin
   return notes
 }
 
-export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {}, clockIssue = false }: { frames: CameraFrame[]; initialHour?: number; hourNotes?: Record<number, string>; hourIssues?: Record<number, string[]>; clockIssue?: boolean }) {
+export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {}, clockIssue = false, rain }: { frames: CameraFrame[]; initialHour?: number; hourNotes?: Record<number, string>; hourIssues?: Record<number, string[]>; clockIssue?: boolean; rain?: (hour: number) => ReactNode }) {
   const firstWithPhoto = frames.find((frame) => frame.path)?.hour ?? frames[0]?.hour
   const [hour, setHour] = useState<number | undefined>(initialHour ?? (frames.some((frame) => frame.hour === 12 && frame.path) ? 12 : firstWithPhoto))
   const selected = frames.find((frame) => frame.hour === hour) ?? frames[0]
@@ -53,6 +53,7 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {
             </figcaption>
           </motion.figure>
         </AnimatePresence>
+        {rain ? rain(selected.hour) : null}
       </div>
       <div>
       <PhotoIssues codes={[...(hourIssues[selected.hour] ?? []), ...(clockIssue && selected.path ? ['clock_setting'] : [])]} lead="Camera issues this hour" />

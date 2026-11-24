@@ -174,7 +174,6 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
           <KpiTile
             label={RAIN_TILE.label}
             value={rainVerdict ? <span className={rainClear ? undefined : 'kpi-text-value'}>{rainVerdict.text}</span> : <NotAvailable />}
-            meta={RAIN_TILE.meta}
             sub={RAIN_TILE.sub(rainUsable.nCameras, Boolean(level))}
             tip={RAIN_TILE.tip(ppText(rainUsable.medianPercentagePoints) ?? NOT_AVAILABLE_TEXT, ppText(rainUsable.meanPercentagePoints) ?? NOT_AVAILABLE_TEXT, rainRange ? rangeText(rainRange, ' pp') : null, rainClear)}
           />

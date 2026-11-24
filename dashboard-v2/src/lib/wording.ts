@@ -16,38 +16,45 @@ export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera.
 
 export const PP_NOTE = 'pp = percentage points.'
 
-/** Exploratory rain view: the warning card (why no rain effect is reported). */
+/** Exploratory rain view: the warning card (why no rain effect is reported). Visible text stays short; the rest is in the notes. */
 export const RAIN_WARNING = {
   title: "Why we don't report a rain effect",
-  /** miss, change = rounded absolute pp values from the data. */
-  takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} pp of the motorcycle share people see. A ${change} pp change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
+  inside: "Inside the AI's error",
+  asLarge: "As large as the AI's miss",
+  /** change, miss = rounded absolute values from the data, in points. */
+  summary: (change: number, miss: number) => `${change} points in rain vs ${miss} points missed`,
+  barChange: 'Rain change',
+  barMiss: 'AI miss, day photos',
+  /** The full sentences, for the folded notes. */
+  takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} points of the motorcycle share people see. A ${change}-point change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
   fallback: "This change is as large as the AI's own miss on day photos, so it stays a lead until people check rain photos.",
-  changeLabel: 'AI: change in motorcycle share in rain hours',
-  missLabel: "AI's own motorcycle miss, day photos (AI minus people)",
-  range: (text: string) => `95% range ${text}`,
-  photoQuality: (verdict: string, nCameras: number | null, otherCameras: number | null) =>
-    `Photo quality in rain: ${verdict} (${nCameras ?? 'n/a'} cameras${nCameras != null && otherCameras != null && nCameras !== otherCameras ? `, a different set from the ${otherCameras} here` : ''})`,
-  trustLink: 'Trust',
-  exampleLead: 'Look at a photo from a rain hour:',
-  notes: (nCameras: number) => `${PP_NOTE} Change: rain minus dry hours, same camera and hour, ${nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in usable people-checked day photos, AI minus people. ${RAIN_NOTE}`,
+  photoQuality: (verdict: string) => `Photo quality in rain: ${verdict}`,
+  exampleLink: 'See a rain photo',
+  notes: (nCameras: number, qualityCameras: number | null) => [
+    `Points = percentage points. Rain change: rain minus dry hours, same camera and hour, ${nCameras} cameras. AI miss: share of motorcycles among visible detected vehicles in usable people-checked day photos, AI minus people. Bars show the size; the thin line on each bar is its 95% range. ${RAIN_NOTE}`,
+    qualityCameras != null && qualityCameras !== nCameras ? `Photo quality in rain uses ${qualityCameras} cameras, a different set from the ${nCameras} here.` : null,
+    RAIN_DEFINITION,
+  ],
 }
 
 /** Trust city: the "Usable photos in rain" tile (photo quality, not AI output). */
 export const RAIN_TILE = {
   label: 'Usable photos in rain',
   noChange: 'No clear change',
-  meta: 'rain vs dry hours, same camera and hour',
-  sub: (nCameras: number | null, allCameras: boolean) => `${nCameras != null ? `${nCameras} cameras` : 'cameras not available'} · whole week${allCameras ? ', all cameras' : ''}`,
+  sub: (nCameras: number | null, allCameras: boolean) => `rain vs dry · ${nCameras != null ? `${nCameras} cameras` : 'cameras not available'}${allCameras ? ' · all cameras' : ''}`,
   tip: (median: string, mean: string, range: string | null, clear: boolean) =>
-    `Photo quality only, not AI output. Median change ${median}; mean ${mean}${range ? ` (95% range ${range})` : ''}. ${PP_NOTE} ${clear ? '' : 'The range includes 0, so no clear change. '}${RAIN_DEFINITION} ${RAIN_NOTE}`,
+    `Photo quality only, not AI output. Same camera and hour, whole week. Median change ${median}; mean ${mean}${range ? ` (95% range ${range})` : ''}. ${PP_NOTE} ${clear ? '' : 'The range includes 0, so no clear change. '}${RAIN_DEFINITION} ${RAIN_NOTE}`,
 }
+
+/** Hour page: one short line beside the photo; what "nearest gauge" means is in the tip. */
 export const RAIN_LINE = {
-  rain: (mm: number) => `Rain at the nearest gauge: ${mm.toFixed(1)} mm in this hour`,
-  dry: 'No rain at the nearest gauge in this hour',
-  missing: 'Rain at the nearest gauge: not available',
-  loading: 'Rain at the nearest gauge: loading…',
-  distance: (distance: string) => `Gauge ${distance} away`,
+  rain: (mm: number) => `${mm.toFixed(1)} mm rain`,
+  dry: 'No rain',
+  missing: 'Rain: not available',
+  loading: 'Rain: loading…',
+  gaugeDistance: (distance: string) => `gauge ${distance}`,
   tipLabel: 'About this rain reading',
+  tipLead: 'Rain in this hour at the nearest BMA gauge.',
   gauge: (name: string) => `Gauge: ${name}.`,
 }
 

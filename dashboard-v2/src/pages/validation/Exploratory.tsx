@@ -9,7 +9,7 @@ import { rainUsableVerdict, useFindings } from '../../data/findings'
 import { dayText, fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { ArrowRight } from 'lucide-react'
 import { trustPath } from '../../routes'
-import { CLASS_LABELS, GLOSSARY, PP_NOTE, RAIN_NOTE, RAIN_WARNING, roadClassLabel } from '../../lib/wording'
+import { CLASS_LABELS, GLOSSARY, RAIN_NOTE, RAIN_WARNING, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
@@ -129,6 +129,32 @@ const RAIN_EXAMPLE = { cameraId: '938', date: '2026-08-29', hour: 15, slot: '153
 const RAIN_DOMAIN: [number, number] = [0, 20]
 const RAIN_TICKS = [0, 5, 10, 15, 20]
 
+const RAIN_BAR_MAX = 25
+
+/** Two bars on one points scale (same look as the answer page's People vs AI bars): size from 0, thin line = 95% range. */
+function RainBars({ rows }: { rows: Array<{ key: string; who: 'ai' | 'people'; label: string; value: number; range: [number, number] | null }> }) {
+  const top = rows.reduce((max, row) => Math.max(max, Math.abs(row.value), ...(row.range ?? []).map(Math.abs)), 0)
+  const max = Math.max(RAIN_BAR_MAX, Math.ceil(top / 5) * 5)
+  const pct = (value: number) => Math.max(0, Math.min(100, (Math.abs(value) / max) * 100))
+  return (
+    <div className="bar-pair rain-bars">
+      {rows.map((row) => {
+        const bounds = row.range ? [pct(row.range[0]), pct(row.range[1])].sort((a, b) => a - b) : null
+        return (
+          <div key={row.key} className={`bar-row bar-${row.who}`}>
+            <span className="bar-who">{row.label}</span>
+            <span className="bar-track" title={row.range ? `${row.label}: 95% range ${rangeText(row.range, ' points')}` : undefined}>
+              <span className="bar-fill" style={{ width: `${Math.max(1.5, pct(row.value))}%` }} />
+              {bounds ? <span className="bar-range" style={{ left: `${bounds[0]}%`, width: `${Math.max(0.5, bounds[1] - bounds[0])}%` }} aria-hidden="true" /> : null}
+            </span>
+            <span className="bar-value num">{ppText(row.value)?.replace(' pp', ' points')}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
 function RainView() {
   const rain = useRainComparison()
   const types = useStreetTypes()
@@ -153,27 +179,21 @@ function RainView() {
       {allRow && change != null && miss != null ? (
         <Card>
           <CardHeader title={RAIN_WARNING.title} aside={<><ExploratoryBadge /><AiTag compact /></>} />
-          <p className="rain-compare-line">{inside ? RAIN_WARNING.takeaway(Math.round(Math.abs(miss)), Math.round(Math.abs(change))) : RAIN_WARNING.fallback} <span className="rain-pp">{PP_NOTE}</span></p>
-          <div className="rain-compare">
-            <div className="rain-compare-item">
-              <p className="measure-big num">{ppText(change)}</p>
-              <p className="measure-q">{RAIN_WARNING.changeLabel}</p>
-              {allRow.ci ? <p className="rain-range">{RAIN_WARNING.range(rangeText(allRow.ci, ' pp') ?? '')}</p> : null}
-            </div>
-            <div className="rain-compare-item">
-              <p className="measure-big num">{ppText(miss)}</p>
-              <p className="measure-q">{RAIN_WARNING.missLabel}</p>
-              {missRange ? <p className="rain-range">{RAIN_WARNING.range(rangeText(missRange, ' pp') ?? '')}</p> : null}
-            </div>
-          </div>
+          <p className="measure-big rain-answer">{inside ? RAIN_WARNING.inside : RAIN_WARNING.asLarge}</p>
+          <p className="measure-range">{RAIN_WARNING.summary(Math.round(Math.abs(change)), Math.round(Math.abs(miss)))}</p>
+          <RainBars rows={[
+            { key: 'change', who: 'ai', label: RAIN_WARNING.barChange, value: change, range: allRow.ci },
+            { key: 'miss', who: 'people', label: RAIN_WARNING.barMiss, value: miss, range: missRange },
+          ]} />
           <ul className="rain-links">
-            {rainVerdict && rainUsable ? (
-              <li>{RAIN_WARNING.photoQuality(rainVerdict.text.toLowerCase(), rainUsable.nCameras, allRow.nCameras)} <Link className="explore-link" to={trustPath()}>{RAIN_WARNING.trustLink} <ArrowRight size={14} aria-hidden="true" /></Link></li>
+            {rainVerdict ? (
+              <li><Link className="inline-go" to={trustPath()}>{RAIN_WARNING.photoQuality(rainVerdict.text.toLowerCase())}<ArrowRight size={14} aria-hidden="true" /></Link></li>
             ) : null}
-            <li>{RAIN_WARNING.exampleLead} <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} <ArrowRight size={14} aria-hidden="true" /></Link></li>
+            <li><Link className="inline-go" to={examplePath} title={`${cameraLabel(RAIN_EXAMPLE.cameraId)}, ${dayText(RAIN_EXAMPLE.date)} ${RAIN_EXAMPLE.slot.slice(0, 2)}:${RAIN_EXAMPLE.slot.slice(2)}`}>{RAIN_WARNING.exampleLink}<ArrowRight size={14} aria-hidden="true" /></Link></li>
           </ul>
           <FoldNotes>
-            <p>{RAIN_WARNING.notes(allRow.nCameras)}</p>
+            <p>{inside ? RAIN_WARNING.takeaway(Math.round(Math.abs(miss)), Math.round(Math.abs(change))) : RAIN_WARNING.fallback}</p>
+            {RAIN_WARNING.notes(allRow.nCameras, rainUsable?.nCameras ?? null).map((line) => (line ? <p key={line}>{line}</p> : null))}
           </FoldNotes>
         </Card>
       ) : null}

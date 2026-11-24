@@ -320,7 +320,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           <Panel className="c-8" title={`Every snapshot, ${dayText(date)}`}><LoadingBlock height={300} label="Loading the day's photos…" /></Panel>
         ) : dayFrames.length > 0 ? (
           <Panel id="day-photos" className="c-8" title={`Hourly photos, ${dayText(date)}`} sub="The usable frame closest to half past each hour, with the AI's boxes drawn.">
-            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} hourIssues={hourDots(issues, date)} clockIssue={clockIssue} />
+            <PhotoStrip key={hour ?? 'none'} frames={dayFrames} initialHour={hour ?? undefined} hourNotes={hourLostNotes(day)} hourIssues={hourDots(issues, date)} clockIssue={clockIssue} rain={(photoHour) => <RainLine camera={camera} date={date} hour={photoHour} />} />
           </Panel>
         ) : null}
       </div>

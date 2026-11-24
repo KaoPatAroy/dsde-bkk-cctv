@@ -6,9 +6,9 @@ import { useFindings } from '../../data/findings'
 import { parsePassRule } from '../../data/modelEval'
 import { percentText, ppText } from '../../lib/format'
 import { CLASS_LABELS, FIX_GROUPS } from '../../lib/wording'
-import { Details, Panel } from '../../components/hub'
+import { Details, FoldNotes, Panel } from '../../components/hub'
 import { AiTag, ExploratoryBadge, MetricClaim, NotAvailable } from '../../components/ui'
-import { ClassTable, ClassTableNotes, SourceChip, SourceLine } from './shared'
+import { ClassTable, ClassTableFootnote, ClassTableNotes, SourceChip, SourceLine } from './shared'
 
 export function ClassesView() {
   const { modelEval } = useAppData()
@@ -27,22 +27,27 @@ export function ClassesView() {
       <Panel
         className="val-card"
         title={judged.length ? `${passing.length} of ${judged.length} vehicle types pass the rule` : 'Per vehicle type'}
-        sub={rule ? `To pass, a type needs both: share gap within ±${rule.maxShareGapPoints} points and count error at most ${rule.maxCountErrorPercent}%.${notJudged.length ? ` ${notJudged.join(' and ').replace(/^./, (c) => c.toUpperCase())}: counted but not judged (not in the vehicle mix).` : ''}` : undefined}
+        sub={rule ? <span className="rule-pills"><span className="rule-pill">Share gap within ±{rule.maxShareGapPoints} points</span><span className="rule-pill-and">and</span><span className="rule-pill">Count error at most {rule.maxCountErrorPercent}%</span></span> : undefined}
         tools={<><SourceChip detector="eval" photos={modelEval?.testDayFrames != null ? `${modelEval.testDayFrames} test photos` : 'test photos'} /><AiTag compact /></>}
       >
         {classes.length ? (
           <>
             <ClassTable rows={classes} withRule rule={rule} />
-            <ClassTableNotes />
-            <SourceLine photos={modelEval?.testDayFrames != null ? <>share and count: {modelEval.testDayFrames} daytime photos in the test half; boxes: the test half&apos;s photos with blind human boxes, not split by light</> : 'test half'} detector="eval" />
             <MetricClaim />
+            <FoldNotes>
+              <ClassTableNotes />
+              {notJudged.length ? <p>{`${notJudged.join(' and ').replace(/^./, (c) => c.toUpperCase())}: counted but not judged (not in the vehicle mix).`}</p> : null}
+              <ClassTableFootnote rows={classes} />
+              <SourceLine photos={modelEval?.testDayFrames != null ? <>share and count: {modelEval.testDayFrames} daytime photos in the test half; boxes: the test half&apos;s photos with blind human boxes, not split by light</> : 'test half'} detector="eval" />
+            </FoldNotes>
           </>
         ) : <NotAvailable>Per-type results not available.</NotAvailable>}
       </Panel>
 
       {fixes.length ? (
-        <Details summary={<>Fixes tried after the verdict: {fixes.length} setups, {fixFails} of {fixes.length} still fail the motorcycle rule <SourceChip detector={`${fixes.length} setups`} photos="day test photos" /><ExploratoryBadge /></>}>
+        <Details summary={<>Fixes tried later: {fixFails} of {fixes.length} still fail on motorcycles <ExploratoryBadge /></>}>
           <p className="table-notes details-lead">
+            <SourceChip detector={`${fixes.length} setups`} photos="day test photos" />{' '}
             {`Not part of the pre-set check. A detector is the model; a setup is one way of running it (the name's suffix, e.g. input size, tiling or upscaling). `}
             {fixGroups.map((item) => `${item.setups.length} ${FIX_GROUPS[item.group] ?? item.group}`).join('; ')}.
           </p>

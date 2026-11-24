@@ -84,33 +84,26 @@ export function BarPair({ people, ai, max, format, ranges }: { people: number | 
   )
 }
 
-/** Measure 1: motorcycles per photo, people vs AI, and the count ratio in words. */
+/** Measure 1 (count): the count ratio as the headline number, then motorcycles per photo, people vs AI. */
 export function CountMeasure({ band }: { band: FindingBand }) {
   const ratio = bandRatioLabel(band)
   const max = Math.max(band.humanMotorcyclesPerFrame ?? 0, band.aiMotorcyclesPerFrame ?? 0) || 1
   return (
     <div className="measure">
-      <p className="measure-kicker">Measure 1 · count</p>
-      <h3 className="measure-q">How many motorcycles in a photo?</h3>
+      <p className="measure-big num">{ratio === 'none' ? 'None' : ratio ? `about ${ratio}` : <NotAvailable />}</p>
+      <h3 className="measure-q" title="Count ratio: the AI's motorcycles per photo divided by people's, on the same photos.">motorcycles found by the AI <span className="measure-term">count</span></h3>
       <BarPair people={band.humanMotorcyclesPerFrame} ai={band.aiMotorcyclesPerFrame} max={max} format={(value) => `${value.toFixed(2)} per photo`} />
-      <p className="measure-answer">
-        {ratio === 'none'
-          ? 'The AI found none of the motorcycles people counted.'
-          : ratio
-            ? <>The AI finds <strong>about {ratio}</strong> of the motorcycles people count <span className="muted">(count ratio)</span>.</>
-            : <NotAvailable />}
-      </p>
     </div>
   )
 }
 
-/** Measure 2: motorcycle share of visible vehicles, people vs AI, and the gap in points. */
+/** Measure 2 (share): the gap in points as the headline number, then the share of vehicles, people vs AI. */
 export function ShareMeasure({ band }: { band: FindingBand }) {
   const gap = shareGapWords(band.aiMotorcycleSharePercentage, band.humanMotorcycleSharePercentage)
   return (
     <div className="measure">
-      <p className="measure-kicker">Measure 2 · share</p>
-      <h3 className="measure-q">What share of vehicles are motorcycles?</h3>
+      <p className="measure-big num">{gap ?? <NotAvailable />}</p>
+      <h3 className="measure-q" title="Share gap: the AI's motorcycle share of visible vehicles minus people's, in percentage points. Bars: 95% range (camera-level).">AI&apos;s motorcycle share vs people&apos;s <span className="measure-term">share</span></h3>
       <BarPair
         people={band.humanMotorcycleSharePercentage}
         ai={band.aiMotorcycleSharePercentage}
@@ -118,11 +111,17 @@ export function ShareMeasure({ band }: { band: FindingBand }) {
         format={(value) => `${percentText(value)} of vehicles`}
         ranges={{ people: band.humanCi95, ai: band.aiCi95 }}
       />
-      <p className="measure-answer">
-        {gap ? <>The AI&apos;s share is <strong>{gap}</strong> than people&apos;s <span className="muted">(percentage points)</span>.</> : <NotAvailable />}
-      </p>
-      {band.humanCi95 && band.aiCi95 ? <p className="measure-foot">{`95% range (camera-level): people ${rangeText(band.humanCi95)}, AI ${rangeText(band.aiCi95)}${band.differenceCi95 ? `; gap ${rangeText(band.differenceCi95, ' points')}` : ''}.`}</p> : null}
     </div>
+  )
+}
+
+/** The fine print under the two measures (for FoldNotes): what each measure is, and the share's 95% ranges. */
+export function MeasureNotes({ band }: { band: FindingBand }) {
+  return (
+    <>
+      <p><strong>Count</strong>: of the motorcycles people count, how many the AI finds (count ratio). <strong>Share</strong>: motorcycles as a % of all visible vehicles; the gap is in percentage points.</p>
+      {band.humanCi95 && band.aiCi95 ? <p>{`95% range (camera-level): people ${rangeText(band.humanCi95)}, AI ${rangeText(band.aiCi95)}${band.differenceCi95 ? `; gap ${rangeText(band.differenceCi95, ' points')}` : ''}.`}</p> : null}
+    </>
   )
 }
 
@@ -161,10 +160,10 @@ export function SourceChip({ detector, photos }: { detector: 'site' | 'eval' | s
 }
 
 function RuleCell({ metrics }: { metrics: DetectorMetrics }) {
-  if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> Not judged (not a vehicle type in the mix)</span>
+  if (metrics.passed == null) return <span className="rule-cell muted"><MinusCircle size={14} aria-hidden="true" /> <span title="Counted but not judged: not a vehicle type in the mix.">Not judged</span></span>
   if (metrics.passed) return <span className="rule-cell pass"><CheckCircle2 size={14} aria-hidden="true" /> Passes</span>
   // People boxed none of this type: the "fail" rests on the count error alone, from very few vehicles.
-  if (metrics.support === 0) return <span className="rule-cell fail-thin" title="Fails on the count error only: people boxed none of this type on the test photos, so there is very little data to judge."><MinusCircle size={14} aria-hidden="true" /> Fails* · very little data</span>
+  if (metrics.support === 0) return <span className="rule-cell fail-thin" title="Fails on the count error only: people boxed none of this type on the test photos, so there is very little data to judge."><MinusCircle size={14} aria-hidden="true" /> Fails*</span>
   return <span className="rule-cell fail"><XCircle size={14} aria-hidden="true" /> Fails</span>
 }
 
@@ -204,7 +203,7 @@ export function ClassTable({ rows, withRule, rule = null }: { rows: DetectorMetr
                     ? <span title="From per-photo counts on the day test photos, where people did count some. People's boxes (0) come from a different, smaller photo set.">{percentText(row.countErrorPercentage, 0)}<sup className="val-mark">*</sup></span>
                     : cell(percentText(row.countErrorPercentage, 0))}
                 </td>
-                <td className="num-col">{row.recall == null && noBoxes ? <span className="not-available">n/a: people boxed none</span> : cell(fractionToPercent(row.recall))}</td>
+                <td className="num-col">{row.recall == null && noBoxes ? <span className="not-available" title="People boxed none of this type on these photos.">n/a*</span> : cell(fractionToPercent(row.recall))}</td>
                 <td className="num-col">{cell(fractionToPercent(row.precision))}</td>
                 {withRule ? <td className="num-col">{row.support == null ? <NotAvailable /> : row.support}{noBoxes ? <sup className="val-mark">*</sup> : null}</td> : null}
                 {withRule ? <td><RuleCell metrics={row} /></td> : null}
@@ -213,21 +212,27 @@ export function ClassTable({ rows, withRule, rule = null }: { rows: DetectorMetr
           })}
         </tbody>
       </table>
-      {withRule && rows.some((row) => row.support === 0) ? (
-        <p className="table-notes val-footnote">
-          {`* Two different photo sets. People's boxes come from the test half's photos with blind human boxes: people boxed no ${rows.filter((row) => row.support === 0).map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(' or ')} there, so boxes found cannot be computed.`}
-          {rows.some((row) => row.support === 0 && row.countErrorPercentage != null)
-            ? ` The count error of ${rows.filter((row) => row.support === 0 && row.countErrorPercentage != null).map((row) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()).join(' and ')} comes from per-photo counts on the day test photos, where people did count some; with so few per photo, a small miss is a large %.`
-            : ''}
-        </p>
-      ) : null}
     </div>
+  )
+}
+
+/** The * footnote of a ClassTable with the rule column (for FoldNotes); null when no row needs it. */
+export function ClassTableFootnote({ rows }: { rows: DetectorMetrics[] }) {
+  const noBoxes = rows.filter((row) => row.support === 0)
+  if (!noBoxes.length) return null
+  const name = (row: DetectorMetrics) => (CLASS_LABELS[row.className] ?? row.className).toLowerCase()
+  const withCount = noBoxes.filter((row) => row.countErrorPercentage != null)
+  return (
+    <p>
+      {`* Two different photo sets. People's boxes come from the test half's photos with blind human boxes: people boxed no ${noBoxes.map(name).join(' or ')} there, so boxes found cannot be computed.`}
+      {withCount.length ? ` The count error of ${withCount.map(name).join(' and ')} comes from per-photo counts on the day test photos, where people did count some; with so few per photo, a small miss is a large %.` : ''}
+    </p>
   )
 }
 
 export function ClassTableNotes() {
   return (
-    <dl className="table-notes table-defs">
+    <dl className="table-defs">
       <div><dt>Share gap</dt><dd>the AI&apos;s share of visible vehicles minus people&apos;s, in percentage points; minus = the AI shows too few.</dd></div>
       <div><dt>Count error</dt><dd>average miss in the count per photo, as a % of people&apos;s average count.</dd></div>
       <div><dt>Boxes found</dt><dd>of the boxes people drew, the share the AI also found.</dd></div>

@@ -123,6 +123,28 @@ test('Validation: the answer leads, and tabs switch the view', async ({ page }) 
   await expect(page).toHaveURL(/view=classes/)
 })
 
+test('Validation: headline numbers lead, fine print starts folded, tips stay on screen', async ({ page }) => {
+  for (const path of ['/validation', '/validation?view=time', '/validation/band/night', '/validation/band/day/road', '/validation?view=classes', '/validation/exploratory/rain']) {
+    await open(page, path)
+    const notes = page.locator('.fold-notes').first()
+    await expect(notes).toBeVisible()
+    // Every fold starts closed; one click opens it.
+    expect(await page.locator('.fold-notes[open]').count(), `a note is open on ${path}`).toBe(0)
+    await notes.locator('summary').click()
+    await expect(notes).toHaveAttribute('open', '')
+    await expect(notes.locator('.fold-notes-body')).toBeVisible()
+  }
+  await open(page, '/validation')
+  await expect(page.locator('.measure-big').first()).toContainText(/1 in \d+|None/)
+  // The tip beside "How we checked" sits near the left edge: it must open rightwards, inside the window.
+  await page.locator('.how-checked .info-tip-btn').hover()
+  const pop = page.locator('.how-checked .info-tip-pop')
+  await expect(pop).toBeVisible()
+  const box = (await pop.boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(1440)
+})
+
 test('Crash map: show only our 100 cameras, then open one in Trust from the map panel', async ({ page }) => {
   await open(page, '/atlas?queue=data_gap')
   // The crash map opens with only our 100 cameras; the other BMA cameras are one chip away.

@@ -338,6 +338,8 @@ export function MapView(props: MapViewProps) {
   // Expand = the same map over the whole window (Esc or the button closes it); the canvas follows its box.
   const [expanded, setExpanded] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  const [barOn, setBarOn] = useState(false)
   const fromRect = useRef<DOMRect | null>(null)
   const [placeholder, setPlaceholder] = useState<number | null>(null)
   const reduceMotion = useReducedMotion()
@@ -400,6 +402,22 @@ export function MapView(props: MapViewProps) {
     return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('has-map-expanded') }
   }, [expanded])
 
+  // The chip toolbar is a solid strip along the top edge; the basemap starts below it (--tb-h), so chips never cover place names.
+  const hasToolbar = Boolean(props.groups?.length || hasArrows)
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const bar = toolbarRef.current
+    if (!frame) return
+    if (!bar) { frame.style.removeProperty('--tb-h'); setBarOn(false); return }
+    const sync = () => frame.style.setProperty('--tb-h', `${bar.offsetHeight}px`)
+    sync()
+    // The strip appearing (e.g. arrows load after the first frame) shrinks the basemap: frame the places again, once.
+    setBarOn(true)
+    const observer = new ResizeObserver(() => requestAnimationFrame(sync))
+    observer.observe(bar)
+    return () => { observer.disconnect(); frame.style.removeProperty('--tb-h') }
+  }, [hasToolbar])
+
   useEffect(() => {
     let cancelled = false
     loadStyle()
@@ -418,15 +436,15 @@ export function MapView(props: MapViewProps) {
         {expanded ? <Minimize2 size={15} aria-hidden="true" /> : <Maximize2 size={15} aria-hidden="true" />}
         <span>{expanded ? 'Close (Esc)' : 'Expand'}</span>
       </button>
-      {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} /> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} barOn={barOn} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
           <FallbackDots {...shown} note={styleReady || ready ? '' : 'Loading map…'} />
         </div>
       ) : null}
-      {props.groups?.length || hasArrows ? (
-        <div className="map-toolbar">
+      {hasToolbar ? (
+        <div className="map-toolbar" ref={toolbarRef}>
           <div className="map-groups" role="group" aria-label="Show on the map">
             {(props.groups ?? []).map((group) => {
               const n = props.points.filter((point) => point.group === group.id).length || (props.records ?? []).filter((record) => record.group === group.id).length
@@ -607,7 +625,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, focusRequest, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, focusRequest, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady, barOn }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void; barOn: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -999,11 +1017,14 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     const padding = Math.max(0, Math.min(48, Math.floor(Math.min(clientWidth, clientHeight) / 4)))
     // A tiny or still-sizing container makes fitBounds hit maxZoom; never frame closer than a selection may fly.
     // The key (open by default) sits along the bottom edge: leave room so no dot is framed underneath it.
-    const bottom = clientHeight > 320 ? padding + 56 : padding
+    // Measure the key itself (it wraps taller on a narrow map) and never reserve more than 45% of the map.
+    const keyHeight = container.current?.parentElement?.querySelector<HTMLElement>('.map-key')?.offsetHeight ?? 0
+    const keyRoom = keyHeight > 0 ? keyHeight + 26 + 10 : 0
+    const bottom = Math.min(Math.max(clientHeight > 320 ? padding + 56 : padding, keyRoom), Math.floor(clientHeight * 0.45))
     map.fitBounds(bounds, { padding: { top: padding, left: padding, right: padding, bottom }, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
     if (!Number.isFinite(map.getZoom())) map.jumpTo({ center: BANGKOK, zoom: 10.5 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusKey, loaded])
+  }, [focusKey, loaded, barOn])
 
   // A picked place always gets framed: a camera is flown in close, an area is fitted to its outline.
   useEffect(() => {

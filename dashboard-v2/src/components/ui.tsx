@@ -226,7 +226,7 @@ export function ReasonChip({ code, label, title }: { code: string; label: string
     <span className="chip reason-chip" style={{ '--rc': color, ...(REASON_TEXT_COLORS[code] ? { '--rc-text': REASON_TEXT_COLORS[code] } : {}) } as CSSProperties} title={title}>
       {/* Clock setting touches every photo: same clock icon as its bar over the heatmap / strip. */}
       {code === 'clock_setting' ? <Clock size={12} className="reason-icon" aria-hidden="true" /> : <span className={`reason-dot${code === 'frozen' ? ' cat-frozen' : ''}`} aria-hidden="true" />}
-      {label}
+      <span className="reason-label">{label}</span>
     </span>
   )
 }

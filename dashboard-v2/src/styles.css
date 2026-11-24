@@ -668,18 +668,23 @@ a.kpi-open:hover { text-decoration: none; }
 .caveats-slim { flex: 0 0 auto; padding: 8px 12px; max-height: 130px; overflow: auto; }
 .caveats-slim .panel-title { font-size: var(--fs-xs); display: flex; align-items: center; gap: 4px; }
 .caveats-slim ul { margin: 4px 0 0; padding-left: 16px; font-size: 12px; line-height: 1.4; color: var(--text-2); display: flex; flex-direction: column; gap: 1px; }
-.atlas-table-head, .atlas-row { display: grid; grid-template-columns: 28px 92px minmax(0, 1fr) minmax(0, 1.2fr) 16px; gap: 10px; align-items: center; padding: 0 8px; }
+.atlas-table-head, .atlas-row { display: grid; grid-template-columns: 28px 92px minmax(0, 1fr) minmax(0, 1.5fr) 16px; gap: 10px; align-items: center; padding: 0 8px; }
 .atlas-table-head.no-chips, .atlas-row.no-chips { grid-template-columns: 28px 92px minmax(0, 1fr) 16px; }
 .queue-stat { display: block; margin-top: 3px; color: var(--text-2); }
 .atlas-table-head { font-size: 12px; color: var(--text-3); padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .atlas-rows { outline: none; }
 .atlas-rows:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); border-radius: 6px; }
-.atlas-row { height: 40px; border-bottom: 1px solid var(--bg); cursor: pointer; font-size: 13px; }
+.atlas-row { min-height: 40px; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bg); cursor: pointer; font-size: 13px; }
 .atlas-row:hover, .atlas-row.is-hovered { background: var(--accent-faint); }
 .atlas-row.is-selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .atlas-row .atlas-id { font-weight: 600; font-size: 13px; white-space: nowrap; }
 .atlas-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
-.atlas-chips { display: flex; align-items: center; gap: 4px; overflow: hidden; white-space: nowrap; }
+.atlas-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; min-width: 0; white-space: nowrap; }
+/* A pill that does not fit shortens with an ellipsis (full label in its title), never cut mid-word. */
+.reason-chip { max-width: 100%; min-width: 0; }
+.reason-chip .reason-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.atlas-chips .reason-chip { flex: 0 1 auto; }
+.atlas-chips .chip-count { flex: none; }
 .atlas-chevron { color: var(--text-4); }
 .atlas-row.is-selected .atlas-chevron { color: var(--accent-strong); }
 .mini-seg.rc-0, .mini-seg.rc-1, .mini-seg.rc-2, .mini-seg.rc-3 { background: var(--slate-400); }
@@ -1307,18 +1312,24 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .map-key-bma { background: var(--text-4); box-shadow: 0 0 0 2px var(--card), 0 0 0 4px color-mix(in srgb, var(--ok) 45%, transparent); }
 
 /* Map layer chips (e.g. our 100 cameras / other BMA cameras): top-left, on the map and when expanded. */
-.map-toolbar { position: absolute; top: 10px; left: 10px; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; max-width: calc(100% - 120px); pointer-events: none; }
-.map-toolbar > * { pointer-events: auto; }
+.map-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; background: var(--card); border-bottom: 1px solid var(--border); }
+/* The basemap starts below the toolbar strip, so chips never sit over place names. */
+.map-frame { --tb-h: 0px; }
+.map-frame .map-canvas, .map-frame .map-dots-overlay, .map-frame .map-fallback { top: var(--tb-h); }
+.map-frame .map-expand { top: calc(var(--tb-h) + 10px); }
+.map-frame:not(.is-expanded) .maplibregl-ctrl-top-right { margin-top: 38px; }
+.map-frame.is-expanded .map-expand { top: calc(var(--tb-h) + 12px); }
+.map-frame.is-expanded .map-toolbar { padding-right: 150px; }
+.map-frame.is-expanded .map-side { top: calc(var(--tb-h) + 12px); }
 .map-groups { display: flex; flex-wrap: wrap; gap: 8px 8px; }
 .map-group-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; line-height: 1.3; border-radius: 999px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / 0.12); }
 .map-group-chip[aria-pressed="false"] { color: var(--text-3); background: var(--surface-2); box-shadow: none; }
 .map-group-chip .num { color: var(--text-3); font-weight: 500; }
 .map-group-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid; flex-shrink: 0; }
-.map-frame.is-expanded .map-toolbar { left: calc(min(340px, 40%) + 24px); max-width: calc(100% - min(340px, 40%) - 140px); }
 .map-side-group { display: block; padding: 10px 10px 4px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 
 /* One map key for every map (bottom-left inside the map; folds with "Key"). */
-.map-key { position: absolute; left: 10px; bottom: 26px; z-index: 3; display: flex; align-items: flex-start; gap: 8px; max-width: calc(100% - 20px); padding: 5px 10px 5px 6px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-size: 12px; }
+.map-key { position: absolute; left: 10px; bottom: 26px; z-index: 3; display: flex; align-items: flex-start; gap: 8px; max-width: calc(100% - 114px); padding: 5px 10px 5px 6px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-size: 12px; }
 .map-key-toggle { flex-shrink: 0; border: 0; border-right: 1px solid var(--border); background: none; padding: 1px 8px 1px 4px; font: inherit; font-weight: 650; color: var(--text-2); cursor: pointer; }
 .map-key.is-folded .map-key-toggle { border-right: 0; }
 .map-key-items { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0; padding: 0; list-style: none; color: var(--text-2); }

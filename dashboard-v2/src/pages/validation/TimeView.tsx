@@ -7,7 +7,7 @@ import { oneInN, percentText } from '../../lib/format'
 import { BAND_LABELS } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
-import { Panel } from '../../components/hub'
+import { FoldNotes, Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, SmallN } from '../../components/ui'
 import { BandTrack, PeopleAiLegend, SHARE_DOMAIN, SHARE_TICKS, SourceChip, SourceLine, bandRatioLabel } from './shared'
 
@@ -31,8 +31,8 @@ export function TimeView() {
         className="val-card"
         title="People vs AI at each time of day"
         sub={fewest && most && fewest !== most
-          ? `The AI finds the smallest part of people's motorcycles at ${BAND_LABELS[fewest.band].toLowerCase()} (${bandRatioLabel(fewest)}) and the largest at ${BAND_LABELS[most.band].toLowerCase()} (${bandRatioLabel(most)}). Click a time of day for its detail.`
-          : 'Click a time of day for its detail.'}
+          ? `Fewest motorcycles found at ${BAND_LABELS[fewest.band].toLowerCase()} (${bandRatioLabel(fewest)}), most at ${BAND_LABELS[most.band].toLowerCase()} (${bandRatioLabel(most)}).`
+          : undefined}
         tools={<><SourceChip detector="site" photos={all ? `${all.nFrames} labelled photos` : "labelled photos"} /><AiTag compact /></>}
       >
         <PeopleAiLegend splitRange />
@@ -56,12 +56,14 @@ export function TimeView() {
             </div>
           ))}
         </div>
-        <p className="table-notes">
-          {`Share: motorcycles as a % of all visible vehicles in the photos (dots). Count ratio: of the motorcycles people count, how many the AI finds; a different measure.`}
-          {all ? ` Bands split all ${all.nFrames} labelled photos by light.${all.nCameras != null && bandCameraSum > all.nCameras ? ` Some cameras appear in more than one band, so band cameras add up to ${bandCameraSum}, not ${all.nCameras}.` : ''}` : ''}
-        </p>
-        <SourceLine photos={all ? `all ${all.nFrames} labelled photos, by light` : 'labelled photos, by light'} detector="site" />
         <MetricClaim />
+        <FoldNotes>
+          <p>
+            {`Share: motorcycles as a % of all visible vehicles in the photos (dots). Count ratio: of the motorcycles people count, how many the AI finds; a different measure.`}
+            {all ? ` Bands split all ${all.nFrames} labelled photos by light.${all.nCameras != null && bandCameraSum > all.nCameras ? ` Some cameras appear in more than one band, so band cameras add up to ${bandCameraSum}, not ${all.nCameras}.` : ''}` : ''}
+          </p>
+          <SourceLine photos={all ? `all ${all.nFrames} labelled photos, by light` : 'labelled photos, by light'} detector="site" />
+        </FoldNotes>
       </Panel>
     </div>
   )

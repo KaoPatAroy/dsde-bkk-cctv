@@ -6,7 +6,7 @@ import { ppText, rangeText } from '../../lib/format'
 import { roundHalfUp } from '../../lib/readiness'
 import { RAIN_NOTE, SMALL_N, roadClassLabel } from '../../lib/wording'
 import { AxisTicks, Track } from '../../components/charts'
-import { Panel } from '../../components/hub'
+import { FoldNotes, Panel } from '../../components/hub'
 import { AbsentBlock, AiTag, ExploratoryBadge, LoadingBlock, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { SourceChip, SourceLine } from './shared'
 
@@ -73,13 +73,13 @@ export function ValidationRoad() {
       <Panel
         className="val-card"
         title="Where does the AI miss most? Daytime photos"
-        sub={worst?.ratio != null ? `On ${roadClassLabel(worst.group).toLowerCase()}s the AI finds about ${ofTen(worst.ratio)} of every 10 motorcycles people count (${worst.nCameras} cameras). A lead to check, not a finding.` : 'Not computed in this data.'}
+        sub={worst?.ratio != null ? `${roadClassLabel(worst.group)}s: about ${ofTen(worst.ratio)} of every 10 motorcycles found (${worst.nCameras} cameras). A lead, not a finding.` : 'Not computed in this data.'}
         tools={<><SourceChip detector="site" photos={day ? `${day.nFrames} day photos` : 'day photos'} /><ExploratoryBadge /><AiTag compact /></>}
       >
         {rows.length === 0 ? <NotAvailable>Not computed in this data.</NotAvailable> : (
           <>
             <ul className="legend val-legend" aria-label="Chart key">
-              <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />AI finds this many of every 10 motorcycles people count (count ratio)</li>
+              <li><span className="legend-mark mark-ai hollow" aria-hidden="true" />Motorcycles the AI finds, of every 10 people count</li>
               <li><span className="legend-range legend-range-ai" aria-hidden="true" />95% range (camera-level)</li>
             </ul>
             <div className="track-list miss-list">
@@ -96,14 +96,17 @@ export function ValidationRoad() {
                 </Fragment>
               ))}
             </div>
-            <p className="table-notes">
-              {"Share gap: the AI's motorcycle share minus people's, in percentage points (hover for its 95% range). "}
-              {road.length ? missPopulation(road, day?.nCameras, 'Road class') : ''}
-              {rain.length ? ` ${missPopulation(rain, day?.nCameras, 'Rain')}` : ''}
-            </p>
-            {rain.length ? <Note>{`Rain hours: rain at the nearest BMA (Bangkok Metropolitan Administration) gauge, not measured at the camera. ${RAIN_NOTE}`}</Note> : null}
-            <SourceLine photos={day ? `${day.nFrames} labelled daytime photos` : 'labelled daytime photos'} detector="site" />
+            {rain.length ? <Note>{`Rain = nearest BMA gauge, not at the camera. ${RAIN_NOTE}`}</Note> : null}
             <MetricClaim />
+            <FoldNotes>
+              <p>
+                {"Count ratio: of every 10 motorcycles people count, how many the AI finds. Share gap: the AI's motorcycle share minus people's, in percentage points (hover for its 95% range). "}
+                {road.length ? missPopulation(road, day?.nCameras, 'Road class') : ''}
+                {rain.length ? ` ${missPopulation(rain, day?.nCameras, 'Rain')}` : ''}
+              </p>
+              {rain.length ? <p>Rain hours: rain at the nearest BMA (Bangkok Metropolitan Administration) gauge, not measured at the camera.</p> : null}
+              <SourceLine photos={day ? `${day.nFrames} labelled daytime photos` : 'labelled daytime photos'} detector="site" />
+            </FoldNotes>
           </>
         )}
       </Panel>

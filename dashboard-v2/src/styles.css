@@ -916,16 +916,10 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .legend-whiskers .legend-range { height: 10px; background: linear-gradient(var(--slate-500), var(--slate-500)) center / 100% 2px no-repeat; border-left: 2px solid var(--slate-500); border-right: 2px solid var(--slate-500); border-radius: 0; }
 .val-card .panel-sub, .val-answer .panel-sub { font-size: 13px; color: var(--text-2); }
 .val-section-title { font-size: 14px; font-weight: 600; margin: 2px 0 8px; display: flex; align-items: baseline; gap: 8px; }
-.val-section-sub { font-size: var(--fs-xs); color: var(--text-3); font-weight: 400; }
 
 /* Two measures side by side: count and share, each with its own question, bars and plain answer */
 .measure-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .measure { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; min-width: 0; }
-.measure-kicker { font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); }
-.measure-q { font-size: 14.5px; font-weight: 600; margin: 1px 0 8px; }
-.measure-answer { font-size: 14px; color: var(--text); margin-top: 8px; line-height: 1.45; }
-.measure-answer strong { font-weight: 600; }
-.measure-foot { font-size: var(--fs-xs); color: var(--text-3); margin-top: 6px; }
 .panel-body > .measure { background: transparent; border: 0; padding: 0; }
 .bar-pair { display: flex; flex-direction: column; gap: 8px; }
 .bar-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
@@ -941,20 +935,13 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .val-source-item { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .val-source-item svg { color: var(--text-4); }
 .val-source-key { font-weight: 600; color: var(--text-2); }
-.val-source code, .how-detectors code, .setup-cell code { font-family: ui-monospace, Consolas, monospace; font-size: 0.95em; background: var(--neutral-soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--text-2); }
+.val-source code, .setup-cell code { font-family: ui-monospace, Consolas, monospace; font-size: 0.95em; background: var(--neutral-soft); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; color: var(--text-2); }
 
 /* Verdict + rule */
 .verdict-line-big { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .verdict-line-big .verdict-number { font-size: 36px; font-weight: 600; }
 .verdict-line-big .verdict-number-label { font-size: 17px; }
 .verdict-icon-ok { color: var(--ok); flex-shrink: 0; }
-.verdict-dots { width: 96px; height: 24px; display: inline-block; margin-left: auto; }
-.rule-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13.5px; }
-.rule-table caption { text-align: left; font-size: 13px; color: var(--text-2); padding-bottom: 6px; caption-side: top; }
-.rule-table th, .rule-table td { padding: 7px 8px; text-align: left; border-bottom: 1px solid var(--bg); vertical-align: middle; }
-.rule-table thead th { font-size: var(--fs-xs); color: var(--text-3); font-weight: 500; border-bottom: 1px solid var(--border); }
-.rule-table tbody th { font-weight: 600; }
-.rule-explain { display: block; font-size: var(--fs-xs); color: var(--text-3); font-weight: 400; }
 
 /* How we checked: four numbered steps */
 .how-checked { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; }
@@ -964,8 +951,6 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .how-icon { flex-shrink: 0; width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: var(--accent-faint); color: var(--accent-strong); }
 .how-steps h3 { font-size: 13.5px; font-weight: 600; }
 .how-steps p { font-size: 13px; color: var(--text-2); margin-top: 2px; line-height: 1.45; }
-.how-detectors { display: flex; gap: 6px; align-items: flex-start; font-size: var(--fs-xs); color: var(--text-3); margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--bg); }
-.how-detectors svg { flex-shrink: 0; margin-top: 2px; }
 
 /* Link cards that land on each detail */
 .val-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
@@ -1474,3 +1459,35 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .heat-span-cell .issue-span { margin: 0; }
 .issue-pill-clock { flex: none; margin-right: 2px; }
 .reason-chip .reason-icon { color: var(--rc); flex: none; }
+
+/* Validation, less text (24 Nov): headline numbers carry each card; fine print folds under "Notes and sources". */
+.info-tip-pop.is-start { right: auto; left: -8px; }
+.fold-notes { margin-top: 8px; border-top: 1px solid var(--bg); padding-top: 4px; }
+.fold-notes > summary { list-style: none; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-xs); color: var(--text-3); padding: 3px 0; border-radius: 6px; }
+.fold-notes > summary::-webkit-details-marker { display: none; }
+.fold-notes > summary:hover { color: var(--accent-strong); }
+.fold-notes[open] .details-chevron { transform: rotate(0); }
+.fold-notes-body { display: flex; flex-direction: column; gap: 6px; padding: 4px 0 2px; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; max-width: 120ch; }
+.fold-notes-body .val-source { margin-top: 2px; }
+.fold-notes-body .table-defs { font-size: var(--fs-xs); }
+.measure-big { font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; color: var(--text); }
+.measure-q { font-size: 13px; font-weight: 500; color: var(--text-2); margin: 2px 0 10px; display: flex; align-items: center; gap: 6px; }
+.measure .measure-q { cursor: help; }
+.measure-term { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--text-3); background: var(--card); border: 1px solid var(--border); border-radius: 999px; padding: 0 6px; line-height: 17px; }
+.rule-checks-head { display: flex; align-items: center; gap: 4px; margin-top: 12px; font-size: var(--fs-xs); color: var(--text-3); font-weight: 500; }
+.rule-checks { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; }
+.rule-check { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name value" "limit value"; align-items: center; gap: 0 10px; padding: 7px 0; border-bottom: 1px solid var(--bg); }
+.rule-check-name { grid-area: name; font-weight: 600; font-size: 14px; }
+.rule-check-limit { grid-area: limit; font-size: var(--fs-xs); color: var(--text-3); }
+.rule-check .rule-cell { grid-area: value; font-size: 14px; }
+.inline-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 10px; font-size: 13px; font-weight: 500; color: var(--accent-strong); }
+.inline-go:hover { gap: 7px; text-decoration: none; }
+.how-steps h3 { font-size: 15px; }
+.how-steps li { cursor: default; }
+.how-checked .val-section-title { margin-bottom: 10px; }
+.next-card .next-value { font-size: 24px; font-weight: 700; }
+.rule-pills { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+.rule-pill { display: inline-flex; align-items: center; height: var(--pill-h); padding: 0 9px; border-radius: 999px; background: var(--accent-faint); color: var(--accent-strong); font-size: var(--fs-xs); font-weight: 600; }
+.rule-pill-and { font-size: var(--fs-xs); color: var(--text-3); }
+.fold-notes + .fold-notes { margin-top: 0; border-top: 0; padding-top: 0; }
+.fold-notes-body .table-notes { margin-top: 0; }

@@ -13,13 +13,13 @@ import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts
 import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
 import { SourceChip, SourceLine } from './shared'
-import { Details } from '../../components/hub'
+import { FoldNotes } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
   return (
     <div className="pane-stack">
       <div className="explore-bar">
-        <p className="explore-intro"><ExploratoryBadge /><span>What the AI says about street types, rain hours and road classes. The AI did not pass the people check, so read these as leads, not measured facts.</span></p>
+        <p className="explore-intro"><ExploratoryBadge /><span>AI output only. The AI failed the people check: leads, not measured facts.</span></p>
         <nav className="segmented" aria-label="Exploratory views">
           {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
             <Link key={key} to={exploratoryPath(key)} className={key === tab ? 'is-active' : ''} aria-current={key === tab ? 'page' : undefined}>{EXPLORATORY_TABS[key]}</Link>
@@ -75,16 +75,6 @@ function segmentsFor(shares: { car: number | null; motorcycle: number | null; bu
   ]
 }
 
-function ShareLegend() {
-  return (
-    <ul className="legend val-legend" aria-label="Chart key">
-      {segmentsFor({ car: 1, motorcycle: 1, bus: 1, truck: 1 }).map((segment) => (
-        <li key={segment.key}><span className={`legend-dot ${segment.className}`} aria-hidden="true" />{segment.label}</li>
-      ))}
-    </ul>
-  )
-}
-
 function StreetTypesView() {
   const types = useStreetTypes()
   const { meta } = useAppData()
@@ -93,8 +83,7 @@ function StreetTypesView() {
   const total = types.data.reduce((sum, row) => sum + row.nCameras, 0)
   return (
     <Card>
-      <CardHeader title="Street types from the AI's daytime mix" sub={`${total} cameras in ${types.data.length} groups. Each bar: the AI's share of each vehicle type at that group's cameras. The groups overlap a lot, so the names are rough labels, relative to the other cameras.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
-      <ShareLegend />
+      <CardHeader title="Street types from the AI's daytime mix" sub={`${total} cameras in ${types.data.length} groups. The groups overlap a lot: the names are rough labels.`} aside={<><SourceChip detector="site" photos={`${total} cameras, whole week`} /><ExploratoryBadge /><AiTag compact /></>} />
       <div className="type-list">
         {types.data.map((row) => (
           <div key={row.streetType} className="type-row">
@@ -111,11 +100,13 @@ function StreetTypesView() {
           </div>
         ))}
       </div>
-      <SourceLine photos={`usable daytime photos of ${total} cameras, the whole week`} detector="site" />
       <MetricClaim />
-      <Note>Read these as what the AI says, not measured facts: the AI missed many motorcycles in the people-vs-AI check.</Note>
+      <FoldNotes>
+        <p>Each bar: the AI&apos;s share of each vehicle type at that group&apos;s cameras. Names are relative to the other groups. Read these as what the AI says, not measured facts: the AI missed many motorcycles in the people-vs-AI check.</p>
+        <SourceLine photos={`usable daytime photos of ${total} cameras, the whole week`} detector="site" />
+      </FoldNotes>
       {meta?.analysisNotes.streetTypes ? (
-        <Details summary="How the groups were made (for data people)">
+        <FoldNotes label="How the groups were made (for data people)">
           <p className="table-notes">{meta.analysisNotes.streetTypes}</p>
           <ul className="table-notes">{types.data.map((row) => <li key={row.streetType}>{row.description}</li>)}</ul>
           {/silhouette|k-means|ward/i.test(meta.analysisNotes.streetTypes + types.data.map((row) => row.description).join(' ')) ? (
@@ -124,7 +115,7 @@ function StreetTypesView() {
               <div><dt>k-means vs Ward</dt><dd>{GLOSSARY['k-means vs Ward']}.</dd></div>
             </dl>
           ) : null}
-        </Details>
+        </FoldNotes>
       ) : null}
     </Card>
   )
@@ -149,13 +140,12 @@ function RainView() {
         <Card>
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
-            sub={`Same camera, same time of day; rain = nearest BMA (Bangkok Metropolitan Administration) gauge ≥ 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. pp = percentage points.`}
+            sub="Same camera, same time of day. Rain = nearest BMA gauge, at least 0.5 mm in the hour."
             aside={<><SourceChip detector="site" photos={allRow ? `${allRow.nCameras} cameras, whole week` : 'whole week'} /><ExploratoryBadge /><AiTag compact /></>}
           />
           <ul className="legend val-legend" aria-label="Chart key">
             <li><span className="legend-mark mark-dry" aria-hidden="true" />Dry hours (AI share)</li>
             <li><span className="legend-mark mark-rain" aria-hidden="true" />Rain hours (AI share)</li>
-            <li>Right column: rain minus dry, percentage points (pp)</li>
           </ul>
           <div className="track-list">
             <TrackHeader label="Group" domain={RAIN_DOMAIN} ticks={RAIN_TICKS} format={(value) => `${value}%`} valueLabel="Rain − dry" />
@@ -182,19 +172,24 @@ function RainView() {
               </div>
             ))}
           </div>
-          <SourceLine photos={allRow ? `usable photos of ${allRow.nCameras} cameras, the whole week` : 'usable photos'} detector="site" />
-          <MetricClaim />
           <Note>{RAIN_NOTE}</Note>
+          <MetricClaim />
+          <FoldNotes>
+            <p>{`Rain = nearest BMA (Bangkok Metropolitan Administration) gauge, at least 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. Right column: rain minus dry, in percentage points (pp).`}</p>
+            <SourceLine photos={allRow ? `usable photos of ${allRow.nCameras} cameras, the whole week` : 'usable photos'} detector="site" />
+          </FoldNotes>
         </Card>
       ) : null}
 
       {rainUsable ? (
         <Card>
-          <CardHeader title="Usable photos in rain hours" sub={<span title="Sources: findings.json rain_usable; rain_effect.json">{`Not AI output: the photo quality check only. Same camera and hour, rain minus dry.${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? ` A different camera set from the AI comparison above (${rainUsable.nCameras} here, ${allRow.nCameras} there).` : ''}`}</span>} />
-          <p className="headline-sentence">
-            Median {ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}, mean {ppText(rainUsable.meanPercentagePoints) ?? <NotAvailable />}{rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}, {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}. pp = percentage points.
-          </p>
+          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Rain minus dry, same camera and hour." />
+          <p className="measure-big num">{ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}</p>
+          <p className="measure-q">median change in usable photos · {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}</p>
           <Note>{RAIN_NOTE}</Note>
+          <FoldNotes>
+            <p>{`Mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}. pp = percentage points.${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? ` A different camera set from the AI comparison above (${rainUsable.nCameras} here, ${allRow.nCameras} there).` : ''} Sources: findings.json rain_usable; rain_effect.json.`}</p>
+          </FoldNotes>
         </Card>
       ) : null}
     </>
@@ -228,7 +223,7 @@ function RoadClassView() {
     <Card>
       <CardHeader
         title="AI motorcycle share by road class"
-        sub="Each camera's AI motorcycle share over the week. Click a dot to open that camera."
+        sub="One dot per camera, the whole week. Click a dot to open it."
         aside={<><SourceChip detector="site" photos="each camera, whole week" /><ExploratoryBadge /><AiTag compact /></>}
       />
       <ul className="legend val-legend" aria-label="Chart key">
@@ -269,8 +264,10 @@ function RoadClassView() {
         ))}
       </div>
       {groups.missing > 0 ? <p className="muted">{groups.missing} cameras without an AI share are not shown (not available, not zero).</p> : null}
-      <SourceLine photos="usable photos of each camera, the whole week" detector="site" />
       <MetricClaim />
+      <FoldNotes>
+        <SourceLine photos="usable photos of each camera, the whole week" detector="site" />
+      </FoldNotes>
     </Card>
   )
 }

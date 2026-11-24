@@ -32,7 +32,7 @@ export function ValHeader({ tab = null }: { tab?: ValTab | null }) {
   let answer: string
   if (verdict) {
     const lead = verdict.detectorsPassing === 0 ? 'Not yet: ' : ''
-    answer = `${lead}${verdict.detectorsPassing} of ${verdict.detectorsTested} AI detectors passed the rule we wrote down before checking.${phrase ? ` On daytime photos the AI finds ${phrase}.` : ''}`
+    answer = `${lead}${verdict.detectorsPassing} of ${verdict.detectorsTested} AI detectors passed the rule set in advance.${phrase ? ` In daytime the AI finds ${phrase}.` : ''}`
   } else answer = findings.status === 'loading' ? ' ' : 'Verdict not available.'
   return (
     <header className="val-head">

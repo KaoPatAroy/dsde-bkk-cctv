@@ -1,6 +1,6 @@
 // Hub primitives (pattern borrowed from the user's admin hub, not its code): one KPI tile, one panel
 // header, an info tip, a details disclosure and the page header. Every page uses these.
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
 import { GLOSSARY } from '../lib/wording'
@@ -15,25 +15,30 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
   const [hover, setHover] = useState(false)
   const [focus, setFocus] = useState(false)
   const [pinned, setPinned] = useState(false)
+  // The tip opens leftwards; near the left edge of the window it opens rightwards instead, so it stays on screen.
+  const [start, setStart] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const place = () => { const box = button.current?.getBoundingClientRect(); if (box) setStart(box.right < 300) }
   const open = hover || focus || pinned
   const close = () => { setHover(false); setFocus(false); setPinned(false) }
   return (
-    <span className="info-tip" onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}>
+    <span className="info-tip" onMouseEnter={() => { place(); setHover(true) }} onMouseLeave={() => setHover(false)}>
       <button
+        ref={button}
         type="button"
         className={`info-tip-btn${children ? ' has-text' : ''}`}
         aria-label={label}
         aria-describedby={open ? id : undefined}
         aria-expanded={open}
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (pinned) close(); else setPinned(true) }}
-        onFocus={() => setFocus(true)}
+        onFocus={() => { place(); setFocus(true) }}
         onBlur={() => { setFocus(false); setPinned(false) }}
         onKeyDown={(event) => { if (event.key === 'Escape') close() }}
       >
         {children}
         <Info size={13} aria-hidden="true" />
       </button>
-      {open ? <span role="tooltip" id={id} className="info-tip-pop">{text}</span> : null}
+      {open ? <span role="tooltip" id={id} className={`info-tip-pop${start ? ' is-start' : ''}`}>{text}</span> : null}
     </span>
   )
 }
@@ -164,6 +169,19 @@ export function TableToggle({ table, onChange }: { table: boolean; onChange: (ta
       <button type="button" aria-pressed={!table} onClick={() => onChange(false)}>Chart</button>
       <button type="button" aria-pressed={table} onClick={() => onChange(true)}>Table</button>
     </div>
+  )
+}
+
+/**
+ * The one place for a card's fine print (definitions, footnotes, which photos and detector): folded under
+ * a small "Notes" line at the card's foot, so the chart and its headline number carry the card.
+ */
+export function FoldNotes({ children, label = 'Notes and sources' }: { children: ReactNode; label?: string }) {
+  return (
+    <details className="fold-notes">
+      <summary><ChevronDown size={13} aria-hidden="true" className="details-chevron" />{label}</summary>
+      <div className="fold-notes-body">{children}</div>
+    </details>
   )
 }
 

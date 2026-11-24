@@ -961,6 +961,9 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 /* Link cards that land on each detail */
 .val-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .next-card { position: relative; display: flex; flex-direction: column; gap: 2px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 10px 34px 10px 14px; color: var(--text); transition: border-color 0.15s, box-shadow 0.15s; min-width: 0; }
+.val-next.has-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.next-card-static { padding-right: 14px; cursor: default; }
+.next-card-static:hover { border-color: var(--border); box-shadow: none; }
 .next-card:hover { text-decoration: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-faint); }
 .next-label { font-size: var(--fs-xs); color: var(--text-3); }
 .next-value { font-size: 22px; font-weight: 600; line-height: 1.2; }
@@ -1025,7 +1028,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .details-lead { margin-top: 0; }
 
 @media (max-width: 1240px) {
-  .how-steps, .val-next { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .how-steps, .val-next, .val-next.has-five { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .how-steps li:nth-child(3) { border-left: 0; padding-left: 0; }
   .bar-value { min-width: 0; }
 }

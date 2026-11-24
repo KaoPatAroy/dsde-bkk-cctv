@@ -82,6 +82,51 @@ export interface RainUsableFinding {
   meanCi95: Interval | null
 }
 
+/** Two-person check on the shared photos (FINAL, contract 0.10.0). */
+export interface HumanAgreementClass {
+  icc: number | null
+  weightedKappa: number | null
+  meanA: number | null
+  meanB: number | null
+  meanAbsoluteDifference: number | null
+}
+
+export interface HumanAgreementFinding {
+  nFrames: number
+  nLabellers: number
+  motorcycle: HumanAgreementClass | null
+  car: HumanAgreementClass | null
+  /** Each person's motorcycle share of visible vehicles on the shared photos (%). */
+  motorcycleShareA: number | null
+  motorcycleShareB: number | null
+}
+
+export interface MissRate {
+  nHit: number | null
+  ratePercentage: number | null
+  ci95: Interval | null
+}
+
+/** Where the AI misses human-boxed motorcycles (A16, EXPLORATORY, contract 0.10.0). */
+export interface ErrorTaxonomyFinding {
+  nBoxes: number
+  nCameras: number
+  nBoxFrames: number | null
+  missedEntirely: MissRate
+  found: MissRate | null
+  foundAsOtherClass: MissRate | null
+  caveat: string | null
+}
+
+/** Readable camera clocks vs the file-name time (A13, FINAL, contract 0.10.0). */
+export interface ClockCheckFinding {
+  nCameras: number
+  nReadable: number
+  nOff: number
+  nNotReadable: number
+  thresholdSeconds: number
+}
+
 export interface FindingsData {
   usable: UsableFinding | null
   /** Exploratory lead (A15): where the AI misses most. [] = not computed. */
@@ -94,6 +139,10 @@ export interface FindingsData {
   /** null = camera_health missing (not checked), never an empty list. */
   cameraHealth: CameraHealthFinding[] | null
   coverage: CrashCoverageFinding | null
+  /** null = not exported (older data or source missing). */
+  humanAgreement: HumanAgreementFinding | null
+  errorTaxonomy: ErrorTaxonomyFinding | null
+  clockCheck: ClockCheckFinding | null
   pending: string[]
 }
 
@@ -116,7 +165,27 @@ interface RawCoverageCount {
   share: number
 }
 
+interface RawAgreementClass { icc2_1?: number | null; weighted_kappa?: number | null; mean_a?: number | null; mean_b?: number | null; mae?: number | null }
+interface RawMissRate { n_hit?: number | null; rate_pct?: number | null; ci95?: Interval | null }
+
 interface RawFindings {
+  human_agreement?: {
+    n_frames?: number | null
+    n_labellers?: number | null
+    classes?: Record<string, RawAgreementClass | undefined>
+    moto_share_pct_a?: number | null
+    moto_share_pct_b?: number | null
+  } | null
+  error_taxonomy?: {
+    n_boxes?: number | null
+    n_cameras?: number | null
+    n_box_frames?: number | null
+    missed_entirely?: RawMissRate | null
+    found?: RawMissRate | null
+    found_as_other_class?: RawMissRate | null
+    caveat?: string | null
+  } | null
+  clock_check?: { n_cameras?: number | null; n_readable?: number | null; n_off?: number | null; n_not_readable?: number | null; threshold_s?: number | null } | null
   rq0?: { usable_pct?: number | null; n_slots?: number | null; n_usable?: number | null; worst_camera?: string | null; worst_usable_pct?: number | null } | null
   where_ai_misses?: Array<{ group_type: string; group: string; n_cameras?: number | null; ai_over_human_moto_count?: number | null; ratio_ci95?: Interval | null; diff_pp?: number | null; diff_ci95?: Interval | null }> | null
   rain_usable?: { n_cameras?: number | null; median_pp?: number | null; mean_pp?: number | null; mean_ci95?: Interval | null } | null
@@ -138,6 +207,39 @@ interface RawFindings {
 function mapCoverageCount(value: RawCoverageCount | undefined): CoverageCount | null {
   if (!value) return null
   return { n: value.n, nWithin: value.n_within, share: value.share }
+}
+
+function mapAgreementClass(value: RawAgreementClass | undefined): HumanAgreementClass | null {
+  if (!value) return null
+  return { icc: value.icc2_1 ?? null, weightedKappa: value.weighted_kappa ?? null, meanA: value.mean_a ?? null, meanB: value.mean_b ?? null, meanAbsoluteDifference: value.mae ?? null }
+}
+
+function mapMissRate(value: RawMissRate | null | undefined): MissRate | null {
+  if (!value) return null
+  return { nHit: value.n_hit ?? null, ratePercentage: value.rate_pct ?? null, ci95: value.ci95 ?? null }
+}
+
+function mapHumanAgreement(raw: RawFindings['human_agreement']): HumanAgreementFinding | null {
+  if (!raw || typeof raw.n_frames !== 'number') return null
+  return {
+    nFrames: raw.n_frames,
+    nLabellers: raw.n_labellers ?? 2,
+    motorcycle: mapAgreementClass(raw.classes?.motorcycle),
+    car: mapAgreementClass(raw.classes?.car),
+    motorcycleShareA: raw.moto_share_pct_a ?? null,
+    motorcycleShareB: raw.moto_share_pct_b ?? null,
+  }
+}
+
+function mapErrorTaxonomy(raw: RawFindings['error_taxonomy']): ErrorTaxonomyFinding | null {
+  const missed = mapMissRate(raw?.missed_entirely)
+  if (!raw || !missed || missed.ratePercentage == null || typeof raw.n_boxes !== 'number' || typeof raw.n_cameras !== 'number') return null
+  return { nBoxes: raw.n_boxes, nCameras: raw.n_cameras, nBoxFrames: raw.n_box_frames ?? null, missedEntirely: missed, found: mapMissRate(raw.found), foundAsOtherClass: mapMissRate(raw.found_as_other_class), caveat: raw.caveat ?? null }
+}
+
+function mapClockCheck(raw: RawFindings['clock_check']): ClockCheckFinding | null {
+  if (!raw || typeof raw.n_readable !== 'number' || typeof raw.n_off !== 'number') return null
+  return { nCameras: raw.n_cameras ?? raw.n_readable + (raw.n_not_readable ?? 0), nReadable: raw.n_readable, nOff: raw.n_off, nNotReadable: raw.n_not_readable ?? 0, thresholdSeconds: raw.threshold_s ?? 120 }
 }
 
 function mapFindings(raw: RawFindings): FindingsData {
@@ -200,6 +302,9 @@ function mapFindings(raw: RawFindings): FindingsData {
       union500: mapCoverageCount(raw.coverage.union?.all?.['500']),
       studyOnly500: mapCoverageCount(raw.coverage.study_only?.all?.['500']),
     } : null,
+    humanAgreement: mapHumanAgreement(raw.human_agreement),
+    errorTaxonomy: mapErrorTaxonomy(raw.error_taxonomy),
+    clockCheck: mapClockCheck(raw.clock_check),
     pending: raw.pending ?? [],
   }
 }

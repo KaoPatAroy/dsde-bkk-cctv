@@ -146,6 +146,41 @@ test('Validation: headline numbers lead, fine print starts folded, tips stay on 
   expect(box.x + box.width).toBeLessThanOrEqual(1440)
 })
 
+test('Validation: two-person agreement and the "no AI box" card show the exported numbers, one screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await open(page, '/validation')
+  const steps = page.locator('.how-steps')
+  await expect(steps).toContainText('2 people agree · ICC 0.89')
+  await expect(steps.locator('li[title*="ICC runs from 0"]')).toHaveCount(1)
+  await expect(steps.locator('li[title*="20 photos"]')).toHaveCount(1)
+  const card = page.locator('.next-card-static')
+  await expect(card).toContainText('No AI box at all')
+  await expect(card).toContainText('Exploratory')
+  await expect(card).toContainText('84%')
+  await expect(card).toContainText('of 76 boxed motorcycles · range 69–94% · 16 cameras')
+  await expect(card).toHaveAttribute('title', /one labeller; descriptive, not a population estimate/)
+  await expect(card.locator('.tag-small-n')).toHaveCount(0) // 16 cameras > SMALL_N (10): no small-n tag
+  await expect(card).toHaveAttribute('title', /Of the 76 motorcycles people boxed \(16 cameras\), 84% got no AI box at all \(95% range 69–94%\)/)
+  const fits = await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)
+  expect(fits, 'Validation answer fits 1440x900').toBe(true)
+})
+
+test('Trust city clock tile and Overview item show the base of readable clocks', async ({ page }) => {
+  await open(page, '/trust')
+  const tile = page.locator('.kpi', { hasText: 'Clock setting differs' })
+  // The numerator is clock_check.n_off itself, never a recount from camera_health rows.
+  const cc = (await (await page.request.get('/data/findings.json')).json()).clock_check as { n_off: number; n_readable: number }
+  await expect(tile.locator('.kpi-value')).toHaveText(`${cc.n_off} of ${cc.n_readable}`)
+  await expect(tile).toContainText('20 of 56')
+  await expect(tile).toContainText('readable clocks off > 2 min')
+  await tile.locator('.info-tip-btn').hover()
+  await expect(page.locator('.info-tip-pop').first()).toContainText('56 print a time we could read; 44 give no usable clock reading')
+  await open(page, '/')
+  await expect(page.locator('.att-count', { hasText: String(cc.n_off) }).first()).toBeVisible()
+  await expect(page.getByText('Camera clock setting differs (of 56 readable clocks)')).toBeVisible()
+  await expect(page.getByText(/44 cameras give no usable clock reading/)).toBeVisible()
+})
+
 test('Crash map: show only our 100 cameras, then open one in Trust from the map panel', async ({ page }) => {
   await open(page, '/atlas?queue=data_gap')
   // The crash map opens with only our 100 cameras; the other BMA cameras are one chip away.

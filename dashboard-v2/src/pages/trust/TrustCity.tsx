@@ -66,6 +66,8 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data, level ? subsetIds : undefined) : []), [quality.data, level, subsetIds])
   const allClock = findings.data?.cameraHealth ? healthMatches(findings.data.cameraHealth, /clock off/i) : null
   const clock = allClock && level ? allClock.filter((row) => subsetIds.includes(row.cameraId)) : allClock
+  // "20 of 56" only for the whole network: under a ?level= filter the readable base of that subset is unknown.
+  const clockBase = !level ? findings.data?.clockCheck ?? null : null
   const lost = win ? lostStatusCounts(win.counts) : quality.data ? lostStatusCounts(quality.data.totals) : []
   const scope = [
     level ? `${LEVEL_SCOPE[level]} (${subset.length} of ${cameras.list.length} cameras)` : null,
@@ -148,8 +150,9 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         )}
         <KpiTile
           label="Clock setting differs"
-          value={clock ? <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
-          meta="flagged · file-name time is the reference"
+          value={clockBase ? <>{clockBase.nOff}<span className="kpi-slash"> of {clockBase.nReadable}</span></> : clock ? <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
+          meta={clockBase ? `readable clocks off > ${clockBase.thresholdSeconds / 60} min` : 'flagged · file-name time is the reference'}
+          tip={clockBase ? `Of ${clockBase.nCameras} cameras, ${clockBase.nReadable} print a time we could read; ${clockBase.nNotReadable} give no usable clock reading. The ${clockBase.nOff} here print a time more than ${clockBase.thresholdSeconds / 60} minutes from the file-name time, which is the reference: a different printed time means the camera clock setting is wrong.` : undefined}
           sub={filtered ? [level ? LEVEL_SCOPE[level] : null, 'camera setting, whole week'].filter(Boolean).join(' · ') : undefined}
           to={`${atlasPath('check_camera')}&reason=clock_setting`}
         />

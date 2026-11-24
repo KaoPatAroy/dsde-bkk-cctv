@@ -146,6 +146,9 @@ One object. Every section comes from an existing pipeline output; a section with
 | coverage | object \| null | crash-record coverage by cameras (counts of records, never risk) |
 | where_ai_misses[] \| null | | A15 (exploratory, issue #64), day frames: `group_type` `road_class` \| `rain`, `group`, `n_cameras`, `ai_over_human_moto_count` + `ratio_ci95`, `diff_pp` + `diff_ci95` (pp). A lead, not a finding (added in 0.5.1) |
 | rain_usable \| null | | A15 R1: usable-photo share, rain minus dry hours, same camera and hour: `n_cameras`, `median_pp`, `mean_pp`, `mean_ci95` (association only; added in 0.5.1) |
+| human_agreement \| null | | two-person check on the shared photos (FINAL, added in 0.10.0; source `labeling/eval_set/ai_validation.json` → `human_human_shared`): `status` `final`, `source`, `n_labellers` (2), `n_frames` (20), `classes.motorcycle` and `classes.car` = `icc2_1` (0–1, 1 = same counts), `weighted_kappa`, `mean_a` / `mean_b` (count per photo, labeller A and B), `mae` (count per photo); `moto_share_pct_a` / `moto_share_pct_b` = each labeller's motorcycle share of visible vehicles on these photos (pooled means; 44 vs 39) |
+| error_taxonomy \| null | | A16 (EXPLORATORY, added in 0.10.0; source `data/gold/analysis/error_taxonomy.json` `results.overall`): of the motorcycles people boxed, `missed_entirely` (no AI box at all), `found`, `found_as_other_class`, each `{n_hit, rate_pct, ci95}` (camera-level bootstrap 95% interval, %); `n_boxes` (76), `n_cameras` (16), `n_box_frames` (20), `caveat`; `status` is `exploratory`, never a validated rate |
+| clock_check \| null | | A13 (FINAL, added in 0.10.0; source `data/gold/camera_health.parquet`): `status` `final`, `source`, `n_cameras` (100), `n_readable` (clock_status `ok`: a printed time was read consistently), `n_off` (of those, printed time more than `threshold_s` seconds from the file-name time), `n_not_readable` (= `n_cameras` − `n_readable`: no usable clock reading, i.e. no overlay, unreadable, inconsistent or not run), `threshold_s` (120). The file-name time is the reference; a different printed time means the camera clock setting should be checked |
 | pending | string[] | sections without data yet |
 
 ## `camera_frames.json` + `frames/{camera_id}/{HH}.jpg` (added in contract 0.4.0) — hourly photo strip
@@ -211,6 +214,7 @@ Absent file = atlas not computed.
 One representative frame per camera (later: with detection boxes drawn).
 
 ## Changelog (recent)
+- 0.10.0: `findings.json` adds `human_agreement`, `error_taxonomy` and `clock_check` (additive; null and listed in `pending` when the source is missing).
 - 0.9.0: `traffic_counts.json` added (OTP 2022 + BMA 2026 counts near each camera); count-by-hand needs neither within 150 m.
 - 0.8.0: `snaps/{camera_id}/{date}.json` + `.mp4` added (every snapshot; optional, not committed).
 - 0.7.0: `camera_frames_week.json` added (hourly photos for all 7 days; `camera_frames.json` unchanged).

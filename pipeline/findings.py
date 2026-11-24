@@ -10,6 +10,9 @@ Built from outputs that already exist; a section whose source is missing is ``nu
                     upscaling / open-vocabulary detectors (``gold/eval_a12/calibration.json``)
 * ``camera_health`` ``gold/camera_health.parquet`` (issue #50)
 * ``coverage``      ``gold/camera_coverage_summary.json`` (issue #51)
+* ``human_agreement`` two-person check on the 20 shared frames (``ai_validation.json`` -> ``human_human_shared``, 0.10.0)
+* ``error_taxonomy``  A16 where the AI motorcycle boxes go missing (``gold/analysis/error_taxonomy.json``, 0.10.0)
+* ``clock_check``     A13 readable camera clocks vs the file-name time (``gold/camera_health.parquet``, 0.10.0)
 """
 
 from __future__ import annotations
@@ -124,6 +127,72 @@ def context_validity(gold: Path) -> tuple[list[dict] | None, dict | None]:
     return rows or None, rain
 
 
+HUMAN_VEHICLE_CLASSES = ("car", "motorcycle", "bus", "truck")
+
+
+def human_agreement() -> dict | None:
+    """Two-person check (FINAL, 0.10.0): numbers copied from ``human_human_shared``.
+
+    The motorcycle shares are pooled means: motorcycle mean / sum of the car, motorcycle, bus and truck means
+    (the 44% vs 39% of the RQ1 report); no new data is read.
+    """
+    hh = (_json(EVAL_DIR / "ai_validation.json") or {}).get("human_human_shared")
+    if not hh or not hh.get("frames_compared"):
+        return None
+    classes = hh.get("classes") or {}
+    out_classes = {}
+    for c in ("motorcycle", "car"):
+        m = classes.get(c)
+        if not m:
+            return None
+        out_classes[c] = {k: m.get(k) for k in ("icc2_1", "weighted_kappa", "mean_a", "mean_b", "mae")}
+    shares = {}
+    for who in ("a", "b"):
+        tot = sum((classes.get(c) or {}).get(f"mean_{who}") or 0 for c in HUMAN_VEHICLE_CLASSES)
+        shares[who] = round(100 * out_classes["motorcycle"][f"mean_{who}"] / tot, 1) if tot else None
+    return {"status": "final", "source": "labeling/eval_set/ai_validation.json", "n_labellers": 2,
+            "n_frames": int(hh["frames_compared"]), "classes": out_classes,
+            "moto_share_pct_a": shares["a"], "moto_share_pct_b": shares["b"]}
+
+
+def error_taxonomy(gold: Path) -> dict | None:
+    """A16 (EXPLORATORY, 0.10.0): of the motorcycles people boxed, how many got no AI box at all."""
+    et = _json(Path(gold) / "analysis" / "error_taxonomy.json")
+    overall = ((et or {}).get("results") or {}).get("overall") or {}
+    missed = overall.get("missed_entirely")
+    if not missed:
+        return None
+
+    def rate(r: dict | None) -> dict | None:
+        return None if not r else {"n_hit": r.get("n_hit"), "rate_pct": r.get("rate_pct"), "ci95": r.get("ci95")}
+
+    return {"status": "exploratory", "source": "data/gold/analysis/error_taxonomy.json",
+            "n_boxes": missed["n_boxes"], "n_cameras": missed["n_cameras"],
+            "n_box_frames": (et.get("data") or {}).get("n_box_frames"),
+            "missed_entirely": rate(missed), "found": rate(overall.get("found")),
+            "found_as_other_class": rate(overall.get("found_as_other_class")),
+            "caveat": et.get("caveat")}
+
+
+def clock_check(gold: Path) -> dict | None:
+    """A13 (FINAL, 0.10.0): cameras whose printed clock could be read and how many are off by > threshold."""
+    p = Path(gold) / "camera_health.parquet"
+    if not p.exists():
+        return None
+    df = pl.read_parquet(p)
+    if "clock_status" not in df.columns or "clock_offset_s" not in df.columns:
+        return None
+    from pipeline.camera_health import CLOCK_FLAG_S
+
+    ok = df.filter(pl.col("clock_status") == "ok")
+    if ok.height == 0:
+        return None
+    n_off = int((ok["clock_offset_s"].abs() > CLOCK_FLAG_S).sum())
+    return {"status": "final", "source": "data/gold/camera_health.parquet", "n_cameras": df.height,
+            "n_readable": ok.height, "n_off": n_off, "n_not_readable": df.height - ok.height,
+            "threshold_s": CLOCK_FLAG_S}
+
+
 def build(root: Path | None = None, gold: Path | None = None) -> dict:
     root = Path(root) if root is not None else config.DATA
     gold = Path(gold) if gold is not None else config.GOLD
@@ -131,5 +200,8 @@ def build(root: Path | None = None, gold: Path | None = None) -> dict:
            "fix_attempts": fix_attempts(gold), "camera_health": camera_health(gold),
            "coverage": _json(gold / "camera_coverage_summary.json")}
     res["where_ai_misses"], res["rain_usable"] = context_validity(gold)
+    res["human_agreement"] = human_agreement()
+    res["error_taxonomy"] = error_taxonomy(gold)
+    res["clock_check"] = clock_check(gold)
     res["pending"] = [k for k, v in res.items() if v is None or v == []]
     return res

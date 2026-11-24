@@ -3,7 +3,7 @@ import { expect, test } from './fixtures'
 const missingCases = [
   ['findings.json', '/validation', /Validation findings \(findings.json\): not available/],
   ['atlas.json', '/atlas', /The work-queue file \(atlas.json\) is not available/],
-  ['cameras.json', '/trust', /Camera list not available/],
+  ['cameras.json', '/trust', /Camera list \(cameras.json\): not available/],
   ['cameras.json', '/', /Not checked: cameras.json could not be loaded/],
   ['cameras.json', '/validation/exploratory/road-class', /Road class camera data \(cameras.json\): not available/],
 ] as const

@@ -109,6 +109,20 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Night road visibility (A18, exploratory) | lowest cameras 370, 371, 576, 126; a screening score, not yet checked by a human | `docs/reports/A3c_night_visibility.md` |
 | Network vs single-camera photo loss (A19, exploratory) | 75% of lost slots come from 6 network-wide events (27 Aug outage = 1,573 slots); rule: 20% or more of cameras lost at once = call the network team, else check the camera (camera-specific under this timing rule; cause unknown) | `docs/reports/A3d_failure_triage.md` |
 
+## 5b. Outside facts for the intro slides (checked 24 Nov 2026)
+
+These are not our results; cite the source on the slide. Checked by the pipeline owner against the pages below.
+
+| Fact | Verdict | Say it like this | Source |
+|---|---|---|---|
+| WHO: 18,218 road deaths in Thailand in 2021, 83.8% motorcyclists | **Verified** (exact wording on the WHO page) | "WHO estimates 18,218 road traffic deaths in Thailand in 2021, about 50 a day; 83.8% were motorcyclists." This is national, not Bangkok. Thai official counts are lower (16,957 for 2021), so say "WHO estimates" | [WHO Thailand: Road safety](https://www.who.int/thailand/our-work/road-safety) |
+| BMA: 62,000+ cameras | **Verified, but dated** | "In March 2022 the BMA reported 62,217 security cameras across all 50 districts." These are security cameras of all kinds, not only traffic cameras. Later reports say about 64,000-65,000. Our 100 are a small, non-random subset | [Nation Thailand, 3 Mar 2022](https://www.nationthailand.com/in-focus/40012998) |
+| OTP survey: 31.9% of trips by motorcycle | **Plausible, not verified at the primary source** | If used: "An OTP travel survey of Bangkok and its vicinity (2022) puts motorcycles at about 32% of trips (as cited by a Thai civil-engineering conference paper)." The 31.9% (with cars 49.6%) appears in a conference paper we could not open; it adds up to the 81.5% private-vehicle share that a Chulalongkorn summary of the same OTP 2022 survey reports. The older OTP 2017 survey (8 provinces) gives 23.8%. Safer: drop it, or use the 2017 figure, which we read in the OTP report itself | [NCCE 28 paper](https://conference.thaince.org/index.php/ncce28/article/download/2351/1410/33337); [JTTRI 2024 (OTP 2022: private vehicles 81.5%)](https://www.jttri.or.jp/CUTI-1.pdf); [OTP 2017 TDS summary, p. 3-4](https://www.otp.go.th/uploads/tiny_uploads/ProjectOTP/2560/Projcet01/2.2-TDS_Exsum_EN_Final_20180515.pdf); dataset [otp_66_02](https://datagov.mot.go.th/dataset/otp_66_02) |
+
+**Do not put 31.9% next to our 31.5%.** The OTP number is a share of **trips** people make; ours is a share of
+**vehicles visible** in snapshots on 100 camera views. They measure different things, so the match is a
+coincidence, not a validation. (We chose not to use this comparison on purpose.)
+
 ## 6. Who to ask
 
 - Numbers, pipeline, diagrams, Prefect: the pipeline owner (Person A).

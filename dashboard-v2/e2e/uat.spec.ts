@@ -295,7 +295,8 @@ test('Map side panel: a row zooms to the place; a district row lists the cameras
   await page.locator('.map-side-search input').fill('CAM-395')
   await page.locator('.map-side-row', { hasText: 'CAM-395' }).first().click()
   await page.waitForTimeout(1200)
-  expect(await zoom()).toBeGreaterThanOrEqual(15)
+  // A moderate zoom (14): the camera's neighbours and street names stay in view (was street level, 15.5).
+  expect(await zoom()).toBeGreaterThanOrEqual(13.9)
   await expect(page.locator('.place-card')).toContainText('CAM-395')
   await expect(page.locator('.place-card').getByRole('button', { name: 'Open camera page' })).toBeVisible()
   await expect(page).toHaveURL(/queue=data_gap/)

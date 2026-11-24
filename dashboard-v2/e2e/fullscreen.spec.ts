@@ -215,12 +215,12 @@ test('the bar keeps the AI count with motorcycles and a colour key while boxes s
   }
 })
 
-test('no colour key on a blank slot', async ({ page }) => {
+test('the colour key follows the boxes switch, also on a blank slot (no blink while playing)', async ({ page }) => {
   await page.goto(BLANK)
   await expect(page.locator('.photo-card, .photo-strip').first()).toBeVisible()
   await page.keyboard.press('f')
   await expect(dialog(page)).toBeVisible()
-  await expect(dialog(page).getByRole('list', { name: 'Box colours' })).toHaveCount(0)
+  await expect(dialog(page).getByRole('list', { name: 'Box colours' })).toHaveCount(SNAPS ? 1 : 0)
 })
 
 for (const size of [{ width: 1440, height: 900 }, { width: 1366, height: 768 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
@@ -339,3 +339,40 @@ test('one video per day: opening, stepping and closing never load or add a secon
   const time = await page.evaluate(() => (document.querySelector('video') as HTMLVideoElement).currentTime)
   expect(time).toBeGreaterThan(0)
 })
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
+  for (const path of [USABLE, BLANK]) {
+    test(`playing in full screen keeps the key, photo and bar still at ${size.width} (${path === BLANK ? 'bad slots' : 'usable'})`, async ({ page }) => {
+      test.skip(!SNAPS, 'the fallback has no Play')
+      await page.setViewportSize(size)
+      await ready(page, path)
+      await openButton(page).click()
+      await expect(dialog(page)).toBeVisible()
+      await expect(page.locator('.photo-full-key')).toBeVisible()
+      await page.waitForTimeout(600)
+      await dialog(page).getByRole('button', { name: 'Play' }).click()
+      const seen = await page.evaluate(async () => {
+        const places: Record<string, Set<string>> = { key: new Set(), photo: new Set(), bar: new Set() }
+        const clocks = new Set<string>()
+        const rect = (selector: string) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect()
+          return r ? `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)}` : 'none'
+        }
+        const start = performance.now()
+        while (performance.now() - start < 4000) {
+          places.key.add(rect('.photo-full-key'))
+          places.photo.add(rect('.snap-figure'))
+          places.bar.add(rect('.photo-full-bar'))
+          clocks.add(document.querySelector('.photo-full-fact.num')?.textContent ?? '')
+          await new Promise((done) => requestAnimationFrame(done))
+        }
+        return { key: [...places.key], photo: [...places.photo], bar: [...places.bar], steps: clocks.size }
+      })
+      expect(seen.steps).toBeGreaterThan(3)
+      expect(seen.key).toHaveLength(1)
+      expect(seen.key[0]).not.toBe('none')
+      expect(seen.photo).toHaveLength(1)
+      expect(seen.bar).toHaveLength(1)
+    })
+  }
+}

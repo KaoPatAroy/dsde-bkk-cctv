@@ -180,7 +180,8 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
       {full.open ? (
         <FullBar
           onClose={() => full.closeFull()}
-          legend={showBoxes && slot?.status === 'ok' && frame != null && onFrame && slot.boxes?.length ? <BoxKey items={(Object.keys(BOX_COLORS) as BoxClass[]).map((cls) => ({ label: BOX_LABELS[cls], color: BOX_COLORS[cls] }))} /> : null}
+          // The key follows the switch only: tied to the frame it would blink (and resize the photo) on every step.
+          legend={showBoxes ? <BoxKey items={(Object.keys(BOX_COLORS) as BoxClass[]).map((cls) => ({ label: BOX_LABELS[cls], color: BOX_COLORS[cls] }))} /> : null}
           facts={(
             <>
               <span className="photo-full-fact"><strong>{cameraId ? cameraLabel(cameraId) : 'Camera'}</strong> · {dayText(snap.slots[0]?.ts.slice(0, 10) ?? '')}</span>
@@ -197,7 +198,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           </button>
           <button type="button" className="photo-full-ctl" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">{PHOTO_FULL.next}<ChevronRight size={16} aria-hidden="true" /></button>
           <label className="photo-full-ctl photo-full-toggle">
-            <input type="checkbox" checked={showBoxes && Boolean(slot) && slot?.status === 'ok' && frame != null} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
+            <input type="checkbox" checked={showBoxes} onChange={(event) => setShowBoxes(event.target.checked)} />
             <span>{PHOTO_FULL.boxes}</span>
           </label>
         </FullBar>

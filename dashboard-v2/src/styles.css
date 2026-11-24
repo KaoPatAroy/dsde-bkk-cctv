@@ -1792,7 +1792,8 @@ body.has-photo-full .photo-card-body { container-type: normal; }
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr);
   background: #0b1220; color: #e2e8f0; border-radius: 0; box-shadow: none; overflow: visible; outline: none;
 }
-.snap-photo.is-full .snap-alert-bar { grid-row: 1; }
+/* Over the photo, not a row of its own, so the photo keeps its size while playing through bad slots. */
+.snap-viewer .snap-photo.is-full .snap-alert-bar { position: absolute; top: 0; left: 0; right: 0; z-index: 2; }
 .snap-photo.is-full .snap-stage, .photo-full-shell .snap-stage { display: grid; grid-row: 2; place-items: center; min-width: 0; min-height: 0; container-type: size; }
 .snap-viewer .snap-photo.is-full .snap-stage .snap-figure, .photo-full-shell .snap-stage .snap-figure {
   position: relative; flex: none; align-self: auto; width: min(100cqw, calc(100cqh * var(--ar))); height: auto; aspect-ratio: var(--ar);
@@ -1805,6 +1806,9 @@ body.has-photo-full .photo-card-body { container-type: normal; }
 .photo-full-bar { grid-row: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; padding: 8px 14px; background: #0f172a; border-top: 1px solid rgb(255 255 255 / 0.16); font-size: 13px; color: #e2e8f0; }
 .photo-full-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; min-width: 0; }
 .photo-full-fact { display: inline-flex; align-items: center; gap: 6px; }
+/* The bar keeps one height while the facts change from photo to photo, so the photo above never resizes. */
+@media (max-width: 1200px) { .photo-full-facts { flex: 1 0 100%; min-height: 24px; } }
+@media (max-width: 600px) { .photo-full-facts { min-height: 80px; align-content: flex-start; } }
 .photo-full-fact strong { color: #fff; font-weight: 650; }
 .photo-full-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .photo-full-ctl { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.5); background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }

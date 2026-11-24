@@ -136,7 +136,7 @@ test('Right steps exactly one and the page shows the same one after closing', as
     await expect(dialog(page)).toContainText('16:')
     await page.waitForTimeout(300)
     await expect(dialog(page)).toContainText('16:')
-    await dialog(page).getByRole('button', { name: 'Previous hour' }).click()
+    await dialog(page).getByRole('button', { name: 'Prev hour' }).click()
     await expect(dialog(page)).toContainText('15:')
     await page.keyboard.press('ArrowRight')
     await page.keyboard.press('f')
@@ -376,3 +376,27 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, 
     })
   }
 }
+
+test('Escape on an open tip closes the tip only; a second Escape closes full screen', async ({ page }) => {
+  await ready(page, USABLE)
+  await openButton(page).click()
+  const info = dialog(page).getByRole('button', { name: 'About this rain reading' })
+  await info.focus()
+  await expect(dialog(page).getByRole('tooltip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page).getByRole('tooltip')).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+})
+
+test('Play and Pause take the same room, so the other buttons stay put', async ({ page }) => {
+  test.skip(!SNAPS, 'the fallback has no Play')
+  await ready(page, USABLE)
+  await openButton(page).click()
+  const next = dialog(page).getByRole('button', { name: /^Next/ })
+  const before = (await next.boundingBox())!
+  await dialog(page).getByRole('button', { name: 'Play' }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Pause' })).toBeVisible()
+  expect((await next.boundingBox())!.x).toBe(before.x)
+})

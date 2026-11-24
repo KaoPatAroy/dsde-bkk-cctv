@@ -189,9 +189,9 @@ export function AtlasPage() {
       if (!shape) return []
       const uncovered = item.reasons.find((reason) => reason.code === 'uncovered_records')?.value
       const kind: MapArea['kind'] = item.id === hovered ? 'hover' : item.id === selected?.id ? 'current' : 'listed'
-      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} records > 500 m from a camera · ${cameraSet}` : ''}` }]
+      return [{ shape, kind, id: item.id, action: 'Show its reasons', label: `${item.name}${englishName(item.name) ? ` (${englishName(item.name)})` : ''}${uncovered != null ? ` · ${uncovered} records > 500 m from a camera` : ''}` }]
     })
-  }, [shapes, queue, visible, selected, hovered, cameraSet])
+  }, [shapes, queue, visible, selected, hovered])
 
   // An opened row brings its details into view inside the scrolling list (no hunting below the fold).
   useEffect(() => {
@@ -471,7 +471,7 @@ export function AtlasPage() {
               maxSelectZoom={queue.id === 'data_gap' ? 10.5 : undefined}
               ariaLabel={`Map of the ${queueTitle(queue)} queue`}
               panelTitle={queueTitle(queue)}
-              panelPurpose={PANEL_PURPOSE[queue.id] ?? ORDER_RULES[queue.id] ?? 'In work order'}
+              panelPurpose={queue.id === 'data_gap' ? `${ORDER_RULES.data_gap} · coverage by ${cameraSet}` : PANEL_PURPOSE[queue.id] ?? ORDER_RULES[queue.id] ?? 'In work order'}
               renderDetail={(id) => { const item = queue.items.find((entry) => entry.id === id); return item ? reasonsBody(item) : null }}
               onClear={() => select(null)}
               height="100%"

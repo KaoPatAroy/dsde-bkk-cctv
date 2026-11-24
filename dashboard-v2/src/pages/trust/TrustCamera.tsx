@@ -136,7 +136,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
       <TrafficCountsPanel camera={camera} />
       <Panel
         title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'}
-        sub={photoDays.length > 1 ? "Pick a day, then an hour: the usable frame closest to half past each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
+        sub={photoDays.length > 1 ? "Pick a day, then an hour: one usable photo from each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
         tools={photoDays.length > 1 ? (
           <div className="segmented photo-days" role="group" aria-label="Day of the photos">
             {photoDays.map((day) => (

@@ -186,7 +186,7 @@ export function FullBar({ facts, children, onClose, legend }: { facts: ReactNode
 /** Colour key for the boxes drawn on the photo (same swatches as the day viewer's legend). */
 export function BoxKey({ items }: { items: Array<{ label: string; color: string }> }) {
   return (
-    <ul className="photo-full-key" aria-label="Box colours">
+    <ul className="photo-full-key" aria-label={PHOTO_FULL.boxKey}>
       {items.map((item) => (
         <li key={item.label}><span className="snap-swatch" style={{ borderColor: item.color }} aria-hidden="true" />{item.label}</li>
       ))}

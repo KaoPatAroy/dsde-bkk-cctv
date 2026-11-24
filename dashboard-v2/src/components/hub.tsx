@@ -65,7 +65,7 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (pinned) close(); else setPinned(true) }}
         onFocus={() => { place(); setFocus(true) }}
         onBlur={() => { setFocus(false); setPinned(false) }}
-        onKeyDown={(event) => { if (event.key === 'Escape') close() }}
+        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); close() } }}
       >
         {children}
         <Info size={13} aria-hidden="true" />
@@ -212,7 +212,7 @@ export function TableToggle({ table, onChange }: { table: boolean; onChange: (ta
  */
 export function FoldNotes({ children, label = 'Notes and sources' }: { children: ReactNode; label?: string }) {
   return (
-    <details className="fold-notes">
+    <details className="fold-notes" onToggle={(event) => { if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: 'nearest' }) }}>
       <summary><ChevronDown size={13} aria-hidden="true" className="details-chevron" />{label}</summary>
       <div className="fold-notes-body">{children}</div>
     </details>

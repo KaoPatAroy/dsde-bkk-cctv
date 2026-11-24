@@ -193,7 +193,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           )}
         >
           <button type="button" className="photo-full-ctl" disabled={previous == null} onClick={() => { setPlaying(false); if (previous != null) onSelect(previous) }} aria-label="Prev: previous slot"><ChevronLeft size={16} aria-hidden="true" />{PHOTO_FULL.prev}</button>
-          <button type="button" className="photo-full-ctl" aria-pressed={playing} disabled={selected == null || (next == null && !playing)} onClick={() => setPlaying((value) => !value)}>
+          <button type="button" className="photo-full-ctl photo-full-play" disabled={selected == null || (next == null && !playing)} onClick={() => setPlaying((value) => !value)}>
             {playing ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}{playing ? PHOTO_FULL.pause : PHOTO_FULL.play}
           </button>
           <button type="button" className="photo-full-ctl" disabled={next == null} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">{PHOTO_FULL.next}<ChevronRight size={16} aria-hidden="true" /></button>

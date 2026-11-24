@@ -109,8 +109,8 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {
               </>
             )}
           >
-            <button type="button" className="photo-full-ctl" disabled={!before} onClick={() => before && setHour(before.hour)} aria-label="Previous hour"><ChevronLeft size={16} aria-hidden="true" />{PHOTO_FULL.prevHour}</button>
-            <button type="button" className="photo-full-ctl" disabled={!after} onClick={() => after && setHour(after.hour)} aria-label="Next hour">{PHOTO_FULL.nextHour}<ChevronRight size={16} aria-hidden="true" /></button>
+            <button type="button" className="photo-full-ctl" disabled={!before} onClick={() => before && setHour(before.hour)}><ChevronLeft size={16} aria-hidden="true" />{PHOTO_FULL.prevHour}</button>
+            <button type="button" className="photo-full-ctl" disabled={!after} onClick={() => after && setHour(after.hour)}>{PHOTO_FULL.nextHour}<ChevronRight size={16} aria-hidden="true" /></button>
           </FullBar>
         </div>,
         document.body,

@@ -1769,6 +1769,7 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
 
 /* Layer chip for a hollow-ring layer (other BMA cameras): the same ring as on the map; dashed when the layer is hidden. */
 .map-group-dot.is-ring { background: var(--card); border-color: var(--text-4); }
+.map-group-chip[aria-pressed="false"] .map-group-dot.is-filled { opacity: 0.5; }
 .map-group-chip[aria-pressed="false"] .map-group-dot.is-ring { border-style: dashed; background: transparent; }
 
 /* ---- Full-screen photo (Trust day / hour page) ---- */
@@ -1814,6 +1815,7 @@ body.has-photo-full .photo-card-body { container-type: normal; }
 .photo-full-ctl { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.5); background: transparent; color: #fff; font: inherit; font-size: 13px; cursor: pointer; }
 .photo-full-ctl:hover:not(:disabled) { background: rgb(255 255 255 / 0.14); }
 .photo-full-ctl:disabled { opacity: 0.5; cursor: default; }
+.photo-full-play { min-width: 92px; justify-content: center; }
 .photo-full-ctl[aria-pressed="true"] { background: rgb(255 255 255 / 0.2); }
 .photo-full-ctl:focus-visible, .photo-full-toggle:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
 .photo-full-ctl kbd { font: inherit; font-size: 11px; padding: 0 5px; border: 1px solid rgb(255 255 255 / 0.4); border-radius: 4px; color: #cbd5e1; }

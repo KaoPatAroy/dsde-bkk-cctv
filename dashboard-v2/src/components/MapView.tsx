@@ -523,7 +523,7 @@ export function MapView(props: MapViewProps) {
               const on = !hiddenGroups.has(group.id)
               return (
                 <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
-                  <span className={`map-group-dot${group.tone === 'muted' && !group.filled ? ' is-ring' : ''}`} style={group.tone === 'muted' && !group.filled ? undefined : { background: on ? (group.filled ? token('--slate-400') : TONE_COLORS[group.tone]) : 'transparent', borderColor: group.filled ? token('--slate-400') : TONE_COLORS[group.tone] }} aria-hidden="true" />
+                  <span className={`map-group-dot${group.filled ? ' is-filled' : group.tone === 'muted' ? ' is-ring' : ''}`} style={group.tone === 'muted' && !group.filled ? undefined : { background: group.filled ? token('--slate-400') : on ? TONE_COLORS[group.tone] : 'transparent', borderColor: group.filled ? token('--slate-400') : TONE_COLORS[group.tone] }} aria-hidden="true" />
                   {group.label} <span className="num">{n}</span>
                 </button>
               )
@@ -610,8 +610,8 @@ function PlaceCard({ place, onAction, onClose, floating = false }: { place: Plac
   if (!place) return null
   const card = place.card
   const title = card?.id ?? place.label.split(' · ')[0]
-  // A district card keeps only its last line (what the list is made of): the row beneath carries the rest.
-  const rest = card ? '' : place.label.split(' · ').slice(1).slice(-1).join(' · ')
+  // On the map a district card says why it is listed; in the side panel the row beneath already does.
+  const rest = card || !floating ? '' : place.label.split(' · ').slice(1).join(' · ')
   const hasMore = Boolean(card?.scope || card?.status?.detail || (card?.status && !floating) || card?.traffic || card?.arrow)
   return (
     <div className={`place-card${floating ? ' is-floating' : ''}`} role="region" aria-label={`Selected: ${title}`}>

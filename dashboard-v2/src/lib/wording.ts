@@ -247,6 +247,7 @@ export const PHOTO_FULL = {
   closeTitle: 'Close (Esc or F)',
   dialogLabel: (what: string) => `Full-screen photo: ${what}`,
   boxes: 'AI boxes',
+  boxKey: 'Box colours',
   prev: 'Prev',
   next: 'Next',
   prevHour: 'Prev hour',

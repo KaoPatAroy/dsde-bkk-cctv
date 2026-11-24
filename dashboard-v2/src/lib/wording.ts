@@ -60,7 +60,7 @@ export const REASON_LABELS: Record<string, string> = {
   night_visibility: 'Dark night view (screening)',
   usable_share: 'Usable photos',
   no_otp_sensor: 'No traffic count nearby',
-  primary_road: 'Primary road',
+  primary_road: 'Road priority',
   uncovered_records: 'Records > 500 m from cameras',
   district_total_records: 'District record total',
 }

@@ -1,7 +1,7 @@
 // One hierarchical drill-down model; the URL holds the state. Build every link with these helpers.
 import type { CameraIndex } from './data/cameras'
 import { NO_DISTRICT } from './data/cameras'
-import { dayText } from './lib/format'
+import { dayText, isCalendarDate } from './lib/format'
 import { BAND_LABELS } from './lib/wording'
 
 export const EXPLORATORY_TABS = {
@@ -80,7 +80,7 @@ export function crumbsFor(pathname: string, search: string, queueTitles: Map<str
     const [district, cameraId, date] = rest
     if (district) crumbs.push({ label: district, to: trustPath(district) })
     if (district && cameraId) crumbs.push({ label: cameraLabel(cameraId), to: trustPath(district, cameraId) })
-    if (district && cameraId && date) crumbs.push({ label: dayText(date), to: trustPath(district, cameraId, date) })
+    if (district && cameraId && date && isCalendarDate(date)) crumbs.push({ label: dayText(date), to: trustPath(district, cameraId, date) })
     return crumbs
   }
   if (section === 'validation') {

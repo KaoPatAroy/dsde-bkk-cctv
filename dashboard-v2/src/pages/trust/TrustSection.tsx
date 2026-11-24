@@ -8,7 +8,7 @@ import { NO_ARROW_TEXT, useCameraDirections } from '../../data/directions'
 import { cameraPoint, HOUR_KEY_LABELS, OPEN_CAMERA } from '../../components/mapPoints'
 import { useQuality } from '../../data/quality'
 import { readinessLevel } from '../../lib/readiness'
-import { hourParam, windowText } from '../../lib/format'
+import { hourParam, isCalendarDate, windowText } from '../../lib/format'
 import { windowStats } from '../../data/derived'
 import { cameraLabel, pathParts, trustPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
@@ -89,9 +89,9 @@ export function TrustSection() {
 
   // Unknown district / camera → friendly not found; camera under the wrong district → canonical URL.
   if (cameraId && !camera) return <NotFoundPage message={`${cameraLabel(cameraId)} is not in this data (${cameras.list.length} cameras).`} />
+  if (date && !isCalendarDate(date)) return <NotFoundPage message={`“${date}” is not a valid date.`} />
   if (camera && ((camera.district ?? NO_DISTRICT) !== district || rawCameraId !== camera.cameraId)) return <Navigate to={trustPath(camera.district ?? NO_DISTRICT, camera.cameraId, date) + location.search} replace />
   if (district && !districtCameras) return <NotFoundPage message={`No district “${district}” in this data.`} />
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return <NotFoundPage message={`“${date}” is not a date in this data.`} />
 
   const depth = parts.length
   // City map sub: what the list next to it shows (level filter and/or day window), out of all cameras.

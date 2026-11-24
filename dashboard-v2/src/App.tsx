@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { useScrollMemory } from './lib/scrollMemory'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { MotionConfig } from 'motion/react'
@@ -7,12 +7,15 @@ import { Breadcrumb, HelpDialog, TopBar } from './components/Shell'
 import { DrillTransition } from './components/DrillTransition'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { ChartTipProvider } from './components/ChartTip'
-import { OverviewPage } from './pages/OverviewPage'
-import { TrustSection } from './pages/trust/TrustSection'
-import { ValidationSection } from './pages/validation/ValidationSection'
-import { AtlasPage } from './pages/AtlasPage'
+import { LoadingBlock } from './components/ui'
 import { NotFoundPage } from './pages/NotFoundPage'
-import { PipelinePage } from './pages/pipeline/PipelinePage'
+import './pages/pipeline/model' // Register titles before the shell renders pipeline breadcrumbs.
+
+const OverviewPage = lazy(() => import('./pages/OverviewPage').then((page) => ({ default: page.OverviewPage })))
+const TrustSection = lazy(() => import('./pages/trust/TrustSection').then((page) => ({ default: page.TrustSection })))
+const ValidationSection = lazy(() => import('./pages/validation/ValidationSection').then((page) => ({ default: page.ValidationSection })))
+const AtlasPage = lazy(() => import('./pages/AtlasPage').then((page) => ({ default: page.AtlasPage })))
+const PipelinePage = lazy(() => import('./pages/pipeline/PipelinePage').then((page) => ({ default: page.PipelinePage })))
 
 /** The skip link must not touch the hash (HashRouter): move focus instead. */
 function skipToMain(event: MouseEvent<HTMLAnchorElement>) {
@@ -48,14 +51,16 @@ export function App() {
         <main id="main" className="page" tabIndex={-1}>
           <ErrorBoundary resetKey={resetKey}>
             <DrillTransition routeKey={section} depth={section === 'overview' ? 0 : 1}>
-              <Routes location={location}>
-                <Route path="/" element={<OverviewPage />} />
-                <Route path="/trust/*" element={<TrustSection />} />
-                <Route path="/validation/*" element={<ValidationSection />} />
-                <Route path="/atlas" element={<AtlasPage />} />
-                <Route path="/pipeline/*" element={<PipelinePage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+              <Suspense fallback={<LoadingBlock height={480} />}>
+                <Routes location={location}>
+                  <Route path="/" element={<OverviewPage />} />
+                  <Route path="/trust/*" element={<TrustSection />} />
+                  <Route path="/validation/*" element={<ValidationSection />} />
+                  <Route path="/atlas" element={<AtlasPage />} />
+                  <Route path="/pipeline/*" element={<PipelinePage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </Suspense>
             </DrillTransition>
           </ErrorBoundary>
         </main>

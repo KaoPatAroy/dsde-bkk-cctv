@@ -1,4 +1,4 @@
-// Approximate TRAFFIC direction per camera, for the map arrows. Display asset only, built by
+// Approximate road direction per camera, for the map arrows. Display asset only, built by
 // scripts/export_v2_directions.py: the camera's own note ("From X towards Y") with X and Y looked up on
 // OpenStreetMap. Not the camera's view direction or range (the data has neither). Fetched on first use.
 import { useEffect, useState } from 'react'

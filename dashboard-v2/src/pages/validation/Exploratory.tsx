@@ -202,7 +202,7 @@ const STRIP_TICKS = [0, 10, 20, 30, 40]
 
 function RoadClassView() {
   const tipProps = useChartTip()
-  const { cameras } = useAppData()
+  const { cameras, camerasStatus } = useAppData()
   const navigate = useNavigate()
   const [hovered, setHovered] = useState<string | null>(null)
   const groups = useMemo(() => {
@@ -218,6 +218,7 @@ function RoadClassView() {
     return { rows, missing }
   }, [cameras])
 
+  if (camerasStatus === 'absent') return <AbsentBlock what="Road class camera data (cameras.json)" />
   if (!cameras) return <ExploreSkeleton title="AI motorcycle share by road class" rows={5} />
   return (
     <Card>

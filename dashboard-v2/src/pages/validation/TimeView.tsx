@@ -3,8 +3,8 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { BAND_ORDER, useFindings } from '../../data/findings'
-import { oneInN, percentText } from '../../lib/format'
-import { BAND_LABELS } from '../../lib/wording'
+import { percentText } from '../../lib/format'
+import { BAND_LABELS, SMALL_N } from '../../lib/wording'
 import { validationPath } from '../../routes'
 import { AxisTicks } from '../../components/charts'
 import { FoldNotes, Panel } from '../../components/hub'
@@ -20,9 +20,10 @@ export function TimeView() {
   const light = BAND_ORDER.map((name) => bands.find((band) => band.band === name)).filter((band) => band != null)
   const all = bands.find((band) => band.band === 'all') ?? null
   const rows = all ? [...light, all] : light
-  const rank = (band: (typeof light)[number]) => (band.aiMotorcyclesPerFrame === 0 ? Infinity : oneInN(band.aiMotorcyclesPerFrame, band.humanMotorcyclesPerFrame) ?? -1)
-  const fewest = [...light].sort((a, b) => rank(b) - rank(a))[0]
-  const most = [...light].sort((a, b) => rank(a) - rank(b))[0]
+  const examples = light.filter((band) => band.band === 'dawn' || band.band === 'night').flatMap((band) => {
+    const ratio = bandRatioLabel(band)
+    return ratio ? [`${BAND_LABELS[band.band].toLowerCase()} ${ratio} (${band.nFrames} photos${band.nFrames <= SMALL_N ? ', small n' : ''})`] : []
+  })
   const bandCameraSum = light.reduce((sum, band) => sum + (band.nCameras ?? 0), 0)
 
   return (
@@ -30,8 +31,8 @@ export function TimeView() {
       <Panel
         className="val-card"
         title="People vs AI at each time of day"
-        sub={fewest && most && fewest !== most
-          ? `Fewest motorcycles found at ${BAND_LABELS[fewest.band].toLowerCase()} (${bandRatioLabel(fewest)}), most at ${BAND_LABELS[most.band].toLowerCase()} (${bandRatioLabel(most)}).`
+        sub={examples.length
+          ? `Observed AI motorcycle count ratios · ${examples.join(' · ')}. Uncertainty for the ratios is unavailable.`
           : undefined}
         tools={<><SourceChip detector="site" photos={all ? `${all.nFrames} labelled photos` : "labelled photos"} /><AiTag compact /></>}
       >

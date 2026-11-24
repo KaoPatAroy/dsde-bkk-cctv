@@ -89,6 +89,7 @@ export function AnswerView() {
             <>
               <p className="rule-checks-head">
                 Motorcycles, daytime
+                {modelEval?.config && testFrames != null ? ` · ${modelEval.config} · ${testFrames} test photos` : null}
                 <InfoTip label="Why these numbers differ from the left card" text={`Checked for each vehicle type on daytime photos. Motorcycles here are for ${modelEval?.config ?? 'the picked detector'} on the ${testFrames ?? ''} test photos: a different detector and photo set from the left card, so its gap differs. A type passes only if both checks pass.`} />
               </p>
               <ul className="rule-checks">

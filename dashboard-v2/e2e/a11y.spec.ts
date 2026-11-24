@@ -1,6 +1,6 @@
 // Accessibility: axe-core on every main page (WCAG 2.1 A/AA rules). Serious and critical problems fail.
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 const PAGES = [
   ['Overview', '/'],

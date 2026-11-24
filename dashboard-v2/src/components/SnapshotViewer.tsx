@@ -117,6 +117,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           preload="auto"
           onLoadedData={() => setReady(true)}
           aria-label={slot && frame != null ? `Camera photo, ${dayText(snap.slots[0]?.ts.slice(0, 10) ?? '')} ${time} (file-name time)` : 'Camera photo'}
+          aria-describedby="day-slot-description"
           className={frame == null ? 'is-hidden' : ''}
         />
         {showBoxes && onFrame && slot?.boxes?.length ? (

@@ -32,7 +32,7 @@ export interface MapPoint {
   tone: MapTone
   /** Plain text for the hover label (includes the status text, so colour is never the only cue). */
   label: string
-  /** Approximate traffic direction in degrees (0 = north): drawn as a small arrow beside the dot. */
+  /** Approximate road direction in degrees (0 = north): drawn as a small arrow beside the dot. */
   bearing?: number
   /** Structured hover card; without it the hover shows `label` as plain text. */
   card?: MapCard
@@ -444,10 +444,10 @@ export function MapView(props: MapViewProps) {
                 className="map-arrow-toggle"
                 aria-pressed={showArrows}
                 onClick={() => setShowArrows(!showArrows)}
-                title="Arrow = approximate traffic direction: the camera's own text (From X towards Y) with X and Y found on OpenStreetMap. Not where the lens points. No arrow = no direction text, or the places were not found."
+                title="Approximate road direction from the camera's location note and places matched on OpenStreetMap. An arrow appears when both places can be located."
               >
                 <span className="map-arrow-glyph" aria-hidden="true">➤</span>
-                Traffic direction (approx.) {showArrows ? 'on' : 'off'}
+                Road direction (approx.) {showArrows ? 'on' : 'off'}
               </button>
             ) : null}
           </div>
@@ -486,7 +486,7 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   if (records?.some((record) => !record.covered)) items.push({ key: 'far', dot: <span className="mk-dot mk-small" style={{ background: TONE_COLORS.low }} />, text: 'Crash record > 500 m from a camera' })
   if (records?.some((record) => record.covered)) items.push({ key: 'near', dot: <span className="mk-dot mk-small mk-near" />, text: 'Crash record within 500 m' })
   if (rings?.length) items.push({ key: 'ring', dot: <span className="mk-dot mk-ring" />, text: '500 m around a camera' })
-  if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Approx. traffic direction' })
+  if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Road direction (approx.)' })
   if (!items.length && !extra) return null
   return (
     <div ref={keyRef} className={`map-key${open ? '' : ' is-folded'}`}>

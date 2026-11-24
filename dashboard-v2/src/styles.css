@@ -1138,7 +1138,8 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .snap-figure.is-unusable .snap-missing { padding-top: 40px; }
 .snap-alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 8px; background: var(--bad-soft); border: 1px solid color-mix(in srgb, var(--bad) 35%, transparent); color: var(--bad); }
 .snap-alert svg { flex-shrink: 0; margin-top: 2px; }
-.snap-alert strong { display: block; font-size: 13px; }
+.snap-alert strong, .snap-alert span { font-size: 13px; line-height: 1.4; }
+.snap-alert span { color: var(--text); }
 .snap-alert p { margin: 2px 0 0; font-size: 13px; line-height: 1.45; color: var(--text); }
 
 /* Atlas reason pills: each reason type in its own colour (tinted pill + dot), also on the filter chips. */
@@ -1254,7 +1255,7 @@ body.has-map-expanded { overflow: hidden; }
 .map-side-row.is-selected { background: var(--accent-soft); }
 .map-side-row-main { display: flex; flex-direction: column; min-width: 0; }
 .map-side-row-main strong { font-size: 13px; }
-.map-side-row-sub { font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.map-side-row-sub { font-size: 12px; color: var(--text-3); overflow-wrap: anywhere; }
 .map-side-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 2px var(--card), 0 0 0 3px var(--border); }
 .map-side-empty { padding: 12px; font-size: 13px; }
 
@@ -1360,7 +1361,7 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .mk-small { width: 7px; height: 7px; }
 .mk-near { background: var(--slate-400); }
 .mk-selected { background: var(--card); box-shadow: inset 0 0 0 2.5px var(--text); }
-.mk-ring { background: color-mix(in srgb, var(--ok) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--ok); }
+.mk-ring { background: color-mix(in srgb, var(--slate-400) 10%, transparent); box-shadow: inset 0 0 0 1.5px var(--slate-400); }
 .mk-arrow { font-size: 10px; color: var(--text); width: 10px; text-align: center; }
 .map-frame.is-expanded .map-key { left: calc(min(340px, 40%) + 24px); bottom: 30px; }
 .mc-note { margin-top: 4px; font-size: 12px; color: var(--text-2); }
@@ -1672,10 +1673,12 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
   .photo-card .snap-figure { --ph: min(calc(100cqh - var(--alert)), calc(58cqw / var(--ar))); flex: none; height: var(--ph); width: calc(var(--ph) * var(--ar)); align-self: flex-start; }
   .photo-card .snap-figure video { position: absolute; inset: 0; }
   .photo-card .snap-viewer.has-extra { grid-template-columns: auto minmax(240px, 330px) minmax(0, 1fr); }
-  .photo-card .snap-side { display: flex; flex-direction: column; gap: clamp(8px, calc(8px + (100vh - 800px) * 0.06), 16px); min-height: 0; overflow: auto; }
-  .photo-card .snap-side > * { grid-column: auto !important; }
+  .photo-card .snap-side { display: flex; flex-direction: column; gap: clamp(6px, calc(6px + (100vh - 720px) * 0.05), 14px); min-height: 0; overflow: auto; }
+  .photo-card .snap-side > * { grid-column: auto !important; flex: none; }
   .photo-card .snap-note { min-height: 0; }
-  .photo-card .snap-clock { font-size: 28px; }
+  .photo-card .snap-clock { font-size: clamp(24px, calc(24px + (100vh - 720px) * 0.022), 28px); }
+  .photo-card .snap-alert { padding: 7px 10px; gap: 8px; }
+  .photo-card .snap-time { gap: 0; }
   .photo-card .snap-controls .button-ghost { min-height: 34px; }
   .photo-card .lost-times, .photo-card .lost-times-title, .photo-card .lost-times-body .slot-times { font-size: 14px; }
   .photo-card .lost-times-body .slot-times li { padding: clamp(4px, calc(4px + (100vh - 800px) * 0.04), 8px) 0; }
@@ -1687,7 +1690,7 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 /* One close control while the panel shows: the toolbar only keeps room for the zoom buttons. */
 .map-frame.is-expanded .map-toolbar { padding-right: 56px; }
 /* Full-height scrim: the page never shows through the 12 px margin around the expanded map. */
-body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 199; background: rgb(15 23 42 / 0.55); pointer-events: none; }
+body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 199; background: rgb(15 23 42 / 0.55); backdrop-filter: blur(8px); pointer-events: none; }
 /* Row hover is the app's soft blue (the grey was invisible); the selected row keeps its stronger fill. */
 .map-side-row:hover, .map-side-row.is-hovered { background: var(--accent-faint); }
 .map-side-row.is-selected, .map-side-row.is-selected:hover { background: var(--accent-soft); }

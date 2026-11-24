@@ -9,7 +9,7 @@ import { rainUsableVerdict, useFindings } from '../../data/findings'
 import { dayText, fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { ArrowRight } from 'lucide-react'
 import { trustPath } from '../../routes'
-import { CLASS_LABELS, GLOSSARY, PP_NOTE, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { CLASS_LABELS, GLOSSARY, PP_NOTE, RAIN_NOTE, RAIN_WARNING, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
@@ -140,7 +140,9 @@ function RainView() {
   // Warning example: the AI's own motorcycle miss (day photos, people vs AI) against the change it reports in rain.
   const change = allRow?.differencePp ?? null
   const miss = dayBand ? dayBand.aiMotorcycleSharePercentage - dayBand.humanMotorcycleSharePercentage : null
-  const inside = change != null && miss != null && Math.abs(change) < Math.abs(miss)
+  // "Inside the error" is tested against the miss's 95% range (its smallest absolute bound), not the point value.
+  const missRange = dayBand?.differenceCi95 ?? null
+  const inside = change != null && miss != null && missRange != null && missRange[0] * missRange[1] > 0 && Math.abs(change) < Math.min(Math.abs(missRange[0]), Math.abs(missRange[1]))
   const rainVerdict = rainUsableVerdict(findings.data?.rainUsable ?? null)
   const rainUsable = findings.data?.rainUsable ?? null
   const { cameras } = useAppData()
@@ -150,28 +152,28 @@ function RainView() {
     <>
       {allRow && change != null && miss != null ? (
         <Card>
-          <CardHeader title="Why we don't report a rain effect" aside={<><ExploratoryBadge /><AiTag compact /></>} />
-          {inside ? <p className="rain-compare-line">{`Even on day photos the AI misses about ${Math.round(Math.abs(miss))} pp of the motorcycle share people see. A ${Math.round(Math.abs(change))} pp change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`} <span className="rain-pp">{PP_NOTE}</span></p> : null}
+          <CardHeader title={RAIN_WARNING.title} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+          <p className="rain-compare-line">{inside ? RAIN_WARNING.takeaway(Math.round(Math.abs(miss)), Math.round(Math.abs(change))) : RAIN_WARNING.fallback} <span className="rain-pp">{PP_NOTE}</span></p>
           <div className="rain-compare">
             <div className="rain-compare-item">
               <p className="measure-big num">{ppText(change)}</p>
-              <p className="measure-q">AI: change in motorcycle share in rain hours</p>
-              {allRow.ci ? <p className="rain-range">95% range {rangeText(allRow.ci, ' pp')}</p> : null}
+              <p className="measure-q">{RAIN_WARNING.changeLabel}</p>
+              {allRow.ci ? <p className="rain-range">{RAIN_WARNING.range(rangeText(allRow.ci, ' pp') ?? '')}</p> : null}
             </div>
             <div className="rain-compare-item">
               <p className="measure-big num">{ppText(miss)}</p>
-              <p className="measure-q">AI&apos;s own motorcycle miss, day photos (AI minus people)</p>
-              {dayBand?.differenceCi95 ? <p className="rain-range">95% range {rangeText(dayBand.differenceCi95, ' pp')}</p> : null}
+              <p className="measure-q">{RAIN_WARNING.missLabel}</p>
+              {missRange ? <p className="rain-range">{RAIN_WARNING.range(rangeText(missRange, ' pp') ?? '')}</p> : null}
             </div>
           </div>
           <ul className="rain-links">
             {rainVerdict && rainUsable ? (
-              <li>Photo quality in rain: {rainVerdict.text.toLowerCase()} ({rainUsable.nCameras ?? 'n/a'} cameras{rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? `, a different set from the ${allRow.nCameras} here` : ''}) <Link className="explore-link" to={trustPath()}>Trust <ArrowRight size={14} aria-hidden="true" /></Link></li>
+              <li>{RAIN_WARNING.photoQuality(rainVerdict.text.toLowerCase(), rainUsable.nCameras, allRow.nCameras)} <Link className="explore-link" to={trustPath()}>{RAIN_WARNING.trustLink} <ArrowRight size={14} aria-hidden="true" /></Link></li>
             ) : null}
-            <li>Look at a photo from a rain hour: <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} <ArrowRight size={14} aria-hidden="true" /></Link></li>
+            <li>{RAIN_WARNING.exampleLead} <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} <ArrowRight size={14} aria-hidden="true" /></Link></li>
           </ul>
           <FoldNotes>
-            <p>{PP_NOTE} Change: rain minus dry hours, same camera and hour, {allRow.nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in usable people-checked day photos, AI minus people. {RAIN_NOTE}</p>
+            <p>{RAIN_WARNING.notes(allRow.nCameras)}</p>
           </FoldNotes>
         </Card>
       ) : null}

@@ -7,7 +7,7 @@ import { InfoTip } from './hub'
 
 export function RainLine({ camera, date, hour }: { camera: Camera; date: string; hour: number | null }) {
   const rain = useRainHourly()
-  if (hour == null || rain.status === 'absent') return null
+  if (hour == null) return null
   const loading = rain.status === 'loading'
   const mm = rain.data ? rain.data.get(rainKey(camera.cameraId, date, hour)) ?? null : null
   const text = loading ? RAIN_LINE.loading

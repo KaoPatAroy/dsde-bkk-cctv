@@ -84,3 +84,23 @@ test('rain line keeps the hour page in one screen with the whole photo visible',
   })
   expect(clipped).toBe(false)
 })
+
+test('rain line says "not available" (with its tip) when the hourly file fails', async ({ page }) => {
+  await page.route('**/data/camera_hourly_mix.json', (route) => route.abort())
+  await page.goto(RAINY)
+  const line = page.locator('.snap-rain')
+  await expect(line).toContainText('Rain at the nearest gauge: not available', { timeout: 20_000 })
+  await expect(line).toContainText('Gauge 726 m away')
+  await expect(line.getByRole('button', { name: 'About this rain reading' })).toBeVisible()
+})
+
+test('Trust at 1024: the two tile rows share their outer column edges', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 })
+  await page.goto('/#/trust')
+  const tiles = page.locator('.kpis.k5 > .kpi')
+  await expect(tiles).toHaveCount(5)
+  const boxes = await tiles.evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top) } }))
+  expect(boxes[3].top).toBeGreaterThan(boxes[0].top)
+  expect(boxes[3].left).toBe(boxes[0].left)
+  expect(boxes[4].right).toBe(boxes[2].right)
+})

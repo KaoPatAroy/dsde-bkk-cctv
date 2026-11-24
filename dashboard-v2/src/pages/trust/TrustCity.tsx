@@ -10,7 +10,7 @@ import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lost
 import { rainUsableVerdict, useFindings } from '../../data/findings'
 import { categoryOf, FIRST_HOUR, LAST_HOUR, type QualityIndex } from '../../data/quality'
 import { dayText, intText, ppText, rangeText, usableText, windowText } from '../../lib/format'
-import { PP_NOTE, RAIN_DEFINITION, RAIN_NOTE } from '../../lib/wording'
+import { RAIN_TILE } from '../../lib/wording'
 import { READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../../lib/readiness'
 import { atlasPath } from '../../routes'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
@@ -172,11 +172,11 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         />
         {rainUsable ? (
           <KpiTile
-            label="Usable photos in rain"
+            label={RAIN_TILE.label}
             value={rainVerdict ? <span className={rainClear ? undefined : 'kpi-text-value'}>{rainVerdict.text}</span> : <NotAvailable />}
-            meta="rain vs dry hours, same camera and hour"
-            sub={`${rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras not available'} · whole week${level ? ', all cameras' : ''}`}
-            tip={`Photo quality only, not AI output. Median change ${ppText(rainUsable.medianPercentagePoints) ?? 'not available'}; mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainRange ? ` (95% range ${rangeText(rainRange, ' pp')})` : ''}. ${PP_NOTE} ${rainClear ? '' : 'The range includes 0, so no clear change. '}${RAIN_DEFINITION} ${RAIN_NOTE}`}
+            meta={RAIN_TILE.meta}
+            sub={RAIN_TILE.sub(rainUsable.nCameras, Boolean(level))}
+            tip={RAIN_TILE.tip(ppText(rainUsable.medianPercentagePoints) ?? 'not available', ppText(rainUsable.meanPercentagePoints) ?? 'not available', rainRange ? rangeText(rainRange, ' pp') : null, rainClear)}
           />
         ) : null}
       </KpiStrip>

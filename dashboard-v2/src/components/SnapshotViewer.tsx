@@ -55,7 +55,7 @@ export function stepSlot(day: DayQuality, from: number, step: 1 | -1): number | 
 
 function aiText(slot: SnapSlot) {
   if (slot.aiVehicles == null) return null
-  return `AI: ${slot.aiVehicles} vehicle${slot.aiVehicles === 1 ? '' : 's'} (${slot.aiMotorcycles ?? 0} motorcycle${slot.aiMotorcycles === 1 ? '' : 's'})`
+  return `AI: ${slot.aiVehicles} vehicle${slot.aiVehicles === 1 ? '' : 's'} (${slot.aiMotorcycles == null ? 'motorcycles: not available' : `${slot.aiMotorcycles} motorcycle${slot.aiMotorcycles === 1 ? '' : 's'}`})`
 }
 
 /**

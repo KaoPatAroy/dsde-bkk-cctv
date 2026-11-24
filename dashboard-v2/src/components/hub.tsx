@@ -1,6 +1,6 @@
 // Hub primitives (pattern borrowed from the user's admin hub, not its code): one KPI tile, one panel
 // header, an info tip, a details disclosure and the page header. Every page uses these.
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowRight, ChevronDown, Info } from 'lucide-react'
 import { GLOSSARY } from '../lib/wording'
@@ -53,6 +53,17 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
     }
   }, [open, start])
   const close = () => { setHover(false); setFocus(false); setPinned(false) }
+  // Escape closes an open tip first, however it was opened, before a full-screen view behind it sees the key.
+  useEffect(() => {
+    if (!open) return
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return
+      event.stopImmediatePropagation()
+      setHover(false); setFocus(false); setPinned(false)
+    }
+    window.addEventListener('keydown', onEscape, true)
+    return () => window.removeEventListener('keydown', onEscape, true)
+  }, [open])
   return (
     <span className="info-tip" onMouseEnter={() => { place(); setHover(true) }} onMouseLeave={() => setHover(false)}>
       <button
@@ -65,7 +76,6 @@ export function InfoTip({ text, label = 'More information', children }: { text: 
         onClick={(event) => { event.preventDefault(); event.stopPropagation(); if (pinned) close(); else setPinned(true) }}
         onFocus={() => { place(); setFocus(true) }}
         onBlur={() => { setFocus(false); setPinned(false) }}
-        onKeyDown={(event) => { if (event.key === 'Escape' && open) { event.stopPropagation(); close() } }}
       >
         {children}
         <Info size={13} aria-hidden="true" />

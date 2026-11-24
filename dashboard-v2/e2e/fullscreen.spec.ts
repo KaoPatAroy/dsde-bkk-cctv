@@ -400,3 +400,15 @@ test('Play and Pause take the same room, so the other buttons stay put', async (
   await expect(dialog(page).getByRole('button', { name: 'Pause' })).toBeVisible()
   expect((await next.boundingBox())!.x).toBe(before.x)
 })
+
+test('Escape also closes a tip opened by hover before it closes full screen', async ({ page }) => {
+  await ready(page, USABLE)
+  await openButton(page).click()
+  await dialog(page).getByRole('button', { name: 'About this rain reading' }).hover()
+  await expect(dialog(page).getByRole('tooltip')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page).getByRole('tooltip')).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+})

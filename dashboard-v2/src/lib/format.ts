@@ -85,6 +85,13 @@ export function intText(value: number | null | undefined): string {
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
+/** Check the calendar as well as the ISO shape (Date normalises dates such as 30 February). */
+export function isCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const date = new Date(`${value}T00:00:00Z`)
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
+}
+
 /** "2026-08-28" → "28 Aug" (local date, no timezone shift). */
 export function dayText(isoDate: string, withWeekday = false): string {
   const [year, month, day] = isoDate.slice(0, 10).split('-').map(Number)

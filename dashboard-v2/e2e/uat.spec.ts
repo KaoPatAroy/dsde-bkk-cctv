@@ -1,6 +1,7 @@
 // UAT journeys: what a visitor actually does on each page. Data = the committed dashboard/public/data;
 // snapshot videos (snaps/) are optional, so those checks accept the hourly-photo fallback.
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 /** The map key starts folded on small maps; open it before reading it. */
 async function openKey(scope: Page | Locator) {

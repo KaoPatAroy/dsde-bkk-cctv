@@ -1,7 +1,7 @@
 // Overview = quick-view hub in two sub-views (?view=), each one screen at 1440×900:
 //  • At a glance: answer, 6 KPI tiles (each a drill link), usable day × hour grid + "Needs attention".
 //  • Breakdowns: people vs AI by time of day, why slots failed, camera map, data flow.
-import { useMemo, useState, type KeyboardEvent } from 'react'
+import { lazy, Suspense, useMemo, useState, type KeyboardEvent } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
@@ -17,11 +17,13 @@ import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle,
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
 import { cameraPoint, OPEN_CAMERA } from '../components/mapPoints'
 import { useCameraDirections } from '../data/directions'
-import { MapView, type MapPoint } from '../components/MapView'
+import type { MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
 import { useChartTipApi } from '../components/ChartTip'
 import { BandTrack } from './validation/shared'
 import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, SmallN, UsableValue } from '../components/ui'
+
+const MapView = lazy(() => import('../components/MapView').then((module) => ({ default: module.MapView })))
 
 const VIEWS = [{ id: 'glance', label: 'At a glance' }, { id: 'breakdowns', label: 'Breakdowns' }] as const
 type ViewId = (typeof VIEWS)[number]['id']
@@ -189,7 +191,7 @@ export function OverviewPage() {
   const findings = useFindings()
   const atlas = useAtlas()
   const quality = useQuality()
-  const { meta, cameras } = useAppData()
+  const { meta, cameras, camerasStatus } = useAppData()
   const data = findings.data
   const usable = data?.usable ?? null
   const day = data?.bands.find((band) => band.band === 'day') ?? null
@@ -197,7 +199,13 @@ export function OverviewPage() {
   const ratio = day ? oneInN(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) : null
   const ratioText = day ? countRatioText(day.aiMotorcyclesPerFrame, day.humanMotorcyclesPerFrame) : null
   const coverage = data?.coverage ?? null
+  const cameraSet = cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy)
+  const studyCoverage = coverage?.studyOnly500 && coverage.nCamerasStudy != null
+    ? `our ${coverage.nCamerasStudy} alone ${fractionToPercent(coverage.studyOnly500.share)}` : null
   const queues = atlas.data?.queues ?? []
+  const atlasItems = queues.flatMap((queue) => queue.items)
+  const atlasCameras = new Set(atlasItems.filter((item) => item.kind === 'camera').map((item) => item.id)).size
+  const atlasDistricts = new Set(atlasItems.filter((item) => item.kind === 'district').map((item) => item.id)).size
   const levels = cameras ? levelCounts(cameras.list) : null
   // Chart/Table twin per card, kept in the URL (?table=heat or ?table=bands).
   const [params, setParams] = useSearchParams()
@@ -230,7 +238,7 @@ export function OverviewPage() {
 
   // "Needs attention" only says all clear when every input it checks has loaded (missing is never calm).
   const inputs = [
-    { name: 'cameras.json', status: cameras ? 'ready' : 'loading' },
+    { name: 'cameras.json', status: camerasStatus },
     { name: 'findings.json', status: findings.status },
     { name: 'frame_quality.json', status: quality.status },
     { name: 'atlas.json', status: atlas.status },
@@ -276,7 +284,7 @@ export function OverviewPage() {
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
             verdict ? `AI: not reliable yet (${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass)` : null,
-            queues.length ? `${queues.reduce((sum, queue) => sum + queue.items.length, 0)} places to check next (Atlas)` : null,
+            queues.length ? `${atlasCameras} distinct cameras and ${atlasDistricts} districts to check next (Atlas)` : null,
           ].filter(Boolean).join(' · ') || ' '}
           aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />
@@ -330,10 +338,10 @@ export function OverviewPage() {
             <KpiTile
               label="Crash-record coverage"
               value={coverage?.union500 ? fractionToPercent(coverage.union500.share) : findings.status === 'loading' ? '…' : <NotAvailable />}
-              meta="of crash records within 500 m of a camera"
+              meta={coverage?.union500 ? `within 500 m of ${cameraSet ?? 'our study cameras + BMA list'}${studyCoverage ? ` · ${studyCoverage}` : ''}` : undefined}
               spark={coverage?.union500 && coverage.studyOnly500 ? <MiniBars values={[{ value: coverage.union500.share * 100, className: 'mb-a' }, { value: coverage.studyOnly500.share * 100, className: 'mb-b' }]} /> : null}
               to="/atlas?queue=data_gap"
-              tip={`Share of the ${intText(coverage?.nRecords ?? null)} crash records (MOT: Ministry of Transport, 2025–26) that lie within 500 m of a camera in the set (${cameraSetText(coverage?.nCamerasUnion, coverage?.nCamerasStudy) ?? 'our study cameras plus the BMA camera list'})${coverage?.studyOnly500 ? `; our ${coverage.nCamerasStudy ?? ''} cameras alone: ${fractionToPercent(coverage.studyOnly500.share)}` : ''}. Bars: all cameras, then ours. ${CRASH_NOTE}`}
+              tip={`Share of the ${intText(coverage?.nRecords ?? null)} MOT (Ministry of Transport) crash records from 2025–26 within 500 m of ${cameraSet ?? 'our study cameras + BMA list'}${studyCoverage ? ` · ${studyCoverage}` : ''}. The first bar shows the combined set. The second shows the study cameras. ${CRASH_NOTE}`}
             />
             <KpiTile
               label="Atlas actions"
@@ -477,7 +485,9 @@ export function OverviewPage() {
             ) : (
               <>
                 <div className="fit-map">
-                  <MapView points={points} focusIds={[]} arrowsDefault={false} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
+                  <Suspense fallback={<LoadingBlock height={300} label="Loading map…" />}>
+                    <MapView points={points} focusIds={[]} arrowsDefault={false} onSelect={(id) => navigate(cameraPath(cameras, id))} ariaLabel={`Map of the ${cameras?.list.length ?? ''} cameras by usable level`} height="100%" />
+                  </Suspense>
                 </div>
               </>
             )}

@@ -1,6 +1,7 @@
 // Coverage gaps from the feature audit: header search, Trust filters and day navigation, photo day picker,
 // Atlas CSV + caveats, Pipeline "go to the result", help panel. Real clicks on the real pages.
-import { expect, test, type Locator, type Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
+import { expect, test } from './fixtures'
 
 /** The map key starts folded on small maps; open it before reading it. */
 async function openKey(scope: Page | Locator) {

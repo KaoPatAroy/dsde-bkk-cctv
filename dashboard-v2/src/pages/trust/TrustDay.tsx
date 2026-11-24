@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useZoomFromOrigin } from '../../lib/drillZoom'
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
@@ -70,6 +70,11 @@ function defaultSlot(day: DayQuality, snap: SnapDay | null, hour: number | null)
   return any >= 0 ? any : day.slots.findIndex(Boolean)
 }
 
+/** URL key in local file-name time, e.g. 1305. */
+function slotParam(slot: Slot): string {
+  return slot.ts.slice(11, 16).replace(':', '')
+}
+
 function useDay(camera: Camera, date: string, quality: Resource<QualityIndex>) {
   const index = quality.data
   const valid = Boolean(index && index.dates.includes(date))
@@ -130,10 +135,17 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const { index, valid, day } = useDay(camera, date, quality)
   const issues = useMemo(() => cameraIssues(camera.cameraId, atlasHits, quality.data ?? null), [camera.cameraId, atlasHits, quality.data])
   const [shown, setShown] = useShownIssue(issues)
-  // The picked slot belongs to this day and opened hour; another day or hour starts from its default.
-  const pickKey = `${camera.cameraId}|${date}|${hour ?? ''}`
-  const [picked, setPicked] = useState<{ key: string; index: number } | null>(null)
-  const onSelect = useCallback((slotIndex: number) => setPicked({ key: pickKey, index: slotIndex }), [pickKey])
+  const [params, setParams] = useSearchParams()
+  const onSelect = useCallback((slotIndex: number, issue?: string) => {
+    const slot = day?.slots[slotIndex]
+    if (!slot) return
+    setParams((current) => {
+      const next = new URLSearchParams(current)
+      next.set('slot', slotParam(slot))
+      if (issue) next.set('issue', issue)
+      return next
+    }, { replace: true })
+  }, [day, setParams])
   // Opened from the camera heatmap: the clicked day row expands into this day's 10-minute strip.
   useZoomFromOrigin('.fit-page', '.slot-strip', Boolean(day))
   if (quality.status === 'loading') return <LoadingBlock height={360} label="Loading slot data…" />
@@ -144,7 +156,8 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const snapDay = snap.status === 'ready' ? snap.data : null
   const shownForSlot = issues.find((issue) => issue.code === shown) ?? null
   const issueStart = shownForSlot && day ? issueSlot(shownForSlot, date, hour != null ? [hour, hourEnd ?? hour] : null) : null
-  const selected = day ? (picked?.key === pickKey ? picked.index : issueStart ?? defaultSlot(day, snapDay, hour)) : null
+  const picked = day?.slots.findIndex((slot) => slot && slotParam(slot) === params.get('slot')) ?? -1
+  const selected = day ? (picked >= 0 ? picked : issueStart ?? defaultSlot(day, snapDay, hour)) : null
   const photosPanel = Boolean(snapDay) || snap.status === 'loading' || dayFrames.length > 0
   const district = camera.district ?? 'District not available'
   const shownIssue = issues.find((issue) => issue.code === shown) ?? null
@@ -154,12 +167,13 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const shownElsewhere = shownIssue && !mark ? shownIssue : null
   const dots = dayDots(issues, date)
   const clockIssue = issues.some((issue) => issue.code === 'clock_setting')
+  const schedule = 'Planned window 06:00–20:59, with a final 21:00 slot on some camera-days.'
   // The photo names every issue on its slot, frozen included (the strip leaves frozen to its pattern).
   const selectedIssues = selected != null ? [...DOT_ORDER.filter((code) => issues.some((issue) => issue.code === code && issue.slots.get(date)?.has(selected))), ...(clockIssue ? ['clock_setting'] : [])] : []
   return (
     <div className="pane-scroll pane-stack">
       {day ? (
-        <Panel id="day-strip" title="10-minute slots" sub={hour != null ? `One block per planned slot, 06:00–21:59. Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'One block per planned slot, 06:00–21:59. Click a block or use the arrow keys to see its photo below.' : 'One block per planned slot, 06:00–21:59. Arrow keys or hover for status and file-name time.'}>
+        <Panel id="day-strip" title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}</span>}>
           {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}
           {shownElsewhere ? (
             <div className="issue-mark-note is-elsewhere" role="status">
@@ -177,7 +191,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
             onShow={setShown}
             action={(issue) => {
               const slot = issueSlot(issue, date)
-              if (slot != null && snapDay) return <button type="button" className="explore-link button-link" onClick={() => { onSelect(slot); setShown(issue.code); revealMarks('day-photos') }}>See its photo below <ArrowRight size={14} aria-hidden="true" /></button>
+              if (slot != null && snapDay) return <button type="button" className="explore-link button-link" onClick={() => { onSelect(slot, issue.code); revealMarks('day-photos') }}>See its photo below <ArrowRight size={14} aria-hidden="true" /></button>
               if (!hasDayMarks(issue, date) && issue.topDate && issue.topDate !== date) return <Link className="explore-link" to={`${trustPath(district, camera.cameraId, issue.topDate)}?issue=${issue.code}`}>Open {dayText(issue.topDate)} <ArrowRight size={14} aria-hidden="true" /></Link>
               return null
             }}

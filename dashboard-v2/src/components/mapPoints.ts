@@ -61,7 +61,7 @@ export function cameraPoint(camera: Camera, directions: Map<string, CameraDirect
       traffic,
       arrow: direction
         ? direction.bearing != null
-          ? { on: true, text: 'Arrow: approx. traffic direction, not the lens view' }
+          ? { on: true, text: 'Road direction (approx.) from the camera note and OpenStreetMap' }
           : { on: false, text: `No arrow: ${NO_ARROW_TEXT[direction.reason ?? 'not_on_osm']}` }
         : undefined,
       action: options.action,

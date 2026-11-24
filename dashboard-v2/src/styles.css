@@ -714,6 +714,12 @@ a.kpi-open:hover { text-decoration: none; }
 .filter-chip[aria-pressed='true'] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-strong); }
 .filter-chip .num { color: var(--text-3); }
 @media (max-width: 1240px) { .kpis.k6 { --kpi-cols: 3; } }
+/* Five tiles are too tight under ~1200 px: three on the first row, two wider ones below. */
+@media (min-width: 1024px) and (max-width: 1199px) {
+  .kpis.k5 { --kpi-cols: 6; }
+  .kpis.k5 > .kpi { grid-column: span 2; }
+  .kpis.k5 > .kpi:nth-child(n + 4) { grid-column: span 3; }
+}
 @media (max-width: 1023px) {
   .grid12 > * { grid-column: span 12; }
   .fit-split { grid-template-columns: minmax(0, 1fr); }
@@ -1100,6 +1106,14 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .snap-time { display: flex; flex-direction: column; gap: 2px; }
 .snap-clock { font-size: 28px; font-weight: 650; line-height: 1.1; color: var(--text); }
 .snap-note { margin: 0; font-size: 13px; line-height: 1.45; color: var(--text-2); min-height: 2.9em; }
+.rain-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 4px; }
+.rain-compare-item .measure-big { margin: 0; }
+.rain-compare-line { margin: 10px 0 0; font-size: 14px; line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+.rain-photo-link { margin: 0; font-size: 13px; color: var(--text-3); }
+@media (max-width: 720px) { .rain-compare { grid-template-columns: minmax(0, 1fr); } }
+.snap-rain { margin: 0; display: flex; align-items: flex-start; gap: 6px; font-size: 12px; line-height: 1.4; color: var(--text-3); }
+.snap-rain-dist { white-space: nowrap; }
+.snap-rain > svg { flex-shrink: 0; margin-top: 2px; }
 .snap-ai { margin: 0; font-size: 13px; color: var(--text); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .snap-controls { display: flex; gap: 6px; flex-wrap: wrap; }
 .snap-controls .button-ghost:disabled { opacity: 0.45; cursor: default; }
@@ -1184,7 +1198,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 @media (max-width: 1320px) {
   .snap-viewer { grid-template-columns: 1fr; }
   .snap-side { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 18px; align-items: start; }
-  .snap-side > .snap-time, .snap-side > .snap-note, .snap-side > .snap-alert, .snap-side > .snap-ai { grid-column: 1; }
+  .snap-side > .snap-time, .snap-side > .snap-rain, .snap-side > .snap-note, .snap-side > .snap-alert, .snap-side > .snap-ai { grid-column: 1; }
   .snap-side > .snap-controls, .snap-side > .snap-toggle, .snap-side > .snap-legend, .snap-side > :last-child { grid-column: 2; }
 }
 .snap-controls { min-width: 0; }

@@ -59,7 +59,7 @@ function aiText(slot: SnapSlot) {
  * Every snapshot of one camera-day: the photo of the slot picked in the 10-minute strip (a frame of the
  * day's video), the AI's boxes drawn over usable photos, previous / next, and play through the day.
  */
-export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [], extra }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[]; extra?: ReactNode }) {
+export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [], extra, rain }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[]; extra?: ReactNode; rain?: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [shownFrame, setShownFrame] = useState<number | null>(null)
@@ -169,6 +169,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <span className="snap-clock num">{time ?? '—'}</span>
           <span className="muted">{slot ? `file-name time · slot ${position} of ${snap.slots.length}` : 'Pick a block in the strip above'}</span>
         </div>
+        {rain}
         <PhotoIssues codes={slot ? issues : []} />
         {unusable && slot ? (
           <div className={`snap-alert${fault ? '' : ' is-neutral'}`} aria-live="polite">

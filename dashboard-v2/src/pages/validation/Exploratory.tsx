@@ -7,12 +7,13 @@ import { useAppData } from '../../AppData'
 import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
 import { useFindings } from '../../data/findings'
 import { fractionToPercent, ppText, rangeText } from '../../lib/format'
+import { trustPath } from '../../routes'
 import { CLASS_LABELS, GLOSSARY, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { PlainSourceChip, SourceChip, SourceLine } from './shared'
+import { SourceChip, SourceLine } from './shared'
 import { FoldNotes } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
@@ -128,12 +129,36 @@ function RainView() {
   const rain = useRainComparison()
   const types = useStreetTypes()
   const findings = useFindings()
-  const rainUsable = findings.data?.rainUsable ?? null
+  const dayBand = findings.data?.bands.find((band) => band.band === 'day') ?? null
   const allRow = rain.data?.find((row) => row.scope === 'all') ?? null
   const groupSum = (rain.data ?? []).filter((row) => row.scope !== 'all').reduce((sum, row) => sum + row.nCameras, 0)
 
+  // Warning example: the AI's own motorcycle miss (day photos, people vs AI) against the change it reports in rain.
+  const change = allRow?.differencePp ?? null
+  const miss = dayBand ? dayBand.aiMotorcycleSharePercentage - dayBand.humanMotorcycleSharePercentage : null
+  const ratio = change != null && miss != null && change !== 0 ? Math.round(Math.abs(miss) / Math.abs(change)) : null
+
   return (
     <>
+      {allRow && change != null && miss != null ? (
+        <Card>
+          <CardHeader title="Why we don't report a rain effect" sub="Two numbers from the same AI, side by side. pp = percentage points." aside={<><ExploratoryBadge /><AiTag compact /></>} />
+          <div className="rain-compare">
+            <div className="rain-compare-item">
+              <p className="measure-big num">{ppText(change)}</p>
+              <p className="measure-q">AI: change in motorcycle share in rain hours{allRow.ci ? ` · 95% range ${rangeText(allRow.ci, ' pp')}` : ''}</p>
+            </div>
+            <div className="rain-compare-item">
+              <p className="measure-big num">{ppText(miss)}</p>
+              <p className="measure-q">AI&apos;s own motorcycle miss, day photos (AI minus people){dayBand?.differenceCi95 ? ` · 95% range ${rangeText(dayBand.differenceCi95, ' pp')}` : ''}</p>
+            </div>
+          </div>
+          {ratio != null && ratio >= 1 ? <p className="rain-compare-line">The AI&apos;s miss is about {ratio}× bigger than the change it reports. The drop may be the AI missing more motorcycles in rain, not fewer riders; this data can&apos;t tell them apart.</p> : null}
+          <FoldNotes>
+            <p>pp = percentage points. Change: rain minus dry hours, same camera and hour, {allRow.nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in people-checked day photos, AI minus people. {RAIN_NOTE}</p>
+          </FoldNotes>
+        </Card>
+      ) : null}
       {rain.status === 'loading' ? <ExploreSkeleton title="AI motorcycle share, dry vs rain hours" rows={4} /> : null}
       {rain.status === 'absent' ? <AbsentBlock what="Rain-hour comparison" /> : null}
       {rain.data && rain.data.length > 0 ? (
@@ -181,17 +206,7 @@ function RainView() {
         </Card>
       ) : null}
 
-      {rainUsable ? (
-        <Card>
-          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Rain minus dry, same camera and hour." aside={<PlainSourceChip source="frame quality" detail={rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras'} title="Numbers here come from the photo quality check, not from the AI detector." />} />
-          <p className="measure-big num">{ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}</p>
-          <p className="measure-q">median change in usable photos · {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}</p>
-          <Note>{RAIN_NOTE}</Note>
-          <FoldNotes>
-            <p>{`Mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}. pp = percentage points.${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? ` A different camera set from the AI comparison above (${rainUsable.nCameras} here, ${allRow.nCameras} there).` : ''} Sources: findings.json rain_usable; rain_effect.json.`}</p>
-          </FoldNotes>
-        </Card>
-      ) : null}
+      <p className="rain-photo-link">Photo quality in rain: <Link className="explore-link" to={trustPath()}>see Trust</Link>.</p>
     </>
   )
 }

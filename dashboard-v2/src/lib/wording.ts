@@ -9,6 +9,16 @@ export const EXPLORATORY_BADGE = 'Exploratory'
 
 export const CLOCK_NOTE = 'Camera clock setting differs; the file-name time is the reference.'
 export const RAIN_NOTE = 'Association in this data week, not a causal effect.'
+/** Rain counts from this many mm in the hour (same cut-off as the dry-vs-rain comparison). */
+export const RAIN_MIN_MM = 0.5
+export const RAIN_DEFINITION = 'Rain = nearest BMA gauge, at least 0.5 mm in the hour.'
+export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera. Rain is very local, so the road in the photo may look dry or wet.'
+
+/** "726 m" under 1 km, "1.5 km" from 1 km up; null when unknown. */
+export function gaugeDistanceText(meters: number | null | undefined): string | null {
+  if (meters == null || !Number.isFinite(meters)) return null
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`
+}
 export const MISSING_NOTE = 'A missing image is not zero vehicles: the camera simply gave no photo.'
 export const CRASH_NOTE = 'Crash records are counts, not risk.'
 

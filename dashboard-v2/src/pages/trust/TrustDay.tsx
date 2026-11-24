@@ -96,7 +96,7 @@ export function TrustDayHeader({ camera, date, quality, hour = null, hourEnd = n
   const longest = runs.reduce<LostRun | null>((best, run) => (!best || run.n > best.n ? run : best), null)
   const lost = day ? lostStatusCounts(day.counts) : []
   return (
-    <div className="fit-head">
+    <div className="fit-head is-day">
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="day-title">{dayText(date, true)}{hour != null ? ` · ${hourLabel}` : ''}</span></>}
         answer={quality.status === 'loading' ? ' ' : !valid ? 'Outside this data week.' : day
@@ -170,10 +170,32 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
   const schedule = 'Planned window 06:00–20:59, with a final 21:00 slot on some camera-days.'
   // The photo names every issue on its slot, frozen included (the strip leaves frozen to its pattern).
   const selectedIssues = selected != null ? [...DOT_ORDER.filter((code) => issues.some((issue) => issue.code === code && issue.slots.get(date)?.has(selected))), ...(clockIssue ? ['clock_setting'] : [])] : []
+  // Photos ready: the cards (head, strip, photo) share the viewport height with no scroll at >= 1100 px.
+  const fit = Boolean(snapDay && day)
+  const lostTimes = (
+    <details className="lost-pop">
+      <summary>Lost slot times (file-name time){runs.length ? ` · ${runs.length} run${runs.length === 1 ? '' : 's'}` : ''}</summary>
+      <div className="lost-pop-body">
+        <p className="muted">Times are the file-name time of the first and last photo in each run; the strip names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped.</p>
+        {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
+          <ul className="slot-times">
+            {runs.map((run) => (
+              <li key={run.first}>
+                <span className={`cat-swatch cat-${run.category}`} aria-hidden="true" />
+                <span className="num">{run.first}{run.last !== run.first ? `–${run.last}` : ''}</span>
+                <span>{CATEGORY_LABELS[run.category]}{run.n > 1 ? ` · ${run.n} slots` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <p className="muted">{CLOCK_NOTE}</p>
+      </div>
+    </details>
+  )
   return (
-    <div className="pane-scroll pane-stack">
+    <div className={`pane-scroll pane-stack${fit ? ' is-hourfit' : ''}`}>
       {day ? (
-        <Panel id="day-strip" title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}</span>}>
+        <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}</span>}>
           {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}
           {shownElsewhere ? (
             <div className="issue-mark-note is-elsewhere" role="status">
@@ -183,7 +205,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
             </div>
           ) : null}
           <SlotStrip day={day} mark={mark} dots={dots} spans={clockIssue ? ['clock_setting'] : []} highlight={hour != null ? [hour, hourEnd ?? hour] : undefined} selected={snapDay ? selected : null} onSelect={snapDay ? onSelect : undefined} />
-          <CategoryLegend />
+          {fit ? <div className="legend-row"><CategoryLegend />{lostTimes}</div> : <CategoryLegend />}
           <IssueLegend
             issues={issues}
             scope={{ kind: 'day', date, slotTs: (index) => day.slots[index]?.ts }}
@@ -199,6 +221,11 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           {mark ? <IssueMarkLegend unit="slot" strong={mark.strong.size > 0} columns={mark.columns.length > 0} /> : null}
         </Panel>
       ) : null}
+      {fit && snapDay && day ? (
+        <Panel id="day-photos" className="is-tight photo-card" title={`Every snapshot, ${dayText(date)}`} sub="Each 10-minute slot's own photo, at its file-name time. Step with Prev / Next, or play the day." bodyClassName="photo-card-body">
+          <SnapshotViewer day={day} snap={snapDay} selected={selected} onSelect={onSelect} clockNote={clock ? CLOCK_NOTE : undefined} issues={selectedIssues} />
+        </Panel>
+      ) : (
       <div className="grid12">
         <Panel className={photosPanel ? 'c-4' : 'c-12'} title="Lost slot times (file-name time)" sub="Times are the file-name time of the first and last photo in each run; the strip above names the 10-minute slot and its file-name time. Back-to-back slots with the same status are grouped." tools={<InfoTip text={CLOCK_NOTE} label="About times" />}>
           {runs.length === 0 ? <p className="muted">No lost slots.</p> : (
@@ -225,6 +252,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
           </Panel>
         ) : null}
       </div>
+      )}
     </div>
   )
 }

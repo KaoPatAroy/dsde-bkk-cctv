@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { AlertTriangle, ChevronLeft, ChevronRight, ImageOff, Pause, Play } from 'lucide-react'
 import type { DayQuality } from '../data/quality'
 import { categoryOf } from '../data/quality'
@@ -108,7 +108,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <span><strong>{noPhoto ? 'No photo' : 'Not usable'}</strong> · {statusLabel}</span>
         </div>
       ) : null}
-      <figure className="snap-figure" style={{ aspectRatio: `${snap.width} / ${snap.height}` }}>
+      <figure className="snap-figure" style={{ aspectRatio: `${snap.width} / ${snap.height}`, '--ar': snap.width / snap.height } as CSSProperties}>
         <video
           ref={video}
           src={dataUrl(`data/${snap.video}`)}

@@ -523,7 +523,7 @@ export function MapView(props: MapViewProps) {
               const on = !hiddenGroups.has(group.id)
               return (
                 <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
-                  <span className="map-group-dot" style={{ background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
+                  <span className={`map-group-dot${group.tone === 'muted' ? ' is-ring' : ''}`} style={group.tone === 'muted' ? undefined : { background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
                   {group.label} <span className="num">{n}</span>
                 </button>
               )

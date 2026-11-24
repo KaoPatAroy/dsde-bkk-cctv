@@ -6,10 +6,10 @@ import { X } from 'lucide-react'
 import { useAppData } from '../../AppData'
 import type { CameraIndex } from '../../data/cameras'
 import type { Resource } from '../../data/client'
-import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lostStatusCounts, outageText, sharedOutage } from '../../data/derived'
+import { cityWindow, dailyUsable, healthMatches, levelCounts, lostMetaText, lostStatusCounts, outageInHours, outageWindowText } from '../../data/derived'
 import { useFindings } from '../../data/findings'
 import { categoryOf, FIRST_HOUR, LAST_HOUR, type QualityIndex } from '../../data/quality'
-import { dayText, hourText, intText, usableText, windowText } from '../../lib/format'
+import { dayText, intText, usableText, windowText } from '../../lib/format'
 import { READINESS_LABELS, readinessLevel, type ReadinessLevel } from '../../lib/readiness'
 import { atlasPath } from '../../routes'
 import { KpiStrip, KpiTile, PageHeader, Panel } from '../../components/hub'
@@ -60,7 +60,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   const subsetIds = useMemo(() => subset.map((camera) => camera.cameraId), [subset])
   const filtered = Boolean(level || day)
   const win = useMemo(() => (filtered && quality.data ? cityWindow(quality.data, subsetIds, day, hour, hourEnd) : null), [filtered, quality.data, subsetIds, day, hour, hourEnd])
-  const outage = useMemo(() => (day && quality.data ? sharedOutage(quality.data, day, hour ?? FIRST_HOUR, hourEnd ?? hour ?? LAST_HOUR) : null), [quality.data, day, hour, hourEnd])
+  const outage = useMemo(() => (day && quality.data ? outageInHours(quality.data, day, hour, hourEnd) : null), [quality.data, day, hour, hourEnd])
   const usable = findings.data?.usable ?? null
   const weekLevels = levelCounts(cameras.list)
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data, level ? subsetIds : undefined) : []), [quality.data, level, subsetIds])
@@ -77,7 +77,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
   const dayIndex = day ? daily.findIndex((item) => item.date === day) : -1
   const hourWindow = day != null && hour != null
   // A loss that hit (almost) every camera at once, named on the camera tile too.
-  const outageShort = outage ? `shared outage ${hourText(outage.firstHour)}–${hourText(outage.lastHour + 1)} (${outage.nDark === outage.nCameras ? 'every camera' : `${outage.nDark} of ${outage.nCameras} cameras`})` : null
+  const outageShort = outage ? `shared outage ${outage.from}–${outage.to} (${outage.nDark === outage.nCameras ? 'every camera' : `${outage.nDark} of ${outage.nCameras} cameras`})` : null
   const cameraSub = [scope, outageShort].filter(Boolean).join(' · ') || undefined
   const toggleLow = () => update(level === 'low' ? { level: null } : { view: 'cameras', level: 'low', day: null, hour: null })
   return (
@@ -85,7 +85,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
       <PageHeader
         title="Are the photos usable?"
         answer={filtered && win
-          ? `${scope}: ${win.planned ? `${intText(win.ok)} of ${intText(win.planned)} planned slots usable (${usableText(winPct)}).` : 'no planned slots in this data.'}${outage ? ` ${outageText(outage, false)}` : ''}`
+          ? `${scope}: ${win.planned ? `${intText(win.ok)} of ${intText(win.planned)} planned slots usable (${usableText(winPct)}).` : 'no planned slots in this data.'}${outage ? ` ${outageWindowText(outage)}` : ''}`
           : usable ? `${usableText(usable.usablePercentage)} of ${intText(usable.nSlots)} planned slots gave a usable photo, across ${cameras.list.length} cameras.` : 'Usable share not available.'}
       />
       {filtered && !win ? (
@@ -121,7 +121,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             sub={cameraSub}
             spark={<MiniStack height={12} parts={[{ key: 'h', value: win.allUsable, className: 'level-bg-high' }, { key: 'm', value: win.anyLost - win.noneUsable, className: 'level-bg-medium' }, { key: 'l', value: win.noneUsable, className: 'level-bg-low' }]} />}
             tone={win.anyLost > 0 ? 'bad' : undefined}
-            tip={`Cameras with a planned slot in these hours. One hour holds only 6 slots, so these hours use all usable / some lost / none usable instead of the 95% and 85% levels.${outage ? ` ${outageText(outage, false)}` : ''}`}
+            tip={`Cameras with a planned slot in these hours. One hour holds only 6 slots, so these hours use all usable / some lost / none usable instead of the 95% and 85% levels.${outage ? ` ${outageWindowText(outage)}` : ''}`}
           />
         ) : win ? (
           <KpiTile
@@ -134,7 +134,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
             onClick={day ? undefined : toggleLow}
             active={!day && level === 'low'}
             ariaLabel={day ? undefined : level === 'low' ? 'Show all cameras again' : 'Show only cameras under 85% usable'}
-            tip={`${day ? "Each camera's usable share on this day only, among cameras with a planned slot that day." : "Each camera's usable share over the week."}${outage ? ` ${outageText(outage, false)}` : ''}`}
+            tip={`${day ? "Each camera's usable share on this day only, among cameras with a planned slot that day." : "Each camera's usable share over the week."}${outage ? ` ${outageWindowText(outage)}` : ''}`}
           />
         ) : (
           <KpiTile

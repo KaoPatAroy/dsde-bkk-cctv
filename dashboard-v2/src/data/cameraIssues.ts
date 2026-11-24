@@ -2,7 +2,7 @@
 // (day strip) show the issue, the strongest evidence (e.g. the longest frozen run), and where to see a photo.
 import type { AtlasItem, AtlasQueue } from './atlas'
 import { categoryOf, HOURS, SLOTS_PER_HOUR, type QualityIndex } from './quality'
-import { sharedOutage } from './derived'
+import { sharedOutageWindow } from './derived'
 
 export interface CameraIssue {
   code: string
@@ -98,12 +98,11 @@ export function cameraIssues(cameraId: string, hits: Array<{ queue: AtlasQueue; 
       // The Atlas count includes frozen slots, but those already show the frozen pattern: the loss dot marks
       // only the other losses (blank, missing, corrupt), so the two issues never mark the same slot.
       for (const [date, day] of days) {
-        const outage = sharedOutage(quality, date)
+        const outage = sharedOutageWindow(quality, date)
         day.slots.forEach((slot, index) => {
           if (!slot || slot.status === 'ok') return
           if (categoryOf(slot.status) === 'frozen') { base.frozenLost.set(date, (base.frozenLost.get(date) ?? 0) + 1); return }
-          const hour = hourOf(index)
-          if (outage && hour >= outage.firstHour && hour <= outage.lastHour) return
+          if (outage && index >= outage.firstBin && index <= outage.lastBin) return
           add(date, index)
         })
       }

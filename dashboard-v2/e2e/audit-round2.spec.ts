@@ -51,6 +51,18 @@ test('R18: the Trust outage note names a window read from the 10-minute data (ab
   await expect(page.locator('#day-strip .outage-note')).toHaveCount(0)
 })
 
+test('R18: Overview, Trust city and the day page name the same shared-outage window', async ({ page }) => {
+  await page.goto('/#/trust/x/915/2026-08-27')
+  const dayNote = await page.locator('#day-strip .outage-note').innerText()
+  const window = /(\d\d:\d\d–\d\d:\d\d):/.exec(dayNote)![1]
+  expect(window).toMatch(/^06:00–08:\d9$/)
+  await page.goto('/#/')
+  await expect(page.locator('.panel-foot', { hasText: 'shared outage' }).first()).toContainText(window)
+  await expect(page.locator('body')).not.toContainText('06:00–08:00:')
+  await page.goto('/#/trust?view=cameras&day=2026-08-27')
+  await expect(page.locator('.page-answer')).toContainText(window)
+})
+
 test('R4: the first list row\'s focus ring is not clipped by the list', async ({ page }) => {
   await page.goto('/#/atlas?queue=check_camera')
   await page.locator('.map-expand').first().click()

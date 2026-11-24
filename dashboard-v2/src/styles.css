@@ -1742,3 +1742,7 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
   .snap-controls { grid-template-columns: repeat(3, minmax(0, auto)); justify-content: start; }
   .snap-extra { border-left: 0; padding-left: 0; }
 }
+
+/* Layer chip for a hollow-ring layer (other BMA cameras): the same ring as on the map; dashed when the layer is hidden. */
+.map-group-dot.is-ring { background: var(--card); border-color: var(--text-4); }
+.map-group-chip[aria-pressed="false"] .map-group-dot.is-ring { border-style: dashed; background: transparent; }

@@ -68,6 +68,16 @@ BY_LIGHT = {
 FINDINGS = {"rq0": "dict?", "rq1_by_band": "list", "rq1_verdict": "dict?", "fix_attempts": "list",
             "camera_health": "list?", "coverage": "dict?", "where_ai_misses": "list?",
             "rain_usable": "dict?", "pending": "[s]"}
+# added in contract 0.10.0; optional keys (a findings.json from before 0.10.0 lacks them)
+FINDINGS_OPTIONAL = {"human_agreement": "dict?", "error_taxonomy": "dict?", "clock_check": "dict?"}
+HUMAN_AGREEMENT = {"status": "s", "source": "s", "n_labellers": "i", "n_frames": "i", "classes": "dict",
+                   "moto_share_pct_a": "n?", "moto_share_pct_b": "n?"}
+AGREEMENT_CLASS = {"icc2_1": "n?", "weighted_kappa": "n?", "mean_a": "n?", "mean_b": "n?", "mae": "n?"}
+TAXONOMY = {"status": "s", "source": "s", "n_boxes": "i", "n_cameras": "i", "n_box_frames": "i?",
+            "missed_entirely": "dict", "found": "dict?", "found_as_other_class": "dict?", "caveat": "s?"}
+TAXONOMY_RATE = {"n_hit": "i?", "rate_pct": "n?", "ci95": "list?"}
+CLOCK_CHECK = {"status": "s", "source": "s", "n_cameras": "i", "n_readable": "i", "n_off": "i",
+               "n_not_readable": "i", "threshold_s": "n"}
 MISS = {"group_type": "s", "group": "s", "n_cameras": "i", "ai_over_human_moto_count": "n?",
         "ratio_ci95": "list?", "diff_pp": "n?", "diff_ci95": "list?"}
 RQ0 = {"usable_pct": "n", "n_slots": "i", "n_usable": "i", "worst_camera": "s", "worst_usable_pct": "n"}
@@ -449,8 +459,25 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
             errs.append(f"snaps: {se.dropped} more problems not shown")
     if (d / "findings.json").exists():  # added in contract 0.3.0
         fi = load("findings.json")
-        check_obj(fi, FINDINGS, "findings.json", errs)
+        check_obj(fi, {**FINDINGS, **{k: v for k, v in FINDINGS_OPTIONAL.items() if k in (fi or {})}},
+                  "findings.json", errs)
         if isinstance(fi, dict):
+            ha, et, cc = fi.get("human_agreement"), fi.get("error_taxonomy"), fi.get("clock_check")
+            if isinstance(ha, dict):
+                check_obj(ha, HUMAN_AGREEMENT, "findings.human_agreement", errs)
+                for c, m in (ha.get("classes") or {}).items():
+                    check_obj(m, AGREEMENT_CLASS, f"findings.human_agreement.classes.{c}", errs)
+            if isinstance(et, dict):
+                check_obj(et, TAXONOMY, "findings.error_taxonomy", errs)
+                for k in ("missed_entirely", "found", "found_as_other_class"):
+                    if isinstance(et.get(k), dict):
+                        check_obj(et[k], TAXONOMY_RATE, f"findings.error_taxonomy.{k}", errs)
+                if et.get("status") != "exploratory":
+                    errs.append("findings.error_taxonomy: status must stay 'exploratory'")
+            if isinstance(cc, dict):
+                check_obj(cc, CLOCK_CHECK, "findings.clock_check", errs)
+                if all(isinstance(cc.get(k), int) for k in ("n_readable", "n_off")) and cc["n_off"] > cc["n_readable"]:
+                    errs.append("findings.clock_check: n_off exceeds n_readable")
             if isinstance(fi.get("rq0"), dict):
                 check_obj(fi["rq0"], RQ0, "findings.rq0", errs)
             if isinstance(fi.get("rq1_verdict"), dict):
@@ -461,7 +488,8 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                 check_rows(fi["where_ai_misses"], MISS, "findings.where_ai_misses", errs)
             if isinstance(fi.get("camera_health"), list):
                 check_rows(fi["camera_health"], HEALTH, "findings.camera_health", errs)
-            for k in ("rq0", "rq1_verdict", "camera_health", "coverage", "where_ai_misses", "rain_usable"):
+            for k in ("rq0", "rq1_verdict", "camera_health", "coverage", "where_ai_misses", "rain_usable",
+                      *(k for k in FINDINGS_OPTIONAL if k in fi)):
                 if fi.get(k) is None and k not in (fi.get("pending") or []):
                     errs.append(f"findings.json: '{k}' is null but not listed in pending")
     return errs

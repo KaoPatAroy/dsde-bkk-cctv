@@ -258,6 +258,19 @@ def main() -> None:
              "ratio_ci95": [max(0, r - 0.1), r + 0.1], "diff_pp": d, "diff_ci95": [d - 5, d + 5]}
             for g, r, d in [("primary", 0.2, -20.0), ("secondary", 0.4, -12.0)]],
         "rain_usable": {"n_cameras": 90, "median_pp": 0.0, "mean_pp": 0.5, "mean_ci95": [-0.5, 1.5]},
+        "human_agreement": {
+            "status": "final", "source": "MOCK", "n_labellers": 2, "n_frames": 20,
+            "classes": {c: {"icc2_1": 0.85, "weighted_kappa": 0.85, "mean_a": 5.0, "mean_b": 5.5, "mae": 1.0}
+                        for c in ("motorcycle", "car")},
+            "moto_share_pct_a": 44.0, "moto_share_pct_b": 39.0},
+        "error_taxonomy": {
+            "status": "exploratory", "source": "MOCK", "n_boxes": 76, "n_cameras": 16, "n_box_frames": 20,
+            "missed_entirely": {"n_hit": 64, "rate_pct": 84.2, "ci95": [69.0, 93.8]},
+            "found": {"n_hit": 6, "rate_pct": 7.9, "ci95": [2.7, 17.7]},
+            "found_as_other_class": {"n_hit": 6, "rate_pct": 7.9, "ci95": [1.4, 17.2]},
+            "caveat": "MOCK: descriptive, not a population estimate"},
+        "clock_check": {"status": "final", "source": "MOCK", "n_cameras": 100, "n_readable": 56, "n_off": 20,
+                        "n_not_readable": 44, "threshold_s": 120},
         "pending": [],
     }
     meta = {

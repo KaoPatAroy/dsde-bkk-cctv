@@ -14,7 +14,8 @@ def test_empty_sources_are_pending_not_invented(tmp_path, monkeypatch):
     assert f["rq0"] is None and f["rq1_verdict"] is None and f["camera_health"] is None
     assert f["coverage"] is None and f["fix_attempts"] == [] and f["rq1_by_band"] == []
     assert set(f["pending"]) == {"rq0", "rq1_by_band", "rq1_verdict", "fix_attempts", "camera_health",
-                                 "coverage", "where_ai_misses", "rain_usable"}
+                                 "coverage", "where_ai_misses", "rain_usable", "human_agreement",
+                                 "error_taxonomy", "clock_check"}
 
 
 def test_rq0_and_health_and_fix_attempts_from_files(tmp_path, monkeypatch):

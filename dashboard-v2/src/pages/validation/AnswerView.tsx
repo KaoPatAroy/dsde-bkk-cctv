@@ -34,7 +34,14 @@ export function AnswerView() {
   if (findings.status === 'loading') return <LoadingBlock height={300} />
   if (findings.status === 'absent') return <AbsentBlock what="Validation findings (findings.json)" onRetry={findings.retry} />
 
-  const { verdict, bands, whereAiMisses } = findings.data
+  const { verdict, bands, whereAiMisses, humanAgreement, errorTaxonomy } = findings.data
+  const agreeMoto = humanAgreement?.motorcycle ?? null
+  const agreeText = agreeMoto?.icc != null ? `${humanAgreement?.nLabellers ?? 2} people agree · ICC ${agreeMoto.icc.toFixed(2)}` : null
+  const agreeTip = agreeMoto?.icc != null && humanAgreement
+    ? `Two people counted the same ${humanAgreement.nFrames} photos. ICC runs from 0 (no agreement) to 1 (same counts): motorcycles ${agreeMoto.icc.toFixed(2)}${humanAgreement.car?.icc != null ? `, cars ${humanAgreement.car.icc.toFixed(2)}` : ''}.${humanAgreement.motorcycleShareA != null && humanAgreement.motorcycleShareB != null ? ` Their motorcycle shares on these photos: ${roundHalfUp(humanAgreement.motorcycleShareA, 0)}% and ${roundHalfUp(humanAgreement.motorcycleShareB, 0)}%.` : ''}`
+    : null
+  const missed = errorTaxonomy?.missedEntirely ?? null
+  const missedRange = missed?.ci95 ? `${roundHalfUp(missed.ci95[0], 0)}–${roundHalfUp(missed.ci95[1], 0)}%` : null
   const day = bands.find((band) => band.band === 'day') ?? null
   const all = bands.find((band) => band.band === 'all') ?? null
   const light = BAND_ORDER.map((name) => bands.find((band) => band.band === name)).filter((band) => band != null)
@@ -120,11 +127,11 @@ export function AnswerView() {
               <p>{all ? `${all.nCameras ?? '…'} cameras, dawn to night` : 'Labelled photos'}</p>
             </div>
           </li>
-          <li title={`People counted the vehicles in ${modelEval?.framesLabelled != null ? `all ${modelEval.framesLabelled}` : 'the'} photos by hand.`}>
+          <li title={`People counted the vehicles in ${modelEval?.framesLabelled != null ? `all ${modelEval.framesLabelled}` : 'the'} photos by hand.${agreeTip ? ` ${agreeTip}` : ''}`}>
             <span className="how-icon" aria-hidden="true"><PencilLine size={16} /></span>
             <div>
               <h3>Counted by hand</h3>
-              <p>{verdict ? `AI labeller ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}` : 'by people'}</p>
+              <p>{agreeText ?? (verdict ? `AI labeller ${verdict.aiLabellerAccepted ? 'accepted' : 'not accepted'}` : 'by people')}</p>
             </div>
           </li>
           <li title="The pass rule was written down before any result.">
@@ -146,7 +153,14 @@ export function AnswerView() {
 
       <section aria-labelledby="val-next-title">
         <h2 id="val-next-title" className="val-section-title">Where the AI falls short</h2>
-        <div className="val-next">
+        <div className={`val-next${missed ? ' has-five' : ''}`}>
+          {missed && errorTaxonomy && missed.ratePercentage != null ? (
+            <div className="next-card next-card-static" title={`Of the ${errorTaxonomy.nBoxes} motorcycles people boxed (${errorTaxonomy.nCameras} cameras), ${roundHalfUp(missed.ratePercentage, 0)}% got no AI box at all${missedRange ? ` (95% range ${missedRange})` : ''}. ${errorTaxonomy.nBoxFrames != null ? `${errorTaxonomy.nBoxFrames} photos with drawn boxes. ` : ''}Exploratory: one labeller, a descriptive check, not a population estimate.`}>
+              <span className="next-label">No AI box at all <ExploratoryBadge /></span>
+              <span className="next-value num">{roundHalfUp(missed.ratePercentage, 0)}%</span>
+              <span className="next-sub">{`of ${errorTaxonomy.nBoxes} boxed motorcycles${missedRange ? ` · range ${missedRange}` : ''} · ${errorTaxonomy.nCameras} cameras`}<SmallN n={errorTaxonomy.nCameras} /></span>
+            </div>
+          ) : null}
           {fewest ? (
             <Link to={validationPath(fewest.band)} className="next-card" title={`${meta?.detectorName ?? 'AI'} · ${fewest.nFrames} ${BAND_LABELS[fewest.band].toLowerCase()} photos (count ratio)`}>
               <span className="next-label">By time of day</span>

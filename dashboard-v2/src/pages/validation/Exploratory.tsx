@@ -6,7 +6,6 @@ import { median } from 'd3-array'
 import { useAppData } from '../../AppData'
 import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
 import { rainUsableVerdict, useFindings } from '../../data/findings'
-import { rainKey, useRainHourly } from '../../data/rainHourly'
 import { dayText, fractionToPercent, ppText, rangeText } from '../../lib/format'
 import { ArrowRight } from 'lucide-react'
 import { trustPath } from '../../routes'
@@ -124,7 +123,7 @@ function StreetTypesView() {
   )
 }
 
-/** A rainy hour a viewer can open and check (its gauge mm is read from the data). */
+/** A rain hour a viewer can open and check (12.5 mm at the gauge; the hour page shows the reading). */
 const RAIN_EXAMPLE = { cameraId: '938', date: '2026-08-29', hour: 15, slot: '1530' }
 
 const RAIN_DOMAIN: [number, number] = [0, 20]
@@ -144,9 +143,7 @@ function RainView() {
   const inside = change != null && miss != null && Math.abs(change) < Math.abs(miss)
   const rainVerdict = rainUsableVerdict(findings.data?.rainUsable ?? null)
   const rainUsable = findings.data?.rainUsable ?? null
-  const hourly = useRainHourly()
   const { cameras } = useAppData()
-  const exampleMm = hourly.data?.get(rainKey(RAIN_EXAMPLE.cameraId, RAIN_EXAMPLE.date, RAIN_EXAMPLE.hour)) ?? null
   const examplePath = `${cameraPath(cameras, RAIN_EXAMPLE.cameraId, RAIN_EXAMPLE.date)}?hour=${RAIN_EXAMPLE.hour}&slot=${RAIN_EXAMPLE.slot}`
 
   return (
@@ -171,9 +168,7 @@ function RainView() {
             {rainVerdict && rainUsable ? (
               <li>Photo quality in rain: {rainVerdict.text.toLowerCase()} ({rainUsable.nCameras ?? 'n/a'} cameras{rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? `, a different set from the ${allRow.nCameras} here` : ''}) <Link className="explore-link" to={trustPath()}>Trust <ArrowRight size={14} aria-hidden="true" /></Link></li>
             ) : null}
-            {exampleMm != null ? (
-              <li>Look at a rainy hour: <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} ({exampleMm.toFixed(1)} mm at the gauge) <ArrowRight size={14} aria-hidden="true" /></Link></li>
-            ) : null}
+            <li>Look at a photo from a rain hour: <Link className="explore-link" to={examplePath}>{cameraLabel(RAIN_EXAMPLE.cameraId)}, {dayText(RAIN_EXAMPLE.date)} {RAIN_EXAMPLE.slot.slice(0, 2)}:{RAIN_EXAMPLE.slot.slice(2)} <ArrowRight size={14} aria-hidden="true" /></Link></li>
           </ul>
           <FoldNotes>
             <p>{PP_NOTE} Change: rain minus dry hours, same camera and hour, {allRow.nCameras} cameras. Miss: share of motorcycles among visible detected vehicles in usable people-checked day photos, AI minus people. {RAIN_NOTE}</p>

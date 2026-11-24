@@ -39,7 +39,7 @@ test('Exploratory rain view: takeaway first, both numbers, no ratio, links insid
   await expect(card).toContainText('Photo quality in rain: no clear change (97 cameras, a different set from the 92 here)')
   const example = card.getByRole('link', { name: /CAM-938/ })
   await expect(example).toBeVisible({ timeout: 20_000 })
-  await expect(example).toContainText('12.5 mm at the gauge')
+  await expect(example).toContainText('15:30')
   expect(await example.getAttribute('href')).toBe(`#/trust/${encodeURIComponent('บางกะปิ')}/938/2026-08-29?hour=15&slot=1530`)
   const trust = card.getByRole('link', { name: /^Trust/ })
   await trust.click()

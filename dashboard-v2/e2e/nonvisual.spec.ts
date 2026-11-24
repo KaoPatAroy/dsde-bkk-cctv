@@ -102,3 +102,33 @@ test('Trust day keeps the selected snapshot on reload and replaces history entri
   await page.goBack()
   await expect(page).toHaveURL(cameraUrl)
 })
+
+test('Trust day with an hour opened fits 1440x900: no scroll, the whole photo visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const date = '2026-08-28'
+  const response = await page.request.get('/data/frame_quality.json')
+  const quality: Array<{ camera_id: string; ts: string; status: string }> = await response.json()
+  const slots = quality.filter((row) => row.camera_id === '395' && row.ts.startsWith(date)).map(({ ts, status }, frame) => ({
+    ts, status, frame: status === 'missing' ? null : frame, boxes: null, ai_vehicles: null, ai_motorcycles: null,
+  }))
+  const video = `snaps/395/${date}.mp4`
+  await page.route(`**/data/snaps/395/${date}.json`, (route) => route.fulfill({
+    json: { video, fps: 1, width: 352, height: 288, box_scale: 1000, classes: [], slots },
+  }))
+  await page.route(`**/data/${video}`, (route) => route.fulfill({ status: 204 }))
+  await page.goto(`/#/trust/x/395/${date}?hour=16`)
+  await expect(page.locator('.snap-figure')).toBeVisible()
+  await page.waitForTimeout(500)
+  const fit = await page.evaluate(() => {
+    const doc = document.documentElement
+    const scrollers = [...document.querySelectorAll('*')].filter((el) => el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)).map((el) => el.className)
+    const box = document.querySelector('.snap-figure')!.getBoundingClientRect()
+    return { docScroll: doc.scrollHeight - doc.clientHeight, scrollers, top: box.top, right: box.right, bottom: box.bottom, ratio: box.width / box.height, vh: innerHeight, vw: innerWidth }
+  })
+  expect(fit.docScroll).toBeLessThanOrEqual(0)
+  expect(fit.scrollers).toEqual([])
+  expect(fit.top).toBeGreaterThanOrEqual(0)
+  expect(fit.bottom).toBeLessThanOrEqual(fit.vh)
+  expect(fit.right).toBeLessThanOrEqual(fit.vw)
+  expect(fit.ratio).toBeCloseTo(352 / 288, 1)
+})

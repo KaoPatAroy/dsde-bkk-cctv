@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { FoldNotes } from './hub'
 import { AlertTriangle, ChevronLeft, ChevronRight, ImageOff, Pause, Play } from 'lucide-react'
 import type { DayQuality } from '../data/quality'
 import { categoryOf } from '../data/quality'
@@ -54,7 +55,7 @@ function aiText(slot: SnapSlot) {
  * Every snapshot of one camera-day: the photo of the slot picked in the 10-minute strip (a frame of the
  * day's video), the AI's boxes drawn over usable photos, previous / next, and play through the day.
  */
-export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [] }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[] }) {
+export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issues = [], extra }: { day: DayQuality; snap: SnapDay; selected: number | null; onSelect: (index: number) => void; clockNote?: string; issues?: string[]; extra?: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
   const [shownFrame, setShownFrame] = useState<number | null>(null)
@@ -97,7 +98,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
   const statusLabel = slot && category ? (slot.status === 'missing' ? CATEGORY_LABELS.missing : CATEGORY_LABELS[category]) : ''
 
   return (
-    <div className="snap-viewer" onKeyDown={(event) => {
+    <div className={`snap-viewer${extra ? ' has-extra' : ''}`} onKeyDown={(event) => {
       if (event.key === 'ArrowLeft' && previous != null) { event.preventDefault(); setPlaying(false); onSelect(previous) }
       if (event.key === 'ArrowRight' && next != null) { event.preventDefault(); setPlaying(false); onSelect(next) }
     }}>
@@ -108,7 +109,7 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <span><strong>{noPhoto ? 'No photo' : 'Not usable'}</strong> · {statusLabel}</span>
         </div>
       ) : null}
-      <figure className="snap-figure" style={{ aspectRatio: `${snap.width} / ${snap.height}` }}>
+      <figure className="snap-figure" style={{ aspectRatio: `${snap.width} / ${snap.height}`, '--ar': snap.width / snap.height } as CSSProperties}>
         <video
           ref={video}
           src={dataUrl(`data/${snap.video}`)}
@@ -172,8 +173,9 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
             <li key={cls}><span className="snap-swatch" style={{ borderColor: BOX_COLORS[cls] }} aria-hidden="true" />{BOX_LABELS[cls]}</li>
           ))}
         </ul>
-        <DetectorNote kind="dashboard" />
+        <FoldNotes><DetectorNote kind="dashboard" /></FoldNotes>
       </div>
+      {extra ? <div className="snap-extra">{extra}</div> : null}
     </div>
   )
 }

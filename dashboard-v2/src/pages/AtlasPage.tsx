@@ -460,7 +460,7 @@ export function AtlasPage() {
               groups={crashLayer ? [
                 { id: 'study', label: 'Our 100 cameras', tone: 'neutral' },
                 { id: 'bma', label: 'Other BMA cameras', tone: 'muted', defaultOn: false },
-                { id: 'near', label: 'Crashes within 500 m', tone: 'muted', defaultOn: false },
+                { id: 'near', label: 'Crashes within 500 m', tone: 'muted', defaultOn: false, filled: true },
               ] : undefined}
               arrowsDefault={false}
               keyLabels={crashLayer ? { muted: 'Other BMA camera (not in our 100)' } : undefined}

@@ -8,6 +8,8 @@ export const AI_NOT_VALIDATED = 'AI output — not validated'
 export const EXPLORATORY_BADGE = 'Exploratory'
 
 export const CLOCK_NOTE = 'Camera clock setting differs; the file-name time is the reference.'
+/** One short line under a usable hour photo. */
+export const PHOTO_OK_NOTE = 'AI boxes, not checked by people.'
 export const RAIN_NOTE = 'Association in this data week, not a causal effect.'
 /** Rain counts from this many mm in the hour (same cut-off as the dry-vs-rain comparison). */
 export const RAIN_MIN_MM = 0.5

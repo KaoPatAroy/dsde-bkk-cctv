@@ -2,7 +2,7 @@
 // Locally the installed Microsoft Edge is used (no browser download); CI installs Playwright's Chromium.
 import { defineConfig, devices } from '@playwright/test'
 
-const PORT = 5199
+const PORT = Number(process.env.E2E_PORT ?? 5199)
 const ci = Boolean(process.env.CI)
 
 export default defineConfig({

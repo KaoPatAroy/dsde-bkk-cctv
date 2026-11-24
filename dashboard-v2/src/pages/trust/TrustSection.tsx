@@ -144,7 +144,7 @@ export function TrustSection() {
               onSelect={(id) => navigate(trustPath(cameras.byId.get(id)?.district ?? NO_DISTRICT, id, slotWindow.day ?? undefined) + (slotWindow.day && slotWindow.hour != null ? `?hour=${hourParam(slotWindow.hour, slotWindow.hourEnd)}` : ''))}
               keyLabels={slotWindow.hour != null ? { ...HOUR_KEY_LABELS, muted: 'Camera outside the filter (faded)' } : { muted: 'Camera outside the filter (faded)' }}
               ariaLabel="Map of study cameras coloured by usable-photo level"
-              panelTitle={camera ? cameraLabel(camera.cameraId) : district ?? 'Study cameras'}
+              panelTitle={district ?? 'Study cameras'}
               panelPurpose="Our study cameras · dot colour = usable-photo level"
               height="100%"
             />

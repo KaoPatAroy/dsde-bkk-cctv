@@ -11,7 +11,7 @@ import { AiTag, DetectorNote } from './ui'
 import { PhotoIssues } from './CameraIssues'
 import { BoxKey, FullBar, FullscreenButton, usePhotoFullscreen } from './PhotoFull'
 import { cameraLabel } from '../routes'
-import { PHOTO_FULL } from '../lib/wording'
+import { PHOTO_FULL, PHOTO_OK_NOTE } from '../lib/wording'
 
 /**
  * Box colours use the shared vehicle-class tokens (the same colour per class as the exploratory bars), so a car
@@ -29,12 +29,12 @@ const BOX_LABELS: Record<BoxClass, string> = { car: 'Car', motorcycle: 'Motorcyc
 
 /** Why a slot's photo is (or is not) usable, in plain words. */
 const STATUS_NOTES: Record<string, string> = {
-  ok: 'Usable photo. Boxes are what the AI found (not checked by people).',
-  missing: 'No photo was saved for this slot. Not available, not zero vehicles.',
-  blank: 'Blank image (one flat colour): no road visible, so the AI does not count it.',
-  frozen: 'Frozen: the same picture as the slot before, so it is not a new look at the road.',
-  corrupt: 'Corrupt image (broken or cut-off file): not used for counting.',
-  blur: 'Too blurred to count: not used for counting.',
+  ok: PHOTO_OK_NOTE,
+  missing: 'No photo saved. Not zero vehicles.',
+  blank: 'Blank image: no road visible.',
+  frozen: 'Same picture as the slot before.',
+  corrupt: 'Broken or cut-off file.',
+  blur: 'Too blurred to count.',
 }
 
 const PLAY_MS = 450
@@ -214,8 +214,8 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <div className={`snap-alert${fault ? '' : ' is-neutral'}`} aria-live="polite">
             <AlertTriangle size={16} aria-hidden="true" />
             <div>
-              <strong>Not used for counting</strong>
-              <p>{STATUS_NOTES[slot.status] ?? ''}</p>
+              <strong>Not used for counting.</strong>{' '}
+              <span>{STATUS_NOTES[slot.status] ?? ''}</span>
             </div>
           </div>
         ) : (
@@ -234,15 +234,20 @@ export function SnapshotViewer({ day, snap, selected, onSelect, clockNote, issue
           <button type="button" className="button-ghost" disabled={next == null} title={next == null ? 'Last photo of the day' : 'Next photo (Right arrow)'} onClick={() => { setPlaying(false); if (next != null) onSelect(next) }} aria-label="Next: next slot">Next<ChevronRight size={16} aria-hidden="true" /></button>
         </div>
 
-        <label className="snap-toggle">
-          <input type="checkbox" checked={showBoxes && Boolean(slot) && slot?.status === 'ok' && frame != null} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
-          <span>Show the AI's boxes{slot && (slot.status !== 'ok' || frame == null) ? <span className="muted"> (usable photos only)</span> : null}</span>
-        </label>
-        <ul className="snap-legend" aria-label="Box colours">
-          {(Object.keys(BOX_COLORS) as BoxClass[]).map((cls) => (
-            <li key={cls}><span className="snap-swatch" style={{ borderColor: BOX_COLORS[cls] }} aria-hidden="true" />{BOX_LABELS[cls]}</li>
-          ))}
-        </ul>
+        {/* Boxes exist only on usable photos: an unusable slot has no toggle or colour key (the alert says why). */}
+        {unusable || noPhoto ? null : (
+          <>
+            <label className="snap-toggle">
+              <input type="checkbox" checked={showBoxes && Boolean(slot) && slot?.status === 'ok' && frame != null} disabled={!slot || slot.status !== 'ok' || frame == null} onChange={(event) => setShowBoxes(event.target.checked)} />
+              <span>Show the AI's boxes</span>
+            </label>
+            <ul className="snap-legend" aria-label="Box colours">
+              {(Object.keys(BOX_COLORS) as BoxClass[]).map((cls) => (
+                <li key={cls}><span className="snap-swatch" style={{ borderColor: BOX_COLORS[cls] }} aria-hidden="true" />{BOX_LABELS[cls]}</li>
+              ))}
+            </ul>
+          </>
+        )}
         <FoldNotes><DetectorNote kind="dashboard" /></FoldNotes>
       </div>
       {extra ? <div className="snap-extra">{extra}</div> : null}

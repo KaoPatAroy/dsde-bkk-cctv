@@ -185,7 +185,7 @@ interface MapViewProps {
   /** Map key drawn inside the map (bottom-left), so it never squeezes the card header; also shown expanded. */
   legend?: ReactNode
   /** Layers the viewer can switch on and off (chips on the map; points and circles with that `group`). */
-  groups?: Array<{ id: string; label: string; tone: MapTone; defaultOn?: boolean }>
+  groups?: Array<{ id: string; label: string; tone: MapTone; defaultOn?: boolean; /** Filled slate dot (crash records) instead of the hollow ring of a muted camera layer. */ filled?: boolean }>
   /** Key text overrides per tone (default MAP_KEY_LABELS); the key itself is drawn from what is on the map. */
   keyLabels?: Partial<Record<MapTone, string>>
 }
@@ -523,7 +523,7 @@ export function MapView(props: MapViewProps) {
               const on = !hiddenGroups.has(group.id)
               return (
                 <button key={group.id} type="button" className="map-group-chip" aria-pressed={on} onClick={() => toggleGroup(group.id)} title={on ? `Hide ${group.label}` : `Show ${group.label}`}>
-                  <span className={`map-group-dot${group.tone === 'muted' ? ' is-ring' : ''}`} style={group.tone === 'muted' ? undefined : { background: on ? TONE_COLORS[group.tone] : 'transparent', borderColor: TONE_COLORS[group.tone] }} aria-hidden="true" />
+                  <span className={`map-group-dot${group.tone === 'muted' && !group.filled ? ' is-ring' : ''}`} style={group.tone === 'muted' && !group.filled ? undefined : { background: on ? (group.filled ? token('--slate-400') : TONE_COLORS[group.tone]) : 'transparent', borderColor: group.filled ? token('--slate-400') : TONE_COLORS[group.tone] }} aria-hidden="true" />
                   {group.label} <span className="num">{n}</span>
                 </button>
               )
@@ -610,7 +610,8 @@ function PlaceCard({ place, onAction, onClose, floating = false }: { place: Plac
   if (!place) return null
   const card = place.card
   const title = card?.id ?? place.label.split(' · ')[0]
-  const rest = card ? '' : place.label.split(' · ').slice(1).join(' · ')
+  // A district card keeps only its last line (what the list is made of): the row beneath carries the rest.
+  const rest = card ? '' : place.label.split(' · ').slice(1).slice(-1).join(' · ')
   const hasMore = Boolean(card?.scope || card?.status?.detail || (card?.status && !floating) || card?.traffic || card?.arrow)
   return (
     <div className={`place-card${floating ? ' is-floating' : ''}`} role="region" aria-label={`Selected: ${title}`}>
@@ -922,8 +923,8 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     const addLayers = () => {
       // Camera coverage circles and crash records sit under the outlines and dots.
       map.addSource('rings', { type: 'geojson', data: ringsGeoJson([], 500) })
-      map.addLayer({ id: 'rings-fill', type: 'fill', source: 'rings', paint: { 'fill-color': token('--ok'), 'fill-opacity': 0.07 } })
-      map.addLayer({ id: 'rings-line', type: 'line', source: 'rings', paint: { 'line-color': token('--ok'), 'line-width': 0.8, 'line-opacity': 0.45 } })
+      map.addLayer({ id: 'rings-fill', type: 'fill', source: 'rings', paint: { 'fill-color': token('--slate-400'), 'fill-opacity': 0.05 } })
+      map.addLayer({ id: 'rings-line', type: 'line', source: 'rings', paint: { 'line-color': token('--slate-400'), 'line-width': 0.8, 'line-opacity': 0.7 } })
       map.addSource('ring-centres', { type: 'geojson', data: recordsGeoJson([]) })
       map.addLayer({
         id: 'ring-centres',

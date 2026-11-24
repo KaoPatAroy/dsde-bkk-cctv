@@ -470,13 +470,8 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   points: MapPoint[]; selectedId?: string | null; records?: MapRecord[]; rings?: Array<{ latitude: number; longitude: number }>; areas?: MapArea[]
   arrows: boolean; labels?: Partial<Record<MapTone, string>>; groups?: Array<{ id: string; label: string; tone: MapTone }>; extra?: ReactNode
 }) {
-  // Small maps start with the key folded so it never hides the cameras; one click opens it.
-  const keyRef = useRef<HTMLDivElement>(null)
+  // One standard for every map: the key starts open (it is what explains the dot colours) and can be folded.
   const [open, setOpen] = useState(true)
-  useLayoutEffect(() => {
-    const frame = keyRef.current?.closest('.map-frame') as HTMLElement | null
-    if (frame && frame.clientWidth < 560) setOpen(false)
-  }, [])
   const tones = new Set(points.map((point) => point.tone))
   const label = (tone: MapTone) => labels?.[tone] ?? groups?.find((group) => group.tone === tone && tone === 'muted')?.label ?? MAP_KEY_LABELS[tone]
   const items: Array<{ key: string; dot: ReactNode; text: string }> = []
@@ -489,7 +484,7 @@ function MapKey({ points, selectedId, records, rings, areas, arrows, labels, gro
   if (arrows) items.push({ key: 'arrow', dot: <span className="mk-arrow" aria-hidden="true">➤</span>, text: 'Road direction (approx.)' })
   if (!items.length && !extra) return null
   return (
-    <div ref={keyRef} className={`map-key${open ? '' : ' is-folded'}`}>
+    <div className={`map-key${open ? '' : ' is-folded'}`}>
       <button type="button" className="map-key-toggle" aria-expanded={open} onClick={() => setOpen(!open)} title={open ? 'Hide the key' : 'Show the key'}>
         <ListIcon size={13} aria-hidden="true" />Key<ChevronUp size={13} className="map-key-chevron" aria-hidden="true" />
       </button>
@@ -1003,7 +998,9 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     const { clientWidth, clientHeight } = map.getContainer()
     const padding = Math.max(0, Math.min(48, Math.floor(Math.min(clientWidth, clientHeight) / 4)))
     // A tiny or still-sizing container makes fitBounds hit maxZoom; never frame closer than a selection may fly.
-    map.fitBounds(bounds, { padding, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
+    // The key (open by default) sits along the bottom edge: leave room so no dot is framed underneath it.
+    const bottom = clientHeight > 320 ? padding + 56 : padding
+    map.fitBounds(bounds, { padding: { top: padding, left: padding, right: padding, bottom }, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
     if (!Number.isFinite(map.getZoom())) map.jumpTo({ center: BANGKOK, zoom: 10.5 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, loaded])

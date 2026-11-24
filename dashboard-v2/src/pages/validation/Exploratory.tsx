@@ -12,7 +12,7 @@ import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type Explor
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { SourceChip, SourceLine } from './shared'
+import { PlainSourceChip, SourceChip, SourceLine } from './shared'
 import { FoldNotes } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
@@ -183,7 +183,7 @@ function RainView() {
 
       {rainUsable ? (
         <Card>
-          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Rain minus dry, same camera and hour." />
+          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Rain minus dry, same camera and hour." aside={<PlainSourceChip source="frame quality" detail={rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras'} title="Numbers here come from the photo quality check, not from the AI detector." />} />
           <p className="measure-big num">{ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}</p>
           <p className="measure-q">median change in usable photos · {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}</p>
           <Note>{RAIN_NOTE}</Note>

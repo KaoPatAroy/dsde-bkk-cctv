@@ -2,7 +2,7 @@
 // views, with the 7 outside sources feeding Enrich. Every box opens a detail panel (/pipeline/:node) with
 // what it does, its files, key numbers read from the JSON, the source link for scrapers, and a link to
 // the dashboard view that shows its result.
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useReducedMotion } from 'motion/react'
 import { ArrowRight, ExternalLink, X } from 'lucide-react'
@@ -232,12 +232,16 @@ function builtBy(viewId: string): PipeNode[] {
   return NODES.filter((node) => (node.lane === 'pipeline' || node.lane === 'check') && node.id !== 'export' && node.links.includes(viewId))
 }
 
-/** The details drawer goes on the side that hides fewer of the opened box's lit boxes (360 px wide on screen). */
-function drawerSide(active: string, scale: number): 'left' | 'right' {
+/**
+ * The details drawer (360 px wide on screen) never covers the Dashboard-views column: it goes to the far left,
+ * or just left of that column ('mid'), whichever hides fewer of the opened box's lit boxes.
+ */
+function drawerSide(active: string, scale: number): 'left' | 'mid' {
   const lit = litNodes(active)
   const reach = (360 + 20) / Math.max(0.3, scale)
-  const hidden = (side: 'left' | 'right') => NODES.filter((node) => lit.has(node.id) && (side === 'left' ? node.x < reach : node.x + boxW > CANVAS.width - reach)).length
-  return hidden('left') < hidden('right') ? 'left' : 'right'
+  const midEnd = OUT_X - 10 / Math.max(0.3, scale)
+  const hidden = (side: 'left' | 'mid') => NODES.filter((node) => lit.has(node.id) && node.lane !== 'output' && (side === 'left' ? node.x < reach : node.x + boxW > midEnd - reach && node.x < midEnd)).length
+  return hidden('left') < hidden('mid') ? 'left' : 'mid'
 }
 
 const DOWN = new Map<string, string[]>()
@@ -403,7 +407,7 @@ export function PipelinePage() {
         answer={`From ${images?.numbers[2]?.[1] ?? '…'} planned snapshots of ${images?.short ?? '…'} and ${sources} outside sources to ${outputs} dashboard views (4 pages plus the Exploratory tab in Validation). Click any box.`}
         aside={selected?.ai ? <AiTag /> : undefined}
       />
-      <div className={`pipe-layout${selected ? ' has-detail' : ''}`}>
+      <div className={`pipe-layout${selected ? ' has-detail' : ''}`} style={{ '--pipe-mid-right': `${Math.round((CANVAS.width - OUT_X) * scale + 24)}px` } as CSSProperties}>
         <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views.">
           <PipeLegend />
           <div ref={wrapRef} className={`pipe-wrap${settling ? ' is-settling' : ''}`} style={{ height: CANVAS.height * scale + 12 }}>
@@ -452,7 +456,7 @@ export function PipelinePage() {
                     id={`pipe-${node.id}`}
                     type="button"
                     className={`pipe-box lane-${node.lane}${node.layer ? ` layer-${node.layer}` : ''}${selected?.id === node.id ? ' is-selected' : ''}${isLit ? ' is-lit' : ''}${active && !isLit ? ' is-dim' : ''}`}
-                    style={{ left: node.x, top: node.y, width: boxW, minHeight: CANVAS.boxH }}
+                    style={{ left: node.x, top: node.y, width: node.lane === 'output' ? CANVAS.outW : boxW, minHeight: CANVAS.boxH }}
                     onMouseEnter={() => setHovered(node.id)}
                     onMouseLeave={() => setHovered(null)}
                     onFocus={() => setHovered(node.id)}
@@ -484,7 +488,7 @@ export function PipelinePage() {
           <Panel
             key={selected.id}
             id="pipe-detail"
-            className={`pipe-detail${drawerSide(selected.id, scale) === 'left' ? ' is-left' : ''}`}
+            className={`pipe-detail is-${drawerSide(selected.id, scale)}`}
             title={selected.title}
             sub={selected.tag ?? (selected.lane === 'source' ? 'Outside source' : selected.lane === 'output' ? 'Dashboard view' : undefined)}
             tools={<Link to="/pipeline" className="panel-go" aria-label="Close details"><X size={15} aria-hidden="true" /></Link>}

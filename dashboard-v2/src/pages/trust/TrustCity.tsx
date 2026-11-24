@@ -149,7 +149,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         <KpiTile
           label="Clock setting differs"
           value={clock ? <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
-          meta="file-name time is the reference"
+          meta="flagged · file-name time is the reference"
           sub={filtered ? [level ? LEVEL_SCOPE[level] : null, 'camera setting, whole week'].filter(Boolean).join(' · ') : undefined}
           to={`${atlasPath('check_camera')}&reason=clock_setting`}
         />

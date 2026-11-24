@@ -91,6 +91,7 @@ export function CountMeasure({ band }: { band: FindingBand }) {
   return (
     <div className="measure">
       <p className="measure-big num">{ratio === 'none' ? 'None' : ratio ? `about ${ratio}` : <NotAvailable />}</p>
+      <p className="measure-range" title="Count ratio: the AI's motorcycles per photo divided by people's. The data has no 95% range for it.">AI per photo ÷ people per photo</p>
       <h3 className="measure-q" title="Count ratio: the AI's motorcycles per photo divided by people's, on the same photos.">motorcycles found by the AI <span className="measure-term">count</span></h3>
       <BarPair people={band.humanMotorcyclesPerFrame} ai={band.aiMotorcyclesPerFrame} max={max} format={(value) => `${value.toFixed(2)} per photo`} />
     </div>
@@ -103,6 +104,7 @@ export function ShareMeasure({ band }: { band: FindingBand }) {
   return (
     <div className="measure">
       <p className="measure-big num">{gap ?? <NotAvailable />}</p>
+      <p className="measure-range" title="95% range of the gap, camera-level">{band.differenceCi95 ? `95% range ${rangeText(band.differenceCi95, ' points')}` : 'no 95% range'}</p>
       <h3 className="measure-q" title="Share gap: the AI's motorcycle share of visible vehicles minus people's, in percentage points. Bars: 95% range (camera-level).">AI&apos;s motorcycle share vs people&apos;s <span className="measure-term">share</span></h3>
       <BarPair
         people={band.humanMotorcycleSharePercentage}
@@ -155,6 +157,18 @@ export function SourceChip({ detector, photos }: { detector: 'site' | 'eval' | s
       <code>{name ?? '…'}</code>
       <span className="src-chip-sep" aria-hidden="true">·</span>
       <span>{photos}</span>
+    </span>
+  )
+}
+
+/** Source chip for numbers that are not detector output (e.g. the photo quality check): "frame quality · 97 cameras". */
+export function PlainSourceChip({ source, detail, title }: { source: string; detail: string; title?: string }) {
+  return (
+    <span className="src-chip" title={title ?? `Numbers here: ${source}, ${detail}.`}>
+      <Images size={12} aria-hidden="true" />
+      <span>{source}</span>
+      <span className="src-chip-sep" aria-hidden="true">·</span>
+      <span>{detail}</span>
     </span>
   )
 }

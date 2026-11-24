@@ -9,13 +9,14 @@ For the 4 teammates making the slides and the 15-minute video. You do not need t
 | Architecture diagrams (full + 5-box) as PNG and editable text | `docs/ARCHITECTURE.md`, `docs/diagrams/` | Now | Ready |
 | Component table (what we built, which course requirement, key numbers) | `docs/ARCHITECTURE.md` section 4 | Now | Ready |
 | RQ0 trust-layer finding with figure and two trust cards | `docs/findings/RQ0_trust_layer.md`, `docs/findings/figures/rq0_trust.png` | Now | **Final** |
-| Narrator summary paragraph | `docs/findings/README.md` | Now | Ready (update after final numbers) |
-| Final numbers for RQ1 to RQ5 (detector accuracy, street types, rain, count-next list) | `docs/findings/` (new files) | About 22 Nov | Waiting for human labels (about 20-21 Nov) |
+| Narrator summary paragraph | `docs/findings/README.md` | Now | Ready (final numbers) |
+| **Final insight list** (5 insights, each with number, uncertainty, caveat and source file) | `docs/findings/INSIGHTS.md` | Now | **Final** (24 Nov) |
+| RQ1 detector finding and the RQ2-RQ5 status | `docs/findings/RQ1_detector_validity.md`, `docs/findings/README.md` | Now | RQ1 **Final**; RQ2-RQ4 AI output only |
 | Dashboard live link | From the dashboard teammate | To be announced | Not yet |
 | Prefect screenshot (task graph) | Steps in `docs/PIPELINE.md` ("Viewing the run in the Prefect UI") | Ask pipeline owner | On request |
 | Handoff complete (dashboard link, repo, diagrams, findings) | Issue #10 | By 1 Dec | Target |
 
-Rule of thumb: **use RQ0 numbers freely. Use anything else only after the "FINAL" label appears.**
+Rule of thumb: **use FINAL numbers freely, say "a lead" for EXPLORATORY ones, and show AI OUTPUT only as "what the AI says".** The insight list marks each one.
 
 ## 2. What the course PDF asks for (check the PDF too)
 
@@ -38,7 +39,7 @@ Source: `2110403_2026s1_Project_CEDT.pdf` (kept outside git; ask KaoPat). Gradin
 - [ ] **Data engineering.** Bronze / Silver / Gold, the quality gate, the Prefect flow.
 - [ ] **Data science.** Detector, how it was checked with labels, street types, rain comparison.
 - [ ] **BI.** The dashboard.
-- [ ] **Insights.** 3 to 5 findings, each with a number, an uncertainty and a caveat.
+- [ ] **Insights.** 3 to 5 findings, each with a number, an uncertainty and a caveat: use `docs/findings/INSIGHTS.md`.
 
 If the PDF wording differs from this list, follow the PDF.
 
@@ -87,7 +88,7 @@ Safe wording for any chart: **"share of visible detected vehicles in usable fram
 | Usable slots outside the 27 Aug morning outage | 98.3% | same |
 | Worst / best camera | 79.7% (camera 150) / 97.3% (camera 250) | same |
 | Blank white PNG files named .jpg | 504 | same |
-| Web sources | 8 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries, BMA traffic counts 2026 at 145 intersections); every source feeds a result or a stated limit: land use = limit (83% commercial cameras), OTP + BMA counts = count-by-hand list (cameras with no official count within 150 m: 66, top 20 listed) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
+| Web sources | 8 (rain 129 gauges, OSM, land use, crashes 4,752, OTP 2022 162 cameras, BMA camera list 238 rows, Bangkok district boundaries, BMA traffic counts 2026 at 145 intersections); every source feeds a result or a stated limit: land use = limit (83% commercial cameras), OTP + BMA counts = count-by-hand list (66 cameras qualify: at least 90% usable photos and no official count within 150 m; top 20 listed) | `docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md` |
 | Dashboard data (contract 0.9.0) | camera list, hourly mix, quality per slot, findings, Atlas; hourly photos with AI boxes for all 7 days; traffic counts near each camera. Every-snapshot videos are optional (not in the repo) | `data/contract/schema.md` |
 | End-to-end rerun (24 Nov 2026) | whole pipeline re-run from raw images: about 28 min on one PC (RTX 4060 Ti), every output identical to the committed one | `docs/PIPELINE.md` |
 | Frames sent to detector | 60,208 | `docs/reports/A6_detection_run.md` |

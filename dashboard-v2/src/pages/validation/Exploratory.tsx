@@ -188,8 +188,7 @@ function RainView() {
             { key: 'change', label: RAIN_WARNING.barChange, value: change, range: allRow.ci },
             { key: 'miss', label: RAIN_WARNING.barMiss, value: miss, range: missRange },
           ]} />
-          <Note>{RAIN_NOTE}</Note>
-          <MetricClaim />
+          <MetricClaim also={RAIN_NOTE} />
           <ul className="rain-links">
             {rainVerdict ? (
               <li><Link className="inline-go" to={trustPath()}>{RAIN_WARNING.photoQuality(rainVerdict.text.toLowerCase())}<ArrowRight size={14} aria-hidden="true" /></Link></li>

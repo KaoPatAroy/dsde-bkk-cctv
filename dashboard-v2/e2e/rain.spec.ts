@@ -183,6 +183,6 @@ test('the warning card keeps the metric claim and the association note visible',
   await page.goto('/#/validation/exploratory/rain')
   const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
   await expect(card.locator('.metric-claim')).toBeVisible()
-  await expect(card.locator('.note')).toContainText('not a causal effect')
+  await expect(card.locator('.metric-claim')).toContainText('not a causal effect')
   await expect(card.getByRole('img', { name: /Rain minus dry: .*95% range/ })).toBeVisible()
 })

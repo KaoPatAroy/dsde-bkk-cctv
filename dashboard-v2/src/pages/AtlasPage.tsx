@@ -26,7 +26,6 @@ const REASON_SHORT: Record<string, string> = {
   clock_setting: 'Clock', night_visibility: 'Dark night',
   usable_share: 'Usable', no_otp_sensor: 'No count nearby',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
-  frozen: 'Frozen', camera_specific_loss: 'Camera loss',
 }
 
 function reasonLabel(code: string) {

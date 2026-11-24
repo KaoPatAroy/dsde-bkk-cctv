@@ -674,12 +674,12 @@ a.kpi-open:hover { text-decoration: none; }
 .atlas-table-head { font-size: 12px; color: var(--text-3); padding-bottom: 6px; border-bottom: 1px solid var(--border); }
 .atlas-rows { outline: none; }
 .atlas-rows:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); border-radius: 6px; }
-.atlas-row { height: 40px; border-bottom: 1px solid var(--bg); cursor: pointer; font-size: 13px; }
+.atlas-row { min-height: 40px; padding-top: 4px; padding-bottom: 4px; border-bottom: 1px solid var(--bg); cursor: pointer; font-size: 13px; }
 .atlas-row:hover, .atlas-row.is-hovered { background: var(--accent-faint); }
 .atlas-row.is-selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .atlas-row .atlas-id { font-weight: 600; font-size: 13px; white-space: nowrap; }
 .atlas-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-2); }
-.atlas-chips { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.atlas-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 4px; min-width: 0; white-space: nowrap; }
 /* A pill that does not fit shortens with an ellipsis (full label in its title), never cut mid-word. */
 .reason-chip { max-width: 100%; min-width: 0; }
 .reason-chip .reason-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -1316,7 +1316,8 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 /* The basemap starts below the toolbar strip, so chips never sit over place names. */
 .map-frame { --tb-h: 0px; }
 .map-frame .map-canvas, .map-frame .map-dots-overlay, .map-frame .map-fallback { top: var(--tb-h); }
-.map-frame .map-expand { top: calc(var(--tb-h) + 84px); }
+.map-frame .map-expand { top: calc(var(--tb-h) + 10px); }
+.map-frame:not(.is-expanded) .maplibregl-ctrl-top-right { margin-top: 38px; }
 .map-frame.is-expanded .map-expand { top: calc(var(--tb-h) + 12px); }
 .map-frame.is-expanded .map-toolbar { padding-right: 150px; }
 .map-frame.is-expanded .map-side { top: calc(var(--tb-h) + 12px); }
@@ -1328,7 +1329,7 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .map-side-group { display: block; padding: 10px 10px 4px; font-size: 11px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); }
 
 /* One map key for every map (bottom-left inside the map; folds with "Key"). */
-.map-key { position: absolute; left: 10px; bottom: 26px; z-index: 3; display: flex; align-items: flex-start; gap: 8px; max-width: calc(100% - 20px); padding: 5px 10px 5px 6px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-size: 12px; }
+.map-key { position: absolute; left: 10px; bottom: 26px; z-index: 3; display: flex; align-items: flex-start; gap: 8px; max-width: calc(100% - 82px); padding: 5px 10px 5px 6px; border-radius: 8px; background: color-mix(in srgb, var(--card) 94%, transparent); border: 1px solid var(--border); box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); font-size: 12px; }
 .map-key-toggle { flex-shrink: 0; border: 0; border-right: 1px solid var(--border); background: none; padding: 1px 8px 1px 4px; font: inherit; font-weight: 650; color: var(--text-2); cursor: pointer; }
 .map-key.is-folded .map-key-toggle { border-right: 0; }
 .map-key-items { display: flex; flex-wrap: wrap; gap: 3px 12px; margin: 0; padding: 0; list-style: none; color: var(--text-2); }

@@ -155,7 +155,7 @@ export function AnswerView() {
         <h2 id="val-next-title" className="val-section-title">Where the AI falls short</h2>
         <div className={`val-next${missed ? ' has-five' : ''}`}>
           {missed && errorTaxonomy && missed.ratePercentage != null ? (
-            <div className="next-card next-card-static" title={`Of the ${errorTaxonomy.nBoxes} motorcycles people boxed (${errorTaxonomy.nCameras} cameras), ${roundHalfUp(missed.ratePercentage, 0)}% got no AI box at all${missedRange ? ` (95% range ${missedRange})` : ''}. ${errorTaxonomy.nBoxFrames != null ? `${errorTaxonomy.nBoxFrames} photos with drawn boxes. ` : ''}Exploratory: one labeller, a descriptive check, not a population estimate.`}>
+            <div className="next-card next-card-static" title={`Of the ${errorTaxonomy.nBoxes} motorcycles people boxed (${errorTaxonomy.nCameras} cameras), ${roundHalfUp(missed.ratePercentage, 0)}% got no AI box at all${missedRange ? ` (95% range ${missedRange})` : ''}. ${errorTaxonomy.nBoxFrames != null ? `${errorTaxonomy.nBoxFrames} photos with drawn boxes. ` : ''}Exploratory${errorTaxonomy.caveat ? `: ${errorTaxonomy.caveat}` : ': descriptive check, not a population estimate'}.`}>
               <span className="next-label">No AI box at all <ExploratoryBadge /></span>
               <span className="next-value num">{roundHalfUp(missed.ratePercentage, 0)}%</span>
               <span className="next-sub">{`of ${errorTaxonomy.nBoxes} boxed motorcycles${missedRange ? ` · range ${missedRange}` : ''} · ${errorTaxonomy.nCameras} cameras`}<SmallN n={errorTaxonomy.nCameras} /></span>

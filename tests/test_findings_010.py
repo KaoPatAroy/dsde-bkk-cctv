@@ -72,3 +72,7 @@ def test_validator_new_findings_keys_optional_and_checked(tmp_path):
     tax = {"status": "final", "source": "s", "n_boxes": 76, "n_cameras": 16, "n_box_frames": 20,
            "missed_entirely": {"n_hit": 64, "rate_pct": 84.2, "ci95": [69.0, 93.8]}}
     assert "must stay 'exploratory'" in errors({"error_taxonomy": tax})
+    assert "status must be 'final'" in errors({"clock_check": {**cc, "status": "exploratory"}})
+    ha = {"status": "draft", "source": "s", "n_labellers": 2, "n_frames": 20, "classes": {},
+          "moto_share_pct_a": 44.0, "moto_share_pct_b": 39.0}
+    assert "human_agreement: status must be 'final'" in errors({"human_agreement": ha})

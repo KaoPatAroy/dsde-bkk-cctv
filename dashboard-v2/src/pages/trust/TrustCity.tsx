@@ -150,9 +150,9 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
         )}
         <KpiTile
           label="Clock setting differs"
-          value={clock ? (clockBase ? <>{clock.length}<span className="kpi-slash"> of {clockBase.nReadable}</span></> : <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></>) : findings.status === 'loading' ? '…' : <NotAvailable />}
+          value={clockBase ? <>{clockBase.nOff}<span className="kpi-slash"> of {clockBase.nReadable}</span></> : clock ? <>{clock.length}<span className="kpi-slash"> {clock.length === 1 ? 'camera' : 'cameras'}</span></> : findings.status === 'loading' ? '…' : <NotAvailable />}
           meta={clockBase ? `readable clocks off > ${clockBase.thresholdSeconds / 60} min` : 'flagged · file-name time is the reference'}
-          tip={clockBase ? `Of ${clockBase.nCameras} cameras, ${clockBase.nReadable} print a time we could read; ${clockBase.nNotReadable} do not (no printed time or unreadable). The ${clock?.length ?? clockBase.nOff} here print a time more than ${clockBase.thresholdSeconds / 60} minutes from the file-name time, which is the reference: a different printed time means the camera clock setting is wrong.` : undefined}
+          tip={clockBase ? `Of ${clockBase.nCameras} cameras, ${clockBase.nReadable} print a time we could read; ${clockBase.nNotReadable} give no usable clock reading. The ${clockBase.nOff} here print a time more than ${clockBase.thresholdSeconds / 60} minutes from the file-name time, which is the reference: a different printed time means the camera clock setting is wrong.` : undefined}
           sub={filtered ? [level ? LEVEL_SCOPE[level] : null, 'camera setting, whole week'].filter(Boolean).join(' · ') : undefined}
           to={`${atlasPath('check_camera')}&reason=clock_setting`}
         />

@@ -465,6 +465,8 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
             ha, et, cc = fi.get("human_agreement"), fi.get("error_taxonomy"), fi.get("clock_check")
             if isinstance(ha, dict):
                 check_obj(ha, HUMAN_AGREEMENT, "findings.human_agreement", errs)
+                if ha.get("status") != "final":
+                    errs.append("findings.human_agreement: status must be 'final'")
                 for c, m in (ha.get("classes") or {}).items():
                     check_obj(m, AGREEMENT_CLASS, f"findings.human_agreement.classes.{c}", errs)
             if isinstance(et, dict):
@@ -476,6 +478,8 @@ def validate_dir(d: Path, expect_mock: bool | None = None) -> list[str]:
                     errs.append("findings.error_taxonomy: status must stay 'exploratory'")
             if isinstance(cc, dict):
                 check_obj(cc, CLOCK_CHECK, "findings.clock_check", errs)
+                if cc.get("status") != "final":
+                    errs.append("findings.clock_check: status must be 'final'")
                 if all(isinstance(cc.get(k), int) for k in ("n_readable", "n_off")) and cc["n_off"] > cc["n_readable"]:
                     errs.append("findings.clock_check: n_off exceeds n_readable")
             if isinstance(fi.get("rq0"), dict):

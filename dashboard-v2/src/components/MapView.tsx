@@ -338,6 +338,7 @@ export function MapView(props: MapViewProps) {
   // Expand = the same map over the whole window (Esc or the button closes it); the canvas follows its box.
   const [expanded, setExpanded] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
+  const toolbarRef = useRef<HTMLDivElement>(null)
   const fromRect = useRef<DOMRect | null>(null)
   const [placeholder, setPlaceholder] = useState<number | null>(null)
   const reduceMotion = useReducedMotion()
@@ -400,6 +401,20 @@ export function MapView(props: MapViewProps) {
     return () => { window.removeEventListener('keydown', onKey); document.body.classList.remove('has-map-expanded') }
   }, [expanded])
 
+  // The chip toolbar is a solid strip along the top edge; the basemap starts below it (--tb-h), so chips never cover place names.
+  const hasToolbar = Boolean(props.groups?.length || hasArrows)
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    const bar = toolbarRef.current
+    if (!frame) return
+    if (!bar) { frame.style.removeProperty('--tb-h'); return }
+    const sync = () => frame.style.setProperty('--tb-h', `${bar.offsetHeight}px`)
+    sync()
+    const observer = new ResizeObserver(() => requestAnimationFrame(sync))
+    observer.observe(bar)
+    return () => { observer.disconnect(); frame.style.removeProperty('--tb-h') }
+  }, [hasToolbar])
+
   useEffect(() => {
     let cancelled = false
     loadStyle()
@@ -425,8 +440,8 @@ export function MapView(props: MapViewProps) {
           <FallbackDots {...shown} note={styleReady || ready ? '' : 'Loading map…'} />
         </div>
       ) : null}
-      {props.groups?.length || hasArrows ? (
-        <div className="map-toolbar">
+      {hasToolbar ? (
+        <div className="map-toolbar" ref={toolbarRef}>
           <div className="map-groups" role="group" aria-label="Show on the map">
             {(props.groups ?? []).map((group) => {
               const n = props.points.filter((point) => point.group === group.id).length || (props.records ?? []).filter((record) => record.group === group.id).length

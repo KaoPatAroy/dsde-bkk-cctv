@@ -19,7 +19,7 @@ pipeline/            Python pipeline (Person A)
 analysis/            statistics and report figures
 labeling/            labeling tool + human eval set
 dashboard/           first React dashboard (UI team: Boomudm, Ponsesuto)
-dashboard-v2/        second React dashboard, the live one (docs/DASHBOARD_V2.md)
+dashboard-v2/        final React dashboard, live (docs/DASHBOARD_V2.md)
 data/contract/       schema.md + mock/ — the pipeline ↔ dashboard interface
 data/gold/           final analysis tables (committed)
 docs/                proposal, findings, reports, handoff, live-site guide
@@ -46,7 +46,7 @@ Details, caching and runtimes: [docs/PIPELINE.md](docs/PIPELINE.md).
 ## Setup (dashboard)
 
 Both dashboards read the real data in `dashboard/public/data/` (committed; `meta.json` says `is_mock: false`).
-`data/contract/mock/` is only for building without real data. The team picks the final one on 28 Nov.
+`data/contract/mock/` is only for building without real data. **v2 is the final dashboard** (decided 25 Nov); the first version stays in the repo.
 
 - v2: [docs/DASHBOARD_V2.md](docs/DASHBOARD_V2.md). Run: `cd dashboard-v2`, `npm ci`, `npm run dev`.
 - First version: [dashboard/README.md](dashboard/README.md); its plan: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).

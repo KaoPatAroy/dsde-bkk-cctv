@@ -152,7 +152,7 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
 3. **#61 Camera detail hour slider** with a day/night toggle.
 4. **#67:** camera health timeline (Trust) + crash-record coverage layer (Map).
 5. **#82 Atlas page** (atlas.json, contract 0.6.0): three action queues with reason chips.
-6. Deploy (#17): v2 is live since 25 Nov; hosting for the first UI depends on the 28 Nov choice.
+6. Deploy (#17): v2 is live since 25 Nov and is the final UI, so the first UI needs no hosting.
 
 ## Wording rules (CLAUDE.md)
 

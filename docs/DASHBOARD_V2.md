@@ -4,7 +4,7 @@ A second dashboard, built from scratch in `dashboard-v2/`, next to the current o
 (owned by the UI team, untouched). It shows real data only; the narrative lives in the slides.
 
 > **Status (25 Nov 2026): live at <https://cctv.shogunate.cc>** (`docs/LIVE_SITE.md`). Merged into `main` on 23 Nov 2026.
-> Pages, wording and design can still change; the team picks the final UI on 28 Nov for the 1 Dec handoff.
+> **v2 is the final UI** for the 1 Dec handoff (decided 25 Nov). Small wording and design fixes are still possible.
 > The first UI (`dashboard/`) stays in the repo and in its history.
 
 ## Purpose

@@ -11,7 +11,7 @@ export const CLOCK_NOTE = 'Camera clock setting differs; the file-name time is t
 /** One short line under a usable hour photo. */
 export const PHOTO_OK_NOTE = 'AI boxes, not checked by people.'
 export const RAIN_NOTE = 'Association in this data week, not a causal effect.'
-/** Rain counts from this many mm in the hour (same cut-off as the dry-vs-rain comparison). */
+/** Rain counts from this many mm in the hour (same cut-off as the analysis). */
 export const RAIN_MIN_MM = 0.5
 export const RAIN_DEFINITION = 'Rain = nearest BMA gauge, at least 0.5 mm in the hour.'
 export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera. Rain is very local, so the road in the photo may look dry or wet.'

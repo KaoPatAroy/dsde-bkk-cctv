@@ -185,7 +185,7 @@ python -m uv run python -m pipeline.flows --cams all
 
 **Course part:** Component 3, BI Dashboard.
 
-**What we did:** built web dashboards that read only the contract files from Step 6, so they show only real data. Every number that comes from the AI carries an "AI output — not validated" tag. There are two versions: the UI team's first version (`dashboard/`) and a newer v2 (`dashboard-v2/`) built beside it. The team picks the final one on 28 Nov by comparing them side by side. The pages of v2:
+**What we did:** built web dashboards that read only the contract files from Step 6, so they show only real data. Every number that comes from the AI carries an "AI output — not validated" tag. There are two versions: the UI team's first version (`dashboard/`) and a newer v2 (`dashboard-v2/`) built beside it. v2 is the final one (decided 25 Nov); the first version stays in the repo. The pages of v2:
 
 | Page (v2) | What it shows | Why it is there |
 |---|---|---|

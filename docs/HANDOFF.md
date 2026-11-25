@@ -12,7 +12,7 @@ For the 4 teammates making the slides and the 15-minute video. You do not need t
 | Narrator summary paragraph | `docs/findings/README.md` | Now | Ready (final numbers) |
 | **Final insight list** (5 insights, each with number, uncertainty, caveat and source file) | `docs/findings/INSIGHTS.md` | Now | **Final** (24 Nov) |
 | RQ1 detector finding and the RQ2-RQ5 status | `docs/findings/RQ1_detector_validity.md`, `docs/findings/README.md` | Now | RQ1 **Final**; RQ2-RQ4 AI output only |
-| Dashboard live link | <https://cctv.shogunate.cc> (dashboard v2; it runs from the pipeline owner's PC, see `docs/LIVE_SITE.md`) | Now | Live since 25 Nov. The team picks the final UI on 28 Nov; the link is updated here if that changes |
+| Dashboard live link | <https://cctv.shogunate.cc> (dashboard v2; it runs from the pipeline owner's PC, see `docs/LIVE_SITE.md`) | Now | Live since 25 Nov. **v2 is the final UI** (decided 25 Nov): use it for the demo and the screenshots |
 | Prefect screenshot (task graph) | Steps in `docs/PIPELINE.md` ("Viewing the run in the Prefect UI") | Ask pipeline owner | On request |
 | Handoff complete (dashboard link, repo, diagrams, findings) | Issue #10 | By 1 Dec | Target |
 
@@ -126,5 +126,5 @@ coincidence, not a validation. (We chose not to use this comparison on purpose.)
 ## 6. Who to ask
 
 - Numbers, pipeline, diagrams, Prefect: the pipeline owner (Person A).
-- Dashboard link: the pipeline owner (hosts it). Dashboard screenshots: the dashboard owner (Person B).
+- Dashboard link and screenshots: the pipeline owner (v2). The first UI: the UI team (Person B).
 - Topic approval and scope: the whole team (proposal edits go through a pull request).

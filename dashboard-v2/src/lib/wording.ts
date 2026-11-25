@@ -18,33 +18,6 @@ export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera.
 
 export const PP_NOTE = 'pp = percentage points.'
 
-/** Exploratory rain view: the warning card (why no rain effect is reported). Visible text stays short; the rest is in the notes. */
-export const RAIN_WARNING = {
-  title: "Why we don't report a rain effect",
-  inside: "Inside the AI's error",
-  notSmaller: "Not clearly smaller than the AI's miss",
-  noComparison: 'No comparison',
-  /** change = rain minus dry (signed), miss = absolute; both from the data, in points. */
-  summary: (change: number, miss: number) => `Motorcycle share: ${Math.round(Math.abs(change))} points ${change < 0 ? 'lower' : 'higher'} in rain vs ${Math.round(Math.abs(miss))} points missed`,
-  barChange: 'Rain minus dry',
-  barMiss: 'AI minus people, day',
-  /** Screen-reader text of one bar: its label, value and 95% range. */
-  barLabel: (label: string, value: string, range: string | null) => `${label}: ${value}${range ? `, 95% range ${range}` : ''}`,
-  /** The full sentences, for the folded notes. */
-  takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} points of the motorcycle share people see. A ${change}-point change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
-  fallback: "This change is not clearly smaller than the AI's own miss on day photos, so it stays a lead until people check rain photos.",
-  photoQuality: (verdict: string) => `Photo quality in rain: ${verdict}`,
-  exampleLink: (label: string) => `See a rain photo: ${label}`,
-  notes: (nCameras: number, qualityCameras: number | null) => [
-    `Points = percentage points. Rain minus dry hours: same camera and date, hours 13:00–17:59, ${nCameras} cameras. AI minus people: share of motorcycles among visible detected vehicles in usable people-checked day photos. Bars show the size; the thin line on each bar is its 95% range.`,
-    qualityCameras != null && qualityCameras !== nCameras ? `Photo quality in rain uses ${qualityCameras} cameras, a different set from the ${nCameras} here.` : null,
-    RAIN_DEFINITION,
-  ],
-}
-
-/** The rain-hours chart card (same camera and date, within the afternoon window the comparison uses). */
-export const RAIN_CHART_SUB = `Same camera and date, 13:00–17:59. ${RAIN_DEFINITION}`
-
 /** Trust city: the "Usable photos in rain" tile (photo quality, not AI output). */
 export const RAIN_TILE = {
   label: 'Usable photos in rain',

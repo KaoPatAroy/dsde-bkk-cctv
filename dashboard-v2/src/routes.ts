@@ -6,7 +6,6 @@ import { BAND_LABELS } from './lib/wording'
 
 export const EXPLORATORY_TABS = {
   'street-types': 'Street types',
-  rain: 'Rain hours',
   'road-class': 'Compare by road class',
 } as const
 export type ExploratoryTab = keyof typeof EXPLORATORY_TABS

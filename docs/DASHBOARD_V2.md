@@ -15,7 +15,7 @@ Answer the revised topic (PROPOSAL A11) in story order, with computed one-line h
 2. **Validation**: can the AI count? (people vs AI motorcycle counts; the pre-set rule verdict)
 3. **Action**: what to check, count by hand or audit next (Atlas, built from non-detector facts)
 
-Street types, rain hours and the road-class comparison are AI output, shown one level below Validation
+Street types and the road-class comparison are AI output, shown one level below Validation
 and badged "Exploratory · AI output, not validated".
 
 ## Run
@@ -49,7 +49,7 @@ the files it falls back to the hourly photos.
 | `camera_frames.json` + `frames/` | 28 Aug hourly photos with AI boxes |
 | `atlas.json` | the three work queues and caveats (optional: absent → nav item hidden, "not computed") |
 | `coverage_points.json` | approximate district markers for the `data_gap` queue, shown as "Districts with crash records far from any camera" (centre of each district's crash records) |
-| `street_types.json`, `rain_effect.json` | exploratory views |
+| `street_types.json` | exploratory views (`rain_effect.json` is exported but not shown: the AI misses too many motorcycles to compare rain with dry) |
 
 One display asset of v2's own: `dashboard-v2/src/assets/districts.geojson`, 50 district outlines
 (OpenStreetMap, ODbL) simplified from the pipeline's OSM scrape by `scripts/export_v2_districts.py`;
@@ -99,7 +99,7 @@ used four different measures, which a tile row made look comparable.
                                       ?view=road redirects here
 /validation?view=classes              By vehicle type vs the rule (limits in the headers); fixes tried in a closed
                                       disclosure; ?view=technical redirects here
-/validation/exploratory/:tab          street-types | rain | road-class (all AI output, not validated)
+/validation/exploratory/:tab          street-types | road-class (all AI output, not validated; the old `rain` link opens By road and rain)
 /atlas?queue=&item=                   Atlas (viewport-fit): 3 queue tiles; compact list with reason filter;
                                       map + selected-item reasons + caveats on the right; CSV
 /pipeline, /pipeline/:node            How the data flows: real stages (pipeline/flows.py), 7 outside sources,
@@ -145,7 +145,6 @@ issues of the photo shown.
 | Validation all / band | dumbbell: filled dot = people, hollow ring = AI, bars = 95% range | paired comparison with uncertainty |
 | Road type | sorted dot + 95% range, per-10 scale, n cameras | ratio with uncertainty |
 | Street types | 100% composition bar | composition of shares |
-| Rain hours | dry vs rain dumbbell + rain − dry pp with range | paired comparison |
 | Road class | strip plot (one dot per camera) + median | camera is the unit of analysis |
 | Atlas | list with reason chips + synced mini map | list is the work order; map is context |
 
@@ -191,8 +190,8 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
 - **Libraries**: as pinned in the task, except d3-hierarchy, d3-selection, d3-transition, d3-shape and
   d3-interpolate are not installed: React owns the DOM, `motion` does the tweens, and no treemap is used
   (a rate is not an area). `@types/geojson` is pinned for the map types.
-- **Rain wording**: the meta note for rain is not shown verbatim (it uses the word "effect"); the page states
-  the comparison as a computed sentence plus "Association in this data week, not a causal effect."
+- **Rain**: shown as photo context only (Trust tile "Usable photos in rain", rain line beside the hour photo) and as a
+  row split in the people check (By road and rain). The AI dry-vs-rain motorcycle comparison was removed on 25 Nov.
 - **Two detectors, named where their numbers appear**: AI shares, photo counts and exploratory views come
   from the dashboard detector (`meta.detector`, yolo26m-640); the per-class tables come from the detector
   tested in `model_eval.config` (rtdetr-x-640, day test frames, n = 24). `fix_attempts` is shown as an

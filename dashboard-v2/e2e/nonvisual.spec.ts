@@ -22,7 +22,6 @@ for (const [file, path, message] of missingCases) {
 
 const exploratory = [
   ['street-types', "Street types from the AI's daytime mix", '.type-row'],
-  ['rain', 'AI motorcycle share, dry vs rain hours', '.track-row.row-total'],
   ['road-class', 'AI motorcycle share by road class', '.strip-plot .strip-dot'],
 ] as const
 

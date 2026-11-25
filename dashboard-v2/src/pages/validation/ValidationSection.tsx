@@ -5,7 +5,7 @@
 //   /validation?view=classes         By vehicle type (+ fixes tried); ?view=technical is the old name
 //   /validation/exploratory/:tab     Exploratory: what the AI says, not checked
 import { Navigate, useLocation } from 'react-router-dom'
-import { useRainComparison, useStreetTypes } from '../../data/exploratory'
+import { useStreetTypes } from '../../data/exploratory'
 import { BAND_LABELS } from '../../lib/wording'
 import { EXPLORATORY_TABS, validationPath, type ExploratoryTab } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
@@ -20,14 +20,15 @@ import { Exploratory } from './Exploratory'
 
 export function ValidationSection() {
   const location = useLocation()
-  // Warm the small exploratory files as soon as the section opens, so its tabs show data, not a placeholder.
+  // Warm the small exploratory file as soon as the section opens, so its tab shows data, not a placeholder.
   useStreetTypes()
-  useRainComparison()
   const parts = location.pathname.split('/').filter(Boolean).slice(1)
   const [kind, value, deeper, ...extra] = parts
   const view = new URLSearchParams(location.search).get('view')
 
   if (!kind && view === 'road') return <Navigate to={validationPath('day', true)} replace />
+  // The old Rain hours view (AI only) is gone; its old links open the people-checked rain rows.
+  if (kind === 'exploratory' && value === 'rain' && !deeper) return <Navigate to={validationPath('day', true)} replace />
   if (!kind && view === 'technical') return <Navigate to={CLASSES_VIEW} replace />
   // An unknown ?view= goes to the canonical answer page (not a silent fallback with a stale URL).
   if (!kind && view && !['time', 'classes'].includes(view)) return <Navigate to={validationPath()} replace />

@@ -1,6 +1,5 @@
 // Small chart primitives built from positioned elements on a fixed axis. Marks are keyed by id and tween
 // their position on change (object constancy); prefers-reduced-motion makes them instant (MotionConfig).
-import type { ReactNode } from 'react'
 import { motion } from 'motion/react'
 import { scaleLinear } from 'd3-scale'
 import { formatPercent } from '../lib/format'
@@ -82,17 +81,6 @@ export function Track({ domain, ticks, marks, connect, height = 22 }: { domain: 
           />
         </span>
       ))}
-    </div>
-  )
-}
-
-/** Header row for a list of tracks: label column, axis ticks, value column. */
-export function TrackHeader({ label, domain, ticks, format, valueLabel }: { label: ReactNode; domain: [number, number]; ticks: number[]; format: (value: number) => string; valueLabel: ReactNode }) {
-  return (
-    <div className="track-row track-row-header">
-      <span className="track-label">{label}</span>
-      <AxisTicks domain={domain} ticks={ticks} format={format} />
-      <span className="track-value">{valueLabel}</span>
     </div>
   )
 }

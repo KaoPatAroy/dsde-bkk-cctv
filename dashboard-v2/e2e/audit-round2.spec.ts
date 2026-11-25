@@ -68,11 +68,12 @@ test('R4: the first list row\'s focus ring is not clipped by the list', async ({
   await page.locator('.map-expand').first().click()
   const first = page.locator('.map-side-row').first()
   await first.focus()
-  const gap = await page.evaluate(() => {
+  // outline 2 px + offset 1 px must fit above the row inside the scrolling list, once the expand animation (a scale) is over
+  await expect.poll(() => page.evaluate(() => {
+    const frame = document.querySelector('.map-frame.is-expanded')!
+    if (frame.getAnimations().some((animation) => animation.playState === 'running')) return -1
     const list = document.querySelector('.map-side-list')!.getBoundingClientRect()
     const row = document.querySelector('.map-side-row')!.getBoundingClientRect()
     return row.top - list.top
-  })
-  // outline 2 px + offset 1 px must fit above the row inside the scrolling list
-  expect(gap).toBeGreaterThanOrEqual(3)
+  })).toBeGreaterThanOrEqual(3)
 })

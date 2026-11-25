@@ -55,8 +55,8 @@ export function SmallN({ n }: { n: number | null | undefined }) {
   return <span className="tag tag-neutral tag-small-n" title={SMALL_N_NOTE} aria-label={`Small n (${n}). ${SMALL_N_NOTE}`}>small n</span>
 }
 
-export function MetricClaim() {
-  return <p className="metric-claim">{METRIC_CLAIM}</p>
+export function MetricClaim({ also }: { also?: string }) {
+  return <p className="metric-claim">{METRIC_CLAIM}{also ? ` ${also}` : ''}</p>
 }
 
 export function Note({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'warn' }) {
@@ -167,7 +167,7 @@ export function CountUp({ value, decimals = 1, suffix = '', id, format }: { valu
 }
 
 /**
- * "rtdetr-x-640, chosen on the tune half from the 6 tested (failed the rule)": the detector behind the
+ * "rtdetr-x-640, chosen on the tune half from the 6 tested; it also failed the rule": the detector behind the
  * per-class tables. Names and counts read from the JSON (model_eval.config / selection_basis,
  * findings.rq1_verdict).
  */
@@ -175,7 +175,7 @@ export function evalDetectorText(config: string | null | undefined, nTested: num
   if (!config) return null
   const where = selectionBasis && /tune/i.test(selectionBasis) ? ' on the tune half' : ''
   const from = nTested != null ? ` from the ${nTested} tested` : ''
-  const failed = nPassing === 0 ? ' (failed the rule)' : ''
+  const failed = nPassing === 0 ? '; it also failed the rule' : ''
   return `${config}, chosen${where}${from}${failed}`
 }
 
@@ -236,7 +236,7 @@ export function googleMapsUrl(latitude: number, longitude: number): string {
   return `https://www.google.com/maps/search/?api=1&query=${latitude.toFixed(6)},${longitude.toFixed(6)}`
 }
 
-export function GoogleMapsLink({ latitude, longitude, label = 'Open in Google Maps', compact = false }: { latitude: number; longitude: number; label?: string; compact?: boolean }) {
+export function GoogleMapsLink({ latitude, longitude, label = 'Google Maps', compact = false }: { latitude: number; longitude: number; label?: string; compact?: boolean }) {
   return (
     <a className={`gmaps-link${compact ? ' is-compact' : ''}`} href={googleMapsUrl(latitude, longitude)} target="_blank" rel="noopener noreferrer" title="Opens Google Maps in a new tab at this point">
       <MapPin size={14} aria-hidden="true" />{label}<ExternalLink size={12} aria-hidden="true" />

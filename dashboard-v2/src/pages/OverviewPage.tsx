@@ -6,7 +6,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { AlertTriangle, ChevronRight, Info, OctagonAlert } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas } from '../data/atlas'
-import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, outageText, sharedOutage, type GridRow } from '../data/derived'
+import { cityHourGrid, dailyUsable, healthMatches, levelCounts, lostStatusCounts, lowRuns, outageInHours, outageWindowText, type GridRow } from '../data/derived'
 import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
 import { cameraSetText, countRatioPhrase, countRatioText, dayText, fractionToPercent, hourParam, hourText, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
@@ -231,8 +231,8 @@ export function OverviewPage() {
   const daily = useMemo(() => (quality.data ? dailyUsable(quality.data) : []), [quality.data])
   const grid = useMemo(() => (quality.data ? cityHourGrid(quality.data) : []), [quality.data])
   const runs = useMemo(() => lowRuns(grid), [grid])
-  // Inside each low run: the hours in which (almost) every camera lost its photos at once (a shared outage).
-  const outages = useMemo(() => (quality.data ? runs.map((run) => sharedOutage(quality.data, run.date, run.firstHour, run.lastHour)) : []), [quality.data, runs])
+  // The day's shared outage (10-minute bins, 95% of cameras without a usable photo) when it falls inside a low run.
+  const outages = useMemo(() => (quality.data ? runs.map((run) => outageInHours(quality.data, run.date, run.firstHour, run.lastHour)) : []), [quality.data, runs])
   const worstDay = daily.reduce<typeof daily[number] | null>((worst, item) => (item.pct != null && (worst?.pct == null || item.pct < worst.pct) ? item : worst), null)
   const lost = quality.data ? lostStatusCounts(quality.data.totals) : []
 
@@ -259,7 +259,7 @@ export function OverviewPage() {
       const runIndex = runs.findIndex((item) => item.date === worstDay.date)
       const run = runIndex >= 0 ? runs[runIndex] : null
       const outage = runIndex >= 0 ? outages[runIndex] : null
-      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)} under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }], note: outage ? outageText(outage, false) : undefined })
+      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)} under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }], note: outage ? outageWindowText(outage) : undefined })
     }
     const clock = data?.cameraHealth ? healthMatches(data.cameraHealth, /clock off/i) : []
     const clockBase = data?.clockCheck ?? null
@@ -364,7 +364,7 @@ export function OverviewPage() {
               {grid.length ? (heatTable ? <CityHeatTable grid={grid} /> : <><CityHeat grid={grid} /><HeatLegend grid={grid} /></>) : null}
               {runs.length ? (
                 <p className="panel-foot">
-                  {runs.map((run, index) => `${dayText(run.date)} ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)}: ${usableText(run.pct)} usable (under half of all planned slots).${outages[index] ? ` ${outageText(outages[index]!, false)}` : ''}`).join(' ')}
+                  {runs.map((run, index) => `${dayText(run.date)} ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)}: ${usableText(run.pct)} usable (under half of all planned slots).${outages[index] ? ` ${outageWindowText(outages[index]!)}` : ''}`).join(' ')}
                 </p>
               ) : null}
             </Panel>

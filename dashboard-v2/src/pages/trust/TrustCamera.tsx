@@ -58,7 +58,7 @@ export function TrustCameraHeader({ camera, quality }: { camera: Camera; quality
       <PageHeader
         title={<><span className="cam-id-lg">{cameraLabel(camera.cameraId)}</span> <span className="thai">{camera.nameTh}</span></>}
         answer={stats ? `${usableText(camera.usablePercentage)} of ${intText(stats.planned)} planned slots gave a usable photo.` : `${usableText(camera.usablePercentage)} of planned slots gave a usable photo.`}
-        aside={<><p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>{trafficText(camera) || (camera.detailTh ?? '').startsWith('รถ') ? <p className="meta-line traffic-line" title="The camera list's own text, as given (the Thai is cut short in the source). It describes the traffic, not where the lens points."><strong>Traffic:</strong> {camera.detailTh ? <span className="thai">{camera.detailTh}</span> : null}{camera.detailTh && camera.detailEn ? ' · ' : null}{camera.detailEn}</p> : null}<span className="head-actions"><GoogleMapsLink latitude={camera.latitude} longitude={camera.longitude} /><AiTag /></span></>}
+        aside={<><p className="meta-line"><span className="thai">{camera.district ?? 'District not available'}</span> · {roadClassLabel(camera.roadClass)}</p>{trafficText(camera) || (camera.detailTh ?? '').startsWith('รถ') ? <p className="meta-line traffic-line" title="The camera list's own text, as given (the Thai is cut short in the source). It names the road and its direction, not where the lens points."><strong>Camera note:</strong> {camera.detailTh ? <span className="thai">{camera.detailTh}</span> : null}{camera.detailTh && camera.detailEn ? ' · ' : null}{camera.detailEn}</p> : null}<span className="head-actions"><GoogleMapsLink latitude={camera.latitude} longitude={camera.longitude} /><AiTag /></span></>}
       />
       <KpiStrip cols={4}>
         <KpiTile label="Usable slots" value={usableText(camera.usablePercentage)} meta={level ? READINESS_LABELS[level] : undefined} tone={level === 'low' ? 'bad' : level === 'medium' ? 'warn' : undefined} />
@@ -136,7 +136,7 @@ export function TrustCameraPane({ camera, quality }: { camera: Camera; quality: 
       <TrafficCountsPanel camera={camera} />
       <Panel
         title={photoDate ? `Hourly photos, ${dayText(photoDate, true)}` : 'Hourly photos'}
-        sub={photoDays.length > 1 ? "Pick a day, then an hour: the usable frame closest to half past each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
+        sub={photoDays.length > 1 ? "Pick a day, then an hour: one usable photo from each hour, with the AI's boxes drawn." : photoDate ? `Example photos are shown for ${dayText(photoDate)} only (the one day exported to this site), with the AI's boxes drawn.` : undefined}
         tools={photoDays.length > 1 ? (
           <div className="segmented photo-days" role="group" aria-label="Day of the photos">
             {photoDays.map((day) => (
@@ -171,7 +171,7 @@ function TrafficCountsPanel({ camera }: { camera: Camera }) {
   const bmaNear = row.bma.distM != null && row.bma.distM <= COUNT_NEAR_M
   const shares = COUNT_CLASSES.map((cls) => ({ cls, value: row.bma.shares[cls] ?? 0 })).filter((part) => part.value > 0)
   return (
-    <Panel title="Traffic counts nearby" sub="Real counts by other teams near this camera, for context. Neither is the photo week (25–31 Aug 2026).">
+    <Panel title={otpNear || bmaNear ? 'Traffic counts nearby' : REASON_LABELS.no_otp_sensor} sub="Real counts by other teams near this camera, for context. Neither is the photo week (25–31 Aug 2026).">
       <ul className="tc-list">
         <li className={otpNear ? 'is-near' : ''}>
           <span className="tc-source">OTP sensor 2022</span>

@@ -43,7 +43,7 @@ export function IssueLegend({ issues, scope, shown, onShow, action }: {
   const unit = scope.kind === 'week' ? 'hour' : 'slot'
   return (
     <div className="issue-legend" role="group" aria-label="Camera issues">
-      <span className="issue-legend-title" title={unit === 'hour' ? "Each issue is a dot in the hour's corner." : 'Each issue is a dot at the top of the slot.'}>Camera issues <span className="muted">(dots in the cells{ordered.some((issue) => issue.code === 'clock_setting') ? ', clock as the bar above' : ''}; hover for details, click a dotted one to show it)</span>:</span>
+      <span className="issue-legend-title" title={`${unit === 'hour' ? "Each issue is a dot in the hour's corner." : 'Each issue is a dot at the top of the slot.'}${ordered.some((issue) => issue.code === 'clock_setting') ? ' Clock setting is the bar above.' : ''} Hover a pill for details, click a dotted one to show it.`}>Camera issues <span className="muted">(dots in the cells{ordered.some((issue) => issue.code === 'clock_setting') ? ', clock as the bar above' : ''}; hover for details, click a dotted one to show it)</span>:</span>
       {ordered.map((issue) => <IssuePill key={issue.code} issue={issue} scope={scope} shown={shown === issue.code} onShow={onShow} action={action?.(issue)} open={openCode === issue.code} onOpen={() => openPill(issue.code)} onClose={(delay) => closePill(issue.code, delay)} />)}
     </div>
   )

@@ -5,14 +5,16 @@ import { Link, useNavigate } from 'react-router-dom'
 import { median } from 'd3-array'
 import { useAppData } from '../../AppData'
 import { useRainComparison, useStreetTypes, type StreetType } from '../../data/exploratory'
-import { useFindings } from '../../data/findings'
-import { fractionToPercent, ppText, rangeText } from '../../lib/format'
-import { CLASS_LABELS, GLOSSARY, RAIN_NOTE, roadClassLabel } from '../../lib/wording'
+import { rainUsableVerdict, useFindings } from '../../data/findings'
+import { dayText, fractionToPercent, pointsText, rangeText } from '../../lib/format'
+import { ArrowRight } from 'lucide-react'
+import { trustPath } from '../../routes'
+import { CLASS_LABELS, GLOSSARY, RAIN_CHART_SUB, RAIN_NOTE, RAIN_WARNING, roadClassLabel } from '../../lib/wording'
 import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
 import { AxisTicks, ShareBar, Track, TrackHeader } from '../../components/charts'
 import { useChartTip } from '../../components/ChartTip'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, Note, SmallN } from '../../components/ui'
-import { PlainSourceChip, SourceChip, SourceLine } from './shared'
+import { SourceChip, SourceLine } from './shared'
 import { FoldNotes } from '../../components/hub'
 
 export function Exploratory({ tab }: { tab: ExploratoryTab }) {
@@ -121,26 +123,91 @@ function StreetTypesView() {
   )
 }
 
+/** A rain hour a viewer can open and check (12.5 mm at the gauge; the hour page shows the reading). */
+const RAIN_EXAMPLE = { cameraId: '938', date: '2026-08-29', hour: 15, slot: '1530' }
+
 const RAIN_DOMAIN: [number, number] = [0, 20]
 const RAIN_TICKS = [0, 5, 10, 15, 20]
+
+const RAIN_BAR_MAX = 25
+
+/** Two bars on one points scale, same look as the answer page's AI bars: size from 0, thin line = 95% range. */
+function RainBars({ rows }: { rows: Array<{ key: string; label: string; value: number; range: [number, number] | null }> }) {
+  const top = rows.reduce((max, row) => Math.max(max, Math.abs(row.value), ...(row.range ?? []).map(Math.abs)), 0)
+  const max = Math.max(RAIN_BAR_MAX, Math.ceil(top / 5) * 5)
+  const pct = (value: number) => Math.max(0, Math.min(100, (Math.abs(value) / max) * 100))
+  return (
+    <div className="bar-pair rain-bars">
+      {rows.map((row) => {
+        // A range that crosses 0 is drawn from 0; otherwise between its two distances from 0.
+        const bounds = row.range ? (row.range[0] * row.range[1] < 0 ? [0, Math.max(pct(row.range[0]), pct(row.range[1]))] : [pct(row.range[0]), pct(row.range[1])].sort((a, b) => a - b)) : null
+        const valueText = pointsText(row.value) ?? ''
+        const label = RAIN_WARNING.barLabel(row.label, valueText, row.range ? rangeText(row.range, ' points') : null)
+        return (
+          <div key={row.key} className="bar-row bar-ai">
+            <span className="bar-who">{row.label}</span>
+            <span className="bar-track" role="img" aria-label={label} title={label}>
+              <span className="bar-fill" style={{ width: `${Math.max(1.5, pct(row.value))}%` }} />
+              {bounds ? <span className="bar-range" style={{ left: `${bounds[0]}%`, width: `${Math.max(0.5, bounds[1] - bounds[0])}%` }} aria-hidden="true" /> : null}
+            </span>
+            <span className="bar-value num">{valueText}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 function RainView() {
   const rain = useRainComparison()
   const types = useStreetTypes()
   const findings = useFindings()
-  const rainUsable = findings.data?.rainUsable ?? null
+  const dayBand = findings.data?.bands.find((band) => band.band === 'day') ?? null
   const allRow = rain.data?.find((row) => row.scope === 'all') ?? null
   const groupSum = (rain.data ?? []).filter((row) => row.scope !== 'all').reduce((sum, row) => sum + row.nCameras, 0)
 
+  // Warning example: the AI's own motorcycle miss (day photos, people vs AI) against the change it reports in rain.
+  const change = allRow?.differencePp ?? null
+  const miss = dayBand ? dayBand.aiMotorcycleSharePercentage - dayBand.humanMotorcycleSharePercentage : null
+  // "Inside the error" is tested against the miss's 95% range (its smallest absolute bound), not the point value.
+  const missRange = dayBand?.differenceCi95 ?? null
+  const inside = change != null && miss != null && missRange != null && missRange[0] * missRange[1] > 0 && Math.abs(change) < Math.min(Math.abs(missRange[0]), Math.abs(missRange[1]))
+  const rainVerdict = rainUsableVerdict(findings.data?.rainUsable ?? null)
+  const rainUsable = findings.data?.rainUsable ?? null
+  const { cameras } = useAppData()
+  const examplePath = `${cameraPath(cameras, RAIN_EXAMPLE.cameraId, RAIN_EXAMPLE.date)}?hour=${RAIN_EXAMPLE.hour}&slot=${RAIN_EXAMPLE.slot}`
+
   return (
     <>
+      {allRow && change != null && miss != null ? (
+        <Card>
+          <CardHeader title={RAIN_WARNING.title} aside={<><ExploratoryBadge /><AiTag compact /></>} />
+          <p className="measure-big rain-answer">{missRange == null ? RAIN_WARNING.noComparison : inside ? RAIN_WARNING.inside : RAIN_WARNING.notSmaller}</p>
+          <p className="measure-range">{RAIN_WARNING.summary(change, miss)}</p>
+          <RainBars rows={[
+            { key: 'change', label: RAIN_WARNING.barChange, value: change, range: allRow.ci },
+            { key: 'miss', label: RAIN_WARNING.barMiss, value: miss, range: missRange },
+          ]} />
+          <MetricClaim also={RAIN_NOTE} />
+          <ul className="rain-links">
+            {rainVerdict ? (
+              <li><Link className="inline-go" to={trustPath()}>{RAIN_WARNING.photoQuality(rainVerdict.text.toLowerCase())}<ArrowRight size={14} aria-hidden="true" /></Link></li>
+            ) : null}
+            <li><Link className="inline-go" to={examplePath}>{RAIN_WARNING.exampleLink(`${cameraLabel(RAIN_EXAMPLE.cameraId)}, ${dayText(RAIN_EXAMPLE.date)} ${RAIN_EXAMPLE.slot.slice(0, 2)}:${RAIN_EXAMPLE.slot.slice(2)}`)}<ArrowRight size={14} aria-hidden="true" /></Link></li>
+          </ul>
+          <FoldNotes>
+            {missRange ? <p>{inside ? RAIN_WARNING.takeaway(Math.round(Math.abs(miss)), Math.round(Math.abs(change))) : RAIN_WARNING.fallback}</p> : null}
+            {RAIN_WARNING.notes(allRow.nCameras, rainUsable?.nCameras ?? null).map((line) => (line ? <p key={line}>{line}</p> : null))}
+          </FoldNotes>
+        </Card>
+      ) : null}
       {rain.status === 'loading' ? <ExploreSkeleton title="AI motorcycle share, dry vs rain hours" rows={4} /> : null}
       {rain.status === 'absent' ? <AbsentBlock what="Rain-hour comparison" /> : null}
       {rain.data && rain.data.length > 0 ? (
         <Card>
           <CardHeader
             title="AI motorcycle share, dry vs rain hours"
-            sub="Same camera, same time of day. Rain = nearest BMA gauge, at least 0.5 mm in the hour."
+            sub={RAIN_CHART_SUB}
             aside={<><SourceChip detector="site" photos={allRow ? `${allRow.nCameras} cameras, whole week` : 'whole week'} /><ExploratoryBadge /><AiTag compact /></>}
           />
           <ul className="legend val-legend" aria-label="Chart key">
@@ -167,31 +234,20 @@ function RainView() {
                     ]}
                   />
                 ) : <span className="muted">Not available</span>}
-                <span className="track-value num">{ppText(row.differencePp) ?? <NotAvailable />}</span>
-                {row.ci ? <p className="track-caption">95% range {rangeText(row.ci, ' pp')}</p> : null}
+                <span className="track-value num">{pointsText(row.differencePp) ?? <NotAvailable />}</span>
+                {row.ci ? <p className="track-caption">95% range {rangeText(row.ci, ' points')}</p> : null}
               </div>
             ))}
           </div>
           <Note>{RAIN_NOTE}</Note>
           <MetricClaim />
           <FoldNotes>
-            <p>{`Rain = nearest BMA (Bangkok Metropolitan Administration) gauge, at least 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. Right column: rain minus dry, in percentage points (pp).`}</p>
+            <p>{`Rain = nearest BMA (Bangkok Metropolitan Administration) gauge, at least 0.5 mm in the hour. n = cameras in this comparison${allRow && groupSum === allRow.nCameras ? ` (the groups add up to all ${allRow.nCameras})` : ''}. Right column: rain minus dry, in percentage points.`}</p>
             <SourceLine photos={allRow ? `usable photos of ${allRow.nCameras} cameras, the whole week` : 'usable photos'} detector="site" />
           </FoldNotes>
         </Card>
       ) : null}
 
-      {rainUsable ? (
-        <Card>
-          <CardHeader title="Usable photos in rain hours" sub="Not AI output: the photo quality check only. Rain minus dry, same camera and hour." aside={<PlainSourceChip source="frame quality" detail={rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : 'cameras'} title="Numbers here come from the photo quality check, not from the AI detector." />} />
-          <p className="measure-big num">{ppText(rainUsable.medianPercentagePoints) ?? <NotAvailable />}</p>
-          <p className="measure-q">median change in usable photos · {rainUsable.nCameras != null ? `${rainUsable.nCameras} cameras` : <>cameras: <NotAvailable /></>}</p>
-          <Note>{RAIN_NOTE}</Note>
-          <FoldNotes>
-            <p>{`Mean ${ppText(rainUsable.meanPercentagePoints) ?? 'not available'}${rainUsable.meanCi95 ? ` (95% range ${rangeText(rainUsable.meanCi95, ' pp')})` : ''}. pp = percentage points.${allRow && rainUsable.nCameras != null && rainUsable.nCameras !== allRow.nCameras ? ` A different camera set from the AI comparison above (${rainUsable.nCameras} here, ${allRow.nCameras} there).` : ''} Sources: findings.json rain_usable; rain_effect.json.`}</p>
-          </FoldNotes>
-        </Card>
-      ) : null}
     </>
   )
 }

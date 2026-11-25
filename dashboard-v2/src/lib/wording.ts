@@ -8,7 +8,73 @@ export const AI_NOT_VALIDATED = 'AI output — not validated'
 export const EXPLORATORY_BADGE = 'Exploratory'
 
 export const CLOCK_NOTE = 'Camera clock setting differs; the file-name time is the reference.'
+/** One short line under a usable hour photo. */
+export const PHOTO_OK_NOTE = 'AI boxes, not checked by people.'
 export const RAIN_NOTE = 'Association in this data week, not a causal effect.'
+/** Rain counts from this many mm in the hour (same cut-off as the dry-vs-rain comparison). */
+export const RAIN_MIN_MM = 0.5
+export const RAIN_DEFINITION = 'Rain = nearest BMA gauge, at least 0.5 mm in the hour.'
+export const RAIN_GAUGE_NOTE = 'Measured at a BMA rain gauge, not at the camera. Rain is very local, so the road in the photo may look dry or wet.'
+
+export const PP_NOTE = 'pp = percentage points.'
+
+/** Exploratory rain view: the warning card (why no rain effect is reported). Visible text stays short; the rest is in the notes. */
+export const RAIN_WARNING = {
+  title: "Why we don't report a rain effect",
+  inside: "Inside the AI's error",
+  notSmaller: "Not clearly smaller than the AI's miss",
+  noComparison: 'No comparison',
+  /** change = rain minus dry (signed), miss = absolute; both from the data, in points. */
+  summary: (change: number, miss: number) => `Motorcycle share: ${Math.round(Math.abs(change))} points ${change < 0 ? 'lower' : 'higher'} in rain vs ${Math.round(Math.abs(miss))} points missed`,
+  barChange: 'Rain minus dry',
+  barMiss: 'AI minus people, day',
+  /** Screen-reader text of one bar: its label, value and 95% range. */
+  barLabel: (label: string, value: string, range: string | null) => `${label}: ${value}${range ? `, 95% range ${range}` : ''}`,
+  /** The full sentences, for the folded notes. */
+  takeaway: (miss: number, change: number) => `Even on day photos the AI misses about ${miss} points of the motorcycle share people see. A ${change}-point change in rain sits inside that error, and the AI may miss more in rain, so this data can't separate an AI miss from a real change in the mix.`,
+  fallback: "This change is not clearly smaller than the AI's own miss on day photos, so it stays a lead until people check rain photos.",
+  photoQuality: (verdict: string) => `Photo quality in rain: ${verdict}`,
+  exampleLink: (label: string) => `See a rain photo: ${label}`,
+  notes: (nCameras: number, qualityCameras: number | null) => [
+    `Points = percentage points. Rain minus dry hours: same camera and date, hours 13:00–17:59, ${nCameras} cameras. AI minus people: share of motorcycles among visible detected vehicles in usable people-checked day photos. Bars show the size; the thin line on each bar is its 95% range.`,
+    qualityCameras != null && qualityCameras !== nCameras ? `Photo quality in rain uses ${qualityCameras} cameras, a different set from the ${nCameras} here.` : null,
+    RAIN_DEFINITION,
+  ],
+}
+
+/** The rain-hours chart card (same camera and date, within the afternoon window the comparison uses). */
+export const RAIN_CHART_SUB = `Same camera and date, 13:00–17:59. ${RAIN_DEFINITION}`
+
+/** Trust city: the "Usable photos in rain" tile (photo quality, not AI output). */
+export const RAIN_TILE = {
+  label: 'Usable photos in rain',
+  noChange: 'No clear change',
+  tipLabel: 'About usable photos in rain',
+  sub: (nCameras: number | null, filtered: boolean) => `rain vs dry hours · ${nCameras != null ? `${nCameras} cameras` : 'cameras not available'}${filtered ? ' · not filtered' : ''}`,
+  /** The answer first, then what it is. */
+  tip: (verdict: string, mean: string, range: string | null) =>
+    `${verdict}: mean ${mean}${range ? `, 95% range ${range}` : ''}. Photo quality, not AI output. Same camera and hour. ${RAIN_DEFINITION} ${RAIN_NOTE}`,
+}
+
+/** Hour page: one short line beside the photo; what "nearest gauge" means is in the tip. */
+export const RAIN_LINE = {
+  rain: (mm: number) => `${mm.toFixed(1)} mm rain`,
+  dry: 'No rain',
+  missing: 'Rain: not available',
+  loading: 'Rain: loading…',
+  gaugeDistance: (distance: string) => `gauge ${distance}`,
+  tipLabel: 'About this rain reading',
+  tip: (name: string | null) => `${name ? `Gauge: ${name}. ` : ''}Measured at the gauge, not at the camera; rain is very local. Rain = 0.5 mm or more in the hour.`,
+}
+
+/** Shown in place of a value that the data does not have (never 0). */
+export const NOT_AVAILABLE_TEXT = 'not available'
+
+/** "726 m" under 1 km, "1.5 km" from 1 km up; null when unknown. */
+export function gaugeDistanceText(meters: number | null | undefined): string | null {
+  if (meters == null || !Number.isFinite(meters)) return null
+  return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${Math.round(meters)} m`
+}
 export const MISSING_NOTE = 'A missing image is not zero vehicles: the camera simply gave no photo.'
 export const CRASH_NOTE = 'Crash records are counts, not risk.'
 
@@ -171,3 +237,24 @@ export function queueCountText(queueId: string, n: number, fallback: string): st
   const nouns = QUEUE_NOUNS[queueId]
   return nouns ? `${n} ${n === 1 ? nouns[0] : nouns[1]}` : `${n} ${fallback}`
 }
+
+/** Full-screen photo (Trust day / hour page): short labels only. */
+export const PHOTO_FULL = {
+  openLabel: 'View the photo full screen',
+  openTitle: 'View the photo full screen (F)',
+  close: 'Close',
+  closeLabel: 'Close full screen (Esc)',
+  closeTitle: 'Close (Esc or F)',
+  dialogLabel: (what: string) => `Full-screen photo: ${what}`,
+  boxes: 'AI boxes',
+  boxKey: 'Box colours',
+  prev: 'Prev',
+  next: 'Next',
+  prevHour: 'Prev hour',
+  nextHour: 'Next hour',
+  play: 'Play',
+  pause: 'Pause',
+  noPhoto: 'No photo',
+  usable: 'Usable',
+  controls: 'Photo controls',
+} as const

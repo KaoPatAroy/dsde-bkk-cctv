@@ -125,7 +125,7 @@ test('Validation: the answer leads, and tabs switch the view', async ({ page }) 
 })
 
 test('Validation: headline numbers lead, fine print starts folded, tips stay on screen', async ({ page }) => {
-  for (const path of ['/validation', '/validation?view=time', '/validation/band/night', '/validation/band/day/road', '/validation?view=classes', '/validation/exploratory/rain']) {
+  for (const path of ['/validation', '/validation?view=time', '/validation/band/night', '/validation/band/day/road', '/validation?view=classes', '/validation/exploratory/street-types']) {
     await open(page, path)
     const notes = page.locator('.fold-notes').first()
     await expect(notes).toBeVisible()

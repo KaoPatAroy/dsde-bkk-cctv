@@ -35,7 +35,7 @@ export function rangeText(interval: [number, number] | null | undefined, suffix 
   return interval[0] < 0 || interval[1] < 0 ? `${low} to ${high}${suffix}` : `${low}–${high}${suffix}`
 }
 
-/** Signed percentage points as words, "−2.2 points" (the plain form used on the rain views). */
+/** Signed percentage points as words, "−2.2 points" (the plain form). */
 export function pointsText(value: number | null | undefined): string | null {
   const text = ppText(value)
   return text ? text.replace(' pp', ' points') : null

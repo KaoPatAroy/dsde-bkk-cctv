@@ -55,8 +55,8 @@ export function SmallN({ n }: { n: number | null | undefined }) {
   return <span className="tag tag-neutral tag-small-n" title={SMALL_N_NOTE} aria-label={`Small n (${n}). ${SMALL_N_NOTE}`}>small n</span>
 }
 
-export function MetricClaim({ also }: { also?: string }) {
-  return <p className="metric-claim">{METRIC_CLAIM}{also ? ` ${also}` : ''}</p>
+export function MetricClaim() {
+  return <p className="metric-claim">{METRIC_CLAIM}</p>
 }
 
 export function Note({ children, tone = 'neutral' }: { children: ReactNode; tone?: 'neutral' | 'warn' }) {

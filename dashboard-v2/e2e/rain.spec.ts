@@ -1,4 +1,4 @@
-// Rain pieces: photo quality tile on Trust, warning card on Exploratory, rain line beside the hour photo.
+// Rain pieces: photo quality tile on Trust, rain line beside the hour photo; no AI rain comparison.
 import { expect, test } from './fixtures'
 
 // NO_SNAPS=1 runs the whole file as CI does (snaps/ is git-ignored): every snapshot request aborted, so the hourly photo fallback shows.
@@ -22,43 +22,6 @@ test('Trust city hides the rain tile when an hour window is open', async ({ page
   await page.goto('/#/trust?day=2026-08-31&hour=16')
   await expect(page.locator('.kpi', { hasText: 'Usable slots' })).toBeVisible()
   await expect(page.locator('.kpi', { hasText: 'Usable photos in rain' })).toHaveCount(0)
-})
-
-test('Exploratory rain view: short answer, two bars, two arrow links, the long text in the notes', async ({ page }) => {
-  await page.goto('/#/validation/exploratory/rain')
-  const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
-  await expect(card).toBeVisible()
-  await expect(card.locator('.rain-answer')).toHaveText("Inside the AI's error")
-  await expect(card).toContainText('2 points lower in rain vs 20 points missed')
-  await expect(card.locator('.bar-row')).toHaveCount(2)
-  await expect(card).toContainText('−2.2 points')
-  await expect(card).toContainText('−19.6 points')
-  // No "pp" jargon, ratio or rider wording in the visible text; no visible sentence beyond a short line.
-  const visible = await card.evaluate((el) => {
-    const clone = el.cloneNode(true) as HTMLElement
-    clone.querySelectorAll('details').forEach((node) => node.remove())
-    return clone.innerText
-  })
-  expect(visible).not.toMatch(/\bpp\b/)
-  expect(visible).not.toContain('×')
-  expect(visible.toLowerCase()).not.toContain('rider')
-  // The full sentence and the camera-set difference sit in the folded notes.
-  await card.getByText('Notes and sources').click()
-  await expect(card).toContainText('sits inside that error')
-  await expect(card).toContainText('a different set from the 92 here')
-  expect(await card.innerText()).not.toMatch(/×|rider/i)
-  // The old usable-photos card is gone.
-  await expect(page.getByText('Usable photos in rain hours')).toHaveCount(0)
-  await expect(page.getByText('median change in usable photos')).toHaveCount(0)
-  const quality = card.getByRole('link', { name: 'Photo quality in rain: no clear change' })
-  await expect(quality).toBeVisible()
-  const example = card.getByRole('link', { name: 'See a rain photo' })
-  expect(await example.getAttribute('href')).toBe(`#/trust/${encodeURIComponent('บางกะปิ')}/938/2026-08-29?hour=15&slot=1530`)
-  await quality.click()
-  await expect(page).toHaveURL(/#\/trust$/)
-  // The dry-vs-rain chart is still there.
-  await page.goto('/#/validation/exploratory/rain')
-  await expect(page.getByText('AI motorcycle share, dry vs rain hours')).toBeVisible()
 })
 
 test('rainy hour page names the rain and the gauge distance', async ({ page }) => {
@@ -179,10 +142,12 @@ for (const width of [1440, 390]) {
   })
 }
 
-test('the warning card keeps the metric claim and the association note visible', async ({ page }) => {
+test('the Rain hours view is gone: no tab, and its old link opens the people-checked rain rows', async ({ page }) => {
+  await page.goto('/#/validation/exploratory/street-types')
+  const tabs = page.getByRole('navigation', { name: 'Exploratory views' })
+  await expect(tabs.getByRole('link')).toHaveText(['Street types', 'Compare by road class'])
   await page.goto('/#/validation/exploratory/rain')
-  const card = page.locator('.card', { hasText: "Why we don't report a rain effect" })
-  await expect(card.locator('.metric-claim')).toBeVisible()
-  await expect(card.locator('.metric-claim')).toContainText('not a causal effect')
-  await expect(card.getByRole('img', { name: /Rain minus dry: .*95% range/ })).toBeVisible()
+  await expect(page).toHaveURL(/#\/validation\/band\/day\/road$/)
+  await expect(page.getByRole('heading', { name: 'By rain at the nearest gauge' })).toBeVisible()
+  await expect(page.getByText('rain effect')).toHaveCount(0)
 })

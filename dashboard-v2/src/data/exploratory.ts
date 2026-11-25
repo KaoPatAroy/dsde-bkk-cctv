@@ -1,4 +1,4 @@
-// camera_frames_week.json (or camera_frames.json), street_types.json, rain_effect.json (all detector output → shown as not validated).
+// camera_frames_week.json (or camera_frames.json), street_types.json (all detector output → shown as not validated).
 import { finiteOrNull, useResource } from './client'
 
 export interface CameraFrame {
@@ -82,39 +82,4 @@ function mapStreetTypes(raw: RawStreetType[]): StreetType[] {
 
 export function useStreetTypes() {
   return useResource<RawStreetType[], StreetType[]>('data/street_types.json', mapStreetTypes)
-}
-
-export interface RainComparison {
-  scope: string
-  nCameras: number
-  /** Fractions 0–1. */
-  motoShareDry: number | null
-  motoShareRain: number | null
-  differencePp: number | null
-  ci: [number, number] | null
-}
-
-interface RawRain {
-  scope: string
-  n_cameras: number
-  moto_share_dry?: number | null
-  moto_share_rain?: number | null
-  diff_pp?: number | null
-  ci_low_pp?: number | null
-  ci_high_pp?: number | null
-}
-
-function mapRain(raw: RawRain[]): RainComparison[] {
-  return (Array.isArray(raw) ? raw : []).map((row) => ({
-    scope: row.scope,
-    nCameras: row.n_cameras,
-    motoShareDry: finiteOrNull(row.moto_share_dry),
-    motoShareRain: finiteOrNull(row.moto_share_rain),
-    differencePp: finiteOrNull(row.diff_pp),
-    ci: row.ci_low_pp != null && row.ci_high_pp != null ? [row.ci_low_pp, row.ci_high_pp] : null,
-  }))
-}
-
-export function useRainComparison() {
-  return useResource<RawRain[], RainComparison[]>('data/rain_effect.json', mapRain)
 }

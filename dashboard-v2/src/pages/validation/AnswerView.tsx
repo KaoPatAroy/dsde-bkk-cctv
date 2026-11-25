@@ -187,7 +187,7 @@ export function AnswerView() {
           ) : null}
           <Link to={exploratoryPath()} className="next-card next-card-explore" title="What the AI says on usable photos, the whole week: leads, not measured facts">
             <span className="next-label"><ExploratoryBadge /></span>
-            <span className="next-value-text">Street types, rain, road classes</span>
+            <span className="next-value-text">Street types, road classes</span>
             <span className="next-sub">AI output only</span>
             <ArrowRight size={15} className="next-arrow" aria-hidden="true" />
           </Link>

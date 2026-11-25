@@ -3,7 +3,7 @@
 This is the **only** interface between the pipeline (Person A) and the dashboard (Person B).
 
 - Pipeline writes real files to `dashboard/public/data/` (step `pipeline.export`).
-- Until then, the dashboard uses mocks in `data/contract/mock/` (same names, same shape, fake numbers, real camera IDs and coordinates). Regenerate them with `python -m pipeline.make_mocks`.
+- The real files are there now (`meta.is_mock = false`). For building without them there are mocks in `data/contract/mock/` (same names, same shape, fake numbers, real camera IDs and coordinates). Regenerate them with `python -m pipeline.make_mocks`.
 - Change this file only by PR. Both people review. Bump `CONTRACT_VERSION` in `pipeline/contract.py` (the one constant; `meta.json` and the mocks follow it) and add a changelog line below.
 
 All files are UTF-8 JSON. Times are Asia/Bangkok local time, ISO 8601 without offset (`2026-08-29T14:00:00`). Shares are fractions 0–1. Missing values are `null`, never `0`. A missing image is not zero traffic.
@@ -56,7 +56,7 @@ All files are UTF-8 JSON. Times are Asia/Bangkok local time, ISO 8601 without of
 | field | type | note |
 |---|---|---|
 | camera_id | string | |
-| ts | string | slot start |
+| ts | string | capture time of the photo (file-name time); for `missing` rows the expected slot time. Not snapped to a 10-minute grid |
 | status | string | `ok` \| `missing` \| `blank` \| `frozen` \| `dark` \| `blur` \| `glare` \| `corrupt` |
 
 ## `model_eval.json`
@@ -64,7 +64,7 @@ Two states. Show the verdict, not just the metrics: a class is usable in claims 
 
 **Pending** (before human labels are evaluated; written by `pipeline.export`): `n_frames_labelled` and `threshold_f1` are `null`, `by_class` and `by_lighting` are `[]`, and `meta.sections_pending` contains `"model_eval"`. Show a "pending" state.
 
-**Evaluated** (written by `analysis.eval_detector`, issue #6):
+**Evaluated** (written by `analysis.eval_detector`, issue #6). The block below only shows the shape; its values are invented. The real file today has `selected: false` and `valid_classes: []` (no detector passed):
 ```json
 { "n_frames_labelled": 600, "threshold_f1": 0.6,
   "decision": "selected config meets the pre-registered rule for: car, motorcycle (TEST day frames); no detector meets it for bus, truck",
@@ -168,6 +168,8 @@ Same row shape as `camera_frames.json`, one row per camera × date (2026-08-25 �
 Rows for 2026-08-28 are the `camera_frames.json` rows (same images, `frames/{camera_id}/{HH}.jpg`); other days'
 images are `frames/{camera_id}/{date}/{HH}.jpg`. `path = null` = no usable frame that hour (missing, never zero
 traffic). `camera_frames.json` is unchanged, so a page that reads it still sees one day. Absent file = one day only.
+Known gap (25 Nov 2026): the committed photos were picked before the fix in #106, so 6,675 of the 10,577 photos here
+(28 Aug included) are usable frames but not the one closest to HH:30. `ts` is always the photo's own time.
 
 ## `snaps/{camera_id}/{date}.json` + `.mp4` (added in contract 0.8.0) — every snapshot, one video per camera-day
 Written by `python -m pipeline.snapshots` (needs ffmpeg and `cctv_images/`). Large (~1 GB for 700 videos), so **not

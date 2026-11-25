@@ -93,6 +93,10 @@ again).
 gold tables and contract JSON matched in value; the only differences were timestamps (`generated_at`) and line
 endings. `validate_contract` passed.
 
+**After this run:** #106 (25 Nov) fixed how the hourly photo is picked (the usable frame closest to HH:30). The committed
+photos are still the earlier ones, so a new export would change the hourly photos and `camera_frames*.json`; no other
+output depends on that choice.
+
 | Step | Time | Output (rows) |
 |---|---|---|
 | ingest | 69 s | inventory 61,319 files; slots 62,813 planned 10-minute slots |

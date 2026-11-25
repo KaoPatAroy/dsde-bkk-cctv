@@ -150,7 +150,7 @@ Plan fixed in issue #64 before running (`docs/reports/A9_context_validity.md`), 
 - Mostly one labeller: 80 of the 100 frames have one person's count. The two-person check covers only 20 frames
   (4 with boxes), a coarse estimate of human agreement.
 - 100 frames, and only 24 TEST daytime frames for the verdict. These numbers are pilot-scale.
-- The camera set is not a citywide sample: our 100 cameras cover 20 of Bangkok's 44 districts in the BMA camera list,
-  and 83% of them sit in commercial areas (LDD land use), so residential streets are barely represented.
+- The camera set is not a citywide sample: our 100 cameras are in 20 of Bangkok's 50 districts (the BMA camera
+  list covers 44, 18 of them in common), and 83% of them sit in commercial areas (LDD land use), so residential streets are barely represented.
 - Results hold for these cameras, this resolution (mostly 352×288) and one week (25 to 31 Aug 2026).
   Higher-resolution feeds or detectors trained on Thai traffic may do better.

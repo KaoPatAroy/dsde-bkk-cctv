@@ -1,5 +1,8 @@
 # DSDE Final Project 2026 — Discussion Context, Research & Candidate Register
 
+> **Old background (7 Nov 2026), kept as a record.** Its "current status" and "next action" lines are out of date. For today's
+> state read `docs/PROPOSAL.md` (A11 and A12, still CANDIDATE) and `docs/findings/README.md`.
+
 > Last updated: 2026-11-07 (Asia/Bangkok)
 > Owner: DSDE Final Project group
 > Purpose: Preserve **all material decisions, research, concerns, caveats and next steps** from the discussion, so another student/assistant/session can continue accurately.

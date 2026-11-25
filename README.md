@@ -4,11 +4,11 @@ DSDE 2110403 final project (CEDT, 2026/1). Topic status: **candidate**, see [doc
 
 From 61,319 BMA CCTV snapshots (100 cameras, 25–31 Aug 2026) we:
 1. **Trust**: decide which frames are fit for AI (blank, frozen, dark, blur, glare, missing).
-2. **Mix**: count visible cars / motorcycles / buses / trucks / people with YOLO, validated against our own labels.
+2. **Mix**: count visible cars / motorcycles / buses / trucks / people with YOLO, checked against our own labels (no detector passed, see [docs/findings](docs/findings/README.md)).
 3. **Context**: explain the mix with road class (OSM), land use (LDD), local rain (BMA gauges), crashes (MOT), 2022 traffic (OTP).
-4. **Dashboard**: React site — map, camera detail, compare, trust, "count here next".
+4. **Dashboard**: React site, live at <https://cctv.shogunate.cc> (dashboard v2: Overview, Trust, Validation, Atlas, Pipeline).
 
-We report **share of visible vehicles**, not traffic flow, speed, crash risk or causal rain effects.
+We report **share of visible detected vehicles in usable frames**, not traffic flow, speed, crash risk or causal rain effects.
 
 ## Layout
 ```
@@ -16,12 +16,13 @@ pipeline/            Python pipeline (Person A)
   sources/           web scrapers (BMA rain, OSM, LDD, MOT, OTP, BMA CCTV registry, districts, BMA traffic counts)
   config.py          paths + constants
   make_mocks.py      mock dashboard data
-analysis/            notebooks + stats
+analysis/            statistics and report figures
 labeling/            labeling tool + human eval set
-dashboard/           React dashboard (Person B)
+dashboard/           first React dashboard (UI team: Boomudm, Ponsesuto)
+dashboard-v2/        second React dashboard, the live one (docs/DASHBOARD_V2.md)
 data/contract/       schema.md + mock/ — the pipeline ↔ dashboard interface
 data/gold/           final analysis tables (committed)
-docs/                proposal, research context
+docs/                proposal, findings, reports, handoff, live-site guide
 ```
 Raw images (`cctv_images/`, 1.5 GB) are **not in git** — get them from the course Google Drive link and unzip into the repo root (or set `CCTV_IMAGES_DIR`).
 
@@ -44,8 +45,17 @@ Details, caching and runtimes: [docs/PIPELINE.md](docs/PIPELINE.md).
 
 ## Setup (dashboard)
 
-Pages, what each shows and the build order: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).
-Dashboard only needs `data/contract/mock/` (already committed). See `dashboard/README.md` once scaffolded.
+Both dashboards read the real data in `dashboard/public/data/` (committed; `meta.json` says `is_mock: false`).
+`data/contract/mock/` is only for building without real data. The team picks the final one on 28 Nov.
+
+- v2: [docs/DASHBOARD_V2.md](docs/DASHBOARD_V2.md). Run: `cd dashboard-v2`, `npm ci`, `npm run dev`.
+- First version: [dashboard/README.md](dashboard/README.md); its plan: [docs/DASHBOARD_PLAN.md](docs/DASHBOARD_PLAN.md).
+- The live site, how to run it and take it down: [docs/LIVE_SITE.md](docs/LIVE_SITE.md).
+
+## Read first
+- Whole project in plain words: [English](docs/explained/PROJECT_EXPLAINED_EN.md), [Thai](docs/explained/PROJECT_EXPLAINED_TH.md).
+- Five final insights: [docs/findings/INSIGHTS.md](docs/findings/INSIGHTS.md). Slides checklist: [docs/HANDOFF.md](docs/HANDOFF.md).
+- Analysis: [analysis/README.md](analysis/README.md). Labels: [labeling/README.md](labeling/README.md). Camera notes check: [docs/CAMERA_NOTES_CHECK.md](docs/CAMERA_NOTES_CHECK.md).
 
 ## Web data sources
 Eight scraped sources, what they contain and where they flow: [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).

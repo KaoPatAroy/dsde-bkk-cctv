@@ -1,6 +1,6 @@
 # Findings index
 
-Status key: **FINAL** = will not change. **EXPLORATORY** = honest but not pre-registered, a lead for future work. **DETECTOR OUTPUT (not validated)** = computed from the vehicle detector, which failed the accuracy check (RQ1). Show these only as "what the AI says", never as measured facts.
+Status key: **FINAL** = will not change. **EXPLORATORY** = not part of the pass rule fixed in advance (several had their plan written before running); a lead for future work. **DETECTOR OUTPUT (not validated)** ("AI OUTPUT" in `INSIGHTS.md`) = computed from the vehicle detector, which failed the accuracy check (RQ1). Show these only as "what the AI says", never as measured facts.
 
 **Slides: start with [INSIGHTS.md](INSIGHTS.md)**, the final five insights with number, uncertainty, caveat and source.
 

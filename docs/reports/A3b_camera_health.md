@@ -128,7 +128,7 @@ expects (a test runs that function on this output).
   network baseline and a 2-hour contiguous run.
 * Median of every 3-hour window against the reference (2,682 windows): median similarity 0.97; the lowest
   are rainy afternoons (29 and 30 Aug, cam 239 at 0.38) and dawn. No window looks like a different view.
-* Controlled test (`python -m analysis.camera_health_validation`): 40 random cameras, 8 daytime frames
+* Controlled test (`python -m analysis.camera_health_validation --cache <cache dir> --out <csv>`): 40 random cameras, 8 daytime frames
   each; frames are warped on purpose and scored against the camera's own reference. Cameras are the unit:
   the table gives the share of a camera's frames below 0.5, then its median over the 40 cameras and range.
 

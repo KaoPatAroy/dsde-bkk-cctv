@@ -1,4 +1,4 @@
-# A11 Evidence-Gap Atlas: three work queues (issue #75, contract 0.6.0)
+# A11 Evidence-Gap Atlas: three work queues (issue #75, added in contract 0.6.0)
 
 Status: exploratory. Data: `dashboard/public/data/atlas.json`, built by `pipeline/atlas.py` from gold files only.
 Rules were fixed before building, in the issue comment "Item rules fixed before building" (16 Nov 2026):
@@ -75,17 +75,19 @@ Crash records are counts, never risk.
 | 170 | primary | 97.1% |  |
 | 256 | primary | 97.1% | 1 |
 | 1070 | primary | 97.1% |  |
-| 123 | primary | 97.1% |  |
 | 177 | primary | 97.0% |  |
 | 179 | primary | 97.0% |  |
 | 239 | primary | 97.0% |  |
 | 118 | primary | 97.0% | 1 |
 | 176 | primary | 97.0% |  |
 | 120 | primary | 97.0% | 5 |
-| 125 | primary | 97.0% |  |
 | 178 | primary | 97.0% |  |
 | 225 | primary | 97.0% |  |
 | 119 | primary | 97.0% |  |
+| 169 | primary | 97.0% |  |
+| 1815 | primary | 96.8% |  |
+
+Cameras 123 and 125 left the list when the BMA 2026 counts were added (contract 0.9.0): each has a count within 150 m.
 
 ## Queue 3 items
 

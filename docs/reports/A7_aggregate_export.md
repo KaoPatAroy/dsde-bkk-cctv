@@ -1,5 +1,8 @@
 # A7: gold aggregation + contract JSON export (PROVISIONAL)
 
+> **Status 25 Nov 2026:** describes the first export (contract 0.1.0, 12 Nov). Today: contract 0.10.0 (`data/contract/schema.md`),
+> `model_eval.json` is real (100 labelled frames, no detector passed) and `sections_pending` is empty.
+
 **Everything here is provisional.** Counts come from yolo26m @ 640, conf >= 0.25, which has not been scored
 against human labels (issue #6). Motorcycles are likely under-counted (see A6 report). Nothing below is the
 RQ4 rain analysis. Issue #7 stays open until the final export after the label evaluation.

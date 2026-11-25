@@ -2,7 +2,7 @@
 
 > Plain-words explainer of the whole project, for the team. Thai version: [PROJECT_EXPLAINED_TH.md](PROJECT_EXPLAINED_TH.md).
 
-Updated 24 Nov 2026
+Updated 25 Nov 2026
 
 We asked one question: **can Bangkok's free CCTV snapshots be used to count who uses the streets (cars, motorcycles, buses, trucks)?** We took 61,319 photos from 100 cameras (25–31 Aug 2026), removed the photos a computer cannot use, ran AI vehicle detectors on the rest, and checked the AI against 100 photos counted by hand. Two people counted 20 of those photos separately and got almost the same answer.
 
@@ -24,7 +24,7 @@ The course (2110403, project PDF p.6–7) requires 4 components plus web scrapin
 | Component 4: Insights (p.6) | Findings with a number, an uncertainty and a caveat (see each step's "Result") | Steps 2–5, plus "What we do not claim" |
 | Extra points: data quality, extra components, deeper analysis (p.6–7) | Trust layer, human-label test fixed in advance, camera-health and coverage checks, 8 sources instead of 3 | Steps 2, 4, 5 |
 
-Grading (p.8): implementation 10% (completeness + effort, execution, technical quality) and submission package 5% (15-minute video, slides PDF, source code, Google Drive link on myCourseVille, due 6 Dec 2026).
+Grading (p.8): implementation 10% (completeness + interestingness: effort, execution, technical quality) and submission package 5% (15-minute video on YouTube, slides PDF, source code, a Discord post, and a Google Drive link on myCourseVille, due 6 Dec 2026). If the YouTube or Drive link does not open, the score is 0.
 
 ## At a glance
 
@@ -49,7 +49,7 @@ The course gave us 61,319 still photos from 100 Bangkok city (BMA) CCTV cameras,
 
 1. 504 files are named `.jpg` but are really PNG images, and every one is plain white. They are placeholders, not photos.
 2. Real JPEG files have about 600 bytes of web-page text stuck after the end of the image. Some image tools reject them.
-3. On 27 Aug, 06:00–08:00, almost every camera has no photo at once (a shared outage).
+3. On 27 Aug, 06:00–08:59, almost every camera lost most of its photos at once (a shared outage).
 4. Some cameras show the same picture for hours (frozen), and some cameras print a time on the image that differs from the file-name time.
 
 **Why this matters:** if we feed a blank or frozen photo to the AI, it counts zero or repeats old counts, and the result looks like "no traffic". A missing photo means *unknown*, not *zero vehicles*. So we must clean and check the photos first (Step 2).
@@ -95,7 +95,7 @@ The course gave us 61,319 still photos from 100 Bangkok city (BMA) CCTV cameras,
 
 **Course part:** required web-scraping task (PDF p.7: at least 3 simple sources; graded separately from Data Engineering).
 
-**What we did:** wrote one small Python scraper per source (`pipeline/sources/`). All are plain web requests or open-data APIs, no browser automation. Every raw response is saved with the time it was fetched, we send at most 1 request per second, and each source is cited.
+**What we did:** wrote one small Python scraper per source (`pipeline/sources/`). All are plain web requests or open-data APIs, no browser automation. Every raw response is saved with the time it was fetched, we send at most 1 request per second to each site (slower where the site asks), and each source is cited.
 
 **Why:** photos alone cannot tell us whether it rained, what kind of road a camera watches, or where crashes happen. Outside data lets us test *when and where the AI fails*, and whether our 100 cameras represent Bangkok.
 
@@ -106,7 +106,7 @@ The course gave us 61,319 still photos from 100 Bangkok city (BMA) CCTV cameras,
 | 3 | Land use (Land Development Dept, ArcGIS) | Land-use type around each camera | Result: a stated limit — 83% of our cameras are in commercial areas, so they do not represent residential Bangkok |
 | 4 | Road crashes (MOT TRAMS open data) | 4,752 Bangkok crash records, 2025–2026 | Coverage: 26% of crash records have a camera within 500 m (278 cameras); our 100 alone 7.8%. Counts only, not risk |
 | 5 | OTP CCTV traffic study 2022 (data.go.th) | Hourly traffic data from 162 government cameras, Sep 2022 | Used for the "count by hand" list: a camera qualifies only if no official count is within 150 m (66 cameras qualify) |
-| 6 | BMA CCTV camera list (data.go.th) | 238 BMA cameras with district and location | Our 100 cameras cover 20 of Bangkok's districts; adds cameras for the coverage check |
+| 6 | BMA CCTV camera list (data.go.th) | 238 BMA cameras with district and location | Our 100 cameras are in 20 of Bangkok's 50 districts (the list covers 44 districts, and 18 of our 20 are among them); adds cameras for the coverage check |
 | 7 | Bangkok district boundaries (OpenStreetMap) | Outlines of the 50 districts | Which district each crash record and camera falls in |
 | 8 | BMA traffic counts 2026 (data.bangkok.go.th) | Vehicles counted by hand at 145 intersections, Jan–Jul 2026 (no motorcycle class) | Also used for the "count by hand" list (11 of our cameras have a count within 150 m). Not our week and no motorcycles, so never compared with our shares |
 
@@ -154,7 +154,7 @@ The gap is widest at night: people still count about a third motorcycles, while 
 | Crash-record coverage (time) | Check when nearby crash records happen vs the photo schedule | 22.8% of 372 nearby records fall outside the planned 06:00–20:59 schedule (95% interval 17.9–36.0%) | Shows the schedule misses night hours |
 | Rain and usable photos | Same camera, same hour: rain hours vs dry hours | No clear link (median 0.0 pp, 97 cameras) | Rain hours did not reduce usable photos |
 | Night road visibility | Score how much road is visible in night photos | Lowest: cameras 370, 371, 576, 126. A screening score, not yet checked by a person | Candidates for lighting or angle checks |
-| Evidence-Gap Atlas | Combine the checks into three to-do lists, each item with its reasons | Check this camera: 35 cameras. Count here by hand: 20 cameras (of 66 that qualify). Data gap: 10 districts. No item uses AI counts | Camera ops, traffic planners, road-safety groups |
+| Evidence-Gap Atlas | Combine the checks into three to-do lists, each item with its reasons | Check this camera: 35 cameras. Count here by hand: 20 cameras (of 66 that qualify). Data gap: 10 districts. No item is listed because of an AI count (one reason quotes the people-vs-AI check on primary roads) | Camera ops, traffic planners, road-safety groups |
 
 **AI-only results (not validated):** the AI output also suggests 3 weak street types, a higher motorcycle share on secondary roads, and about −2 pp motorcycle share in rain hours. Because the AI failed Step 4, these are shown only as "what the AI says", never as facts.
 
@@ -164,7 +164,7 @@ The gap is widest at night: people still count about a third motorcycles, while 
 
 **What we did:**
 
-1. **One Prefect flow** (`pipeline/flows.py`) runs every step in the right order: inventory → quality gate → AI detection → counts → scrapers → join with context → hourly tables → dashboard files → file-format check.
+1. **One Prefect flow** (`pipeline/flows.py`) runs every step in the right order: inventory → quality gate → AI detection → counts → join with the scraped context → hourly tables → dashboard files → file-format check.
 2. **Scrapers run at the same time** as the photo steps, retry twice if a website fails, and read their saved copy first, so a rerun sends no web requests.
 3. **Skip finished work.** Each step remembers its inputs and code; if nothing changed, it is skipped. AI detection saves progress in chunks, so an interrupted run continues where it stopped.
 4. **A fixed file format ("contract")** connects the pipeline and the dashboard: a list of JSON files and field names (`data/contract/schema.md`). The pipeline writes them, the dashboard reads them, nothing else connects the two. A checker runs at the end of every flow.
@@ -179,7 +179,7 @@ python -m uv run python -m pipeline.flows --cams all
 ```
 
 - A 10-camera test run takes about 5 minutes from scratch; a rerun with nothing changed takes 28 seconds.
-- A 100-camera run that reuses saved AI detections takes about 5 minutes. The final full run on 24 Nov 2026 took 16 min 45 s and rebuilt every output exactly the same.
+- A 100-camera run that reuses saved AI detections takes about 5 minutes. The final full run on 24 Nov 2026 rebuilt every output with the same values. From zero it takes about 28 minutes on one PC: 16 min 45 s to redo every step with the saved AI detections, plus about 11.5 min for the AI detection itself. One fix came after that run (25 Nov): a new run would pick different hourly photos; no other number changes.
 
 ## Step 7 — Dashboard: show the results
 
@@ -190,12 +190,12 @@ python -m uv run python -m pipeline.flows --cams all
 | Page (v2) | What it shows | Why it is there |
 |---|---|---|
 | Overview | The answer in one line, the key numbers, a day-by-hour map of usable photos, and what needs attention | The whole story on one screen |
-| Trust | City → district → camera → day → each 10-minute photo, with the photo and its quality label | Anyone can look at the real photos and see which cameras to trust |
-| Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; one AI-only view (street types) below | The headline result from Step 4 |
+| Trust | City → district → camera → day → each 10-minute photo, with the photo and its quality label (the live site has every photo; a copy without the day videos shows one photo per hour) | Anyone can look at the real photos and see which cameras to trust |
+| Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; one AI-only view (street types) on its own tab | The headline result from Step 4 |
 | Atlas | Three to-do lists (check 35 cameras, count by hand at 20, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
 | Pipeline | A clickable diagram of every step and data source | Shows how each number was made |
 
-**Status (24 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. v2 is live since 25 Nov at <https://cctv.shogunate.cc>.
+**Status (25 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. v2 is live since 25 Nov at <https://cctv.shogunate.cc>.
 
 ## What we do not claim, and why
 
@@ -210,7 +210,7 @@ Our data is a still photo every 10 minutes from 100 cameras over 7 days, and the
 | A missing photo means no traffic | No photo means we do not know | "Missing = unknown" |
 | The AI's motorcycle share is the real share | The AI finds about 1 in 4 motorcycles | "What the AI says, not validated" |
 
-A CI check (`scripts/check_claims.py`) blocks the forbidden phrases in our reports and dashboard text automatically.
+A CI check (`scripts/check_claims.py`) blocks the forbidden phrases automatically in our reports, findings, the handoff checklist, the first dashboard's plan and two dashboard data files. Other texts, like this one, are checked by people.
 
 ## Glossary
 

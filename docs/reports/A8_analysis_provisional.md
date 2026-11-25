@@ -1,5 +1,10 @@
 # A8: analysis RQ2-RQ5 (PROVISIONAL, re-runnable)
 
+> **Status 25 Nov 2026:** written before the labels. They are in: no detector passed, and the AI finds about 1 in 4
+> motorcycles by count (`docs/findings/RQ1_detector_validity.md`), so the "recall maybe ~40%" below was a guess and is
+> wrong. RQ2-RQ4 stay "what the AI says": there is no validated detector to redo them with. `meta.sections_pending` is now empty, and dashboard v2
+> shows only the street types from this report.
+
 **Everything here is provisional.** Counts come from yolo26m @ 640, conf >= 0.25, not yet scored against human
 labels (issue #6; labels expected ~20 Nov). Motorcycles are likely under-counted (A6; recall maybe ~40%). The
 analysis is a reproducible package, not a conclusion: re-run it on the final detector config and the numbers

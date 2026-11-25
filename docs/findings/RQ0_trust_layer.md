@@ -124,7 +124,7 @@ A trust card is one small summary per camera: how much to trust it, why not, and
 | Frozen runs | none |
 | Best hours | 09, 11, 12 (100% usable) |
 | Worst hours | 07 (79.5%), 08 (88.1%), 06 (89.7%), all from the 27 Aug outage |
-| Advice | Safe to include in automated analysis. Ignore early-morning 27 Aug. |
+| Advice | The photos are fine to use; that says nothing about the AI's counts (RQ1). Ignore early-morning 27 Aug. |
 
 **Worst example: camera 150** (Footbridge near Samsenwittayalai School, Rama 6 Rd; view from Ari Samphan Intersection toward Pradiphat Intersection)
 

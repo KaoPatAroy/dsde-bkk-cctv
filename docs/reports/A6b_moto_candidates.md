@@ -1,5 +1,7 @@
 # A6b: motorcycle recall candidates (not scored)
 
+> **Status 25 Nov 2026:** written before the labels. These candidates are scored in `docs/reports/A6_eval_detector.md` (none passed).
+
 **No accuracy is claimed.** Human labels arrive around 20 Nov (issue #5). Per the pre-registered rule in issue #6
 (try improvements once, score all configs on the same labels, report all), this step only produces candidate
 detections on the 600 eval-manifest frames (`labeling/eval_set/manifest.csv`, no decode failures). More detections is

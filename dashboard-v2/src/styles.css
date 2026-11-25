@@ -368,10 +368,6 @@ p { margin: 0; }
 .seg-car { background: var(--class-car); color: var(--card); }
 .seg-bus { background: var(--class-bus); color: var(--card); }
 .seg-truck { background: var(--class-truck); color: var(--card); }
-.strip-track { position: relative; height: 26px; }
-.strip-dot { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 999px; background: rgba(37, 99, 235, 0.45); border: 1px solid var(--card); padding: 0; cursor: pointer; }
-.strip-dot:hover, .strip-dot.is-hovered { background: var(--accent-strong); transform: scale(1.4); z-index: 2; }
-.strip-median { position: absolute; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; background: var(--text); border-radius: 1px; }
 
 /* ---------- Atlas ---------- */
 .queue-summary { font-size: 14px; color: var(--text-2); margin-top: -6px; }
@@ -1005,11 +1001,8 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .legend-range-ai { background: var(--accent-soft); height: 6px; }
 
 /* Exploratory */
-.explore-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .explore-intro { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--text-2); max-width: 90ch; }
 .explore-intro .tag { flex-shrink: 0; }
-.strip-dot-key { background: rgba(37, 99, 235, 0.45); width: 10px; height: 10px; }
-.strip-median-key { display: inline-block; width: 2px; height: 14px; background: var(--text); border-radius: 1px; }
 .bar-range { position: absolute; top: 3px; bottom: 3px; border-left: 2px solid currentColor; border-right: 2px solid currentColor; background: linear-gradient(currentColor, currentColor) center / 100% 2px no-repeat; }
 .bar-people .bar-range { color: var(--slate-400); }
 .bar-ai .bar-range { color: var(--accent-strong); }

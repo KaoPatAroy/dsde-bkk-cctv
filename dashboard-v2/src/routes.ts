@@ -4,12 +4,6 @@ import { NO_DISTRICT } from './data/cameras'
 import { dayText, isCalendarDate } from './lib/format'
 import { BAND_LABELS } from './lib/wording'
 
-export const EXPLORATORY_TABS = {
-  'street-types': 'Street types',
-  'road-class': 'Compare by road class',
-} as const
-export type ExploratoryTab = keyof typeof EXPLORATORY_TABS
-
 const enc = encodeURIComponent
 
 export function trustPath(district?: string | null, cameraId?: string, date?: string): string {
@@ -30,8 +24,8 @@ export function validationPath(band?: string, road = false): string {
   return `/validation/band/${band}${road ? '/road' : ''}`
 }
 
-export function exploratoryPath(tab: ExploratoryTab = 'street-types'): string {
-  return `/validation/exploratory/${tab}`
+export function exploratoryPath(): string {
+  return '/validation/exploratory/street-types'
 }
 
 export function atlasPath(queue?: string, item?: string): string {
@@ -89,11 +83,7 @@ export function crumbsFor(pathname: string, search: string, queueTitles: Map<str
       crumbs.push({ label: BAND_LABELS[value] ?? value, to: validationPath(value) })
       if (deeper === 'road') crumbs.push({ label: 'By road and rain', to: validationPath(value, true) })
     }
-    if (kind === 'exploratory') {
-      crumbs.push({ label: 'Exploratory', to: exploratoryPath() })
-      const tab = (value ?? 'street-types') as ExploratoryTab
-      if (EXPLORATORY_TABS[tab]) crumbs.push({ label: EXPLORATORY_TABS[tab], to: exploratoryPath(tab) })
-    }
+    if (kind === 'exploratory') crumbs.push({ label: 'Exploratory', to: exploratoryPath() })
     return crumbs
   }
   if (section === 'atlas') {

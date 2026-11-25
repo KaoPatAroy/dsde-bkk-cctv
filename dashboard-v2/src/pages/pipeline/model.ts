@@ -39,13 +39,13 @@ export interface PipeNode {
 /**
  * Which dashboard view shows data from which outside source (checked against the v2 pages, 25 Nov 2026):
  * rain -> Trust (usable photos in rain, rain line beside the hour photo), Validation by rain; OSM road class -> Trust camera page, Validation by road class,
- * Exploratory, Atlas "primary road" reason; MOT -> Overview coverage, Atlas crash-record districts;
+ * Atlas "primary road" reason; MOT -> Overview coverage, Atlas crash-record districts;
  * OTP 2022 + BMA counts 2026 -> Trust camera page "Traffic counts nearby", Atlas "no traffic count" reason; registry -> Overview 278-camera coverage, Atlas; districts -> Trust
  * districts and outlines, Overview district column, Atlas. LDD land use is used in the analysis only.
  */
 export const SOURCE_VIEWS: Record<string, string[]> = {
   src_rain: ['trust', 'validation'],
-  src_osm: ['trust', 'validation', 'exploratory', 'atlas'],
+  src_osm: ['trust', 'validation', 'atlas'],
   src_ldd: [],
   src_mot: ['overview', 'atlas'],
   src_otp: ['trust', 'atlas'],
@@ -72,7 +72,7 @@ export const NODES: PipeNode[] = [
   { id: 'quality', lane: 'pipeline', layer: 'bronze', title: 'Repair + quality gate', tag: 'bronze', x: colX(2), y: 78, does: 'Repairs files without overwriting raw data and labels every slot: usable, missing, blank, frozen, corrupt or blur. Only usable frames go on.', inputs: ['bronze inventory'], outputs: ['frame_quality.json', 'cameras.json (usable share)'], go: { label: 'Go to the result: Trust', to: '/trust' }, links: ['ingest', 'detect', 'export', 'trust'] },
   { id: 'detect', lane: 'pipeline', layer: 'silver', title: 'Detect', tag: 'silver', x: colX(3), y: 78, does: 'A pre-trained detector draws boxes around cars, motorcycles, buses, trucks and people on usable frames; the active detector setting feeds the counts.', inputs: ['usable frames'], outputs: ['detections → frame counts', 'camera_frames.json (boxes on photos)'], go: { label: 'Go to the result: AI vs people by vehicle type', to: `${validationPath()}?view=classes` }, links: ['quality', 'aggregate', 'validate', 'validation'] },
   { id: 'enrich', lane: 'pipeline', layer: 'gold', title: 'Enrich', tag: 'silver → gold', x: colX(4), y: 78, does: 'Joins the scraped context onto every study camera: road, land use, nearest rain gauge, crash records within 500 m, OTP match.', inputs: ['scraped tables (silver)'], outputs: ['camera_context', 'camera_hourly_rain'], go: { label: 'Go to the result: usable photos in rain (Trust)', to: '/trust' }, links: ['aggregate', 'export'], terms: ['OTP'] },
-  { id: 'aggregate', lane: 'pipeline', layer: 'gold', title: 'Aggregate + analysis', tag: 'gold', x: colX(5), y: 78, does: 'Turns counts into hourly shares per camera and runs the analysis (street types, rain, count-next list). Detector output, not validated.', inputs: ['frame counts', 'camera context'], outputs: ['camera_hourly_mix', 'street types, rain, survey list'], go: { label: 'Go to the result: street types (exploratory)', to: exploratoryPath('street-types') }, ai: true, links: ['detect', 'enrich', 'export', 'exploratory'] },
+  { id: 'aggregate', lane: 'pipeline', layer: 'gold', title: 'Aggregate + analysis', tag: 'gold', x: colX(5), y: 78, does: 'Turns counts into hourly shares per camera and runs the analysis (street types, rain, count-next list). Detector output, not validated.', inputs: ['frame counts', 'camera context'], outputs: ['camera_hourly_mix', 'street types, rain, survey list'], go: { label: 'Go to the result: street types (exploratory)', to: exploratoryPath() }, ai: true, links: ['detect', 'enrich', 'export', 'exploratory'] },
   { id: 'export', lane: 'pipeline', layer: 'files', title: 'Export', tag: 'output files', x: colX(6), y: 78, does: 'Writes the files the dashboard reads, then checks the files match the agreed format.', inputs: ['gold tables', 'findings'], outputs: ['dashboard/public/data/*.json'], go: { label: 'Go to the result: Overview', to: '/' }, links: ['overview', 'trust', 'validation', 'atlas', 'exploratory'] },
 
   { id: 'labels', lane: 'check', title: 'Human labels', tag: 'check', x: colX(2), y: 220, does: 'A person counted vehicles on frames blind (an AI labeller was tested too and not accepted).', inputs: ['sampled usable frames'], outputs: ['reference counts'], go: { label: 'Go to the result: the answer (people vs AI)', to: validationPath() }, links: ['validate', 'validation'] },
@@ -91,7 +91,7 @@ export const NODES: PipeNode[] = [
   { id: 'trust', lane: 'output', title: 'Trust', x: OUT_X, y: outY(1), does: 'Are the photos usable? City → district → camera → day.', inputs: ['frame_quality.json', 'cameras.json', 'camera_frames.json', 'camera_hourly_mix.json (rain)', 'findings.json (photos in rain)'], outputs: [], go: { label: 'Open Trust', to: '/trust' }, links: ['export', 'quality'] },
   { id: 'validation', lane: 'output', title: 'Validation', x: OUT_X, y: outY(2), does: 'Can the AI count? People vs AI and the pre-set rule.', inputs: ['findings.json (rq1)', 'model_eval.json'], outputs: [], go: { label: 'Open Validation', to: validationPath() }, links: ['export', 'validate'] },
   { id: 'atlas', lane: 'output', title: 'Atlas', x: OUT_X, y: outY(3), does: 'What to check, count by hand or audit next. Items are listed from non-detector facts; a people-vs-AI check result quoted in a reason is a validation result, and survey ranks are context only.', inputs: ['atlas.json', 'coverage_points.json'], outputs: [], go: { label: 'Open Atlas', to: '/atlas' }, links: ['export'] },
-  { id: 'exploratory', lane: 'output', title: 'Exploratory', x: OUT_X, y: outY(4), does: 'Street types, road classes: AI output, not validated.', inputs: ['street_types.json', 'cameras.json'], outputs: [], go: { label: 'Open Exploratory', to: exploratoryPath() }, links: ['export', 'aggregate'] },
+  { id: 'exploratory', lane: 'output', title: 'Exploratory', x: OUT_X, y: outY(4), does: 'Street types: AI output, not validated.', inputs: ['street_types.json'], outputs: [], go: { label: 'Open Exploratory', to: exploratoryPath() }, links: ['export', 'aggregate'] },
 ]
 
 export const EDGES: Array<[string, string]> = [

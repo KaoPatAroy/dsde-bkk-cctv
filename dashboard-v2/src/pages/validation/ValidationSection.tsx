@@ -3,11 +3,11 @@
 //   /validation?view=time            By time of day → /validation/band/:band (one light band)
 //   /validation/band/day/road        By road and rain (day photos only; ?view=road redirects here)
 //   /validation?view=classes         By vehicle type (+ fixes tried); ?view=technical is the old name
-//   /validation/exploratory/:tab     Exploratory: what the AI says, not checked
+//   /validation/exploratory/street-types  Exploratory: what the AI says, not checked
 import { Navigate, useLocation } from 'react-router-dom'
 import { useStreetTypes } from '../../data/exploratory'
 import { BAND_LABELS } from '../../lib/wording'
-import { EXPLORATORY_TABS, validationPath, type ExploratoryTab } from '../../routes'
+import { validationPath } from '../../routes'
 import { DrillTransition } from '../../components/DrillTransition'
 import { NotFoundPage } from '../NotFoundPage'
 import { AnswerView } from './AnswerView'
@@ -27,8 +27,8 @@ export function ValidationSection() {
   const view = new URLSearchParams(location.search).get('view')
 
   if (!kind && view === 'road') return <Navigate to={validationPath('day', true)} replace />
-  // The old Rain hours view (AI only) is gone; its old links open the people-checked rain rows.
-  if (kind === 'exploratory' && value === 'rain' && !deeper) return <Navigate to={validationPath('day', true)} replace />
+  // The old Rain hours and Compare by road class views (AI only) are gone; their links open the people-checked rows.
+  if (kind === 'exploratory' && (value === 'rain' || value === 'road-class') && !deeper) return <Navigate to={validationPath('day', true)} replace />
   if (!kind && view === 'technical') return <Navigate to={CLASSES_VIEW} replace />
   // An unknown ?view= goes to the canonical answer page (not a silent fallback with a stale URL).
   if (!kind && view && !['time', 'classes'].includes(view)) return <Navigate to={validationPath()} replace />
@@ -46,11 +46,11 @@ export function ValidationSection() {
   } else if (kind === 'band' && value && BAND_LABELS[value] && !deeper) { pane = <ValidationBand band={value} />; tab = 'time' }
   else if (kind === 'band' && value === 'day' && deeper === 'road' && extra.length === 0) { pane = <ValidationRoad />; tab = 'road' }
   else if (kind === 'band' && value && BAND_LABELS[value] && deeper === 'road') { pane = <NotFoundPage message="The road and rain breakdown is computed for day photos only." back={{ label: 'Open it for day photos', to: validationPath('day', true) }} />; tab = 'road' }
-  else if (kind === 'exploratory' && (!value || EXPLORATORY_TABS[value as ExploratoryTab]) && !deeper) {
-    pane = <Exploratory tab={(value as ExploratoryTab) ?? 'street-types'} />
+  else if (kind === 'exploratory' && (!value || value === 'street-types') && !deeper) {
+    pane = <Exploratory />
     tab = 'exploratory'
     depth = 1
-    key = '/validation/exploratory' // sub-tabs switch in place
+    key = '/validation/exploratory'
   } else pane = <NotFoundPage message="This Validation page does not exist." back={{ label: 'Back to Validation', to: validationPath() }} />
 
   return (

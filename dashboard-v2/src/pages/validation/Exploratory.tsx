@@ -1,32 +1,19 @@
-// Exploratory views on the AI's counts: street types, compare by road class.
+// Exploratory view on the AI's counts: street types.
 // Every number here is detector output and carries the not-validated tag.
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { median } from 'd3-array'
 import { useAppData } from '../../AppData'
 import { useStreetTypes, type StreetType } from '../../data/exploratory'
 import { fractionToPercent } from '../../lib/format'
-import { CLASS_LABELS, GLOSSARY, roadClassLabel } from '../../lib/wording'
-import { EXPLORATORY_TABS, cameraLabel, cameraPath, exploratoryPath, type ExploratoryTab } from '../../routes'
-import { AxisTicks, ShareBar } from '../../components/charts'
-import { useChartTip } from '../../components/ChartTip'
+import { CLASS_LABELS, GLOSSARY } from '../../lib/wording'
+import { ShareBar } from '../../components/charts'
 import { AbsentBlock, AiTag, Card, CardHeader, ExploratoryBadge, MetricClaim, NotAvailable, SmallN } from '../../components/ui'
 import { SourceChip, SourceLine } from './shared'
 import { FoldNotes } from '../../components/hub'
 
-export function Exploratory({ tab }: { tab: ExploratoryTab }) {
+export function Exploratory() {
   return (
     <div className="pane-stack">
-      <div className="explore-bar">
-        <p className="explore-intro"><ExploratoryBadge /><span>AI output only. The AI failed the people check: leads, not measured facts.</span></p>
-        <nav className="segmented" aria-label="Exploratory views">
-          {(Object.keys(EXPLORATORY_TABS) as ExploratoryTab[]).map((key) => (
-            <Link key={key} to={exploratoryPath(key)} className={key === tab ? 'is-active' : ''} aria-current={key === tab ? 'page' : undefined}>{EXPLORATORY_TABS[key]}</Link>
-          ))}
-        </nav>
-      </div>
-      {tab === 'street-types' ? <StreetTypesView /> : null}
-      {tab === 'road-class' ? <RoadClassView /> : null}
+      <p className="explore-intro"><ExploratoryBadge /><span>AI output only. The AI failed the people check: leads, not measured facts.</span></p>
+      <StreetTypesView />
     </div>
   )
 }
@@ -115,83 +102,6 @@ function StreetTypesView() {
           ) : null}
         </FoldNotes>
       ) : null}
-    </Card>
-  )
-}
-
-const ROAD_ORDER = ['trunk', 'primary', 'secondary', 'tertiary', 'unclassified']
-const STRIP_DOMAIN: [number, number] = [0, 40]
-const STRIP_TICKS = [0, 10, 20, 30, 40]
-
-function RoadClassView() {
-  const tipProps = useChartTip()
-  const { cameras, camerasStatus } = useAppData()
-  const navigate = useNavigate()
-  const [hovered, setHovered] = useState<string | null>(null)
-  const groups = useMemo(() => {
-    const byClass = new Map<string, Array<{ id: string; share: number; name: string }>>()
-    let missing = 0
-    for (const camera of cameras?.list ?? []) {
-      if (camera.shareMotorcycle == null) { missing += 1; continue }
-      const key = camera.roadClass ?? 'unknown'
-      byClass.set(key, [...(byClass.get(key) ?? []), { id: camera.cameraId, share: camera.shareMotorcycle * 100, name: camera.nameTh }])
-    }
-    const rows = [...byClass].map(([roadClass, list]) => ({ roadClass, list, median: median(list, (item) => item.share) ?? null }))
-    rows.sort((a, b) => (ROAD_ORDER.indexOf(a.roadClass) + 99) % 99 - (ROAD_ORDER.indexOf(b.roadClass) + 99) % 99)
-    return { rows, missing }
-  }, [cameras])
-
-  if (camerasStatus === 'absent') return <AbsentBlock what="Road class camera data (cameras.json)" />
-  if (!cameras) return <ExploreSkeleton title="AI motorcycle share by road class" rows={5} />
-  return (
-    <Card>
-      <CardHeader
-        title="AI motorcycle share by road class"
-        sub="One dot per camera, the whole week. Click a dot to open it."
-        aside={<><SourceChip detector="site" photos="each camera, whole week" /><ExploratoryBadge /><AiTag compact /></>}
-      />
-      <ul className="legend val-legend" aria-label="Chart key">
-        <li><span className="legend-dot strip-dot-key" aria-hidden="true" />One camera</li>
-        <li><span className="strip-median-key" aria-hidden="true" />Median of the road class</li>
-        <li>n = cameras</li>
-      </ul>
-      <div className="strip-plot">
-        <div className="track-row track-row-header">
-          <span className="track-label">Road class</span>
-          <AxisTicks domain={STRIP_DOMAIN} ticks={STRIP_TICKS} format={(value) => `${value}%`} />
-          <span className="track-value">Median</span>
-        </div>
-        {groups.rows.map((row) => (
-          <div key={row.roadClass} className="track-row">
-            <span className="track-label">
-              <span>{roadClassLabel(row.roadClass === 'unknown' ? null : row.roadClass)}</span>
-              <span className="track-n">n = {row.list.length}<SmallN n={row.list.length} /></span>
-            </span>
-            <div className="strip-track">
-              {STRIP_TICKS.map((tick) => <span key={tick} className="gridline" style={{ left: `${(tick / STRIP_DOMAIN[1]) * 100}%` }} aria-hidden="true" />)}
-              {row.median != null ? <span className="strip-median" style={{ left: `${Math.min(100, (row.median / STRIP_DOMAIN[1]) * 100)}%` }} aria-hidden="true" /> : null}
-              {row.list.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`strip-dot${hovered === item.id ? ' is-hovered' : ''}`}
-                  style={{ left: `${Math.min(100, (item.share / STRIP_DOMAIN[1]) * 100)}%` }}
-                  {...tipProps(`${cameraLabel(item.id)} · ${item.name} · AI motorcycle share ${fractionToPercent(item.share / 100)}`)}
-                  onMouseOver={() => setHovered(item.id)}
-                  onMouseOut={() => setHovered(null)}
-                  onClick={() => navigate(cameraPath(cameras, item.id))}
-                />
-              ))}
-            </div>
-            <span className="track-value num">{row.median != null ? fractionToPercent(row.median / 100) : <NotAvailable />}</span>
-          </div>
-        ))}
-      </div>
-      {groups.missing > 0 ? <p className="muted">{groups.missing} cameras without an AI share are not shown (not available, not zero).</p> : null}
-      <MetricClaim />
-      <FoldNotes>
-        <SourceLine photos="usable photos of each camera, the whole week" detector="site" />
-      </FoldNotes>
     </Card>
   )
 }

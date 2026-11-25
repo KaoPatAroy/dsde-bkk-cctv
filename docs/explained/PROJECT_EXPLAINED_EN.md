@@ -195,7 +195,7 @@ python -m uv run python -m pipeline.flows --cams all
 | Atlas | Three to-do lists (check 35 cameras, count by hand at 20, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
 | Pipeline | A clickable diagram of every step and data source | Shows how each number was made |
 
-**Status (24 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. A public link waits for the team's hosting decision.
+**Status (24 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. v2 is live since 25 Nov at <https://cctv.shogunate.cc>.
 
 ## What we do not claim, and why
 

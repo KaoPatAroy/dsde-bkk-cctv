@@ -25,6 +25,30 @@ def test_pick_hourly_frames_closest_to_half_past_and_date_only():
     assert got == {("1", 7): "b", ("1", 8): "c", ("2", 7): "e"}
 
 
+def test_pick_hourly_frames_distance_does_not_overflow():
+    """dt.minute()/dt.second() are Int8: minute*60 wrapped (30*60 -> 8, 40*60 -> 96), so the 15:40:06
+    frame looked nearer to HH:30 than the 15:30:06 one."""
+    d = datetime
+    c = _counts([("1", d(2026, 8, 28, 15, 30, 6), "half-past"), ("1", d(2026, 8, 28, 15, 40, 6), "ten-later")])
+    p = export.pick_hourly_frames(c, "2026-08-28", 30)
+    assert p["path"].to_list() == ["half-past"]
+    assert p["dist"].to_list() == [6]
+
+
+def test_pick_hourly_frames_is_nearest_for_every_minute_and_second():
+    """Brute force against a plain-Python distance: two frames in one hour, every minute x second pair."""
+    d = datetime
+    ref = d(2026, 8, 28, 9, 45, 0)  # 900 s from HH:30
+    for minute in range(60):
+        for second in (0, 6, 59):
+            other = d(2026, 8, 28, 9, minute, second)
+            c = _counts([("1", ref, "ref"), ("1", other, "other")])
+            got = export.pick_hourly_frames(c, "2026-08-28", 30)["path"].to_list()
+            d_other, d_ref = abs(minute * 60 + second - 1800), 900
+            want = "other" if (d_other, other) < (d_ref, ref) else "ref"  # ties: earlier ts, as the sort does
+            assert got == [want], (minute, second)
+
+
 def test_validator_camera_frames(tmp_path):
     from tests.test_aggregate import _write_set
 

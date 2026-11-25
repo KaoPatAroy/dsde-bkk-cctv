@@ -144,8 +144,8 @@ for (const width of [1440, 390]) {
 
 test('the Rain hours view is gone: no tab, and its old link opens the people-checked rain rows', async ({ page }) => {
   await page.goto('/#/validation/exploratory/street-types')
-  const tabs = page.getByRole('navigation', { name: 'Exploratory views' })
-  await expect(tabs.getByRole('link')).toHaveText(['Street types', 'Compare by road class'])
+  await expect(page.getByRole('heading', { name: "Street types from the AI's daytime mix" })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Exploratory views' })).toHaveCount(0)
   await page.goto('/#/validation/exploratory/rain')
   await expect(page).toHaveURL(/#\/validation\/band\/day\/road$/)
   await expect(page.getByRole('heading', { name: 'By rain at the nearest gauge' })).toBeVisible()

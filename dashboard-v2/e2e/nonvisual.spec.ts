@@ -5,7 +5,6 @@ const missingCases = [
   ['atlas.json', '/atlas', /The work-queue file \(atlas.json\) is not available/],
   ['cameras.json', '/trust', /Camera list \(cameras.json\): not available/],
   ['cameras.json', '/', /Not checked: cameras.json could not be loaded/],
-  ['cameras.json', '/validation/exploratory/road-class', /Road class camera data \(cameras.json\): not available/],
 ] as const
 
 for (const [file, path, message] of missingCases) {
@@ -20,18 +19,20 @@ for (const [file, path, message] of missingCases) {
   })
 }
 
-const exploratory = [
-  ['street-types', "Street types from the AI's daytime mix", '.type-row'],
-  ['road-class', 'AI motorcycle share by road class', '.strip-plot .strip-dot'],
-] as const
+test('Exploratory street-types renders its results', async ({ page }) => {
+  await page.goto('/#/validation/exploratory/street-types')
+  await expect(page.getByRole('heading', { name: "Street types from the AI's daytime mix" })).toBeVisible()
+  await expect(page.locator('.type-row').first()).toBeVisible()
+})
 
-for (const [view, heading, result] of exploratory) {
-  test(`Exploratory ${view} renders its results`, async ({ page }) => {
-    await page.goto(`/#/validation/exploratory/${view}`)
-    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
-    await expect(page.locator(result).first()).toBeVisible()
-  })
-}
+test('the Compare by road class view is gone: its old link opens the people-checked road rows', async ({ page }) => {
+  await page.goto('/#/validation/exploratory/road-class')
+  await expect(page).toHaveURL(/#\/validation\/band\/day\/road$/)
+  await expect(page.getByRole('heading', { name: 'By road class' })).toBeVisible()
+  await page.goto('/#/validation')
+  await expect(page.locator('.next-card-explore')).toContainText('Street types')
+  await expect(page.getByText('road classes')).toHaveCount(0)
+})
 
 const unknownLinks = [
   ['/nope', 'This page is not part of the dashboard.', 'Back to the overview', '/'],

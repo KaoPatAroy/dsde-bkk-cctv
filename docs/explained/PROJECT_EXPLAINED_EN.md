@@ -191,7 +191,7 @@ python -m uv run python -m pipeline.flows --cams all
 |---|---|---|
 | Overview | The answer in one line, the key numbers, a day-by-hour map of usable photos, and what needs attention | The whole story on one screen |
 | Trust | City → district → camera → day → each 10-minute photo, with the photo and its quality label | Anyone can look at the real photos and see which cameras to trust |
-| Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; AI-only views below | The headline result from Step 4 |
+| Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; one AI-only view (street types) below | The headline result from Step 4 |
 | Atlas | Three to-do lists (check 35 cameras, count by hand at 20, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
 | Pipeline | A clickable diagram of every step and data source | Shows how each number was made |
 

@@ -132,3 +132,11 @@ test('Trust day with an hour opened fits 1440x900: no scroll, the whole photo vi
   expect(fit.right).toBeLessThanOrEqual(fit.vw)
   expect(fit.ratio).toBeCloseTo(352 / 288, 1)
 })
+
+test('Overview and Pipeline say the same number of outside sources', async ({ page }) => {
+  await page.goto('/#/pipeline')
+  const line = await page.getByText(/\d+ outside sources to/).first().innerText()
+  const count = /(\d+) outside sources/.exec(line)![1]
+  await page.goto('/#/?view=breakdowns')
+  await expect(page.getByText(`From the camera images and ${count} outside datasets.`)).toBeVisible()
+})

@@ -106,7 +106,7 @@ export const NODE_BY_ID = new Map(NODES.map((node) => [node.id, node]))
 NODES.forEach((node) => PIPELINE_TITLES.set(node.id, node.title))
 
 // Enrich's input count follows the source list above (no hard-coded "7").
-const SOURCE_COUNT = NODES.filter((node) => node.lane === 'source').length
+export const SOURCE_COUNT = NODES.filter((node) => node.lane === 'source').length
 NODE_BY_ID.get('enrich')!.inputs = [`${SOURCE_COUNT} scraped tables (silver)`]
 
 // Hover/selection lights a source's views and a view's sources (the dashed "used in" lines follow the same map).

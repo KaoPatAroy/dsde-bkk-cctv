@@ -299,9 +299,11 @@ def _boxes_by_path(det: pl.DataFrame, paths, conf: float) -> dict:
 def pick_hourly_frames(counts: pl.DataFrame, date: str = FRAMES_DATE,
                        minute: int = FRAMES_TARGET_MINUTE) -> pl.DataFrame:
     """One usable frame per camera and hour on ``date``: the one closest to HH:``minute``."""
+    # dt.minute()/dt.second() are Int8: widen before the arithmetic or minute*60 wraps (30*60 -> 8).
+    sec_of_hour = pl.col("ts").dt.minute().cast(pl.Int32) * 60 + pl.col("ts").dt.second().cast(pl.Int32)
     c = counts.filter(pl.col("ts").dt.strftime("%Y-%m-%d") == date).with_columns(
         pl.col("ts").dt.hour().alias("hour"),
-        ((pl.col("ts").dt.minute() * 60 + pl.col("ts").dt.second()) - minute * 60).abs().alias("dist"))
+        (sec_of_hour - minute * 60).abs().alias("dist"))
     return (c.sort("camera_id", "hour", "dist", "ts")
             .group_by("camera_id", "hour", maintain_order=True).first())
 

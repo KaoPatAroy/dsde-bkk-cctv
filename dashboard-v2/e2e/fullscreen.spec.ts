@@ -1,8 +1,8 @@
 // Full-screen photo on the Trust day / hour page: the day viewer (videos) and the hourly-photo fallback.
-// NO_SNAPS=1 aborts every snapshot request (as CI does: snaps/ is git-ignored), so the fallback shows.
+// Without the videos (CI, or NO_SNAPS=1) every snapshot request is aborted, so the fallback shows.
 import { expect, test, type Page } from './fixtures'
+import { SNAPS } from './snaps'
 
-const SNAPS = !process.env.NO_SNAPS
 const USABLE = '/#/trust/x/938/2026-08-29?hour=15&slot=1530'
 const BLANK = '/#/trust/x/915/2026-08-27?hour=7&slot=0725'
 

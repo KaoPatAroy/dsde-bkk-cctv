@@ -1,5 +1,6 @@
 // Hour page info column beside the photo: nothing squeezed, nothing overlapping, controls reachable, at every window size.
 import { expect, test } from './fixtures'
+import { SNAPS } from './snaps'
 
 const SIZES = [[1440, 900], [1366, 768], [1280, 720], [1100, 700], [1024, 768], [390, 844]] as const
 const SLOTS = {
@@ -10,9 +11,9 @@ const SLOTS = {
   frozen: '/#/trust/x/938/2026-08-26?hour=9&slot=0905',
 } as const
 
-// The snapshot videos are git-ignored: without them (NO_SNAPS=1, as in CI) the viewer never shows, so the file skips itself.
+// The snapshot videos are git-ignored: without them (CI, or NO_SNAPS=1) the viewer never shows, so the file skips itself.
 test.beforeEach(async ({ page }) => {
-  test.skip(Boolean(process.env.NO_SNAPS), 'snapshot videos are absent')
+  test.skip(!SNAPS, 'snapshot videos are absent')
   await page.route('**/data/snaps/**', (route) => route.continue())
 })
 

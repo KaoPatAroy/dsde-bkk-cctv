@@ -1,5 +1,5 @@
 // "How the data flows": the pipeline from the CCTV images through the medallion stages to the dashboard
-// views, with the 7 outside sources feeding Enrich. Every box opens a detail panel (/pipeline/:node) with
+// views, with the outside sources feeding Enrich. Every box opens a detail panel (/pipeline/:node) with
 // what it does, its files, key numbers read from the JSON, the source link for scrapers, and a link to
 // the dashboard view that shows its result.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'

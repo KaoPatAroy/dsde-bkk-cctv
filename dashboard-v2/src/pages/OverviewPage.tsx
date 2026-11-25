@@ -20,6 +20,7 @@ import { useCameraDirections } from '../data/directions'
 import type { MapPoint } from '../components/MapView'
 import { CATEGORY_SHORT } from '../components/quality'
 import { useChartTipApi } from '../components/ChartTip'
+import { SOURCE_COUNT } from './pipeline/model'
 import { BandTrack } from './validation/shared'
 import { AbsentBlock, AiTag, LoadingBlock, MetricClaim, NotAvailable, SmallN, UsableValue } from '../components/ui'
 
@@ -494,7 +495,7 @@ export function OverviewPage() {
             )}
           </Panel>
 
-          <Panel className="c-12" title="Data flow" sub="From the camera images and 7 outside datasets. Click a step." to="/pipeline" toLabel="Open the pipeline">
+          <Panel className="c-12" title="Data flow" sub={`From the camera images and ${SOURCE_COUNT} outside datasets. Click a step.`} to="/pipeline" toLabel="Open the pipeline">
             <nav className="flow-strip" aria-label="Pipeline steps">
               {FLOW_STEPS.map((step, index) => (
                 <span key={step.id} className="flow-step">

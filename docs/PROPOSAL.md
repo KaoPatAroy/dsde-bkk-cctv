@@ -6,6 +6,8 @@
 > **Topic status: CANDIDATE — NOT APPROVED.** Scope gets finalized only after team approval + 15 Nov pilot go/no-go.
 >
 > **Revised framing proposed 16 Nov 2026 after the human-label check: see A11** (still CANDIDATE until the team approves).
+>
+> A1–A10 are the original plan. **A12 lists where the built project differs from it** (25 Nov 2026).
 
 ## A1. Working title
 **"Who Uses Bangkok's Streets? — Trust-Gated Vehicle Mix from CCTV"**
@@ -135,7 +137,7 @@ DE = inventory/repair/quality gate/joins/Prefect DAG. DS = detector eval, cluste
 
 **Why:** the pre-registered accuracy check (RQ1, `docs/findings/RQ1_detector_validity.md`) failed for
 every detector and every vehicle class. The current detector shows motorcycles as ~12% of visible vehicles
-where a careful human count says ~32%, and ~4% vs ~32% at night. An AI labeller (Codex) also failed its
+where a careful human count says ~32%, and ~4% vs ~31% at night. An AI labeller (Codex) also failed its
 check. A8 planned for this case: "Layer 1 + RQ1 still ship; report honestly."
 
 **Revised working title:** *"Can Bangkok's free CCTV snapshots count who uses the streets? A trust and
@@ -148,9 +150,23 @@ validation check."*
 | RQ2-RQ4 Typology, context, rain | Illustration of what one would wrongly conclude by trusting the detector (e.g. the rain effect is smaller than the detector error) | Detector output, not validated |
 | RQ5 Count-next list | Where manual counts are needed first, since AI counts cannot replace them | Kept |
 
-**Unchanged:** the data engineering (ingest, repair, quality gate, Prefect flow, CI), the 7 scraped sources (district boundaries added 16 Nov),
+**Unchanged:** the data engineering (ingest, repair, quality gate, Prefect flow, CI), the scraped sources (now 8: district boundaries added 16 Nov, BMA traffic counts 23 Nov),
 the dashboard (it now marks detector numbers "not validated") and every non-claim in A7.
 
 **Next step if more time or data:** confirm the exploratory correction on a fresh labelled set, with a pass
 rule written down before labelling.
+
+## A12. Planned vs built (25 Nov 2026, CANDIDATE)
+
+| Part | Planned (A1–A10) | Built |
+|---|---|---|
+| Quality-gate check | ~200 hand-checked frames | about 65 distinct frames (`docs/reports/A2_A3_pilot_quality.md`) |
+| Detector | YOLO11 | 6 detectors compared; the dashboard uses yolo26m at 640 px, confidence 0.25 (none passed) |
+| Human labels | ~600 frames, 100 by both labellers | 100 frames by one person, 20 of them also by a second; an AI labeller counted all 600 and was not accepted |
+| Pass rule | example: motorcycle F1 ≥ 0.6 | share within ±5 pp and count error ≤ 30% on daytime frames (issue #6, fixed 12 Nov) |
+| Street types | 3–5 distinct types | 3 groups that overlap a lot (silhouette about 0.3): a smooth range, AI output only |
+| Rain result | motorcycle share in rain vs dry | AI output only; the effect (−2.2 pp) is far smaller than the AI's error (about −20 pp) |
+| Road match | confirmed by hand where ambiguous | 28 of 100 matches are ambiguous or nearest-only; kept as a caveat |
+| Web sources | 3 core + 3 extra | 8 scrapers (`docs/DATA_SOURCES.md`) |
+| Dashboard | map, camera, compare, trust, survey-next | first UI has those; dashboard v2 (live) has Overview, Trust, Validation, Atlas, Pipeline |
 

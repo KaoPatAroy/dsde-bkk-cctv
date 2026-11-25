@@ -7,7 +7,7 @@ Count what a careful person can **clearly see**. If you have to guess, do not co
 ## 1. What you do (hybrid plan)
 
 An AI labeler (Codex CLI, a different model family from YOLO) counts all 600 frames. Humans label **100 frames**
-so we can measure how good the AI labels are. **Deadline: Fri 20 Nov.**
+so we can measure how good the AI labels are. **Labelling is finished** (deadline was Fri 20 Nov): 100 frames by one person, 20 of them also by a second.
 
 **Current plan (`kao_solo`, set 12 Nov before any labels):**
 

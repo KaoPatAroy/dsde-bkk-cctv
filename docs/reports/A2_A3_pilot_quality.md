@@ -177,7 +177,8 @@ sodium light), 603 (near, motorcycle-heavy central), 75 (near straight dense que
 4. Frozen detection compares with the previous *good* frame of the camera, including across nights (cam 206 stays
    frozen overnight); the first identical frame of a run is kept ok because it is a genuine frame.
 5. Burned-in overlay clocks do not always match filenames (cam 150 shows about 1h earlier, cam 395 about 1h
-   earlier while frozen); filename time is used throughout. Not investigated further.
+   earlier while frozen); filename time is used throughout. These were
+   first impressions; `A3b_camera_health.md` measured the clocks later: camera 150 is about 5.5 min ahead, not 1h earlier.
 6. Slot rule is per camera (no shared 10-min grid exists); the 900 s gaps are treated as phase shifts, not losses
    (see section 2). A genuinely lost single frame during such a shift cannot be told apart.
 7. `ruff check pipeline tests` reports 12 pre-existing warnings in `pipeline/make_mocks.py` (not touched here).

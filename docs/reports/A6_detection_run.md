@@ -1,8 +1,10 @@
 # A6 (part 1): YOLO detection run and per-frame counts
 
-**Accuracy is NOT measured here.** There are no human labels yet (issue #5). Everything below is counts,
+> **Status 25 Nov 2026:** written before the labels. The scoring is done: `docs/reports/A6_eval_detector.md` (no detector passed).
+
+**Accuracy is NOT measured here.** There were no human labels yet when this was written (issue #5). Everything below is counts,
 confidences, speed and eyeballed overlays. Higher counts are not "better". Scoring each config against labels
-is the evaluation half of issue #6 and is still open.
+is the evaluation half of issue #6 and was still open.
 
 Inputs: `data/bronze/frame_quality.parquet` regenerated from the 61,319 files; the detector only sees frames with
 status `ok` (60,208 frames, 100 cameras). Outputs (gitignored): `data/silver/detections.parquet`,

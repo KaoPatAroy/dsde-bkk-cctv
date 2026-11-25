@@ -1,10 +1,14 @@
 # Dashboard plan: pages, what each shows, the insight it carries
 
+> **Plan for the first UI (`dashboard/`), as of 23 Nov 2026; not a description of what is live.** Not everything
+> here was built (for example the Atlas page is not in `dashboard/`). The live site is dashboard v2:
+> `docs/DASHBOARD_V2.md`. The contract is now 0.10.0, and hosting is in `docs/LIVE_SITE.md`.
+
 For the dashboard owners (Boomudm and Ponsesuto) and the presentation team. The project story is the **reality check**
 (PROPOSAL A11): *"Can Bangkok's free CCTV snapshots count who uses the streets?"* The **story is told in the
 slides**; the dashboard shows **real data only**. It reflects the new topic by putting the validation data
 (AI vs human) and camera health next to the exploration pages, and by labelling every AI-derived number. All data comes from `dashboard/public/data/*.json`
-(contract: `data/contract/schema.md`, currently 0.8.0).
+(contract: `data/contract/schema.md`, 0.8.0 when this was written).
 
 ## Page map with chart details
 
@@ -148,7 +152,7 @@ GLOBAL (every page): header "Historical week 25–31 Aug 2026 · 100 cameras"
 3. **#61 Camera detail hour slider** with a day/night toggle.
 4. **#67:** camera health timeline (Trust) + crash-record coverage layer (Map).
 5. **#82 Atlas page** (atlas.json, contract 0.6.0): three action queues with reason chips.
-6. Deploy (#17): decided later.
+6. Deploy (#17): v2 is live since 25 Nov; hosting for the first UI depends on the 28 Nov choice.
 
 ## Wording rules (CLAUDE.md)
 

@@ -1,5 +1,8 @@
 # A4 — Scrapers and camera context join (issue #4)
 
+> **Covers the first 6 sources (12 Nov 2026).** Two came later: `bma_districts` (16 Nov) and `bma_traffic_counts` (23 Nov), see
+> `docs/DATA_SOURCES.md`.
+
 All numbers below come from actual runs on **2026-11-12** (fetch date of every source). Endpoint details, licence notes and
 caveats per source: `pipeline/sources/README.md`. Reproduce: `python -m uv run python -m pipeline.sources.<module>` for each
 module, then `python -m uv run python -m pipeline.enrich`.
@@ -61,7 +64,7 @@ camera-hours in the transition hours.
 ## OSM
 
 - Road match: 72 `name_match`, 9 `nearest`, 19 `ambiguous` (a different road of similar class within 15 m of the nearest). Name matching maps Roman numerals to digits (Rama IV = Rama 4), unifies spelling variants (Naradhiwas/Narathiwas), and accepts a substring in either direction, a shared 6-character prefix or a fuzzy ratio >= 0.85 on 'Road' phrases (first version: 65 / 14 / 21). 3 cameras carry a `road_match_note` (label conflict: text names a road that has no OSM way within 60 m): camera 1039 (text says Rama 4 Road, coordinates and Thai name point to Chakkraphatdiphong Road, not forced), 595 (text says Isaraphap Road, nearest is Prajadhipok Road) and 194 (text says South Sathorn Road, nearest is Sathon Nuea Road).
-- Chosen road class: primary 50, secondary 36, tertiary 9, trunk 2, unclassified 2, residential 1. Lanes known for 70 of 100.
+- Chosen road class: primary 50, secondary 36, tertiary 9, trunk 2, unclassified 2, residential 1 (today `cameras.json` has secondary 37 and no residential). Lanes known for 70 of 100.
 - Median 17.5 OSM road ways within 60 m of a camera (min 6, max 50), so road assignment really needs the name check.
 - Within 300 m, median counts: bus stops 4 (max 13), schools 0.5 (max 3), hospitals 0 (max 2), markets 0 (max 5).
   Distance to nearest `railway=station`: median 652 m, max 3,407 m.
@@ -105,7 +108,7 @@ camera-hours in the transition hours.
 - OSM, LDD and the registry are fetched snapshots, not 2026-08 versions.
 - Camera point is not always the road in frame; `road_match_confidence` flags the weak cases (19 ambiguous, 9 nearest-only, 3 notes).
 - Rain is measured at a gauge a median 848 m from the camera (up to 2.9 km). It is a proxy, not rain at the camera.
-- The BMA rain site is the only source scraped with POST requests; its extra form fields (`rain_data`, `txtFilter`) are not needed
+- The BMA rain site is scraped by posting its search form (the Overpass queries are POST too); its extra form fields (`rain_data`, `txtFilter`) are not needed
   when `rain_field_selected=0`.
 
 ## How the fetches were actually run (request-rate honesty)

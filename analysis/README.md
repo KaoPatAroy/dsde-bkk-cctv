@@ -15,5 +15,5 @@ python -m uv run --frozen python -m analysis.run --data-root <data>   # everythi
 | `priority` | RQ5 transparent survey-priority score + weight sensitivity | `survey_priority*` |
 | `figures` | PNGs for the report | `../../docs/reports/figures/` |
 
-Everything carries `provisional=true` until the detector is validated on human labels (issue #6).
+The detector failed the check against human labels (issue #6, RQ1), so every result here stays "what the AI says"; detail outputs carry `provisional=true`.
 `pipeline.export` turns the contract parts into dashboard JSON.

@@ -5,8 +5,9 @@ asks (PDF: "insights"). Numbers are from the final run of 24 Nov 2026 (every out
 `docs/PIPELINE.md`). Every number is traced to its data file in the last section. If a slide needs a number that
 is not here, ask the pipeline owner.
 
-Status key (same as `README.md` in this folder): **FINAL** = will not change. **EXPLORATORY** = honest but not
-fixed in advance; say "a lead". **AI OUTPUT** = what the detector says; it failed the accuracy check, so never
+Status key (same as `README.md` in this folder): **FINAL** = will not change. **EXPLORATORY** = not
+part of the pass rule fixed in advance (several had their plan written before running); say "a lead".
+**AI OUTPUT** ("DETECTOR OUTPUT" in `README.md`) = what the detector says; it failed the accuracy check, so never
 show it as a measured fact.
 
 How the uncertainty was computed: 95% intervals come from a bootstrap that resamples **cameras**, not photos
@@ -19,7 +20,7 @@ three motorcycles in four, so on these 100 cameras it should not be trusted to c
 
 ## The five insights
 
-### 1. "Online" is not the same as "usable": 95.9% of photos pass the check, but losses are uneven (FINAL)
+### 1. "Online" is not the same as "usable": 95.9% of planned photos are usable, but losses are uneven (FINAL)
 
 | | |
 |---|---|
@@ -66,7 +67,7 @@ three motorcycles in four, so on these 100 cameras it should not be trusted to c
 | **Number** | 5 cameras froze (150 and 206 up to about 14 hours of daytime; 395, 938, 939). 75% of the 2,605 lost slots fall in 6 network-wide events (27 Aug outage alone: 1,573). 20 of 56 readable cameras print a time more than 2 minutes off the file-name time. 26% of 4,752 crash records lie within 500 m of one of 278 city cameras (our 100 alone: 7.8%). |
 | **Uncertainty** | Camera health and coverage are counts over all data, no sampling. The network rule (20% or more of cameras lost in the same 10 minutes = network event) is a choice; at 10% it is 78%. |
 | **Caveat** | The cause of a frozen camera or a network event is unknown from photos alone. Crash records are counts of records near a camera, not risk and not a crash rate. File-name time is taken as the reference for the clock check. |
-| **So what** | An operator can act now: call the network team for the 6 events, send a technician to the 5 frozen cameras, check 20 clock settings. The dashboard Atlas (exploratory) lists 35 cameras to check, 20 places to count by hand (66 cameras qualify: at least 90% usable photos and no official count within 150 m) and 10 districts with data gaps. None of these lists uses AI counts; the camera list includes a night-visibility screening score that a human has not checked. |
+| **So what** | An operator can act now: call the network team for the 6 events, send a technician to the 5 frozen cameras, check 20 clock settings. The dashboard Atlas (exploratory) lists 35 cameras to check, 20 places to count by hand (66 cameras qualify: at least 90% usable photos and no official count within 150 m) and 10 districts with data gaps. None of these lists uses AI counts (one reason quotes the people-vs-AI check on primary roads); the camera list includes a night-visibility screening score that a human has not checked. |
 | **Show** | `docs/reports/A3b_camera_health.md`, `A3d_failure_triage.md`, `A4b_camera_coverage.md`; dashboard Atlas page |
 
 ## Illustration only: what you would wrongly conclude by trusting the AI (AI OUTPUT)

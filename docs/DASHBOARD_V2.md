@@ -3,8 +3,8 @@
 A second dashboard, built from scratch in `dashboard-v2/`, next to the current one in `dashboard/`
 (owned by the UI team, untouched). It shows real data only; the narrative lives in the slides.
 
-> **Status: work in progress.** Merged into `main` on 23 Nov 2026 so the team can see and try it. It is not
-> finished: pages, wording and design can still change, and which UI is final for the 1 Dec handoff is still open.
+> **Status (25 Nov 2026): live at <https://cctv.shogunate.cc>** (`docs/LIVE_SITE.md`). Merged into `main` on 23 Nov 2026.
+> Pages, wording and design can still change; the team picks the final UI on 28 Nov for the 1 Dec handoff.
 > The first UI (`dashboard/`) stays in the repo and in its history.
 
 ## Purpose
@@ -32,10 +32,10 @@ CI: job `dashboard_v2` in `.github/workflows/ci.yml` (runs when `dashboard-v2/**
 ## Data
 
 Read in place from `dashboard/public/` (`vite.config.ts`: `publicDir: '../dashboard/public'`), read-only,
-contract 0.8.0 (`data/contract/schema.md`). No copy. Hourly photos come from `camera_frames_week.json`
+contract 0.10.0 (`data/contract/schema.md`). No copy. Hourly photos come from `camera_frames_week.json`
 (all 7 days, added in 0.7.0; falls back to the one-day `camera_frames.json`): the camera page has a day picker,
 and every day page shows that day's photos. Contract 0.8.0 adds every snapshot (`snaps/{camera}/{date}.mp4` +
-`.json`, ~1 GB, built by `python -m pipeline.snapshots`, not committed while hosting is open): the day page then
+`.json`, ~1 GB, built by `python -m pipeline.snapshots`, not committed; the live site has them): the day page then
 shows "Every snapshot" (click a 10-minute block, Prev / Next, arrow keys, play the day, AI boxes on/off); without
 the files it falls back to the hourly photos.
 
@@ -44,9 +44,11 @@ the files it falls back to the hourly photos.
 | `meta.json` | data week, mock badge, analysis notes |
 | `cameras.json` | camera list, districts, usable share per camera, road class, AI shares (only counted on the Pipeline page) |
 | `frame_quality.json` | slot index: district pooled share, loss reasons, heat strip, slot strip |
-| `findings.json` | rq0 headline, rq1 bands (people vs AI), verdict, camera health, coverage, where_ai_misses, rain_usable |
+| `findings.json` | rq0 headline, rq1 bands (people vs AI), verdict, camera health, coverage, where_ai_misses, rain_usable, human_agreement, error_taxonomy, clock_check |
 | `model_eval.json` | pass rule, per-class and per-lighting metrics, `selected` (drives the not-validated tags) |
-| `camera_frames.json` + `frames/` | 28 Aug hourly photos with AI boxes |
+| `camera_frames_week.json` (fallback `camera_frames.json`, 28 Aug only) + `frames/` | hourly photos with AI boxes, all 7 days |
+| `camera_hourly_mix.json` | rain at the nearest gauge per camera-hour only (the rain line beside the photo) |
+| `traffic_counts.json` | nearest OTP 2022 sensor and BMA 2026 count on the camera page (context) |
 | `atlas.json` | the three work queues and caveats (optional: absent → nav item hidden, "not computed") |
 | `coverage_points.json` | approximate district markers for the `data_gap` queue, shown as "Districts with crash records far from any camera" (centre of each district's crash records) |
 | `street_types.json` | exploratory views (`rain_effect.json` is exported but not shown: the AI misses too many motorcycles to compare rain with dry) |
@@ -68,8 +70,8 @@ names a junction across the city), or name the camera's own junction (1). The Tr
 the dot: off on the city view, on once you drill into a district, camera or day, with a toggle either way. The data has no lens angle or view range, so there is no view cone. The
 camera's own text, Thai and English as given, shows in the hover label and on the camera page.
 
-Not used: `camera_hourly_mix.json` (3 MB; the Overview day x hour grid counts the same planned slots from `frame_quality.json`, already loaded), `survey_priority.json` (the atlas
-carries `survey_rank`), `thumbs/`.
+Not used: the vehicle shares in `camera_hourly_mix.json` (the Overview day x hour grid counts planned slots from
+`frame_quality.json`), `rain_effect.json`, `survey_priority.json` (the atlas carries `survey_rank`), `thumbs/`.
 
 ## Routes and drill tree (HashRouter; the URL holds the state)
 
@@ -85,8 +87,8 @@ used four different measures, which a tile row made look comparable.
 /trust                                City (viewport-fit): KPIs; Districts | Cameras list in its own scroll
                                       (?view=cameras&level=low|medium|high&day=YYYY-MM-DD&sort=); full-height map
 /trust/:district                      District: KPIs; camera table; map zoomed to its cameras
-/trust/:district/:camera              Camera: KPIs; heat strip + 28 Aug photos in the left pane; map on the camera
-/trust/:district/:camera/:date        Day (full width): KPIs; 10-minute slot strip; lost-slot runs; photos (28 Aug)
+/trust/:district/:camera              Camera: KPIs; heat strip + hourly photos (day picker) in the left pane; map on the camera
+/trust/:district/:camera/:date        Day (full width): KPIs; 10-minute slot strip; lost-slot runs; that day's photos
 /validation                           One frame on every Validation URL: the question, one computed answer line, and
                                       a tab bar (The answer | By time of day | By road and rain | By vehicle type |
                                       Exploratory). The answer: people vs AI on the day photos as two labelled
@@ -102,12 +104,12 @@ used four different measures, which a tile row made look comparable.
 /validation/exploratory/street-types  AI output, not validated; the old `rain` and `road-class` links open By road and rain
 /atlas?queue=&item=                   Atlas (viewport-fit): 3 queue tiles; compact list with reason filter;
                                       map + selected-item reasons + caveats on the right; CSV
-/pipeline, /pipeline/:node            How the data flows: real stages (pipeline/flows.py), 7 outside sources,
+/pipeline, /pipeline/:node            How the data flows: real stages (pipeline/flows.py), 8 outside sources,
                                       5 dashboard views; each box opens its detail (files, numbers from the JSON,
                                       source URL, limit, link to the result)
 ```
 
-At >= 1024 px every route fits the viewport (checked at 1440x900 and 1280x800): Overview has two sub-views (At a glance, Breakdowns) and Validation has one tab bar over its views (the answer page scrolls inside its pane below 1440x900); lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
+At >= 1024 px every route fits the viewport (checked at 1440x900 and 1024x768): Overview has two sub-views (At a glance, Breakdowns) and Validation has one tab bar over its views (the answer page scrolls inside its pane below 1440x900); lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects
@@ -154,12 +156,12 @@ Defined on `:root` in `dashboard-v2/src/styles.css`.
 | Token | Value | Use |
 |---|---|---|
 | `--bg` | `#f3f4f6` | page |
-| `--card` / `--border` | `#ffffff` / `#e5e7eb` | cards (radius 14px, hairline border) |
-| `--text` / `--text-2` / `--text-3` | `#111827` / `#374151` / `#6b7280` | hierarchy |
+| `--card` / `--border` | `#ffffff` / `#e5e7eb` | cards (radius 12px, hairline border) |
+| `--text` / `--text-2` / `--text-3` | `#111827` / `#374151` / `#555e6c` | hierarchy |
 | `--accent` / `--accent-strong` / `--accent-soft` | `#2563eb` / `#1d4ed8` / `#dbeafe` | the one accent: links, AI marks, selection |
 | `--people` | `#374151` | people marks (filled) vs AI (hollow blue) |
 | `--ok` / `--neutral` / `--bad` | `#15803d` / `#6b7280` / `#b91c1c` | status only (green good, grey neutral/middle level, red bad), always with icon + text; no amber (nothing is an owner decision) |
-| `--class-moto` / `--class-car` / `--class-bus` / `--class-truck` | blue / green / two labelled slates | vehicle classes (owner palette allows no other category hues) |
+| `--class-moto` / `--class-car` / `--class-bus` / `--class-truck` | orange `#ea580c` / green `#16a34a` / two labelled slates `#334155`, `#64748b` | vehicle classes (orange so a motorcycle is never the accent blue) |
 | `--pill-h`, `--fs-xs` | 22px, 12px | one pill spec; 12px text floor |
 | slot categories | green (usable), grey hatch (missing), light grey (blank), slate dots (frozen), red stripes (other) | heat and slot strips |
 
@@ -175,7 +177,7 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
   values (`rq0.usable_pct`, `ai_ready_pct`) are shown as given.
 - **AI tags**: `model_eval.selected !== true` → every AI number carries "AI output — not validated" and the
   top bar shows the same status; AI shares carry "Share of visible detected vehicles in usable frames."
-- **Slots**: `frame_quality.ts` is the capture time, so a slot is the 10-minute bucket holding it
+- **Slots**: `ts` in `frame_quality.json` is the capture time, so a slot is the 10-minute bucket holding it
   (no collisions in this data). Buckets with no row are "no planned slot", never "missing".
 - **District markers** (`data_gap` queue) are the centre of that district's crash records, labelled approximate.
   The queue ranks districts by MOT crash records more than 500 m from any of 278 cameras (our 100 + BMA list);
@@ -199,13 +201,14 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
   exploratory table on Validation.
 - **Robustness**: malformed URLs decode safely; an error boundary keeps the shell alive; unknown atlas
   queues/items and `CAM-150`-style camera ids redirect to canonical URLs. Maps add dots on `style.load`,
-  resize with their box, and fall back to plain dots on failure or after 8 s. Drill transitions do not wait
+  resize with their box, and fall back to plain dots on failure or after 15 s. Drill transitions do not wait
   for an exit animation. Heat and slot strips are one tab stop each with arrow-key roving focus and a live
   detail line.
 - **Desktop first** (≥1280, checked at 1440×900 and 1024×768). Phone/tablet layouts stack but are not polished.
 
 ## Known gaps
 
-- Phone/tablet not polished; the main JS chunk is ~1.6 MB (MapLibre), not code-split yet.
+- Phone/tablet not polished; the map code (MapLibre) is its own ~1.1 MB chunk.
 - No example photo with human vs AI boxes (not in the data).
-- Hourly photos exist only for 28 Aug.
+- The committed hourly photos were picked before the fix in #106: 6,675 of 10,577 are usable frames but not the one
+  closest to HH:30 (each photo shows its own time).

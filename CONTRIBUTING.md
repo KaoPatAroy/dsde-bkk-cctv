@@ -1,9 +1,9 @@
-# How we work (2 coders)
+# How we work
 
 | Who | Owns | Labels |
 |---|---|---|
-| Person A (KaoPatAroy) | `pipeline/`, `analysis/`, `docs/` | `area:pipeline`, `area:ds` |
-| Person B (mate) | `dashboard/` | `area:ui` |
+| Person A (KaoPatAroy) | `pipeline/`, `analysis/`, `docs/`, `dashboard-v2/` | `area:pipeline`, `area:ds` |
+| Person B = UI team (Boomudm, Ponsesuto) | `dashboard/` | `area:ui` |
 | Both | `labeling/`, `data/contract/` | `shared` |
 
 ## Tasks = GitHub Issues
@@ -29,4 +29,4 @@ Open a Pull Request into `main`, body contains `Closes #12`. The other person re
 
 ## Dashboard data
 - Build against `data/contract/mock/*.json` (fake numbers, real camera IDs, `meta.is_mock = true` → show a MOCK badge).
-- Real data later lands in `dashboard/public/data/` with the same file names and shape.
+- Real data is in `dashboard/public/data/` with the same file names and shape (`meta.is_mock = false`).

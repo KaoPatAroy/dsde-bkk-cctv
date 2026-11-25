@@ -48,7 +48,7 @@ flowchart LR
   end
 
   CJ["Contract JSON<br/>(fixed file format)"]
-  DASH["React dashboard<br/>(map, compare, trust,<br/>survey-next)"]
+  DASH["React dashboard<br/>(v2, live: Overview, Trust,<br/>Validation, Atlas, Pipeline)"]
 
   subgraph LAB["LABEL + CHECK LOOP (rule fixed in advance)"]
     HUM["Human labels<br/>100 frames, blind"]
@@ -110,15 +110,15 @@ DE = data engineering, Scraping = web data collection, DS = data science, BI = d
 | Ingest and inventory | DE | `pipeline/ingest.py` | 61,319 files, 100 cameras, 25-31 Aug 2026. 60,815 real JPEG + 504 PNG named `.jpg` (all blank white). 0 decode failures. 62,813 expected slots, 1,494 missing (`docs/reports/A2_A3_pilot_quality.md`) |
 | Quality gate (trust layer) | DE, Insights | `pipeline/quality.py`, `docs/findings/RQ0_trust_layer.md` | 95.85% of slots usable. Per camera 79.7% to 97.3%. 0 dark, 0 glare frames. Final (`docs/findings/RQ0_trust_layer.md`) |
 | Eight scrapers | Scraping | `pipeline/sources/` (list and licence notes in `pipeline/sources/README.md`) | BMA rain: 129 gauges, 260,064 five-minute rows. OSM: 100 cameras. Land use: 100 cameras. MOT crashes: 4,752 in Bangkok. OTP 2022: 162 cameras, 15,774 hourly rows. BMA camera list: 238 rows. District boundaries: 50 districts. BMA traffic counts 2026: 145 intersections, Jan-Jul 2026, 11 of our cameras within 150 m (`docs/reports/A4_sources.md`, `docs/DATA_SOURCES.md`) |
-| Join: camera context | DE, Scraping | `pipeline/enrich.py` -> `data/gold/camera_context.parquet`, `camera_hourly_rain.parquet` | 100 cameras x 40 columns. 11,200 camera-hours with rain. Median 848 m from camera to nearest rain gauge (`docs/reports/A4_sources.md`) |
+| Join: camera context | DE, Scraping | `pipeline/enrich.py` -> `data/gold/camera_context.parquet`, `camera_hourly_rain.parquet` | 100 cameras x 40 columns. 11,200 camera-hours with a rain value (1,127 of them rainy, 0.5 mm or more). Median 848 m from camera to nearest rain gauge (`docs/reports/A4_sources.md`) |
 | Vehicle detection | DS | `pipeline/detect.py`, `pipeline/frame_counts.py` | YOLO26m at 640 px. 60,208 frames, 824,664 stored detections, 10.3 min on GPU (`docs/reports/A6_detection_run.md`). `pipeline/detector.py` picks the active detector (`--detector` in the flow) |
 | Label and check loop | DS | `labeling/` (`README.md`, `ai_label.py`, `validate_ai.py`) | 100 frames labelled blind by a person (20 of them also by a second person); all 600 by Codex AI. Codex NOT accepted (ICC 0.77-0.79, needed 0.9) (`labeling/eval_set/ai_validation.json`) |
 | Detector candidates | DS | `pipeline/detect_candidates.py`, `pipeline/finetune_visdrone.py` | 6 configs, each also run on all 60,208 frames. **0 of 6 pass the pre-registered rule.** Dashboard detector: motorcycles 11.7% vs 31.5% human (night 3.8% vs 31.0%). Exploratory calibration fixes the pooled share, not per-frame counts (`docs/findings/RQ1_detector_validity.md`, `docs/reports/A6c_calibration_exploratory.md`) |
 | Gold aggregation | DE | `pipeline/aggregate.py` -> `data/gold/camera_hourly_mix.parquet`, `camera_summary.parquet` | 11,200 camera-hour rows, 100 camera rows. Detector output, not validated (`docs/reports/A7_aggregate_export.md`) |
 | Analysis RQ2-RQ5 | DS, Insights | `analysis/` -> `data/gold/analysis/` | Not validated (detector output): 3 weak street types (silhouette about 0.3). Secondary roads have higher detected motorcycle share. Rain: about -2.2 pp, range -3.8 to -1.0 across 4 dates. Top 4 count-next sites stable (`docs/reports/A8_analysis_provisional.md`) |
-| Contract JSON export | DE, BI | `pipeline/export.py`, `pipeline/validate_contract.py`, `data/contract/schema.md` | Contract 0.9.0: about 9.5 MB of JSON, 100 thumbnails, hourly photos with AI boxes for all 7 days (about 290 MB, 0.7.0), traffic counts near each camera (0.9.0); validator passes. Snapshot videos (0.8.0, `pipeline/snapshots.py`, about 1 GB) are optional and not committed (`docs/reports/A7_aggregate_export.md`) |
-| Prefect flow | DE | `pipeline/flows.py`, `docs/PIPELINE.md` | Scrapers run in parallel with the image branch. Pilot cold run about 5 min. Rerun with nothing changed 28 s. Final full run (24 Nov 2026): about 28 min cold for all 100 cameras, and it reproduced every committed output (`docs/PIPELINE.md`, Final end-to-end run). CI (`.github/workflows/ci.yml`) checks every pull request (`docs/PIPELINE.md`) |
-| React dashboard | BI | `dashboard/` (owned by the UI team); `dashboard-v2/` (second dashboard, work in progress, `docs/DASHBOARD_V2.md`) | Both read only the contract JSON. Which one is final for the handoff is still open |
+| Contract JSON export | DE, BI | `pipeline/export.py`, `pipeline/validate_contract.py`, `data/contract/schema.md` | Contract 0.10.0: about 9.5 MB of JSON, 100 thumbnails, hourly photos with AI boxes for all 7 days (about 275 MB, 0.7.0), traffic counts near each camera (0.9.0); validator passes. Snapshot videos (0.8.0, `pipeline/snapshots.py`, about 1 GB) are optional and not committed (`docs/reports/A7_aggregate_export.md`) |
+| Prefect flow | DE | `pipeline/flows.py`, `docs/PIPELINE.md` | Scrapers run in parallel with the image branch. Pilot cold run about 5 min. Rerun with nothing changed 28 s. Final full run (24 Nov 2026): about 28 min cold for all 100 cameras, and it reproduced every committed output; the hourly-photo picker was fixed after it, on 25 Nov (`docs/PIPELINE.md`, Final end-to-end run). CI (`.github/workflows/ci.yml`) checks every pull request (`docs/PIPELINE.md`) |
+| React dashboard | BI | `dashboard/` (owned by the UI team); `dashboard-v2/` (second dashboard, live at cctv.shogunate.cc since 25 Nov, `docs/DASHBOARD_V2.md`, `docs/LIVE_SITE.md`) | Both read only the contract JSON. The team picks the final one on 28 Nov |
 | Insights and handoff | Insights | `docs/findings/`, `docs/HANDOFF.md`, PROPOSAL A10-A11 | RQ0 and RQ1 final (headline). RQ2-RQ4 detector output, not validated. RQ5 kept as the manual-count list |
 
 ## 5. How a frame travels (use for the demo narration)
@@ -137,5 +137,5 @@ A missing image is **not** zero traffic. It is missing.
 
 - Scrapers fetched on 12 Nov 2026 (BMA traffic counts on 23 Nov), a snapshot, not the August 2026 state of OSM and land use. The traffic counts are Jan-Jul 2026, not the study week, and have no motorcycle class.
 - Rain comes from the nearest gauge, median 848 m away (max 2.9 km). It is a proxy.
-- The detector failed the human-label check (0 of 6 detectors pass; motorcycles about a third of the human count). All detection-based numbers are detector output, not validated (`docs/findings/RQ1_detector_validity.md`).
+- The detector failed the human-label check (0 of 6 detectors pass; it finds about 1 in 4 motorcycles by count; share 12% vs 32%). All detection-based numbers are detector output, not validated (`docs/findings/RQ1_detector_validity.md`).
 - The check uses 100 frames, 80 of them from one labeller; two people agree on the 20 shared frames (motorcycle ICC 0.89), a coarse estimate.

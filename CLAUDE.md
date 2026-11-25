@@ -13,6 +13,7 @@ DSDE 2110403 final project: trust-gated vehicle mix from 61,319 Bangkok CCTV sna
 ## Layout and ownership
 - `pipeline/` (Person A): ingest → quality → detect → enrich → aggregate → export; `pipeline/sources/` = scrapers; `pipeline/flows.py` = Prefect flow. Paths in `pipeline/config.py`.
 - `dashboard/` belongs to Person B = UI team, Boomudm + Ponsesuto (Vite + React + TS). Do not edit unless asked.
+- `dashboard-v2/` (Person A) = the live dashboard; reads `dashboard/public/`. Before changing it: `docs/DASHBOARD_V2.md`. Before touching the live site: `docs/LIVE_SITE.md`.
 - `data/contract/schema.md` = only interface between pipeline and dashboard. Change only with explicit approval; keep mocks in sync (`pipeline/make_mocks.py`, bump CONTRACT_VERSION).
 - Medallion: `data/raw` (incl. `raw/web/<source>/` scraper cache) → `bronze` → `silver` → `gold`. Only `gold/` and `contract/` are committed.
 

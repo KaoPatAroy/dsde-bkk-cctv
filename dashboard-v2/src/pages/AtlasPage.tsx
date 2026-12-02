@@ -7,7 +7,7 @@ import { ArrowRight, ChevronRight, Download, Info } from 'lucide-react'
 import { useAppData } from '../AppData'
 import { useAtlas, useCoverage, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
-import { cameraSetText, downloadCsv, fractionToPercent } from '../lib/format'
+import { cameraSetText, downloadCsv, fractionToPercent, intText } from '../lib/format'
 import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, queueTotal, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { CAMERA_ISSUE_CODES, PLAIN_REASON } from '../data/cameraIssues'
@@ -77,7 +77,8 @@ function shownText(queue: AtlasQueue) {
 /** The no-traffic-count list says what is missing and that these places need a traffic study (numbers from atlas.json). */
 function trafficGapLine(queue: AtlasQueue) {
   return {
-    meaning: 'Good photos (90%+ usable), but no OTP 2022 or BMA 2026 traffic count within 150 m. These places need a traffic study.',
+    lead: 'These places need a traffic study.',
+    meaning: 'Good photos (90%+ usable), but no OTP 2022 or BMA 2026 traffic count within 150 m.',
     shown: `${shownText(queue)}, main roads first`,
   }
 }
@@ -98,7 +99,10 @@ function ownWording(reason: AtlasItem['reasons'][number]): string | null {
     return `${fractionToPercent(reason.value)} of slots gave a usable photo, so a traffic study here can be checked against the photos.`
   }
   const check = reason.code === 'primary_road' ? reason.text.match(/found only (\d+) of (\d+) hand-counted motorcycles/) : null
-  if (check) return `On a ${reason.value} road, so listed first. In the people check on these roads, the AI found ${check[1]} of the ${check[2]} motorcycles people marked in the photos (AI not validated; exploratory lead).`
+  if (check) return `On a ${reason.value} road, so listed first. In the people check on these roads, the AI found ${check[1]} of the ${check[2]} motorcycles people marked in the photos. The AI failed the pre-set accuracy rule, so this is not validated (exploratory lead).`
+  // Same words as the chip; distances and the BMA junction name come from the file's text.
+  const near = reason.code === 'no_otp_sensor' ? reason.text.match(/OTP 2022 sensor nearest (\d+) m; BMA 2026 intersection count nearest (\d+) m(?: \((.+)\))?/) : null
+  if (near) return `No OTP 2022 or BMA 2026 count within 150 m. Nearest OTP sensor: ${intText(Number(near[1]))} m. Nearest BMA count: ${intText(Number(near[2]))} m${near[3] ? ` (${near[3]})` : ''}.`
   return null
 }
 
@@ -397,8 +401,8 @@ export function AtlasPage() {
               )
               : queue.id === 'count_by_hand'
                 ? (
-                  <span className="queue-sub">
-                    {trafficGapLine(queue).meaning}
+                  <span className="queue-sub-gap">
+                    <strong className="queue-sub-lead">{trafficGapLine(queue).lead}</strong> {trafficGapLine(queue).meaning}
                     <br />
                     {`${trafficGapLine(queue).shown} · click a row for its reasons`}
                   </span>
@@ -530,7 +534,7 @@ export function AtlasPage() {
             </summary>
             <div className="caveats-body">
               <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveatText(caveat, queues)}</li>)}</ul>
-              <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason says how many motorcycles marked by people the AI found, that is the people-vs-AI check result, not traffic data. On the list "No traffic count nearby", two reasons are shown in this site's words; the file's own text is in the CSV. Survey ranks are context only. Caveats are from atlas.json, word for word, except that queue numbers are shown as queue names.</p>
+              <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason says how many motorcycles marked by people the AI found, that is the people-vs-AI check result, not traffic data. On the list "No traffic count nearby", the reasons are shown in this site's words; the file's own text is in the CSV. Survey ranks are context only. Caveats are from atlas.json, word for word, except that queue numbers are shown as queue names.</p>
             </div>
           </details>
         </aside>

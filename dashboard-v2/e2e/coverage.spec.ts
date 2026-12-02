@@ -92,7 +92,8 @@ test('Pipeline: "Go to the result" leads to the matching page', async ({ page })
 test('Atlas: the no-traffic-count list names the gap, not "count here by hand"', async ({ page }) => {
   await open(page, '/atlas?queue=count_by_hand')
   const list = page.locator('.panel', { hasText: /No traffic count nearby \(\d+\)/ })
-  await expect(list).toContainText(/no OTP 2022 or BMA 2026 traffic count within 150 m\. These places need a traffic study\.\s*Showing \d+ of \d+/)
+  await expect(list.locator('.queue-sub-lead')).toHaveText('These places need a traffic study.')
+  await expect(list).toContainText(/no OTP 2022 or BMA 2026 traffic count within 150 m\.\s*Showing \d+ of \d+/)
   // The header and the expanded map count the whole gap, not only the capped list.
   await expect(page.getByText(/\d+ of \d+ cameras with good photos but no traffic count nearby/)).toBeVisible()
   await page.getByRole('button', { name: /Expand/ }).first().click()
@@ -103,11 +104,12 @@ test('Atlas: the no-traffic-count list names the gap, not "count here by hand"',
   await list.locator('.atlas-row').first().click()
   const detail = page.locator('.atlas-row-detail')
   await expect(detail).toContainText(/usable photo, so a traffic study here can be checked against the photos/)
-  await expect(detail).toContainText(/motorcycles people marked in the photos/)
+  await expect(detail).toContainText(/motorcycles people marked in the photos\. The AI failed the pre-set accuracy rule/)
+  await expect(detail).toContainText(/No OTP 2022 or BMA 2026 count within 150 m\. Nearest OTP sensor: [\d,]+ m\./)
   await expect(detail).not.toContainText(/hand count|hand-counted/)
   // Other pages name the same gap with the same total.
   await open(page, '/')
-  await expect(page.locator('.kpi', { hasText: 'Atlas actions' })).toContainText(/no traffic count nearby \(\d+\s+of\s+\d+ qualifying\)/)
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' })).toContainText(/no traffic count nearby \(\d+\s+of\s+\d+\)/)
 })
 
 test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {

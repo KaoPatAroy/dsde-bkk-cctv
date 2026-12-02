@@ -171,7 +171,10 @@ function TrafficCountsPanel({ camera }: { camera: Camera }) {
   const bmaNear = row.bma.distM != null && row.bma.distM <= COUNT_NEAR_M
   const shares = COUNT_CLASSES.map((cls) => ({ cls, value: row.bma.shares[cls] ?? 0 })).filter((part) => part.value > 0)
   return (
-    <Panel title={otpNear || bmaNear ? 'Traffic counts nearby' : REASON_LABELS.no_otp_sensor} sub="Real counts by other teams near this camera, for context. Neither is the photo week (25–31 Aug 2026).">
+    <Panel
+      title={otpNear || bmaNear ? 'Traffic counts nearby' : 'No traffic count within 150 m'}
+      sub={`${otpNear || bmaNear ? 'Real counts by other teams near this camera' : 'Nearest counts by other teams'}, for context. Neither is the photo week (25–31 Aug 2026).`}
+    >
       <ul className="tc-list">
         <li className={otpNear ? 'is-near' : ''}>
           <span className="tc-source">OTP sensor 2022</span>

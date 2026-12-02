@@ -209,9 +209,17 @@ export function queueBreakdown(queue: { id: string; items: Array<{ reasons: Arra
   return `${parts.join(', ')}${total > queue.items.length ? '; some cameras have more than one' : ''}`
 }
 
-export function queueCountText(queueId: string, n: number, fallback: string): string {
+/** How many items qualify when a list is capped ("20 cameras listed (of 66 that qualify, cap 20)"), else null. */
+export function queueTotal(queue: { summary: string; items: unknown[] }): number | null {
+  const total = Number(queue.summary.match(/of (\d+) that qualify/)?.[1])
+  return Number.isFinite(total) && total > queue.items.length ? total : null
+}
+
+/** "35 cameras to check"; a capped list says "20 of 66 cameras with no traffic count nearby". */
+export function queueCountText(queueId: string, n: number, fallback: string, total: number | null = null): string {
   const nouns = QUEUE_NOUNS[queueId]
-  return nouns ? `${n} ${n === 1 ? nouns[0] : nouns[1]}` : `${n} ${fallback}`
+  const count = total != null ? `${n} of ${total}` : `${n}`
+  return nouns ? `${count} ${n === 1 && total == null ? nouns[0] : nouns[1]}` : `${count} ${fallback}`
 }
 
 /** Full-screen photo (Trust day / hour page): short labels only. */

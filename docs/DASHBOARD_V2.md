@@ -13,7 +13,7 @@ Answer the revised topic (PROPOSAL A11) in story order, with computed one-line h
 
 1. **Trust**: are the photos usable? (share of planned 10-minute slots with a usable photo)
 2. **Validation**: can the AI count? (people vs AI motorcycle counts; the pre-set rule verdict)
-3. **Action**: what to check, where no traffic count exists nearby (places that need a traffic study), or audit next (Atlas, built from non-detector facts). The site shows the file's queue "Count here by hand" as **"No traffic count nearby"** (`QUEUE_TITLES` in `src/lib/wording.ts`)
+3. **Action**: what to check, where no OTP 2022 or BMA 2026 traffic count is within 150 m (places that need a traffic study), or audit next (Atlas, built from non-detector facts). The site shows the file's queue "Count here by hand" as **"No traffic count nearby"** (`QUEUE_TITLES` in `src/lib/wording.ts`)
 
 Street types are AI output, shown one level below Validation
 and badged "Exploratory · AI output, not validated".

@@ -8,7 +8,7 @@ import { useAppData } from '../AppData'
 import { useAtlas, useCoverage, type AtlasItem, type AtlasQueue } from '../data/atlas'
 import { useFindings } from '../data/findings'
 import { cameraSetText, downloadCsv, fractionToPercent } from '../lib/format'
-import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
+import { CRASH_NOTE, QUEUE_NOUNS, queueCountText, queueTitle, queueTotal, REASON_COLORS, REASON_LABELS, SOURCE_LABELS } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, trustPath } from '../routes'
 import { CAMERA_ISSUE_CODES, PLAIN_REASON } from '../data/cameraIssues'
 import { MapView, type MapArea, type MapPoint, type MapRecord } from '../components/MapView'
@@ -66,25 +66,27 @@ const ORDER_RULES: Record<string, string> = {
 const PANEL_PURPOSE: Record<string, string> = {
   check_camera: 'Cameras to check · most reasons first',
   data_gap: 'Districts to cover · most crash records far from cameras first',
-  count_by_hand: 'Good photos, no traffic count within 150 m · main roads first',
+  count_by_hand: 'Good photos, no OTP or BMA count within 150 m · need a traffic study · main roads first',
 }
 
 /** The no-traffic-count list says what is missing and that these places need a traffic study (numbers from atlas.json). */
 function trafficGapLine(queue: AtlasQueue) {
-  const qualify = queue.summary.match(/of (\d+) that qualify/)?.[1]
-  const share = qualify ? `${queue.items.length} of ${qualify} such cameras` : `${queue.items.length} cameras`
-  return `Good photos (90%+ usable) but no OTP 2022 or BMA 2026 traffic count within 150 m. ${share}, main roads first: places that need a traffic study`
+  const total = queueTotal(queue)
+  const shown = total != null ? `Showing ${queue.items.length} of ${total}` : `${queue.items.length} cameras`
+  return `Good photos (90%+ usable), but no OTP 2022 or BMA 2026 traffic count within 150 m. These places need a traffic study. ${shown}, main roads first`
 }
 
 /**
- * Plain wording for a reason, or null to show the file's text. The file's usable-share text says "so a hand
- * count can be compared"; the site says "traffic study" (the file's text stays in the "Measured" tip).
+ * Site wording for two file texts that say "hand count" / "hand-counted": the owner wants this list framed as
+ * places that need a traffic study, not a manual count. Shown without the "Measured" tip (the file's text is
+ * still in the CSV). Null: show the file's text (or PLAIN_REASON with its tip).
  */
-function plainReason(reason: AtlasItem['reasons'][number]): string | null {
-  if (PLAIN_REASON[reason.code]) return PLAIN_REASON[reason.code]
+function ownWording(reason: AtlasItem['reasons'][number]): string | null {
   if (reason.code === 'usable_share' && typeof reason.value === 'number') {
-    return `${fractionToPercent(reason.value)} of this camera's slots gave a usable photo, so a traffic study here can be compared with the photos.`
+    return `${fractionToPercent(reason.value)} of slots gave a usable photo, so a traffic study here can be checked against the photos.`
   }
+  const check = reason.code === 'primary_road' ? reason.text.match(/found only (\d+) of (\d+) hand-counted motorcycles/) : null
+  if (check) return `On a ${reason.value} road. In the people check, the AI found only ${check[1]} of the ${check[2]} motorcycles people marked in the photos (exploratory lead).`
   return null
 }
 
@@ -309,7 +311,7 @@ export function AtlasPage() {
       {item.reasons.map((reason) => (
         <li key={reason.code}>
           {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
-          <span className="reason-text">{plainReason(reason) ?? reason.text}{plainReason(reason) ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}{reason.code === 'camera_specific_loss' ? <span className="muted"> Network-wide outage here means a 10-minute window in which at least 20% of cameras lost their photos (the pipeline&apos;s rule).</span> : null}</span>
+          <span className="reason-text">{ownWording(reason) ?? PLAIN_REASON[reason.code] ?? reason.text}{!ownWording(reason) && PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}{reason.code === 'camera_specific_loss' ? <span className="muted"> Network-wide outage here means a 10-minute window in which at least 20% of cameras lost their photos (the pipeline&apos;s rule).</span> : null}</span>
           <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
           {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows: {reasonLabel(reason.code)} <ArrowRight size={13} aria-hidden="true" /></Link> : null}
         </li>
@@ -325,14 +327,16 @@ export function AtlasPage() {
       <div className="fit-head">
         <PageHeader
           title="What should be checked next?"
-          answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title)).join(' · ')}. Pick a list, then an item to see why it is listed.`}
+          answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title, queueTotal(candidate))).join(' · ')}. Pick a list, then an item to see why it is listed.`}
           aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} /><ExploratoryBadge />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
         <div className={`atlas-qcards${stat?.value != null ? ' has-stat' : ''}`} role="group" aria-label="Lists">
           {queues.map((candidate) => {
             const parts = reasonFrequency(candidate).filter((part) => candidate.id !== 'count_by_hand' || part.code !== 'primary_road')
             const every = parts.length > 0 && parts.every((part) => part.n === candidate.items.length)
-            const noun = QUEUE_NOUNS[candidate.id]?.[candidate.items.length === 1 ? 0 : 1] ?? ''
+            const total = queueTotal(candidate)
+            // A capped list's card says how many qualify, so the big number is not read as the whole gap.
+            const noun = total != null ? `cameras shown, of ${total} that qualify` : QUEUE_NOUNS[candidate.id]?.[candidate.items.length === 1 ? 0 : 1] ?? ''
             const active = candidate.id === queue.id
             return (
               <div key={candidate.id} className={`atlas-qcard${active ? ' is-active' : ''}`}>
@@ -506,7 +510,7 @@ export function AtlasPage() {
             </summary>
             <div className="caveats-body">
               <ul>{atlas.data.caveats.map((caveat) => <li key={caveat}>{caveatText(caveat, queues)}</li>)}</ul>
-              <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many hand-counted motorcycles the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only. Caveats are from atlas.json, word for word, except that queue numbers are shown as queue names.</p>
+              <p className="muted caveat-note">Reading note (this site): items are listed from non-detector facts. Where a reason quotes how many of the motorcycles people marked the AI found, that is the people-vs-AI check result, not AI counts used as traffic data. Survey ranks are context only. Caveats are from atlas.json, word for word, except that queue numbers are shown as queue names.</p>
             </div>
           </details>
         </aside>

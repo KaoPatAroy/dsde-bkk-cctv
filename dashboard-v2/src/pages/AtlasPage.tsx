@@ -24,7 +24,7 @@ const MAX_CHIPS = 2
 /** One-word reason names for the queue tiles' count line. */
 const REASON_SHORT: Record<string, string> = {
   clock_setting: 'Clock', night_visibility: 'Dark night',
-  usable_share: 'Usable',
+  usable_share: 'Usable', no_otp_sensor: 'No count within 150 m',
   uncovered_records: 'Uncovered', district_total_records: 'Total',
 }
 
@@ -66,7 +66,14 @@ const ORDER_RULES: Record<string, string> = {
 const PANEL_PURPOSE: Record<string, string> = {
   check_camera: 'Cameras to check · most reasons first',
   data_gap: 'Districts to cover · most crash records far from cameras first',
-  count_by_hand: 'Cameras to count by hand · in work order',
+  count_by_hand: 'Good photos, no traffic count within 150 m · main roads first',
+}
+
+/** The no-traffic-count list says what is missing and why a count by hand there helps (numbers from atlas.json). */
+function trafficGapLine(queue: AtlasQueue) {
+  const qualify = queue.summary.match(/of (\d+) that qualify/)?.[1]
+  const share = qualify ? `${queue.items.length} of ${qualify} such cameras` : `${queue.items.length} cameras`
+  return `Good photos (90%+ usable) but no OTP 2022 or BMA 2026 traffic count within 150 m. ${share}, main roads first. A count by hand here would fill the gap`
 }
 
 /** Context-only reason codes: shown as a sentence in the detail, never as a pill or filter. */
@@ -360,7 +367,7 @@ export function AtlasPage() {
                   <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from the nearest mapped camera. Coverage uses ${cameraSet}. A listed district's study cameras can still give usable photos.`} />
                 </span>
               )
-              : `${queue.id === 'count_by_hand' ? queue.summary.split('. ')[0] : ORDER_RULES[queue.id] ?? 'In work order'} · click a row for its reasons`}
+              : `${queue.id === 'count_by_hand' ? trafficGapLine(queue) : ORDER_RULES[queue.id] ?? 'In work order'} · click a row for its reasons`}
             tools={<button type="button" className="button-ghost" onClick={() => downloadQueue(queue, visible)} title={`Download the ${visible.length} rows shown as a CSV file`}><Download size={14} aria-hidden="true" /> CSV ({visible.length})</button>}
           >
             {/* The reason filter only shows when some chip narrows the list (not every item has every reason). */}

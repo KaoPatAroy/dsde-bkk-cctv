@@ -123,22 +123,25 @@ export const REASON_COLORS: Record<string, string> = {
 
 export const QUEUE_NOUNS: Record<string, [string, string]> = {
   check_camera: ['camera to check', 'cameras to check'],
-  count_by_hand: ['camera to count by hand', 'cameras to count by hand'],
+  count_by_hand: ['camera with no traffic count nearby', 'cameras with no traffic count nearby'],
   data_gap: ['district with crash records far from cameras', 'districts with crash records far from cameras'],
 }
 
 /**
  * Display titles that replace an atlas.json queue title in this site (the file is not edited). data_gap
  * ranks districts by crash records more than 500 m from any camera; it is not missing camera data.
+ * count_by_hand lists cameras with good photos and no OTP 2022 / BMA 2026 traffic count within 150 m: the
+ * gap is the point, so the title names it (the file's "Count here by hand" read as "the best cameras").
  */
 export const QUEUE_TITLES: Record<string, string> = {
+  count_by_hand: 'No traffic count nearby',
   data_gap: 'Crash records far from any camera',
 }
 
-/** Short queue names for compact lists ("check · count by hand · far from cameras"). */
+/** Short queue names for compact lists ("check · no traffic count nearby · far from cameras"). */
 export const QUEUE_SHORT: Record<string, string> = {
   check_camera: 'check',
-  count_by_hand: 'count by hand',
+  count_by_hand: 'no traffic count nearby',
   data_gap: 'crash records far from cameras',
 }
 

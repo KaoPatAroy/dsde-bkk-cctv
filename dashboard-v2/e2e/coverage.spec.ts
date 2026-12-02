@@ -89,6 +89,13 @@ test('Pipeline: "Go to the result" leads to the matching page', async ({ page })
   await expect(page).toHaveURL(/#\/atlas\?queue=count_by_hand/)
 })
 
+test('Atlas: the no-traffic-count list names the gap, not "count here by hand"', async ({ page }) => {
+  await open(page, '/atlas?queue=count_by_hand')
+  const list = page.locator('.panel', { hasText: /No traffic count nearby \(\d+\)/ })
+  await expect(list).toContainText(/no OTP 2022 or BMA 2026 traffic count within 150 m\. \d+ of \d+ such cameras/)
+  await expect(page.getByText('Count here by hand')).toHaveCount(0)
+})
+
 test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {
   await open(page, '/')
   await page.getByRole('button', { name: 'Breakdowns', exact: true }).click()

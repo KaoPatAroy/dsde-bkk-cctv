@@ -348,7 +348,7 @@ export function OverviewPage() {
             <KpiTile
               label="Atlas actions"
               value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}<Link to={atlasPath(queue.id)} className="kpi-num-link" aria-label={`${queueCountText(queue.id, queue.items.length, queue.title, queueTotal(queue))}: open this queue`}>{queue.items.length}</Link></span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
-              meta={queues.length ? queues.map((queue) => { const short = QUEUE_SHORT[queue.id] ?? queueTitle(queue); const total = queueTotal(queue); return total != null ? `${short} (${queue.items.length} of ${total})` : short }).join(' · ') : undefined}
+              meta={queues.length ? queues.map((queue) => { const short = QUEUE_SHORT[queue.id] ?? queueTitle(queue); const total = queueTotal(queue); return total != null ? `${short} (${queue.items.length} of ${total} qualifying)` : short }).join(' · ') : undefined}
               tip={(() => { const check = queues.find((queue) => queue.id === 'check_camera'); const text = check ? queueBreakdown(check) : null; return `Each number opens its own list.${check && text ? ` ${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}.` : ''}` })()}
             />
           </KpiStrip>

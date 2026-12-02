@@ -98,7 +98,7 @@ export const REASON_LABELS: Record<string, string> = {
   camera_specific_loss: 'Camera-specific loss',
   night_visibility: 'Dark night view (screening)',
   usable_share: 'Usable photos',
-  no_otp_sensor: 'No traffic count nearby',
+  no_otp_sensor: 'No OTP or BMA count within 150 m',
   primary_road: 'Road priority',
   uncovered_records: 'Records > 500 m from cameras',
   district_total_records: 'District record total',
@@ -123,7 +123,7 @@ export const REASON_COLORS: Record<string, string> = {
 
 export const QUEUE_NOUNS: Record<string, [string, string]> = {
   check_camera: ['camera to check', 'cameras to check'],
-  count_by_hand: ['camera with no traffic count nearby', 'cameras with no traffic count nearby'],
+  count_by_hand: ['camera with good photos but no traffic count nearby', 'cameras with good photos but no traffic count nearby'],
   data_gap: ['district with crash records far from cameras', 'districts with crash records far from cameras'],
 }
 

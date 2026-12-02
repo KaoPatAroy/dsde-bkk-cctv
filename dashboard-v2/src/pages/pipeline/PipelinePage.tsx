@@ -115,8 +115,8 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     const eitherNear = rows.filter((row) => (row.otp.distM ?? Infinity) <= COUNT_NEAR_M || (row.bma.distM ?? Infinity) <= COUNT_NEAR_M).length
     set('src_otp', counts.data ? `near ${otpNear} cameras` : '…', [
       ['Study cameras with an OTP sensor within 150 m', counts.data ? intText(otpNear) : 'Not available'],
-      ['…with an OTP sensor or a BMA 2026 count within 150 m', counts.data ? intText(eitherNear) : 'Not available'],
-      ['Atlas: no traffic count nearby', countByHand ? `${countByHand.items.length} listed${qualify ? ` (${qualify[1]} qualify, cap ${qualify[2]})` : ''}` : 'Not available'],
+      ['…with an OTP or BMA count within 150 m', counts.data ? intText(eitherNear) : 'Not available'],
+      ['Atlas: no traffic count nearby', countByHand ? `${countByHand.items.length} shown${qualify ? ` of ${qualify[1]} that qualify` : ''}` : 'Not available'],
     ])
     set('src_bma_counts', counts.data ? `near ${bmaNear} cameras` : '…', [
       ['Study cameras with a BMA 2026 count within 150 m', counts.data ? intText(bmaNear) : 'Not available'],

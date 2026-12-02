@@ -192,7 +192,7 @@ python -m uv run python -m pipeline.flows --cams all
 | Overview | The answer in one line, the key numbers, a day-by-hour map of usable photos, and what needs attention | The whole story on one screen |
 | Trust | City → district → camera → day → each 10-minute photo, with the photo and its quality label (the live site has every photo; a copy without the day videos shows one photo per hour) | Anyone can look at the real photos and see which cameras to trust |
 | Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; one AI-only view (street types) on its own tab | The headline result from Step 4 |
-| Atlas | Three to-do lists (check 35 cameras, 20 of 66 cameras with no traffic count nearby, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
+| Atlas | Three to-do lists (check 35 cameras, 20 of the 66 cameras with good photos but no traffic count nearby, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
 | Pipeline | A clickable diagram of every step and data source | Shows how each number was made |
 
 **Status (25 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. v2 is live since 25 Nov at <https://cctv.shogunate.cc>.

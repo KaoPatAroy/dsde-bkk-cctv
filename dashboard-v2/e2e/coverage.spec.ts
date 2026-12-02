@@ -109,7 +109,8 @@ test('Atlas: the no-traffic-count list names the gap, not "count here by hand"',
   await expect(detail).not.toContainText(/hand count|hand-counted/)
   // Other pages name the same gap with the same total.
   await open(page, '/')
-  await expect(page.locator('.kpi', { hasText: 'Atlas actions' })).toContainText(/no traffic count nearby \(\d+\s+of\s+\d+\)/)
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' })).toContainText('no traffic count nearby')
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' }).getByRole('link', { name: /\d+ of \d+ cameras with good photos but no traffic count nearby/ })).toHaveCount(1)
 })
 
 test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {

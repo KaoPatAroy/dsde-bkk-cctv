@@ -93,7 +93,11 @@ test('Atlas: the no-traffic-count list names the gap, not "count here by hand"',
   await open(page, '/atlas?queue=count_by_hand')
   const list = page.locator('.panel', { hasText: /No traffic count nearby \(\d+\)/ })
   await expect(list).toContainText(/no OTP 2022 or BMA 2026 traffic count within 150 m\. \d+ of \d+ such cameras/)
+  await expect(list).toContainText('places that need a traffic study')
   await expect(page.getByText('Count here by hand')).toHaveCount(0)
+  await list.locator('.atlas-row').first().click()
+  await expect(page.locator('.atlas-row-detail')).toContainText(/usable photo, so a traffic study here can be compared with the photos/)
+  await expect(page.locator('.atlas-row-detail')).not.toContainText('hand count can be compared')
 })
 
 test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {

@@ -48,7 +48,7 @@ function districtLine(item: AtlasItem) {
   return total != null ? `${uncovered} of ${total} records` : `${uncovered} records`
 }
 
-/** "Survey ranks (queue 2)" → "Survey ranks (Count here by hand)": queue numbers read as queue names. */
+/** "Survey ranks (queue 2)" → "Survey ranks (No traffic count nearby)": queue numbers read as queue names. */
 function caveatText(caveat: string, queues: AtlasQueue[]) {
   return caveat.replace(/\(queue (\d+)\)/gi, (match, n: string) => {
     const queue = queues[Number(n) - 1]
@@ -69,11 +69,23 @@ const PANEL_PURPOSE: Record<string, string> = {
   count_by_hand: 'Good photos, no traffic count within 150 m · main roads first',
 }
 
-/** The no-traffic-count list says what is missing and why a count by hand there helps (numbers from atlas.json). */
+/** The no-traffic-count list says what is missing and that these places need a traffic study (numbers from atlas.json). */
 function trafficGapLine(queue: AtlasQueue) {
   const qualify = queue.summary.match(/of (\d+) that qualify/)?.[1]
   const share = qualify ? `${queue.items.length} of ${qualify} such cameras` : `${queue.items.length} cameras`
-  return `Good photos (90%+ usable) but no OTP 2022 or BMA 2026 traffic count within 150 m. ${share}, main roads first. A count by hand here would fill the gap`
+  return `Good photos (90%+ usable) but no OTP 2022 or BMA 2026 traffic count within 150 m. ${share}, main roads first: places that need a traffic study`
+}
+
+/**
+ * Plain wording for a reason, or null to show the file's text. The file's usable-share text says "so a hand
+ * count can be compared"; the site says "traffic study" (the file's text stays in the "Measured" tip).
+ */
+function plainReason(reason: AtlasItem['reasons'][number]): string | null {
+  if (PLAIN_REASON[reason.code]) return PLAIN_REASON[reason.code]
+  if (reason.code === 'usable_share' && typeof reason.value === 'number') {
+    return `${fractionToPercent(reason.value)} of this camera's slots gave a usable photo, so a traffic study here can be compared with the photos.`
+  }
+  return null
 }
 
 /** Context-only reason codes: shown as a sentence in the detail, never as a pill or filter. */
@@ -297,7 +309,7 @@ export function AtlasPage() {
       {item.reasons.map((reason) => (
         <li key={reason.code}>
           {NO_PILL.has(reason.code) ? <span className="reason-plain">{reasonLabel(reason.code)}</span> : <ReasonChip code={reason.code} label={reasonLabel(reason.code)} />}
-          <span className="reason-text">{PLAIN_REASON[reason.code] ?? reason.text}{PLAIN_REASON[reason.code] ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}{reason.code === 'camera_specific_loss' ? <span className="muted"> Network-wide outage here means a 10-minute window in which at least 20% of cameras lost their photos (the pipeline&apos;s rule).</span> : null}</span>
+          <span className="reason-text">{plainReason(reason) ?? reason.text}{plainReason(reason) ? <> <InfoTip label="Measured (Atlas wording)" text={reason.text} /></> : null}{reason.code === 'camera_specific_loss' ? <span className="muted"> Network-wide outage here means a 10-minute window in which at least 20% of cameras lost their photos (the pipeline&apos;s rule).</span> : null}</span>
           <span className="reason-source" title={`Analysis code ${reason.source}`}>Source: {SOURCE_LABELS[reason.source] ?? reason.source}</span>
           {queue.id === 'check_camera' && item.kind === 'camera' && CAMERA_ISSUE_CODES.has(reason.code) && cameras?.byId.has(item.id) ? <Link className="reason-go" to={`${cameraPath(cameras, item.id)}?issue=${reason.code}`}>Where it shows: {reasonLabel(reason.code)} <ArrowRight size={13} aria-hidden="true" /></Link> : null}
         </li>

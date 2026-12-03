@@ -105,10 +105,10 @@ The course gave us 61,319 still photos from 100 Bangkok city (BMA) CCTV cameras,
 | 2 | OpenStreetMap (Overpass API) | Road class, lanes, nearby bus stops and stations for each camera | Result: the AI finds only 12% of motorcycles on primary roads vs 42% on secondary roads (a lead to check, not a finding) |
 | 3 | Land use (Land Development Dept, ArcGIS) | Land-use type around each camera | Result: a stated limit — 83% of our cameras are in commercial areas, so they do not represent residential Bangkok |
 | 4 | Road crashes (MOT TRAMS open data) | 4,752 Bangkok crash records, 2025–2026 | Coverage: 26% of crash records have a camera within 500 m (278 cameras); our 100 alone 7.8%. Counts only, not risk |
-| 5 | OTP CCTV traffic study 2022 (data.go.th) | Hourly traffic data from 162 government cameras, Sep 2022 | Used for the "count by hand" list: a camera qualifies only if no official count is within 150 m (66 cameras qualify) |
+| 5 | OTP CCTV traffic study 2022 (data.go.th) | Hourly traffic data from 162 government cameras, Sep 2022 | Used for the Atlas list "No traffic count nearby": a camera qualifies only if it has at least 90% usable photos and no OTP 2022 or BMA 2026 count within 150 m (66 cameras qualify) |
 | 6 | BMA CCTV camera list (data.go.th) | 238 BMA cameras with district and location | Our 100 cameras are in 20 of Bangkok's 50 districts (the list covers 44 districts, and 18 of our 20 are among them); adds cameras for the coverage check |
 | 7 | Bangkok district boundaries (OpenStreetMap) | Outlines of the 50 districts | Which district each crash record and camera falls in |
-| 8 | BMA traffic counts 2026 (data.bangkok.go.th) | Vehicles counted by hand at 145 intersections, Jan–Jul 2026 (no motorcycle class) | Also used for the "count by hand" list (11 of our cameras have a count within 150 m). Not our week and no motorcycles, so never compared with our shares |
+| 8 | BMA traffic counts 2026 (data.bangkok.go.th) | Vehicles counted at 145 intersections, Jan–Jul 2026 (no motorcycle class; the dataset does not say how they were counted) | Also used for the "No traffic count nearby" list (11 of our cameras have a count within 150 m). Not our week and no motorcycles, so never compared with our shares |
 
 **Limits:** rain comes from the nearest gauge (median 848 m away), not from the camera itself. Road and land-use data describe the area today. OTP data is from 2022 and BMA counts are from Jan–Jul 2026, so both are context, not ground truth.
 
@@ -154,7 +154,7 @@ The gap is widest at night: people still count about a third motorcycles, while 
 | Crash-record coverage (time) | Check when nearby crash records happen vs the photo schedule | 22.8% of 372 nearby records fall outside the planned 06:00–20:59 schedule (95% interval 17.9–36.0%) | Shows the schedule misses night hours |
 | Rain and usable photos | Same camera, same hour: rain hours vs dry hours | No clear link (median 0.0 pp, 97 cameras) | Rain hours did not reduce usable photos |
 | Night road visibility | Score how much road is visible in night photos | Lowest: cameras 370, 371, 576, 126. A screening score, not yet checked by a person | Candidates for lighting or angle checks |
-| Evidence-Gap Atlas | Combine the checks into three to-do lists, each item with its reasons | Check this camera: 35 cameras. Count here by hand: 20 cameras (of 66 that qualify). Data gap: 10 districts. No item is listed because of an AI count (one reason quotes the people-vs-AI check on primary roads) | Camera ops, traffic planners, road-safety groups |
+| Evidence-Gap Atlas | Combine the checks into three to-do lists, each item with its reasons | Check this camera: 35 cameras. No traffic count nearby: 20 of 66 cameras with good photos but no OTP 2022 or BMA 2026 traffic count within 150 m: places that need a traffic study. Data gap: 10 districts. No item is listed because of an AI count (one reason quotes the people-vs-AI check on primary roads) | Camera ops, traffic planners, road-safety groups |
 
 **AI-only results (not validated):** the AI output also suggests 3 weak street types, a higher motorcycle share on secondary roads, and about −2 pp motorcycle share in rain hours. Because the AI failed Step 4, these are shown only as "what the AI says", never as facts.
 
@@ -192,7 +192,7 @@ python -m uv run python -m pipeline.flows --cams all
 | Overview | The answer in one line, the key numbers, a day-by-hour map of usable photos, and what needs attention | The whole story on one screen |
 | Trust | City → district → camera → day → each 10-minute photo, with the photo and its quality label (the live site has every photo; a copy without the day videos shows one photo per hour) | Anyone can look at the real photos and see which cameras to trust |
 | Validation | People vs AI on the 100 hand-counted photos, the pass rule (0 of 6 pass), splits by time of day, road and vehicle type; one AI-only view (street types) on its own tab | The headline result from Step 4 |
-| Atlas | Three to-do lists (check 35 cameras, count by hand at 20, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
+| Atlas | Three to-do lists (check 35 cameras, 20 of the 66 cameras with good photos but no traffic count nearby, 10 districts with a data gap), each with its reasons and a map | One action page for camera teams, planners and road-safety groups |
 | Pipeline | A clickable diagram of every step and data source | Shows how each number was made |
 
 **Status (25 Nov 2026):** both versions are in the main code. v2 went through a check from five angles (how it looks, how easy it is to use, tests, claims, data), and every fix was checked again before it was merged. v2 is live since 25 Nov at <https://cctv.shogunate.cc>.

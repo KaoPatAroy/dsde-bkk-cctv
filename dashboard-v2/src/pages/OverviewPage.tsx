@@ -11,7 +11,7 @@ import { BAND_ORDER, useFindings } from '../data/findings'
 import { categoryOf, useQuality } from '../data/quality'
 import { cameraSetText, countRatioPhrase, countRatioText, dayText, fractionToPercent, hourParam, hourText, intText, oneInN, percentText, rangeText, usableText } from '../lib/format'
 import { readinessLevel } from '../lib/readiness'
-import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_NOUNS, QUEUE_SHORT, queueBreakdown, queueCountText, queueTitle } from '../lib/wording'
+import { BAND_LABELS, CRASH_NOTE, METRIC_CLAIM, QUEUE_NOUNS, QUEUE_SHORT, queueBreakdown, queueCountText, queueTitle, queueTotal } from '../lib/wording'
 import { atlasPath, cameraLabel, cameraPath, validationPath } from '../routes'
 import { GlossaryTip, KpiStrip, KpiTile, PageHeader, Panel, SubNav, TableToggle, useSubView } from '../components/hub'
 import { DotRow, MiniBars, MiniDumbbell, MiniStack, Spark } from '../components/micro'
@@ -347,9 +347,15 @@ export function OverviewPage() {
             />
             <KpiTile
               label="Atlas actions"
-              value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}<Link to={atlasPath(queue.id)} className="kpi-num-link" aria-label={`${queueCountText(queue.id, queue.items.length, queue.title)}: open this queue`}>{queue.items.length}</Link></span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
+              value={queues.length ? queues.map((queue, index) => <span key={queue.id}>{index > 0 ? <span className="kpi-slash"> / </span> : null}<Link to={atlasPath(queue.id)} className="kpi-num-link" aria-label={`${queueCountText(queue.id, queue.items.length, queue.title, queueTotal(queue))}: open this queue`}>{queue.items.length}</Link>{queueTotal(queue) != null ? <span className="kpi-of" aria-hidden="true"> of {queueTotal(queue)}</span> : null}</span>) : atlas.status === 'loading' ? '…' : <NotAvailable />}
               meta={queues.length ? queues.map((queue) => QUEUE_SHORT[queue.id] ?? queueTitle(queue)).join(' · ') : undefined}
-              tip={(() => { const check = queues.find((queue) => queue.id === 'check_camera'); const text = check ? queueBreakdown(check) : null; return `Each number opens its own list.${check && text ? ` ${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}.` : ''}` })()}
+              tip={(() => {
+                const check = queues.find((queue) => queue.id === 'check_camera')
+                const text = check ? queueBreakdown(check) : null
+                // A capped list's total goes in the tip: the tile line has room for the three names only.
+                const capped = queues.filter((queue) => queueTotal(queue) != null).map((queue) => `${queueCountText(queue.id, queue.items.length, queue.title, queueTotal(queue))} are listed.`)
+                return `Each number opens its own list.${check && text ? ` ${check.items.length} ${QUEUE_NOUNS.check_camera[1]}: ${text}.` : ''}${capped.length ? ` ${capped.join(' ')}` : ''}`
+              })()}
             />
           </KpiStrip>
 

@@ -98,7 +98,7 @@ export const REASON_LABELS: Record<string, string> = {
   camera_specific_loss: 'Camera-specific loss',
   night_visibility: 'Dark night view (screening)',
   usable_share: 'Usable photos',
-  no_otp_sensor: 'No traffic count nearby',
+  no_otp_sensor: 'No OTP or BMA count within 150 m',
   primary_road: 'Road priority',
   uncovered_records: 'Records > 500 m from cameras',
   district_total_records: 'District record total',
@@ -123,22 +123,25 @@ export const REASON_COLORS: Record<string, string> = {
 
 export const QUEUE_NOUNS: Record<string, [string, string]> = {
   check_camera: ['camera to check', 'cameras to check'],
-  count_by_hand: ['camera to count by hand', 'cameras to count by hand'],
+  count_by_hand: ['camera with good photos but no traffic count nearby', 'cameras with good photos but no traffic count nearby'],
   data_gap: ['district with crash records far from cameras', 'districts with crash records far from cameras'],
 }
 
 /**
  * Display titles that replace an atlas.json queue title in this site (the file is not edited). data_gap
  * ranks districts by crash records more than 500 m from any camera; it is not missing camera data.
+ * count_by_hand lists cameras with good photos and no OTP 2022 / BMA 2026 traffic count within 150 m: the
+ * gap is the point, so the title names it (the file's "Count here by hand" read as "the best cameras").
  */
 export const QUEUE_TITLES: Record<string, string> = {
+  count_by_hand: 'No traffic count nearby',
   data_gap: 'Crash records far from any camera',
 }
 
-/** Short queue names for compact lists ("check · count by hand · far from cameras"). */
+/** Short queue names for compact lists ("check · no traffic count nearby · far from cameras"). */
 export const QUEUE_SHORT: Record<string, string> = {
   check_camera: 'check',
-  count_by_hand: 'count by hand',
+  count_by_hand: 'no traffic count nearby',
   data_gap: 'crash records far from cameras',
 }
 
@@ -206,9 +209,17 @@ export function queueBreakdown(queue: { id: string; items: Array<{ reasons: Arra
   return `${parts.join(', ')}${total > queue.items.length ? '; some cameras have more than one' : ''}`
 }
 
-export function queueCountText(queueId: string, n: number, fallback: string): string {
+/** How many items qualify when a list is capped ("20 cameras listed (of 66 that qualify, cap 20)"), else null. */
+export function queueTotal(queue: { summary: string; items: unknown[] }): number | null {
+  const total = Number(queue.summary.match(/of (\d+) that qualify/)?.[1])
+  return Number.isFinite(total) && total > queue.items.length ? total : null
+}
+
+/** "35 cameras to check"; a capped list says "20 of 66 cameras with no traffic count nearby". */
+export function queueCountText(queueId: string, n: number, fallback: string, total: number | null = null): string {
   const nouns = QUEUE_NOUNS[queueId]
-  return nouns ? `${n} ${n === 1 ? nouns[0] : nouns[1]}` : `${n} ${fallback}`
+  const count = total != null ? `${n} of ${total}` : `${n}`
+  return nouns ? `${count} ${n === 1 && total == null ? nouns[0] : nouns[1]}` : `${count} ${fallback}`
 }
 
 /** Full-screen photo (Trust day / hour page): short labels only. */

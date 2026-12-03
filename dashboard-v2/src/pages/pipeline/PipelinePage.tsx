@@ -108,15 +108,15 @@ function useNodeNumbers(): Map<string, { short: string; numbers: Numbers }> {
     ])
     const countByHand = queue('count_by_hand')
     const qualify = countByHand?.summary.match(/of (\d+) that qualify, cap (\d+)/)
-    // Cameras with a real traffic count within 150 m (same rule as the Atlas count-by-hand queue).
+    // Cameras with a real traffic count within 150 m (same rule as the Atlas list "No traffic count nearby").
     const rows = counts.data ? [...counts.data.values()] : []
     const otpNear = rows.filter((row) => row.otp.distM != null && row.otp.distM <= COUNT_NEAR_M).length
     const bmaNear = rows.filter((row) => row.bma.distM != null && row.bma.distM <= COUNT_NEAR_M).length
     const eitherNear = rows.filter((row) => (row.otp.distM ?? Infinity) <= COUNT_NEAR_M || (row.bma.distM ?? Infinity) <= COUNT_NEAR_M).length
     set('src_otp', counts.data ? `near ${otpNear} cameras` : '…', [
       ['Study cameras with an OTP sensor within 150 m', counts.data ? intText(otpNear) : 'Not available'],
-      ['…with an OTP sensor or a BMA 2026 count within 150 m', counts.data ? intText(eitherNear) : 'Not available'],
-      ['Cameras in the count-by-hand queue', countByHand ? `${countByHand.items.length} listed${qualify ? ` (${qualify[1]} qualify, cap ${qualify[2]})` : ''}` : 'Not available'],
+      ['…with an OTP or BMA count within 150 m', counts.data ? intText(eitherNear) : 'Not available'],
+      ['Atlas: no traffic count nearby', countByHand ? `${countByHand.items.length}${qualify ? ` of ${qualify[1]}` : ''} shown` : 'Not available'],
     ])
     set('src_bma_counts', counts.data ? `near ${bmaNear} cameras` : '…', [
       ['Study cameras with a BMA 2026 count within 150 m', counts.data ? intText(bmaNear) : 'Not available'],

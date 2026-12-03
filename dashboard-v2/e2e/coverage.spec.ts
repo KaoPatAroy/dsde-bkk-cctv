@@ -89,6 +89,32 @@ test('Pipeline: "Go to the result" leads to the matching page', async ({ page })
   await expect(page).toHaveURL(/#\/atlas\?queue=count_by_hand/)
 })
 
+test('Atlas: the no-traffic-count list names the gap, not "count here by hand"', async ({ page }) => {
+  await open(page, '/atlas?queue=count_by_hand')
+  const list = page.locator('.panel', { hasText: /No traffic count nearby \(\d+\)/ })
+  await expect(list.locator('.queue-sub-lead')).toHaveText('These places need a traffic study.')
+  await expect(list).toContainText(/no OTP 2022 or BMA 2026 traffic count within 150 m\.\s*Showing \d+ of \d+/)
+  // The header and the expanded map count the whole gap, not only the capped list.
+  await expect(page.getByText(/\d+ of \d+ cameras with good photos but no traffic count nearby/)).toBeVisible()
+  await page.getByRole('button', { name: /Expand/ }).first().click()
+  await expect(page.locator('.map-side-purpose')).toContainText(/need a traffic study.*Showing \d+ of \d+/)
+  await page.keyboard.press('Escape')
+  await open(page, '/atlas?queue=count_by_hand')
+  await expect(page.getByText('Count here by hand')).toHaveCount(0)
+  await list.locator('.atlas-row').first().click()
+  const detail = page.locator('.atlas-row-detail')
+  await expect(detail).toContainText(/usable photo, so a traffic study here can be checked against the photos/)
+  await expect(detail).toContainText(/motorcycles people marked in the photos\. The AI failed the pre-set accuracy rule/)
+  await expect(detail).toContainText(/No OTP 2022 or BMA 2026 count within 150 m\. Nearest OTP sensor: [\d,]+ m\./)
+  await expect(detail).not.toContainText(/hand count|hand-counted/)
+  // Other pages name the same gap with the same total.
+  await open(page, '/')
+  // The capped list shows its total beside its number: "35 / 20 of 66 / 10".
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' }).locator('.kpi-of')).toHaveText(/of \d+/)
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' })).toContainText('no traffic count nearby')
+  await expect(page.locator('.kpi', { hasText: 'Atlas actions' }).getByRole('link', { name: /\d+ of \d+ cameras with good photos but no traffic count nearby/ })).toHaveCount(1)
+})
+
 test('Overview: Breakdowns shows the camera map, and its table view switches', async ({ page }) => {
   await open(page, '/')
   await page.getByRole('button', { name: 'Breakdowns', exact: true }).click()

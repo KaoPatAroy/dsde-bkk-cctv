@@ -1,15 +1,19 @@
 # The live site: how to run it and how to take it down
 
 **https://cctv.shogunate.cc** = dashboard v2, full version with the day videos. Live since 25 Nov 2026.
-It runs on KaoPat's PC. Only KaoPat can manage it. Anyone with the link can open it, so share it only with the team and graders.
+It runs on KaoPat's PC. Only KaoPat can manage it. Anyone with the link can open it.
+
+> **Before touching the live site, read `%USERPROFILE%\cctv-site\README.md` on that PC.**
+> It is the full guide: the tunnel's details, the exact paths, and the services on that PC that are not part of this project and must not be touched.
+> This public copy leaves those out.
 
 ## How it works
 
 ```
-visitor -> Cloudflare (cctv.shogunate.cc) -> tunnel "dsde-cctv" (2 copies) -> serve.mjs on 127.0.0.1:5190 -> site\ folder
+visitor -> Cloudflare (cctv.shogunate.cc) -> the project's own tunnel (2 copies) -> serve.mjs on 127.0.0.1:5190 -> site\ folder
 ```
 
-Everything is in `C:\Users\KaoPat\cctv-site`:
+Everything is in one site folder on that PC (`<site folder>` below):
 
 | File | What it does |
 |---|---|
@@ -24,16 +28,7 @@ Everything is in `C:\Users\KaoPat\cctv-site`:
 | `takedown.ps1` | remove the site for good |
 | `supervise.log` | what went down and when it came back |
 
-Outside that folder:
-
-| Where | What |
-|---|---|
-| Cloudflare | tunnel `dsde-cctv` (`72fd8b5d-57df-4934-83f7-ff4931d6e193`) and the DNS name `cctv` in `shogunate.cc` |
-| Windows Task Scheduler | `CctvDashboardAtBoot` (runs the supervisor, also with nobody logged in); `CctvDashboardKeepAlive` (every minute and at login: starts it again if it died) |
-| `C:\Users\KaoPat\.cloudflared\` | `72fd8b5d-57df-4934-83f7-ff4931d6e193.json`, the tunnel's secret. Never share or commit it |
-
-> **Never touch** `C:\cloudflared\config.yml`, the Windows service `Cloudflared`, or the tunnel `payment-verifier`.
-> They run shogunate.cc and the payment site, not this project.
+Outside that folder: the tunnel and the DNS name `cctv` in Cloudflare, two Windows scheduled tasks starting with `CctvDashboard` (one at boot, one every minute as a keep-alive), and the tunnel's secret file, which is never shared or committed.
 
 ## Daily use
 
@@ -43,17 +38,17 @@ curl.exe -sI https://cctv.shogunate.cc/
 ```
 `200 OK` on the first line = up.
 
-Turn it off for a while (other sites keep running):
+Turn it off for a while (other sites on that PC keep running):
 ```bash
-powershell -ExecutionPolicy Bypass -File C:/Users/KaoPat/cctv-site/stop.ps1
+powershell -ExecutionPolicy Bypass -File <site folder>/stop.ps1
 ```
 Turn it back on:
 ```bash
-powershell -ExecutionPolicy Bypass -File C:/Users/KaoPat/cctv-site/start.ps1
+powershell -ExecutionPolicy Bypass -File <site folder>/start.ps1
 ```
 Put a new version live (from a `dashboard-v2` folder that is on the latest `main` and has had `npm ci`):
 ```bash
-powershell -ExecutionPolicy Bypass -File C:/Users/KaoPat/cctv-site/update.ps1 -From <path to dashboard-v2>
+powershell -ExecutionPolicy Bypass -File <site folder>/update.ps1 -From <path to dashboard-v2>
 ```
 It has no downtime, and stops without changing anything if the build fails.
 
@@ -79,31 +74,14 @@ If it stays down: check the PC and the internet, read the end of `supervise.log`
 
 ## Taking it down after grading
 
-Do this only when **the grade is final**, in this order.
+Do this only when **the grade is final**. The exact steps and checks are in the full guide on that PC. In short:
 
 1. **Keep what you need.** Copy `site\data\snaps` (the videos, about 950 MB) if you want them. They can also be rebuilt with `python -m uv run python -m pipeline.snapshots`.
-2. **See the list first.** This changes nothing:
-   ```bash
-   powershell -ExecutionPolicy Bypass -File C:/Users/KaoPat/cctv-site/takedown.ps1
-   ```
-3. **Take it down.** This stops the site, removes the Windows tasks, and deletes the tunnel and its secret. It cannot be undone; a new tunnel would be needed to go live again.
-   ```bash
-   powershell -ExecutionPolicy Bypass -File C:/Users/KaoPat/cctv-site/takedown.ps1 -Do
-   ```
-   Use PowerShell **opened as administrator**: the task `CctvDashboardAtBoot` was made as administrator and can only be removed that way.
-   If the site does not stop fully, the script ends there and deletes nothing.
-4. **Remove the DNS name by hand.** Cloudflare dashboard > `shogunate.cc` > DNS > Records > delete **only** the CNAME named `cctv`.
-5. **Delete the folder** `C:\Users\KaoPat\cctv-site`.
-6. **Check:**
-
-   | Check | Must be |
-   |---|---|
-   | https://cctv.shogunate.cc | does not open |
-   | https://shogunate.cc | still opens |
-   | Cloudflare > Zero Trust > Networks > Tunnels | no `dsde-cctv`; `payment-verifier` still healthy |
-   | Task Scheduler | no task starting with `CctvDashboard` |
-   | `C:\Users\KaoPat\.cloudflared\` | no `72fd8b5d-…json` |
-
+2. **See the list first:** `takedown.ps1` with no options changes nothing.
+3. **Take it down:** `takedown.ps1 -Do`, in PowerShell opened as administrator. It stops the site, removes the Windows tasks, and deletes the tunnel and its secret. It cannot be undone.
+4. **Remove the DNS name** `cctv` in Cloudflare by hand, and nothing else.
+5. **Delete the site folder.**
+6. **Check** that https://cctv.shogunate.cc no longer opens and the PC's other sites still do.
 7. **Tidy up:** remove the link from GitHub issue #92, the slides and the README if it was added there.
 
 Only want to pause it, for example between submission and grading? Use `stop.ps1`. It also stays off after a reboot until you run `start.ps1`.

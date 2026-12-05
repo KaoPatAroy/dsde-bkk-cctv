@@ -2,7 +2,7 @@
 
 For the presentation team. Plain English. Numbers come from the reports in `docs/reports/` and `docs/findings/`. Numbers built on the vehicle detector are marked **not validated** (it failed the human-label check, RQ1).
 
-Ready-made images (use these on slides): `docs/diagrams/architecture_full.png` and `docs/diagrams/architecture_simple.png`. Source text for both: `docs/diagrams/*.mmd`. Re-render (Edge as the browser, ELK layout): `npx -y @mermaid-js/mermaid-cli@11.4.2 -p pptr.json -c cfg.json -i docs/diagrams/architecture_full.mmd -o docs/diagrams/architecture_full.png -w 1568 -b white`, with `cfg.json` = `{"layout":"elk"}` and `pptr.json` = `{"executablePath":"<path to msedge.exe>"}`.
+Ready-made images (use these on slides): `docs/diagrams/architecture_full.png` (6208×1112) and `docs/diagrams/architecture_simple.png` (4640×568), rendered at 4× so they stay sharp when zoomed. The `.svg` copies zoom without limit in a browser, but their text may not show in PowerPoint or Google Slides, so use the PNG there. Source text for both: `docs/diagrams/*.mmd`. Re-render (Edge as the browser, ELK layout): `npx -y @mermaid-js/mermaid-cli@11.4.2 -p pptr.json -c cfg.json -i docs/diagrams/architecture_full.mmd -o docs/diagrams/architecture_full.png -w 1568 -s 4 -b white` (use `-o ….svg` and no `-s` for the SVG), with `cfg.json` = `{"layout":"elk"}` and `pptr.json` = `{"executablePath":"<path to msedge.exe>"}`.
 
 ## 1. One-line idea
 

@@ -72,16 +72,29 @@ Tested on 25 Nov by breaking it on purpose (one run each):
 
 If it stays down: check the PC and the internet, read the end of `supervise.log`, then run `stop.ps1` and `start.ps1`.
 
+## Uptime alert
+
+The supervisor checks from the PC itself, so it cannot tell anyone when the PC is off. An outside check does:
+`.github/workflows/uptime.yml` runs on GitHub every 15 minutes (GitHub often starts it 5–20 minutes late).
+It opens the page and `data/cameras.json`, three tries 30 seconds apart.
+
+| Site state | What the check does |
+|---|---|
+| Down | opens one issue "Live site down: cctv.shogunate.cc", assigned to KaoPatAroy (GitHub emails the assignee) |
+| Still down | nothing new; the open issue stays |
+| Back up | comments on the issue and closes it |
+
+Run it by hand: GitHub > Actions > Uptime > Run workflow. GitHub turns scheduled runs off after 60 days without repo activity.
+
 ## Taking it down after grading
 
 Do this only when **the grade is final**. The exact steps and checks are in the full guide on that PC. In short:
 
-1. **Keep what you need.** Copy `site\data\snaps` (the videos, about 950 MB) if you want them. They can also be rebuilt with `python -m uv run python -m pipeline.snapshots`.
+1. **Turn off the uptime alert** (GitHub > Actions > Uptime > Disable workflow), or it opens an issue once the site is gone. **Keep what you need.** Copy `site\data\snaps` (the videos, about 950 MB) if you want them. They can also be rebuilt with `python -m uv run python -m pipeline.snapshots`.
 2. **See the list first:** `takedown.ps1` with no options changes nothing.
 3. **Take it down:** `takedown.ps1 -Do`, in PowerShell opened as administrator. It stops the site, removes the Windows tasks, and deletes the tunnel and its secret. It cannot be undone.
 4. **Remove the DNS name** `cctv` in Cloudflare by hand, and nothing else.
 5. **Delete the site folder.**
 6. **Check** that https://cctv.shogunate.cc no longer opens and the PC's other sites still do.
 7. **Tidy up:** remove the link from GitHub issue #92, the slides and the README if it was added there.
-
 Only want to pause it, for example between submission and grading? Use `stop.ps1`. It also stays off after a reboot until you run `start.ps1`.

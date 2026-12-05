@@ -72,25 +72,22 @@ Tested on 25 Nov by breaking it on purpose (one run each):
 
 If it stays down: check the PC and the internet, read the end of `supervise.log`, then run `stop.ps1` and `start.ps1`.
 
-## Uptime alert
+## Down alert
 
-The supervisor checks from the PC itself, so it cannot tell anyone when the PC is off. An outside check does:
-`.github/workflows/uptime.yml` runs on GitHub every 15 minutes (GitHub often starts it 5–20 minutes late).
-It opens the page and `data/cameras.json`, three tries 30 seconds apart.
+The supervisor checks from the PC itself, so it cannot tell anyone when the PC is off. Cloudflare does:
+a notification "cctv.shogunate.cc tunnel down" (Cloudflare > Notifications, type *Tunnel health alert*, set up 5 Dec 2026)
+emails KaoPat when the project's tunnel goes **down**. It watches only this tunnel, so it fires when the PC is off,
+the internet is down or the tunnel stopped. A short Wi-Fi drop can also send one; if the site opens again, nothing to do.
 
-| Site state | What the check does |
-|---|---|
-| Down | opens one issue "Live site down: cctv.shogunate.cc", assigned to KaoPatAroy (GitHub emails the assignee) |
-| Still down | nothing new; the open issue stays |
-| Back up | comments on the issue and closes it |
+It does not see a hung server behind a working tunnel; the supervisor restarts that within about a minute.
 
-Run it by hand: GitHub > Actions > Uptime > Run workflow. GitHub turns scheduled runs off after 60 days without repo activity.
+A GitHub Actions check was tried first (5 Dec, PR #116) and removed: Cloudflare answers 403 to GitHub's servers.
 
 ## Taking it down after grading
 
 Do this only when **the grade is final**. The exact steps and checks are in the full guide on that PC. In short:
 
-1. **Turn off the uptime alert** (GitHub > Actions > Uptime > Disable workflow), or it opens an issue once the site is gone. **Keep what you need.** Copy `site\data\snaps` (the videos, about 950 MB) if you want them. They can also be rebuilt with `python -m uv run python -m pipeline.snapshots`.
+1. **Delete the down alert** (Cloudflare > Notifications > "cctv.shogunate.cc tunnel down"), or it emails once the tunnel is gone. **Keep what you need.** Copy `site\data\snaps` (the videos, about 950 MB) if you want them. They can also be rebuilt with `python -m uv run python -m pipeline.snapshots`.
 2. **See the list first:** `takedown.ps1` with no options changes nothing.
 3. **Take it down:** `takedown.ps1 -Do`, in PowerShell opened as administrator. It stops the site, removes the Windows tasks, and deletes the tunnel and its secret. It cannot be undone.
 4. **Remove the DNS name** `cctv` in Cloudflare by hand, and nothing else.

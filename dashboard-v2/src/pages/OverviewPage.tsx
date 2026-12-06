@@ -260,7 +260,7 @@ export function OverviewPage() {
       const runIndex = runs.findIndex((item) => item.date === worstDay.date)
       const run = runIndex >= 0 ? runs[runIndex] : null
       const outage = runIndex >= 0 ? outages[runIndex] : null
-      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable${run ? ` · ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)} under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }], note: outage ? outageWindowText(outage) : undefined })
+      items.push({ key: 'day', severity: 'medium', title: `Largest data loss: ${dayText(worstDay.date, true)}`, count: worstDay.planned - worstDay.ok, to: `/trust?view=cameras&day=${worstDay.date}`, chips: [{ label: `${usableText(worstDay.pct)} usable all day${run ? ` · ${hourText(run.firstHour)}–${hourText(run.lastHour + 1)} under half` : ''}`, to: `/trust?view=cameras&day=${worstDay.date}${run ? `&hour=${hourParam(run.firstHour, run.lastHour)}` : ''}` }], note: outage ? outageWindowText(outage) : undefined })
     }
     const clock = data?.cameraHealth ? healthMatches(data.cameraHealth, /clock off/i) : []
     const clockBase = data?.clockCheck ?? null
@@ -286,7 +286,7 @@ export function OverviewPage() {
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
             verdict ? `AI: not reliable yet (${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass)` : null,
-            queues.length ? `${atlasCameras} distinct cameras and ${atlasDistricts} districts to check next (Atlas)` : null,
+            queues.length ? `${atlasCameras} cameras and ${atlasDistricts} districts listed in Atlas to check next` : null,
           ].filter(Boolean).join(' · ') || ' '}
           aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />

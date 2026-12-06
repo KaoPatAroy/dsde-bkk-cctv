@@ -109,7 +109,7 @@ used four different measures, which a tile row made look comparable.
                                       source URL, limit, link to the result)
 ```
 
-At >= 1024 px every route fits the viewport (checked at 1440x900 and 1024x768): Overview has two sub-views (At a glance, Breakdowns) and Validation has one tab bar over its views (the answer page scrolls inside its pane below 1440x900); lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
+At >= 1280 px every route fits the viewport (checked at 1440x900); from 1024 to 1279 px Overview, Atlas and Pipeline scroll the page instead of squeezing their cards, and every other route still fits at 1024x768. Overview has two sub-views (At a glance, Breakdowns) and Validation has one tab bar over its views (the answer page scrolls inside its pane below 1440x900); lists and long content scroll inside their panes. Chart marks share one hover/focus tooltip; Overview charts have Chart/Table twins.
 
 The breadcrumb is derived from the URL alone (e.g. `Trust › ราชเทวี › CAM-150 › 28 Aug`); the up-arrow and
 every crumb go up one or more levels; browser back/forward work. A camera under the wrong district redirects

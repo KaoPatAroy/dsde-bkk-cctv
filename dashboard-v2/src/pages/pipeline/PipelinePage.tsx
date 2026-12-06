@@ -311,6 +311,7 @@ export function PipelinePage() {
   const [hovered, setHovered] = useState<string | null>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const [scale, setScale] = useState(1)
+  const [needsScroll, setNeedsScroll] = useState(false)
   // While the flow re-zooms (box opened or closed) the old width briefly overflows: hide the sideways
   // scrollbar for the length of the transition so it never flashes.
   const [settling, setSettling] = useState(false)
@@ -322,9 +323,12 @@ export function PipelinePage() {
     const element = wrapRef.current
     if (!element) return
     // Fill the panel on wide screens. With a box open the details take the right column, so the whole flow
-    // zooms out to fit beside them (down to 0.55x); otherwise below 0.85x narrow windows scroll sideways.
-    const minScale = 0.55
-    const update = () => setScale(Math.max(minScale, Math.min(1.2, element.clientWidth / CANVAS.width)))
+    // zooms out to fit beside them (down to 0.55x); otherwise below 0.5x (about 860 px of panel) narrow windows scroll sideways, with a hint.
+    const minScale = 0.5
+    const update = () => {
+      setScale(Math.max(minScale, Math.min(1.2, element.clientWidth / CANVAS.width)))
+      setNeedsScroll(element.clientWidth < CANVAS.width * minScale - 1)
+    }
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
@@ -410,6 +414,7 @@ export function PipelinePage() {
       <div className={`pipe-layout${selected ? ' has-detail' : ''}`} style={{ '--pipe-mid-right': `${Math.round((CANVAS.width - OUT_X) * scale + 24)}px` } as CSSProperties}>
         <Panel title="Pipeline" sub="Click a box for details; hover one to light its path to the dashboard views.">
           <PipeLegend />
+          {needsScroll ? <p className="pipe-scroll-hint">The flow is wider than the window: scroll it sideways.</p> : null}
           <div ref={wrapRef} className={`pipe-wrap${settling ? ' is-settling' : ''}`} style={{ height: CANVAS.height * scale + 12 }}>
             <div className="pipe-sizer" style={{ width: CANVAS.width * scale, height: CANVAS.height * scale }} aria-hidden="true" />
             <div className="pipe-canvas" style={{ width: CANVAS.width, height: CANVAS.height, transform: `scale(${scale})` }}>

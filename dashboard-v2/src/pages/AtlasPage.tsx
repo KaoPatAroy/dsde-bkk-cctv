@@ -15,7 +15,7 @@ import { MapView, type MapArea, type MapPoint, type MapRecord } from '../compone
 import { cameraPoint, districtPoint, otherBmaCameraPoint, OPEN_CAMERA } from '../components/mapPoints'
 import { useCameraDirections } from '../data/directions'
 import { insideShape, useDistrictShapes } from '../data/districts'
-import { GlossaryTip, InfoTip, KpiTile, PageHeader, Panel } from '../components/hub'
+import { GlossaryTip, InfoTip, PageHeader, Panel } from '../components/hub'
 import { AiTag, Card, ExploratoryBadge, GoogleMapsLink, LoadingBlock, ReasonChip } from '../components/ui'
 import { NotFoundPage } from './NotFoundPage'
 
@@ -346,7 +346,7 @@ export function AtlasPage() {
           answer={`${queues.map((candidate) => queueCountText(candidate.id, candidate.items.length, candidate.title, queueTotal(candidate))).join(' · ')}. Pick a list, then an item to see why it is listed.`}
           aside={<><GlossaryTip terms={['BMA', 'OTP', 'MOT']} /><ExploratoryBadge />{queue.items.some((item) => item.surveyRank != null) ? <AiTag /> : null}</>}
         />
-        <div className={`atlas-qcards${stat?.value != null ? ' has-stat' : ''}`} role="group" aria-label="Lists">
+        <div className="atlas-qcards" role="group" aria-label="Lists">
           {queues.map((candidate) => {
             const parts = reasonFrequency(candidate).filter((part) => candidate.id !== 'count_by_hand' || part.code !== 'primary_road')
             const every = parts.length > 0 && parts.every((part) => part.n === candidate.items.length)
@@ -376,14 +376,6 @@ export function AtlasPage() {
               </div>
             )
           })}
-          {stat?.value != null ? (
-            <KpiTile
-              label="Outside planned snapshot hours"
-              value={fractionToPercent(stat.value)}
-              meta={`near ${stat.nCameras ?? '…'} study cameras`}
-              tip={stat.text ?? "Share of crash records near study cameras outside the planned snapshot schedule."}
-            />
-          ) : null}
         </div>
       </div>
 
@@ -397,6 +389,7 @@ export function AtlasPage() {
                 <span className="queue-sub">
                   {`Most crash records beyond 500 m · ${cameraSet}`}
                   <InfoTip label="About this list" text={`Districts ranked by MOT crash records (2025-26) more than 500 m from the nearest mapped camera. Coverage uses ${cameraSet}. A listed district's study cameras can still give usable photos.`} />
+                  {stat?.value != null ? <><span className="queue-sub-stat"><strong>{fractionToPercent(stat.value)}</strong> {stat.text ? stat.text.replace(/^[\d.]+% of /, 'of ') : `of crash records near ${stat.nCameras ?? '…'} study cameras fall outside the planned snapshot schedule.`}</span></> : null}
                 </span>
               )
               : queue.id === 'count_by_hand'

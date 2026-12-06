@@ -492,6 +492,12 @@ p { margin: 0; }
 .panel-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
 .panel-sub { font-size: 12px; color: var(--text-3); margin-top: 1px; }
 .panel-tools { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+/* Phone: the title takes the full row and the chips/controls drop under it, instead of squeezing the title to one word per line. */
+@media (max-width: 560px) {
+  .panel-head { flex-wrap: wrap; }
+  .panel-titles { flex: 1 1 100%; }
+  .panel-tools { margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+}
 .panel-go { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 999px; color: var(--text-3); border: 1px solid var(--border); }
 .panel-go:hover { color: var(--accent-strong); border-color: var(--accent); background: var(--accent-faint); }
 .panel-body { min-height: 0; display: flex; flex-direction: column; }
@@ -612,6 +618,7 @@ a.kpi-open:hover { text-decoration: none; }
 .pipe-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-items: start; }
 .pipe-layout.has-detail { grid-template-columns: minmax(0, 1fr) 340px; }
 .pipe-wrap { position: relative; width: 100%; overflow-x: auto; overflow-y: hidden; }
+.pipe-scroll-hint { margin: 6px 0 2px; font-size: var(--fs-xs); color: var(--text-3); }
 .pipe-sizer { pointer-events: none; }
 .pipe-canvas { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
 .pipe-lane { position: absolute; left: 10px; font-size: 12px; font-weight: 600; color: var(--text-3); letter-spacing: 0.02em; text-transform: uppercase; }
@@ -761,6 +768,12 @@ a.kpi-open:hover { text-decoration: none; }
 .kpi-flag .tag-ai { padding: 0 8px; font-size: var(--fs-xs); }
 .kpi-flag .tag-ai svg { display: inline-block; }
 .kpis.k6 .kpi-flag .tag-ai { display: inline-flex; }
+/* Phone: the AI pill shrinks to its sparkle icon (the words stay for screen readers) and the label leaves room for it, so it never covers the tile title. */
+@media (max-width: 640px) {
+  .kpi-flag .tag-ai { font-size: 0; padding: 0 6px; gap: 0; }
+  .kpi-flag .tag-ai svg { font-size: 12px; }
+  .kpi:has(.tag-ai) .kpi-label { padding-right: 42px; }
+}
 .chip-link { cursor: pointer; text-decoration: none; color: var(--accent-strong); background: var(--accent-faint); border-color: var(--accent-soft); }
 .chip-link::after { content: '›'; margin-left: 2px; font-weight: 600; }
 .chip-link:hover { border-color: var(--accent); color: var(--accent-strong); background: var(--accent-faint); text-decoration: underline; }
@@ -795,6 +808,11 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .fit-grow { flex: 1; min-height: 0; }
 .fit-grow > .panel { min-height: 0; }
 .breakdowns { grid-template-rows: minmax(0, 1fr) auto; }
+/* Breakdowns: the two chart cards share one column (the answer chart sizes to its content, the slot card takes the rest) and the map takes the width left, instead of two half-empty tall cards. */
+.break-stack { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+.break-stack > .pane-card.is-fit-content { flex: 0 0 auto; }
+.break-stack > .pane-card:not(.is-fit-content) { flex: 1 1 0; }
+@media (min-width: 1024px) and (max-width: 1279px) { .break-stack > .pane-card:not(.is-fit-content) { flex: 1 0 auto; } }
 .subnav-seg button { font-size: var(--fs-sm); }
 .city-heat { display: flex; flex-direction: column; gap: 3px; }
 .city-heat-body { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 3px; }
@@ -823,6 +841,12 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .sort-btn { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; font-size: var(--fs-xs); color: var(--text-3); cursor: pointer; }
 .sort-btn:hover, .sort-btn.is-active { color: var(--text); }
 .tbl .t-usable { width: 42%; min-width: 180px; }
+/* List beside the map (820-1279): the pane is under 500 px, so the camera list drops the District column (the Districts view and the map card carry it) and keeps the Thai name readable. */
+@media (min-width: 820px) and (max-width: 1279px) {
+  .tbl .col-district { display: none; }
+  .tbl .t-usable { min-width: 150px; }
+  .tbl .t-ellipsis { min-width: 110px; }
+}
 .usable-cell { display: grid; grid-template-columns: minmax(0, 1fr) 76px; gap: 10px; align-items: center; }
 .usable-cell .usable-value { justify-content: flex-end; }
 
@@ -939,7 +963,7 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .val-frame { gap: 8px; }
 .val-title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .val-title-row h1 { font-size: 22px; line-height: 1.25; }
-.val-head .page-answer { max-width: 130ch; }
+.val-head .page-answer { max-width: 130ch; font-size: 17px; font-weight: 600; line-height: 1.35; }
 .val-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .val-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; color: var(--text-2); font-weight: 500; font-size: 14px; border-bottom: 2px solid transparent; margin-bottom: -1px; border-radius: 8px 8px 0 0; }
 .val-tabs a:hover { color: var(--text); background: var(--card); text-decoration: none; }
@@ -1336,6 +1360,7 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 .queue-sub { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* No-traffic-count list: the owner's key line first, in full ink; the count line below it. */
 .queue-sub-gap { display: block; text-wrap: pretty; }
+.queue-sub-stat { flex-basis: 100%; color: var(--text-2); text-wrap: pretty; }
 .queue-sub-lead { color: var(--text); font-weight: 600; }
 /* Overview Atlas tile: a capped list's total beside its big number ("20 of 66"). */
 .kpi-of { font-size: 13px; font-weight: 500; color: var(--text-3); white-space: nowrap; }

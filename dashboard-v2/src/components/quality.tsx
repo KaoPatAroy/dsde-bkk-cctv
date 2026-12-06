@@ -35,7 +35,7 @@ import { useChartTipApi } from './ChartTip'
 
 export const CATEGORY_LABELS: Record<SlotCategory, string> = {
   ok: 'Usable',
-  missing: 'Missing (no photo)',
+  missing: 'Missing (planned slot, no file)',
   blank: 'Blank image',
   frozen: 'Frozen (unchanged image)',
   other: 'Other fault (corrupt, blur)',

@@ -168,7 +168,7 @@ export function TrustCityHeader({ cameras, quality }: { cameras: CameraIndex; qu
           meta={quality.data ? lostMetaText(lost) : undefined}
           sub={scope ?? undefined}
           spark={lost.length ? <MiniStack height={12} parts={lost.map((item) => ({ key: item.status, value: item.n, className: `cat-${categoryOf(item.status)}` }))} /> : null}
-          tip="Missing (no photo), frozen (unchanged image), blank, corrupt or blurred. A missing photo is not zero vehicles."
+          tip="Missing (planned slot, no file), frozen (unchanged image), blank, corrupt or blurred. A missing photo is not zero vehicles."
         />
         {rainUsable ? (
           <KpiTile

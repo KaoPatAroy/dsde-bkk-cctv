@@ -164,7 +164,7 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
         <tr>
           <SortTh id="camera" label="Camera" sort={sort} />
           <SortTh id="name" label="Name" sort={sort} className="t-ellipsis" />
-          {showDistrict ? <SortTh id="district" label="District" sort={sort} /> : null}
+          {showDistrict ? <SortTh id="district" label="District" sort={sort} className="col-district" /> : null}
           <SortTh id="usable" label={hour != null ? (hourEnd != null && hourEnd !== hour ? 'Usable those hours' : 'Usable that hour') : day ? 'Usable that day' : 'Usable'} sort={sort} className="t-usable" />
           <SortTh id="loss" label="Main loss" sort={sort} />
         </tr>
@@ -185,7 +185,7 @@ export function CameraTable({ cameras, quality, hovered, onHover, showDistrict, 
             >
               <th scope="row" className="cam-id">{cameraLabel(camera.cameraId)}</th>
               <td className="t-ellipsis thai" title={camera.nameTh}>{camera.nameTh}</td>
-              {showDistrict ? <td className="thai t-muted">{camera.district ?? NO_DISTRICT}</td> : null}
+              {showDistrict ? <td className="thai t-muted col-district">{camera.district ?? NO_DISTRICT}</td> : null}
               <td className="t-usable" title={slots ? `${slots} slots usable` : undefined}><UsableCell value={value} slots={slots ? `${slots} slots` : null} /></td>
               <td className="t-muted">{mainLoss ? <LossPill category={mainLoss.category} n={mainLoss.n} /> : '—'}</td>
             </tr>

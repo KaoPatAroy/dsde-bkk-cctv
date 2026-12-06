@@ -409,7 +409,8 @@ export function OverviewPage() {
         </>
       ) : (
         <div className="grid12 fit-grow breakdowns">
-          <Panel className="c-5 pane-card" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles · click a band" to={`${validationPath()}?view=time`} toLabel="Open Validation, by time of day" tools={<><AiTag compact /><TableToggle table={bandTable} onChange={setBandTable} /></>}>
+          <div className="c-5 break-stack">
+          <Panel className="pane-card is-fit-content" title="People vs AI by time of day" sub="Motorcycle share of visible vehicles · click a band" to={`${validationPath()}?view=time`} toLabel="Open Validation, by time of day" tools={<><AiTag compact /><TableToggle table={bandTable} onChange={setBandTable} /></>}>
             {findings.status === 'absent' ? <AbsentBlock what="People vs AI (findings.json)" onRetry={findings.retry} /> : null}
             {bandTable ? (
               <table className="tbl tbl-compact">
@@ -441,7 +442,7 @@ export function OverviewPage() {
             <MetricClaim />
           </Panel>
 
-          <Panel className="c-3 pane-card" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} tools={<TableToggle table={lostTable} onChange={setLostTable} />} to="/trust" toLabel="Open Trust">
+          <Panel className="pane-card" title="Why slots failed" sub={quality.data ? `${intText(quality.data.planned - quality.data.totals.ok)} lost slots` : undefined} tools={<TableToggle table={lostTable} onChange={setLostTable} />} to="/trust" toLabel="Open Trust">
             {quality.status === 'absent' ? <AbsentBlock what="Slot data (frame_quality.json)" onRetry={quality.retry} /> : null}
             {lost.length && quality.data ? (
               lostTable ? (
@@ -469,8 +470,9 @@ export function OverviewPage() {
               )
             ) : quality.status === 'loading' ? <LoadingBlock height={120} /> : null}
           </Panel>
+          </div>
 
-          <Panel className="c-4 pane-card" title="Cameras by usable level" sub={mapTable ? 'Whole week, lowest first. Click a row for its camera.' : 'Whole week. Click a dot for its camera.'} tools={<TableToggle table={mapTable} onChange={setMapTable} />} to="/trust" toLabel="Open Trust">
+          <Panel className="c-7 pane-card" title="Cameras by usable level" sub={mapTable ? 'Whole week, lowest first. Click a row for its camera.' : 'Whole week. Click a dot for its camera.'} tools={<TableToggle table={mapTable} onChange={setMapTable} />} to="/trust" toLabel="Open Trust">
             {mapTable ? (
               <div className="pane-scroll">
                 <table className="tbl tbl-compact">

@@ -1575,6 +1575,8 @@ a.val-source-item:hover { color: var(--accent-strong); border-bottom-color: var(
 .hub-overview .kpi.is-link:hover { border-color: var(--accent); }
 .hub-overview .kpi.is-bad { border-left-width: 2px; }
 .hub-overview .kpi-label, .hub-overview .kpi-meta, .hub-overview .kpi-sub { font-size: var(--fs-xs); }
+/* The coverage tile's note must keep "our 100 alone 7.8%" at 12px: three lines, not an ellipsis. */
+.hub-overview .kpis .kpi .kpi-sub, .hub-overview .kpis .kpi .kpi-meta { -webkit-line-clamp: 3; }
 .hub-overview .att { border: 0; background: var(--surface-2); padding: 8px 10px; }
 .hub-overview .att-title { text-wrap: balance; }
 .hub-overview .attention { gap: 6px; }

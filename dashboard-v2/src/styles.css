@@ -724,8 +724,14 @@ a.kpi-open:hover { text-decoration: none; }
 /* A laptop window narrower than 1024 (e.g. a Mac window not at full width) keeps the desktop layout:
    list on the left, map on the right, pinned under the top bar while the page scrolls. */
 @media (min-width: 820px) and (max-width: 1023px) {
+  /* 0.8fr: wider than this squeezes the Trust district table (its % column clips at 900 px). */
   .fit-split, .atlas-split { grid-template-columns: minmax(0, 1fr) minmax(300px, 0.8fr); align-items: start; }
+}
+/* Pinned only when the window is tall enough to show the whole map card. */
+@media (min-width: 820px) and (max-width: 1023px) and (min-height: 640px) {
   .fit-split > .fit-right { position: sticky; top: 72px; }
+  /* A sticky column is its own stacking context: while the map is full screen it must not trap it under the page blur. */
+  body.has-map-expanded .fit-split > .fit-right { position: static; }
 }
 @media (max-width: 1023px) {
   .grid12 > * { grid-column: span 12; }
@@ -1340,7 +1346,9 @@ body.has-map-expanded .drill-pane { transform: none !important; }
 /* Map layer chips (e.g. our 100 cameras / other BMA cameras): top-left, on the map and when expanded. */
 .map-toolbar { position: absolute; top: 0; left: 0; right: 0; z-index: 4; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px 10px; background: var(--card); border-bottom: 1px solid var(--border); }
 /* The basemap starts below the toolbar strip, so chips never sit over place names. */
-.map-frame { --tb-h: 0px; }
+.map-frame { --tb-h: 0px; container-type: inline-size; }
+/* On a narrow map the credit wraps to two lines: the key sits above it, never over it. */
+@container (max-width: 520px) { .map-frame:not(.is-expanded) .map-key { bottom: 46px; } }
 .map-frame .map-canvas, .map-frame .map-dots-overlay, .map-frame .map-fallback { top: var(--tb-h); }
 .map-frame .map-expand { top: calc(var(--tb-h) + 10px); }
 .map-frame:not(.is-expanded) .maplibregl-ctrl-top-right { margin-top: 38px; }
@@ -1738,7 +1746,9 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
   .map-frame.is-expanded .map-side.is-peek .map-side-list, .map-frame.is-expanded .map-side.is-peek .map-side-purpose { display: none; }
   .map-frame.is-expanded .map-side.is-peek .map-side-searchrow { margin-bottom: 10px; }
   .map-side-sheet-toggle { display: inline-flex; }
-  .map-frame.is-expanded .map-key { left: 8px; right: 8px; max-width: none; bottom: calc(var(--sheet-h, 120px) + 16px); }
+  /* The map credit (licence) stays visible just above the sheet; the key sits above the credit. */
+  .map-frame.is-expanded .maplibregl-ctrl-bottom-right { bottom: calc(var(--sheet-h, 120px) + 8px); }
+  .map-frame.is-expanded .map-key { left: 8px; right: 8px; max-width: none; bottom: calc(var(--sheet-h, 120px) + 52px); }
   .map-frame.is-expanded .map-key.is-folded { right: auto; }
   .map-frame.is-expanded .map-arrow-note { left: 10px; max-width: calc(100% - 70px); }
   .map-frame.is-expanded .map-toolbar { padding-right: 52px; }
@@ -1747,6 +1757,8 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
   .main-nav { flex-wrap: wrap; max-width: 100%; }
   .main-nav a { padding: 6px 10px; }
 }
+/* No keyboard on a touch screen: the Esc hint on Close is noise there. */
+@media (hover: none) and (pointer: coarse) { .map-side-exit kbd { display: none; } }
 
 /* ---- Audit round 2 ---- */
 /* Detail heading one step below the panel title (which stays the only top title). */

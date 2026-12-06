@@ -17,7 +17,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
-import { ArrowLeft, ChevronRight, ChevronUp, Info, List as ListIcon, Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Info, List as ListIcon, Maximize2, Minimize2, Search, X } from 'lucide-react'
 import { GoogleMapsLink } from './ui'
 import { MAP_KEY_LABELS } from './mapPoints'
 
@@ -472,7 +472,9 @@ export function MapView(props: MapViewProps) {
   }, [expanded])
 
   // A small map (a side column, a phone) starts with the key folded, so the key never hides half the dots;
-  // a roomy one, and the expanded map on a wide screen, start with it open. The viewer's own toggle wins.
+  // a roomy one, and the expanded map on a wide screen, start with it open. The viewer's own toggle wins
+  // until that default changes (the same rule as the arrows): crossing the size line resets it.
+  // Set here, not by the page: it depends on the box the map ends up in (documented in DASHBOARD_V2.md).
   const [roomy, setRoomy] = useState(true)
   useLayoutEffect(() => {
     const frame = frameRef.current
@@ -485,7 +487,7 @@ export function MapView(props: MapViewProps) {
   }, [])
   const keyOpen = expanded ? typeof window === 'undefined' || window.innerWidth > 600 : roomy
   // Phone, expanded: the list is a bottom sheet that starts small (title, search, picked place), so the map
-  // keeps most of the screen; "Show list" opens it.
+  // keeps most of the screen; its "List" button opens it.
   const [sheetOpen, setSheetOpen] = useState(false)
   useEffect(() => { setSheetOpen(false) }, [expanded])
 
@@ -759,7 +761,9 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
             </label>
             {/* Phone only (CSS): open or fold the list sheet. */}
             <button type="button" className="map-side-sheet-toggle" aria-expanded={sheetOpen} onClick={() => onSheet(!sheetOpen)}>
-              {sheetOpen ? 'Hide list' : <>List <span className="num">{shown.length}</span></>}
+              {sheetOpen
+                ? <><ChevronDown size={14} aria-hidden="true" />Hide list</>
+                : <><ListIcon size={14} aria-hidden="true" />List <span className="num">{shown.length}</span></>}
             </button>
           </div>
           {selected ? <PlaceCard key={selected.id} place={selected} onAction={act} onClose={onClose} /> : null}

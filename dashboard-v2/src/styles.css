@@ -813,6 +813,14 @@ a.chip-more { color: var(--accent-strong); cursor: pointer; text-decoration: und
 .break-stack > .pane-card.is-fit-content { flex: 0 0 auto; }
 .break-stack > .pane-card:not(.is-fit-content) { flex: 1 1 0; }
 @media (min-width: 1024px) and (max-width: 1279px) { .break-stack > .pane-card:not(.is-fit-content) { flex: 1 0 auto; } }
+/* Short windows at 1280+ (a 1280x800 laptop): tighter rows so all five slot reasons show with room under the last one, and no inner scrollbar. */
+@media (min-width: 1280px) and (max-height: 860px) {
+  .break-stack { gap: 8px; }
+  .break-stack .panel-head { margin-bottom: 6px; }
+  .break-stack .mini-band.track-row { padding: 0 4px; }
+  .break-stack .panel-foot { margin-top: 4px; }
+  .break-stack .lost-legend { gap: 1px; margin-top: 6px; }
+}
 .subnav-seg button { font-size: var(--fs-sm); }
 .city-heat { display: flex; flex-direction: column; gap: 3px; }
 .city-heat-body { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 3px; }

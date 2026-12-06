@@ -586,6 +586,8 @@ a.kpi-open:hover { text-decoration: none; }
 /* Viewport-fit split pages (Trust, Atlas) ≥ 1024 px */
 .fit-page { display: flex; flex-direction: column; gap: 12px; }
 .fit-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 0.62fr); gap: 12px; }
+/* From 1280 px (laptops) the map column gets a larger share, so the side map is not a small box. */
+@media (min-width: 1280px) { .fit-split { grid-template-columns: minmax(0, 1fr) minmax(380px, 0.85fr); } }
 .fit-split.is-wide { grid-template-columns: minmax(0, 1fr); }
 .fit-split.is-wide .fit-right { display: none; }
 .fit-left, .fit-right { min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -653,6 +655,7 @@ a.kpi-open:hover { text-decoration: none; }
 .details-body h3 { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 /* Atlas */
 .atlas-split { grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); }
+@media (min-width: 1280px) { .atlas-split { grid-template-columns: minmax(0, 1.25fr) minmax(380px, 1fr); } }
 .atlas-right { gap: 10px; overflow-y: auto; }
 .atlas-map { flex: 1 0 auto; overflow: hidden; }
 .atlas-map > .panel-body { flex: 1; min-height: 210px; }
@@ -716,10 +719,19 @@ a.kpi-open:hover { text-decoration: none; }
   .kpis.k5 > .kpi { grid-column: span 2; }
   .kpis.k5 > .kpi:nth-child(n + 4) { grid-column: span 3; }
 }
+/* Phone / narrow window: list and map stack. */
+@media (max-width: 819px) { .fit-split { grid-template-columns: minmax(0, 1fr); } }
+/* A laptop window narrower than 1024 (e.g. a Mac window not at full width) keeps the desktop layout:
+   list on the left, map on the right, pinned under the top bar while the page scrolls. */
+@media (min-width: 820px) and (max-width: 1023px) {
+  .fit-split, .atlas-split { grid-template-columns: minmax(0, 1fr) minmax(300px, 0.8fr); align-items: start; }
+  .fit-split > .fit-right { position: sticky; top: 72px; }
+}
 @media (max-width: 1023px) {
   .grid12 > * { grid-column: span 12; }
-  .fit-split { grid-template-columns: minmax(0, 1fr); }
-  .fit-map .map-frame { height: 360px !important; }
+  /* Below the viewport-fit width the map gets a real height instead of a short strip. */
+  .fit-map .map-frame, .atlas-map .map-frame { height: min(68vh, 560px) !important; min-height: 320px; }
+  .atlas-map > .panel-body { min-height: 0; }
   .kpis.k4, .kpis.k5 { --kpi-cols: 2; }
 }
 
@@ -1222,6 +1234,9 @@ body.has-map-expanded { overflow: hidden; }
 .map-side { position: absolute; top: 12px; left: 12px; bottom: 12px; width: min(340px, 40%); z-index: 5; display: flex; flex-direction: column; background: var(--card); border-radius: 12px; box-shadow: 0 4px 18px rgb(15 23 42 / 0.18); overflow: hidden; }
 .map-side-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 16px 8px; }
 .map-side-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.map-side-searchrow { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; }
+.map-side-searchrow .map-side-search { flex: 1; min-width: 0; margin: 0; }
+.map-side-sheet-toggle { display: none; flex-shrink: 0; align-items: center; gap: 5px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--accent-soft); border-radius: 999px; background: var(--accent-faint); color: var(--accent-strong); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .map-side-search { display: flex; align-items: center; gap: 6px; margin: 0 12px 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 999px; color: var(--text-3); background: var(--surface-2); }
 .map-side-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 13px; color: var(--text); }
 .map-side-search button { border: 0; background: none; color: var(--text-3); cursor: pointer; display: grid; place-items: center; padding: 0; }
@@ -1717,8 +1732,14 @@ body.has-map-expanded::after { content: ''; position: fixed; inset: 0; z-index: 
 /* Phone width (390): the expanded map's panel becomes a full-width sheet at the bottom, the map shows above it, the key wraps. */
 @media (max-width: 600px) {
   .map-frame.is-expanded { inset: 0; border-radius: 0; }
-  .map-frame.is-expanded .map-side { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; height: min(58%, 460px); }
-  .map-frame.is-expanded .map-key { left: 8px; right: 8px; max-width: none; bottom: calc(min(58%, 460px) + 16px); }
+  /* The sheet starts small (title, search, picked place) so the map keeps most of the screen; "List" opens it. */
+  .map-frame.is-expanded .map-side { left: 8px; right: 8px; width: auto; top: auto; bottom: 8px; height: auto; max-height: min(58%, 460px); }
+  .map-frame.is-expanded .map-side.is-open { height: min(58%, 460px); }
+  .map-frame.is-expanded .map-side.is-peek .map-side-list, .map-frame.is-expanded .map-side.is-peek .map-side-purpose { display: none; }
+  .map-frame.is-expanded .map-side.is-peek .map-side-searchrow { margin-bottom: 10px; }
+  .map-side-sheet-toggle { display: inline-flex; }
+  .map-frame.is-expanded .map-key { left: 8px; right: 8px; max-width: none; bottom: calc(var(--sheet-h, 120px) + 16px); }
+  .map-frame.is-expanded .map-key.is-folded { right: auto; }
   .map-frame.is-expanded .map-arrow-note { left: 10px; max-width: calc(100% - 70px); }
   .map-frame.is-expanded .map-toolbar { padding-right: 52px; }
   .map-side-head { padding-right: 10px; }

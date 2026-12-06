@@ -97,8 +97,15 @@ test('L1: at 390 px the expanded panel is a full-width sheet and the page does n
   expect(panel.x + panel.width).toBeLessThanOrEqual(390)
   const title = (await page.locator('.map-side-head h2').boundingBox())!
   expect(title.height).toBeLessThan(60)
+  // The sheet starts small so the map keeps most of the screen: no rows until "List" opens it.
+  await expect(page.locator('.map-side-row').first()).toBeHidden()
+  const mapRoom = (await page.locator('.map-side').boundingBox())!
+  expect(mapRoom.y).toBeGreaterThan(844 * 0.6)
+  await page.locator('.map-side-sheet-toggle').click()
   await page.locator('.map-side-row', { hasText: 'CAM-150' }).first().click()
   await expect(page.locator('.place-card')).toBeVisible()
+  // A pick folds the sheet again; the picked place's card stays in it.
+  await expect(page.locator('.map-side.is-peek')).toBeVisible()
   expect(await noSideScroll()).toBe(true)
   const key = (await page.locator('.map-key').boundingBox())!
   expect(key.x).toBeGreaterThanOrEqual(0)

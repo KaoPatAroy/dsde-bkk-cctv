@@ -205,6 +205,10 @@ map fly-to on selection, one-time count-up of headline numbers, chart marks twee
   for an exit animation. Heat and slot strips are one tab stop each with arrow-key roving focus and a live
   detail line.
 - **Desktop first** (≥1280, checked at 1440×900 and 1024×768). Phone/tablet layouts stack but are not polished.
+- **Map room** (6 Dec): list left, map right from 820 px (820–1023: the map is pinned while the list scrolls; ≥1280 the
+  map column is wider); below 820 the map stacks under the list at `min(68vh, 560px)`. A map smaller than
+  560×460 starts with its key folded. Expanded on a phone, the list is a bottom sheet that starts small (title,
+  search, picked place) and opens with "List"; framing leaves out the panel (left column or sheet) so no dot is under it.
 
 ## Known gaps
 

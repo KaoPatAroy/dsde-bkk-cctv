@@ -286,7 +286,7 @@ export function OverviewPage() {
           answer={[
             usable ? `Photos: ${usableText(usable.usablePercentage)} usable` : null,
             verdict ? `AI: not reliable yet (${verdict.detectorsPassing} of ${verdict.detectorsTested} detectors pass)` : null,
-            queues.length ? `${atlasCameras} distinct cameras and ${atlasDistricts} districts to check next (Atlas)` : null,
+            queues.length ? `${atlasCameras} cameras and ${atlasDistricts} districts listed in Atlas to check next` : null,
           ].filter(Boolean).join(' · ') || ' '}
           aside={<><GlossaryTip terms={['count ratio', 'MOT', 'BMA']} /><AiTag /></>}
         />

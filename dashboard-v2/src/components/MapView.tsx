@@ -17,7 +17,7 @@ import {
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import type { Feature, FeatureCollection, MultiPolygon, Point, Polygon } from 'geojson'
 import { useReducedMotion } from 'motion/react'
-import { ArrowLeft, ChevronRight, ChevronUp, Info, List as ListIcon, Maximize2, Minimize2, Search, X } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronRight, ChevronUp, Info, List as ListIcon, Maximize2, Minimize2, Search, X } from 'lucide-react'
 import { GoogleMapsLink } from './ui'
 import { MAP_KEY_LABELS } from './mapPoints'
 
@@ -471,6 +471,26 @@ export function MapView(props: MapViewProps) {
     return () => { window.removeEventListener('keydown', onKey); window.removeEventListener('popstate', onPop); document.body.classList.remove('has-map-expanded') }
   }, [expanded])
 
+  // A small map (a side column, a phone) starts with the key folded, so the key never hides half the dots;
+  // a roomy one, and the expanded map on a wide screen, start with it open. The viewer's own toggle wins
+  // until that default changes (the same rule as the arrows): crossing the size line resets it.
+  // Set here, not by the page: it depends on the box the map ends up in (documented in DASHBOARD_V2.md).
+  const [roomy, setRoomy] = useState(true)
+  useLayoutEffect(() => {
+    const frame = frameRef.current
+    if (!frame) return
+    const check = () => setRoomy(frame.clientWidth >= 560 && frame.clientHeight >= 460)
+    check()
+    const observer = new ResizeObserver(check)
+    observer.observe(frame)
+    return () => observer.disconnect()
+  }, [])
+  const keyOpen = expanded ? typeof window === 'undefined' || window.innerWidth > 600 : roomy
+  // Phone, expanded: the list is a bottom sheet that starts small (title, search, picked place), so the map
+  // keeps most of the screen; its "List" button opens it.
+  const [sheetOpen, setSheetOpen] = useState(false)
+  useEffect(() => { setSheetOpen(false) }, [expanded])
+
   // The chip toolbar is a solid strip along the top edge; the basemap starts below it (--tb-h), so chips never cover place names.
   const hasToolbar = Boolean(props.groups?.length || hasArrows)
   useLayoutEffect(() => {
@@ -499,7 +519,7 @@ export function MapView(props: MapViewProps) {
     <>
     {placeholder != null ? <div className="map-placeholder" style={{ height: placeholder }} aria-hidden="true" /> : null}
     <div ref={frameRef} className={`map-frame${expanded ? ' is-expanded' : ''}`} style={{ height: expanded ? undefined : props.height ?? 420 }} role={expanded ? 'dialog' : 'region'} aria-modal={expanded || undefined} aria-label={expanded ? `Full-screen map: ${props.panelTitle ?? props.ariaLabel}` : props.ariaLabel}>
-      {expanded ? <MapSidePanel {...shown} selectedId={panelSelected} picked={picked} onPick={pick} onClose={clearSelection} onExit={toggleExpand} detailId={detailId} onDetail={setDetailId} /> : null}
+      {expanded ? <MapSidePanel {...shown} selectedId={panelSelected} picked={picked} onPick={pick} onClose={clearSelection} onExit={toggleExpand} detailId={detailId} onDetail={setDetailId} sheetOpen={sheetOpen} onSheet={setSheetOpen} /> : null}
       {!expanded && picked ? <PlaceCard place={placeById(picked, shown.points, props.areas)} onAction={props.onSelect} onClose={() => pick(null)} floating /> : null}
       {/* One close control when the side panel is shown: the panel's own. The map's button only expands. */}
       {expanded ? null : (
@@ -508,7 +528,7 @@ export function MapView(props: MapViewProps) {
           <span>Expand</span>
         </button>
       )}
-      {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} barOn={barOn} /> : null}
+      {mode === 'map' && style ? <MaplibreCanvas {...shown} selectedId={picked ?? shown.selectedId} onSelect={(id) => pick(id)} focusRequest={picked ? { id: picked, seq: focusSeq } : null} style={style} onFail={() => setMode('fallback')} onReady={() => setReady(true)} onStyleReady={() => setStyleReady(true)} barOn={barOn} expanded={expanded} /> : null}
       {mode === 'fallback' ? <FallbackDots {...shown} note="Basemap unavailable: dots show positions only, without streets or place names." /> : null}
       {mode !== 'fallback' ? (
         <div className={`map-dots-overlay${ready ? ' is-ready' : ''}`} aria-hidden={ready}>
@@ -545,7 +565,7 @@ export function MapView(props: MapViewProps) {
       ) : null}
       {/* The note floats under the toolbar (never inside it), so the bar stays one row and the panel and frame never shift. */}
       {hasToolbar && hasArrows && props.arrowNote && showArrows ? <p className="map-arrow-note" role="status">{props.arrowNote}</p> : null}
-      <MapKey points={shown.points} selectedId={props.selectedId} records={shown.records} rings={shown.rings} areas={props.areas} arrows={hasArrows && showArrows} labels={props.keyLabels} groups={props.groups} extra={props.legend} />
+      <MapKey key={keyOpen ? 'open' : 'folded'} defaultOpen={keyOpen} points={shown.points} selectedId={props.selectedId} records={shown.records} rings={shown.rings} areas={props.areas} arrows={hasArrows && showArrows} labels={props.keyLabels} groups={props.groups} extra={props.legend} />
     </div>
     </>
   )
@@ -557,12 +577,14 @@ const KEY_ORDER: MapTone[] = ['high', 'medium', 'low', 'neutral', 'accent', 'mut
  * The map key, built from what is on the map (one standard for every map): the dot tones present, the
  * selected ring, crash records, coverage circles and arrows. Folds to one line with the Key button.
  */
-function MapKey({ points, selectedId, records, rings, areas, arrows, labels, groups, extra }: {
+function MapKey({ defaultOpen, points, selectedId, records, rings, areas, arrows, labels, groups, extra }: {
+  defaultOpen: boolean
   points: MapPoint[]; selectedId?: string | null; records?: MapRecord[]; rings?: Array<{ latitude: number; longitude: number }>; areas?: MapArea[]
   arrows: boolean; labels?: Partial<Record<MapTone, string>>; groups?: Array<{ id: string; label: string; tone: MapTone }>; extra?: ReactNode
 }) {
-  // One standard for every map: the key starts open (it is what explains the dot colours) and can be folded.
-  const [open, setOpen] = useState(true)
+  // One standard for every map: the key starts open on a roomy map (it explains the dot colours), folded on a
+  // small one (side column, phone) so it never covers the dots; either way the Key button toggles it.
+  const [open, setOpen] = useState(defaultOpen)
   const tones = new Set(points.map((point) => point.tone))
   const label = (tone: MapTone) => labels?.[tone] ?? groups?.find((group) => group.tone === tone && tone === 'muted')?.label ?? MAP_KEY_LABELS[tone]
   const items: Array<{ key: string; dot: ReactNode; text: string }> = []
@@ -642,11 +664,23 @@ function PlaceCard({ place, onAction, onClose, floating = false }: { place: Plac
 }
 
 /** Side panel of the expanded map (Google-Maps style): what the list is, a search box, the selected place and every place listed. */
-function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelect, onHover, panelTitle, panelPurpose, groups, renderDetail, picked, onPick, onClose, onExit, detailId, onDetail }: MapViewProps & {
+function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelect, onHover, panelTitle, panelPurpose, groups, renderDetail, picked, onPick, onClose, onExit, detailId, onDetail, sheetOpen, onSheet }: MapViewProps & {
   picked: string | null; onPick: (id: string | null) => void; onClose: () => void; onExit: () => void; detailId: string | null; onDetail: (id: string | null) => void
+  sheetOpen: boolean; onSheet: (open: boolean) => void
 }) {
   const [query, setQuery] = useState('')
   const asideRef = useRef<HTMLElement>(null)
+  // The sheet's height (phone) lets the key sit just above it, whatever it currently shows.
+  useLayoutEffect(() => {
+    const aside = asideRef.current
+    const frame = aside?.parentElement
+    if (!aside || !frame) return
+    const sync = () => frame.style.setProperty('--sheet-h', `${aside.offsetHeight}px`)
+    sync()
+    const observer = new ResizeObserver(sync)
+    observer.observe(aside)
+    return () => { observer.disconnect(); frame.style.removeProperty('--sheet-h') }
+  }, [])
   // Interactive areas (e.g. listed districts) are places too.
   const seen = new Set<string>()
   const areaPlaces: MapPoint[] = (areas ?? []).filter((area) => area.id && !seen.has(area.id) && seen.add(area.id)).map((area) => ({
@@ -697,8 +731,9 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   }
   const rowSub = (point: MapPoint) => (point.card ? [point.card.name, point.card.status?.value].filter(Boolean).join(' · ') : point.label.split(' · ').slice(1).join(' · '))
   const rowTitle = (point: MapPoint) => `${point.card?.id ?? point.label.split(' · ')[0]} · ${rowSub(point)}`
+  const open = sheetOpen || inDetail
   return (
-    <aside className="map-side" aria-label="Places on this map" ref={asideRef}>
+    <aside className={`map-side${open ? ' is-open' : ' is-peek'}`} aria-label="Places on this map" ref={asideRef}>
       <div className="map-side-head">
         <div className="map-side-titles">
           <h2>{panelTitle ?? 'On this map'}</h2>
@@ -718,11 +753,19 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
         </div>
       ) : (
         <>
-          <label className="map-side-search">
-            <Search size={14} aria-hidden="true" />
-            <input type="text" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find by number or name" aria-label="Find a place on this map" />
-            {query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear the search"><X size={13} aria-hidden="true" /></button> : null}
-          </label>
+          <div className="map-side-searchrow">
+            <label className="map-side-search">
+              <Search size={14} aria-hidden="true" />
+              <input type="text" value={query} onChange={(event) => { setQuery(event.target.value); onSheet(true) }} placeholder="Find by number or name" aria-label="Find a place on this map" />
+              {query ? <button type="button" onClick={() => setQuery('')} aria-label="Clear the search"><X size={13} aria-hidden="true" /></button> : null}
+            </label>
+            {/* Phone only (CSS): open or fold the list sheet. */}
+            <button type="button" className="map-side-sheet-toggle" aria-expanded={sheetOpen} onClick={() => onSheet(!sheetOpen)}>
+              {sheetOpen
+                ? <><ChevronDown size={14} aria-hidden="true" />Hide list</>
+                : <><ListIcon size={14} aria-hidden="true" />List <span className="num">{shown.length}</span></>}
+            </button>
+          </div>
           {selected ? <PlaceCard key={selected.id} place={selected} onAction={act} onClose={onClose} /> : null}
           <ul className="map-side-list" aria-label={`${panelTitle ?? 'Places'}: ${shown.length} place${shown.length === 1 ? '' : 's'}`} onKeyDown={onListKey}>
             {shown.map((point, index) => (
@@ -737,7 +780,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
                   title={rowTitle(point)}
                   onMouseEnter={() => onHover?.(point.id)}
                   onMouseLeave={() => onHover?.(null)}
-                  onClick={() => onPick(point.id === picked && point.group === '__areas' ? null : point.id)}
+                  onClick={() => { onPick(point.id === picked && point.group === '__areas' ? null : point.id); if (point.group !== '__areas') onSheet(false) }}
                 >
                   <span className={`map-side-dot${point.tone === 'muted' ? ' is-ring' : ''}`} style={{ background: TONE_COLORS[point.tone] }} aria-hidden="true" />
                   <span className="map-side-row-main">
@@ -751,7 +794,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
                     {inside.length === 0 ? <li className="muted map-side-empty">No camera shown inside this district (turn on more layers above the map).</li> : null}
                     {inside.map((camera) => (
                       <li key={camera.id}>
-                        <button type="button" data-id={camera.id} className={`map-side-row is-nested${camera.id === selectedId2 ? ' is-selected' : ''}${camera.id === hoveredId ? ' is-hovered' : ''}`} aria-current={camera.id === selectedId2 ? 'true' : undefined} title={rowTitle(camera)} onMouseEnter={() => onHover?.(camera.id)} onMouseLeave={() => onHover?.(null)} onClick={() => onPick(camera.id)}>
+                        <button type="button" data-id={camera.id} className={`map-side-row is-nested${camera.id === selectedId2 ? ' is-selected' : ''}${camera.id === hoveredId ? ' is-hovered' : ''}`} aria-current={camera.id === selectedId2 ? 'true' : undefined} title={rowTitle(camera)} onMouseEnter={() => onHover?.(camera.id)} onMouseLeave={() => onHover?.(null)} onClick={() => { onPick(camera.id); onSheet(false) }}>
                           <span className={`map-side-dot${camera.tone === 'muted' ? ' is-ring' : ''}`} style={{ background: TONE_COLORS[camera.tone] }} aria-hidden="true" />
                           <span className="map-side-row-main">
                             <strong>{camera.card?.id ?? camera.label.split(' · ')[0]}</strong>
@@ -772,7 +815,7 @@ function MapSidePanel({ points: mapPoints, areas, selectedId, hoveredId, onSelec
   )
 }
 
-function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, focusRequest, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady, barOn }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void; barOn: boolean }) {
+function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, focusRequest, onSelect, onHover, maxSelectZoom, areas, records, rings, ringMeters = 500, ringCentres = true, style, onFail, onReady, onStyleReady, barOn, expanded }: MapViewProps & { style: StyleSpecification; onFail: () => void; onReady: () => void; onStyleReady: () => void; barOn: boolean; expanded: boolean }) {
   const container = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MaplibreMap | null>(null)
   const [loaded, setLoaded] = useState(false)
@@ -784,12 +827,14 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
   pointsRef.current = points
   const indexRef = useRef(indexById)
   indexRef.current = indexById
-  /** Width the expanded side panel covers on the left (0 when not expanded), so framing centres in the visible map. */
-  const sidePadding = () => {
+  /** What the expanded side panel covers (0 when not expanded), so framing centres in the visible map:
+   *  a column on the left on a wide screen, a bottom sheet over the full width on a phone. */
+  const panelInset = () => {
     const frame = container.current?.closest('.map-frame')
     const side = frame?.querySelector<HTMLElement>('.map-side')
-    // On a phone the panel is a bottom sheet over the full width: nothing to centre around on the left.
-    return frame?.classList.contains('is-expanded') && side && side.offsetWidth < frame.clientWidth * 0.7 ? side.offsetWidth + 24 : 0
+    if (!frame?.classList.contains('is-expanded') || !side) return { left: 0, bottom: 0 }
+    if (side.offsetWidth >= frame.clientWidth * 0.7) return { left: 0, bottom: side.offsetHeight + 16 }
+    return { left: side.offsetWidth + 24, bottom: 0 }
   }
 
   useEffect(() => {
@@ -1172,15 +1217,17 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     const { clientWidth, clientHeight } = map.getContainer()
     const padding = Math.max(0, Math.min(48, Math.floor(Math.min(clientWidth, clientHeight) / 4)))
     // A tiny or still-sizing container makes fitBounds hit maxZoom; never frame closer than a selection may fly.
-    // The key (open by default) sits along the bottom edge: leave room so no dot is framed underneath it.
+    // The key sits along the bottom edge: leave room so no dot is framed underneath it.
     // Measure the key itself (it wraps taller on a narrow map) and never reserve more than 45% of the map.
+    // Expanded, the side panel (left column, or bottom sheet on a phone) is left out too, so every dot is in view.
     const keyHeight = container.current?.parentElement?.querySelector<HTMLElement>('.map-key')?.offsetHeight ?? 0
     const keyRoom = keyHeight > 0 ? keyHeight + 26 + 10 : 0
-    const bottom = Math.min(Math.max(clientHeight > 320 ? padding + 56 : padding, keyRoom), Math.floor(clientHeight * 0.45))
-    map.fitBounds(bounds, { padding: { top: padding, left: padding, right: padding, bottom }, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
+    const inset = panelInset()
+    const bottom = Math.min(Math.max(clientHeight > 320 ? padding + 56 : padding, keyRoom), Math.floor(clientHeight * 0.45)) + inset.bottom
+    map.fitBounds(bounds, { padding: { top: padding, left: padding + inset.left, right: padding, bottom }, maxZoom: Math.min(14.5, maxSelectZoom ?? 14.5), duration })
     if (!Number.isFinite(map.getZoom())) map.jumpTo({ center: BANGKOK, zoom: 10.5 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusKey, loaded, barOn])
+  }, [focusKey, loaded, barOn, expanded])
 
   // A picked place always gets framed: a camera is flown in close, an area is fitted to its outline.
   useEffect(() => {
@@ -1188,18 +1235,18 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     if (!map || !loaded || !focusRequest) return
     const duration = reduce ? 0 : 700
     const point = points.find((candidate) => candidate.id === focusRequest.id)
-    // Expanded: the side panel covers the left of the map, so the place is centred in the part you can see.
-    const left = sidePadding()
+    // Expanded: the side panel covers part of the map, so the place is centred in the part you can see.
+    const { left, bottom } = panelInset()
     if (point) {
       // A moderate zoom (streets and neighbours stay visible), never zooming out from where the viewer is.
-      map.flyTo({ center: [point.longitude, point.latitude], zoom: Math.max(map.getZoom(), Math.min(PICK_ZOOM, maxSelectZoom != null && point.tone === 'accent' ? maxSelectZoom : PICK_ZOOM)), offset: [left / 2, 0], duration, essential: true })
+      map.flyTo({ center: [point.longitude, point.latitude], zoom: Math.max(map.getZoom(), Math.min(PICK_ZOOM, maxSelectZoom != null && point.tone === 'accent' ? maxSelectZoom : PICK_ZOOM)), offset: [left / 2, -bottom / 2], duration, essential: true })
       return
     }
     const area = (areas ?? []).find((candidate) => candidate.id === focusRequest.id)
     if (!area) return
     const bounds = new LngLatBounds()
     areaCorners(area).forEach((corner) => bounds.extend(corner))
-    map.fitBounds(bounds, { padding: { top: 60, bottom: 60, right: 60, left: 60 + left }, maxZoom: 15, duration })
+    map.fitBounds(bounds, { padding: { top: 60, bottom: 60 + bottom, right: 60, left: 60 + left }, maxZoom: 15, duration })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusRequest?.seq, loaded])
 
@@ -1212,20 +1259,21 @@ function MaplibreCanvas({ points, selectedId, hoveredId, focusIds, focusAreas, f
     if (selectedArea) {
       const bounds = new LngLatBounds()
       areaCorners(selectedArea).forEach((corner) => bounds.extend(corner))
-      map.fitBounds(bounds, { padding: { top: 60, bottom: 60, right: 60, left: 60 + sidePadding() }, maxZoom: 15, duration: reduce ? 0 : 700 })
+      const inset = panelInset()
+      map.fitBounds(bounds, { padding: { top: 60, bottom: 60 + inset.bottom, right: 60, left: 60 + inset.left }, maxZoom: 15, duration: reduce ? 0 : 700 })
       return
     }
     if (!point) return
     // "In view" means in the part of the map you can see: not under the side panel, not at the very edge.
-    const left = sidePadding()
+    const { left, bottom } = panelInset()
     const pixel = map.project([point.longitude, point.latitude])
     const { clientWidth, clientHeight } = map.getContainer()
-    const inView = pixel.x >= left + 24 && pixel.x <= clientWidth - 24 && pixel.y >= 24 && pixel.y <= clientHeight - 24
+    const inView = pixel.x >= left + 24 && pixel.x <= clientWidth - 24 && pixel.y >= 24 && pixel.y <= clientHeight - 24 - bottom
     const target = Math.min(maxSelectZoom ?? 13.5, Math.max(map.getZoom(), 13.5))
     // Already framed: in view and close enough. With a maxSelectZoom cap, closer than the cap also re-flies (out to it).
     const tooClose = maxSelectZoom != null && map.getZoom() > maxSelectZoom + 0.05
     if (inView && map.getZoom() >= Math.min(12, target) && !tooClose) return
-    map.flyTo({ center: [point.longitude, point.latitude], zoom: target, offset: [sidePadding() / 2, 0], duration: reduce ? 0 : 700, essential: true })
+    map.flyTo({ center: [point.longitude, point.latitude], zoom: target, offset: [left / 2, -bottom / 2], duration: reduce ? 0 : 700, essential: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedId, loaded])
 

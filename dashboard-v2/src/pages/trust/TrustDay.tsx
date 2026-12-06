@@ -263,7 +263,7 @@ export function TrustDayPane({ camera, date, quality, hour = null, hourEnd = nul
         <Panel id="day-strip" className={fit ? 'is-tight' : ''} title="10-minute slots" sub={<span id="day-slot-description">{schedule} {hour != null ? `Blue box: ${windowText(date, hour, hourEnd).split(', ')[1]}, the hour you opened${mark ? '' : '; other hours are dimmed'}.` : snapDay ? 'Use the slot strip to pick a photo and read its status and file-name time.' : 'Arrow keys or hover for status and file-name time.'}{outage ? <> <strong className="outage-note">{outageWindowText(outage)}</strong></> : null}</span>}>
           {hour != null && selected != null && !slotInHour(selected, hour, hourEnd) ? (
             <div className="issue-mark-note is-elsewhere" role="status">
-              <span className="issue-mark-text">No photo in {hourText(hour)}–{hourText((hourEnd ?? hour) + 1)} on this day, so the photo shown is from {day.slots[selected]?.ts.slice(11, 16)}. Not available, not zero vehicles.</span>
+              <span className="issue-mark-text">No usable photo in {hourText(hour)}–{hourText((hourEnd ?? hour) + 1)} on this day, so the photo shown is from {day.slots[selected]?.ts.slice(11, 16)}. Not available, not zero vehicles.</span>
             </div>
           ) : null}
           {shownIssue && mark ? <IssueMarkNote issue={shownIssue} text={dayEvidence(shownIssue, date, (index) => day.slots[index]?.ts)} onClear={() => setShown(null)} /> : null}

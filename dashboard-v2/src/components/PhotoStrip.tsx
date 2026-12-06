@@ -131,7 +131,7 @@ export function PhotoStrip({ frames, initialHour, hourNotes = {}, hourIssues = {
             {frame.path ? <img src={dataUrl(`data/${frame.path}`)} alt="" width={88} height={72} /> : <span className="thumb-missing"><ImageOff size={14} aria-hidden="true" /></span>}
             <span className="thumb-hour num">{String(frame.hour).padStart(2, '0')}</span>
             {hourIssues[frame.hour]?.length ? <span className="issue-dots thumb-dots" aria-hidden="true">{hourIssues[frame.hour].map((code) => <i key={code} style={{ background: REASON_COLORS[code] }} />)}</span> : null}
-            {frame.path ? <span className="thumb-count num">{frame.aiMotorcycles != null ? `${frame.aiMotorcycles} moto` : '—'}</span> : <span className="thumb-reason">{hourNotes[frame.hour] ?? 'no photo'}</span>}
+            {frame.path ? <span className="thumb-count num">{frame.aiMotorcycles != null ? `${frame.aiMotorcycles} moto` : '—'}</span> : <span className="thumb-reason">{hourNotes[frame.hour] ?? 'no usable photo'}</span>}
           </button>
         ))}
       </div>
